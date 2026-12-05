@@ -23,6 +23,10 @@ on:
         description: 'Force a full rebuild of all MDX files (ignores .sync-manifest.json)'
         type: boolean
         default: false
+      only_missing:
+        description: 'Generate only missing MDX files (fast recovery mode)'
+        type: boolean
+        default: false
       mock_ai:
         description: 'Mock mode (no Gemini API calls; commit and deploy are skipped)'
         type: boolean
@@ -41,10 +45,11 @@ permissions:
 
 jobs:
   # ====================================================================
-  # STAGE 1: SINGLE VPN JOB
-  #   Before VPN : checkout, dependencies, cached Maven builds, Docker image pull, Azure clone attempt
-  #   After VPN  : public-portal network diagnosis, route fix and host pinning
-  #   Then       : Frontend (Docker), Liferay, Spring Boot and Technical run in parallel
+  # STAGE 1: SINGLE VPN EXTRACTION JOB (ALL SOURCES IN PARALLEL)
+  #   Before VPN : checkout, cached deps/JARs, Docker image pull, Azure clone attempt
+  #   After VPN  : public-portal network diagnosis, route fix, and host pinning
+  #   Parallel   : Frontend (public/client/admin), Liferay (admin/client), Spring Boot, Technical
+  #   Isolation  : Each target tracks its own exit code so partial failures never block others
   # ====================================================================
   vpn-extract-all:
     if: >-
@@ -52,6 +57,20 @@ jobs:
       (inputs.start_from == 'all' || inputs.start_from == 'frontend-only' || inputs.start_from == 'backend-only' || inputs.start_from == '')
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    outputs:
+      run_fe: ${{ steps.tasks.outputs.run_fe }}
+      run_lr: ${{ steps.tasks.outputs.run_lr }}
+      run_sb: ${{ steps.tasks.outputs.run_sb }}
+      run_tc: ${{ steps.tasks.outputs.run_tc }}
+      fe_public_ok: ${{ steps.extract.outputs.fe_public_ok }}
+      fe_client_ok: ${{ steps.extract.outputs.fe_client_ok }}
+      fe_admin_ok: ${{ steps.extract.outputs.fe_admin_ok }}
+      be_lr_admin_ok: ${{ steps.extract.outputs.be_lr_admin_ok }}
+      be_lr_client_ok: ${{ steps.extract.outputs.be_lr_client_ok }}
+      be_sb_ok: ${{ steps.extract.outputs.be_sb_ok }}
+      be_tc_ok: ${{ steps.extract.outputs.be_tc_ok }}
+      be_core_ok: ${{ steps.extract.outputs.be_core_ok }}
+      partial_failure: ${{ steps.extract.outputs.partial_failure }}
     steps:
       - name: Determine Active Tasks
         id: tasks
@@ -65,7 +84,7 @@ jobs:
             frontend-only) RUN_FE=true ;;
             backend-only)  RUN_LR=true; RUN_SB=true; RUN_TC=true ;;
           esac
-          # Spring Boot runs only when the Swagger URL is set
+          # Spring Boot runs only when the Swagger URL is configured
           if [ -z "$SWAGGER_URL" ]; then RUN_SB=false; fi
           RUN_BE=false
           if [ "$RUN_LR" = "true" ] || [ "$RUN_SB" = "true" ] || [ "$RUN_TC" = "true" ]; then RUN_BE=true; fi
@@ -77,7 +96,7 @@ jobs:
             echo "run_be=$RUN_BE"
           } >> "$GITHUB_OUTPUT"
 
-      # ================= PREPARE (before VPN, so the VPN does not slow down downloads) =================
+      # ================= PREPARE (before VPN, so VPN does not throttle downloads) =================
       - name: Install OpenVPN & DNS Tools (Before VPN)
         env:
           DEBIAN_FRONTEND: noninteractive
@@ -93,6 +112,7 @@ jobs:
           repository: Shruti1235/USER_GUIDE
           token: ${{ secrets.FRONTEND_REPO_PAT }}
           path: frontend-repo
+          fetch-depth: 1
 
       - name: Cache Frontend node_modules
         if: steps.tasks.outputs.run_fe == 'true'
@@ -121,6 +141,7 @@ jobs:
           repository: harshh122/backend-docs-parser
           token: ${{ secrets.BACKEND_REPO_PAT }}
           path: backend-repo
+          fetch-depth: 1
 
       - name: Set Up Java 21 for Backend Analyzers
         if: steps.tasks.outputs.run_be == 'true'
@@ -142,11 +163,6 @@ jobs:
           path: backend-repo/liferay-api-analyzer/target/*.jar
           key: ${{ runner.os }}-jar-liferay-${{ hashFiles('backend-repo/liferay-api-analyzer/pom.xml', 'backend-repo/liferay-api-analyzer/src/**') }}
 
-      - name: Build liferay-api-analyzer (Cache Miss Only)
-        if: steps.tasks.outputs.run_lr == 'true' && steps.cache-lr-jar.outputs.cache-hit != 'true'
-        working-directory: ./backend-repo/liferay-api-analyzer
-        run: mvn -B package -DskipTests -Daether.connector.http.retryHandler.count=5
-
       - name: Cache api-documentation-generator JAR
         if: steps.tasks.outputs.run_sb == 'true'
         id: cache-sb-jar
@@ -154,11 +170,6 @@ jobs:
         with:
           path: backend-repo/api-documentation-generator/target/*.jar
           key: ${{ runner.os }}-jar-springboot-${{ hashFiles('backend-repo/api-documentation-generator/pom.xml', 'backend-repo/api-documentation-generator/src/**') }}
-
-      - name: Build api-documentation-generator (Cache Miss Only)
-        if: steps.tasks.outputs.run_sb == 'true' && steps.cache-sb-jar.outputs.cache-hit != 'true'
-        working-directory: ./backend-repo/api-documentation-generator
-        run: mvn -B package -DskipTests -Daether.connector.http.retryHandler.count=5
 
       - name: Cache source-code-analyzer JAR
         if: steps.tasks.outputs.run_tc == 'true'
@@ -168,10 +179,34 @@ jobs:
           path: backend-repo/source-code-analyzer/target/*.jar
           key: ${{ runner.os }}-jar-technical-${{ hashFiles('backend-repo/source-code-analyzer/pom.xml', 'backend-repo/source-code-analyzer/src/**') }}
 
-      - name: Build source-code-analyzer (Cache Miss Only)
-        if: steps.tasks.outputs.run_tc == 'true' && steps.cache-tc-jar.outputs.cache-hit != 'true'
-        working-directory: ./backend-repo/source-code-analyzer
-        run: mvn -B package -DskipTests -Daether.connector.http.retryHandler.count=5
+      - name: Build Missing Backend Analyzer JARs in Parallel
+        if: >-
+          (steps.tasks.outputs.run_lr == 'true' && steps.cache-lr-jar.outputs.cache-hit != 'true') ||
+          (steps.tasks.outputs.run_sb == 'true' && steps.cache-sb-jar.outputs.cache-hit != 'true') ||
+          (steps.tasks.outputs.run_tc == 'true' && steps.cache-tc-jar.outputs.cache-hit != 'true')
+        env:
+          BUILD_LR: ${{ steps.tasks.outputs.run_lr == 'true' && steps.cache-lr-jar.outputs.cache-hit != 'true' }}
+          BUILD_SB: ${{ steps.tasks.outputs.run_sb == 'true' && steps.cache-sb-jar.outputs.cache-hit != 'true' }}
+          BUILD_TC: ${{ steps.tasks.outputs.run_tc == 'true' && steps.cache-tc-jar.outputs.cache-hit != 'true' }}
+        run: |
+          PIDS=()
+          if [ "$BUILD_LR" = "true" ]; then
+            (cd backend-repo/liferay-api-analyzer && mvn -B -q package -DskipTests -Daether.connector.http.retryHandler.count=5) &
+            PIDS+=($!)
+          fi
+          if [ "$BUILD_SB" = "true" ]; then
+            (cd backend-repo/api-documentation-generator && mvn -B -q package -DskipTests -Daether.connector.http.retryHandler.count=5) &
+            PIDS+=($!)
+          fi
+          if [ "$BUILD_TC" = "true" ]; then
+            (cd backend-repo/source-code-analyzer && mvn -B -q package -DskipTests -Daether.connector.http.retryHandler.count=5) &
+            PIDS+=($!)
+          fi
+          FAIL=0
+          for pid in "${PIDS[@]}"; do
+            wait "$pid" || FAIL=1
+          done
+          exit "$FAIL"
 
       - name: Attempt Azure Clone (Before VPN)
         if: steps.tasks.outputs.run_tc == 'true' && vars.AZURE_NEEDS_VPN != 'true'
@@ -185,9 +220,9 @@ jobs:
           echo "::add-mask::${AUTH_HEADER}"
           rm -rf /tmp/azure-source-code
           if timeout 120 git -c http.extraheader="AUTHORIZATION: basic ${AUTH_HEADER}" clone --depth 1 "https://${AZURE_REPO_URL}" /tmp/azure-source-code; then
-            echo "Azure clone OK before VPN"
+            echo "Azure clone succeeded before VPN."
           else
-            echo "::notice::The Azure clone failed without the VPN and will be retried after the VPN connects."
+            echo "::notice::Azure clone failed before VPN; will retry inside VPN."
             rm -rf /tmp/azure-source-code
             exit 1
           fi
@@ -222,7 +257,7 @@ jobs:
             sudo cat /tmp/openvpn.log
             exit 1
           fi
-          echo "VPN connected (tun0 is up)"
+          echo "VPN connected (tun0 is up)."
           ip route | grep tun0 || true
 
       # --- Route check: runs only when debug=true ---
@@ -245,7 +280,7 @@ jobs:
             echo "$NAME ($HOST -> $IP): $(ip route get "$IP" | head -n 1)"
           done
 
-      # ================= PUBLIC PORTAL: diagnose, route and pin (runs AFTER VPN connects) =================
+      # ================= PUBLIC PORTAL: diagnose, route, and pin (AFTER VPN connects) =================
       - name: Public Portal Network Diagnosis & Route Fix
         id: public_net
         if: steps.tasks.outputs.run_fe == 'true'
@@ -260,18 +295,7 @@ jobs:
           PORT=443; case "$PUBLIC_URL" in http://*) PORT=80;; esac
           echo "ok=false" >> "$GITHUB_OUTPUT"
 
-          echo "=== 1. What the VPN server pushed to us ==="
-          sudo grep "PUSH_REPLY" /tmp/openvpn.log | head -n 2 || echo "(no PUSH_REPLY found in log)"
-          echo "--- route/dns directives in the .ovpn file:"
-          grep -E "^(route|route-nopull|pull-filter|dhcp-option)" /tmp/vpn.ovpn || echo "(none)"
-          echo "--- routes via tun0:"
-          ip route | grep tun0 || echo "(none)"
-          echo "--- runner DNS servers:"
-          grep nameserver /etc/resolv.conf
           VPN_DNS=$(sudo grep "PUSH_REPLY" /tmp/openvpn.log | grep -oE "dhcp-option DNS [0-9.]+" | awk '{print $3}' | head -n 1)
-          echo "--- VPN-pushed DNS: ${VPN_DNS:-none}"
-
-          echo "=== 2. IPs that $HOST resolves to (5 rounds, to catch rotation) ==="
           CANDS=$( {
             for i in 1 2 3 4 5; do
               dig +short +time=3 +tries=1 "$HOST" | grep -E '^[0-9.]+$'
@@ -280,51 +304,36 @@ jobs:
             done
             if [ -n "$PUBLIC_IP" ]; then echo "$PUBLIC_IP"; fi
           } | sort -u )
-          echo "$CANDS"
-          if [ -z "$CANDS" ]; then echo "::warning::$HOST did not resolve at all."; exit 0; fi
+          if [ -z "$CANDS" ]; then
+            echo "::warning::$HOST did not resolve."
+            exit 0
+          fi
 
-          echo "=== 3. TCP $PORT test per IP (direct, then via tun0) ==="
           tcp_ok() { timeout 6 bash -c "exec 3<>/dev/tcp/$1/$PORT" 2>/dev/null; }
           OK=false; USED=""; METHOD=""
           for IP in $CANDS; do
-            echo "--- candidate $IP"
-            echo "route before : $(ip route get "$IP" | head -n 1)"
             if tcp_ok "$IP"; then
-              METHOD="direct (no VPN route needed)"
+              METHOD="direct"
             else
-              echo "direct TCP $PORT failed -> adding route $IP/32 via tun0"
               sudo ip route replace "$IP/32" dev tun0
-              echo "route after  : $(ip route get "$IP" | head -n 1)"
               if tcp_ok "$IP"; then
-                METHOD="via tun0 (VPN server forwards to this IP)"
+                METHOD="via tun0"
               else
-                echo "TCP $PORT still unreachable via tun0"
                 sudo ip route del "$IP/32" dev tun0 2>/dev/null
                 continue
               fi
             fi
-            echo "TCP $PORT reachable: $METHOD -> pinning $IP for $HOST"
             echo "$IP $HOST" | sudo tee -a /etc/hosts >/dev/null
             CODE=$(curl -sS -o /dev/null -m 20 -w "%{http_code}" "$PUBLIC_URL" 2>/tmp/curl-err.txt)
-            echo "curl: http=$CODE $(cat /tmp/curl-err.txt)"
             if [ "$CODE" != "000" ]; then OK=true; USED="$IP"; break; fi
             sudo sed -i "/^$IP $HOST\$/d" /etc/hosts
           done
 
           if [ "$OK" = "true" ]; then
             echo "ok=true" >> "$GITHUB_OUTPUT"
-            echo "RESULT: public portal reachable at $USED, $METHOD"
-            echo "### Public portal network: OK ($USED, $METHOD)" >> "$GITHUB_STEP_SUMMARY"
+            echo "Public portal reachable at $USED ($METHOD)."
           else
-            echo "::warning::Public portal ($HOST) is not reachable from the runner. DNS returns private IPs, and the VPN server does not forward traffic to them. Ask the VPN administrator to push and forward the subnets listed above (candidate IPs)."
-            {
-              echo "### Public portal network: NOT reachable"
-              echo "Resolved private IPs:"
-              echo '```'
-              echo "$CANDS"
-              echo '```'
-              echo "The VPN server did not carry TCP $PORT traffic to any of them. This requires a VPN-side route or forward, a self-hosted runner, or a different PUBLIC_URL."
-            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::Public portal ($HOST) is not reachable from the runner. Existing public JSON will be preserved."
           fi
           exit 0
 
@@ -338,23 +347,17 @@ jobs:
         run: |
           IMG=mcr.microsoft.com/playwright:v1.65.1-noble
           HOST=$(printf "%s" "$CLIENT_URL" | sed -E 's#^[a-z]+://##; s#[/:].*$##')
-          echo "--- 1. container starts?"
-          timeout 60 docker run --rm --network host "$IMG" bash -c 'echo container-ok; node -v' \
-            || echo "FAILED: container start"
-          echo "--- 2. headless Chromium launches? (no xvfb)"
+          timeout 60 docker run --rm --network host "$IMG" bash -c 'echo container-ok; node -v' || echo "FAILED: container start"
           timeout 90 docker run --rm --init --ipc=host --network host -v "$GITHUB_WORKSPACE/frontend-repo:/work" -w /work "$IMG" \
             node -e "require('playwright').chromium.launch({headless:true}).then(async b=>{console.log('chromium-ok', b.version());await b.close()}).catch(e=>{console.error(e.message);process.exit(1)})" \
             || echo "FAILED: headless chromium"
-          echo "--- 3. DNS resolves $HOST inside container?"
-          timeout 60 docker run --rm --network host "$IMG" getent hosts "$HOST" \
-            || echo "FAILED: DNS"
-          echo "--- 4. site reachable through VPN?"
+          timeout 60 docker run --rm --network host "$IMG" getent hosts "$HOST" || echo "FAILED: DNS"
           timeout 60 docker run --rm --network host -e CLIENT_URL "$IMG" \
-            curl -sS -o /dev/null -m 20 -w "HTTP %{http_code}\n" "$CLIENT_URL" \
-            || echo "FAILED: network"
+            curl -sS -o /dev/null -m 20 -w "HTTP %{http_code}\n" "$CLIENT_URL" || echo "FAILED: network"
 
-      # ================= RUN EVERYTHING IN PARALLEL (inside the VPN) =================
+      # ================= RUN EVERYTHING IN PARALLEL (ISOLATED EXIT CODES) =================
       - name: Run Frontend, Liferay, Spring Boot & Technical in Parallel
+        id: extract
         timeout-minutes: 35
         env:
           RUN_FE: ${{ steps.tasks.outputs.run_fe }}
@@ -383,8 +386,10 @@ jobs:
           AZURE_PASSWORD: ${{ secrets.AZURE_PASSWORD }}
           AZURE_REPO_URL: ${{ vars.AZURE_REPO_URL }}
         run: |
+          mkdir -p /tmp/extract-status
           LR_PID=""; SB_PID=""; TC_PID=""; HB_PID=""
-          # Host heartbeat (logs a status line every 60 seconds)
+
+          # Host heartbeat (logs status every 60 seconds)
           (
             while true; do
               sleep 60
@@ -394,7 +399,7 @@ jobs:
           HB_PID=$!
           trap '[ -n "$HB_PID" ] && kill "$HB_PID" 2>/dev/null || true' EXIT
 
-          # ---------- Liferay (host, :8082) ----------
+          # ---------- Liferay Admin & Client (isolated exit codes, host :8082) ----------
           if [ "$RUN_LR" = "true" ]; then
             (
               (
@@ -408,28 +413,56 @@ jobs:
                   LIFERAY_BASE_URL="$url" LIFERAY_CLIENT_ID="$cid" LIFERAY_CLIENT_SECRET="$csec" \
                     java -jar "$JAR_FILE" > "/tmp/app-${name}.log" 2>&1 &
                   local pid=$!
+                  local ready=0
                   for i in $(seq 1 30); do
-                    if curl -s -o /dev/null http://localhost:8082; then break; fi
-                    if ! kill -0 "$pid" 2>/dev/null; then cat "/tmp/app-${name}.log"; exit 1; fi
+                    if curl -s -o /dev/null http://localhost:8082; then ready=1; break; fi
+                    if ! kill -0 "$pid" 2>/dev/null; then break; fi
                     sleep 1
                   done
-                  curl -sS -f --max-time 180 -X POST "http://localhost:8082/api/analyzer/discover/generate" \
-                    || { cat "/tmp/app-${name}.log"; kill -TERM "$pid" || true; exit 1; }
+                  if [ "$ready" -ne 1 ]; then
+                    cat "/tmp/app-${name}.log"
+                    kill -TERM "$pid" 2>/dev/null || true
+                    wait "$pid" 2>/dev/null || true
+                    return 1
+                  fi
+                  if ! curl -sS -f --max-time 180 -X POST "http://localhost:8082/api/analyzer/discover/generate"; then
+                    cat "/tmp/app-${name}.log"
+                    kill -TERM "$pid" 2>/dev/null || true
+                    wait "$pid" 2>/dev/null || true
+                    return 1
+                  fi
                   echo ""
-                  kill -TERM "$pid" || true
+                  kill -TERM "$pid" 2>/dev/null || true
                   wait "$pid" 2>/dev/null || true
-                  cp "$(ls -t generated/*.json | head -n 1)" "out/liferay-${name}.json"
+                  local latest
+                  latest=$(ls -t generated/*.json 2>/dev/null | head -n 1 || true)
+                  if [ -z "$latest" ]; then
+                    echo "No JSON output produced for Liferay ($name)."
+                    return 1
+                  fi
+                  cp "$latest" "out/liferay-${name}.json"
                   echo "=== Liferay ($name) DONE ==="
+                  return 0
                 }
-                run_scan "admin" "$LIFERAY_ADMIN_BASE_URL" "$LIFERAY_ADMIN_CLIENT_ID" "$LIFERAY_ADMIN_CLIENT_SECRET"
-                run_scan "client" "$LIFERAY_CLIENT_BASE_URL" "$LIFERAY_CLIENT_PORTAL_ID" "$LIFERAY_CLIENT_PORTAL_SECRET"
-              ) 2>&1 | sed -u 's/^/[LIFERAY]   /'
-              exit "${PIPESTATUS[0]}"
+
+                # Run admin and client independently so one failing never blocks the other
+                if run_scan "admin" "$LIFERAY_ADMIN_BASE_URL" "$LIFERAY_ADMIN_CLIENT_ID" "$LIFERAY_ADMIN_CLIENT_SECRET"; then
+                  echo "true" > /tmp/extract-status/be_lr_admin_ok
+                else
+                  echo "false" > /tmp/extract-status/be_lr_admin_ok
+                fi
+
+                if run_scan "client" "$LIFERAY_CLIENT_BASE_URL" "$LIFERAY_CLIENT_PORTAL_ID" "$LIFERAY_CLIENT_PORTAL_SECRET"; then
+                  echo "true" > /tmp/extract-status/be_lr_client_ok
+                else
+                  echo "false" > /tmp/extract-status/be_lr_client_ok
+                fi
+              ) 2>&1 | sed -u 's/^/[LIFERAY]    /'
             ) &
             LR_PID=$!
           fi
 
-          # ---------- Spring Boot (host, :8083) ----------
+          # ---------- Spring Boot Swagger (host :8083) ----------
           if [ "$RUN_SB" = "true" ]; then
             (
               (
@@ -453,9 +486,9 @@ jobs:
                 fi
                 curl -sS -f --max-time 180 -X POST "http://localhost:$SB_PORT/api/v1/documentation/generate/url" \
                   -H "Content-Type: application/json" -d "$PAYLOAD" \
-                  || { cat /tmp/app-springboot.log; kill -TERM "$pid" || true; exit 1; }
+                  || { cat /tmp/app-springboot.log; kill -TERM "$pid" 2>/dev/null || true; exit 1; }
                 echo ""
-                kill -TERM "$pid" || true
+                kill -TERM "$pid" 2>/dev/null || true
                 wait "$pid" 2>/dev/null || true
                 cp "$(ls -t generated/*.json | head -n 1)" springboot.json
                 echo "=== Spring Boot DONE ==="
@@ -465,9 +498,7 @@ jobs:
             SB_PID=$!
           fi
 
-          # ---------- Technical / Azure (host, :8080) ----------
-          # The analyzer writes four split JSON files to ./output (split-json enabled);
-          # the HTTP response body is discarded.
+          # ---------- Technical / Azure Source Code Analyzer (host :8080) ----------
           if [ "$RUN_TC" = "true" ]; then
             (
               (
@@ -491,12 +522,12 @@ jobs:
                 done
                 curl -sS -f --max-time 180 -X POST "http://localhost:8080/api/analyzer/scan" \
                   -H "Content-Type: application/json" -d '{"repositoryPath": "/tmp/azure-source-code/"}' \
-                  > /dev/null || { cat /tmp/app-technical.log; kill -TERM "$pid" || true; exit 1; }
+                  > /dev/null || { cat /tmp/app-technical.log; kill -TERM "$pid" 2>/dev/null || true; exit 1; }
                 for i in $(seq 1 30); do
                   if compgen -G "output/*.json" > /dev/null; then break; fi
                   sleep 1
                 done
-                kill -TERM "$pid" || true
+                kill -TERM "$pid" 2>/dev/null || true
                 wait "$pid" 2>/dev/null || true
                 if ! compgen -G "output/*.json" > /dev/null; then
                   echo "::error::No split JSON files generated in output/"
@@ -505,16 +536,18 @@ jobs:
                 fi
                 ls -la output/*.json
                 echo "=== Technical DONE ==="
-              ) 2>&1 | sed -u 's/^/[TECHNICAL] /'
+              ) 2>&1 | sed -u 's/^/[TECHNICAL]  /'
               exit "${PIPESTATUS[0]}"
             ) &
             TC_PID=$!
           fi
 
-          # ---------- Frontend (Docker, --network host => host /etc/hosts pin and tun0 routes visible) ----------
-          FE_EXIT=0
+          # ---------- Frontend Crawlers (Docker, 3 portals in parallel with isolated exit codes) ----------
+          FE_PUBLIC_OK=false; FE_CLIENT_OK=false; FE_ADMIN_OK=false
           if [ "$RUN_FE" = "true" ]; then
             echo "[HOST] starting frontend container at $(date -u +%T) (PUBLIC_OK=${PUBLIC_OK:-false})"
+            mkdir -p frontend-repo/output
+            rm -f frontend-repo/output/.crawl-status.env
             timeout --signal=TERM 30m docker run --rm --init --ipc=host --network host \
               --name fe-crawler \
               -v "${{ github.workspace }}/frontend-repo:/work" \
@@ -533,13 +566,14 @@ jobs:
                 echo "[FE-STATUS] Headless mode enabled (HEADLESS=true)"
                 P1=""
                 if [ "$PUBLIC_OK" = "true" ]; then
-                  echo "[FE-STATUS] Starting 3 crawlers (public, client, admin)..."
+                  echo "[FE-STATUS] Starting 3 crawlers in parallel (public, client, admin)..."
                   node crawler.js public & P1=$!
                 else
-                  echo "[FE-STATUS] Public portal NOT reachable from runner - skipping public crawler. Starting 2 crawlers (client, admin)..."
+                  echo "[FE-STATUS] Public portal unreachable - skipping public crawler. Starting client & admin..."
                 fi
                 node crawler.js client & P2=$!
                 node crawler.js admin  & P3=$!
+
                 alive() { [ -n "$1" ] && kill -0 "$1" 2>/dev/null; }
                 while alive "$P1" || alive "$P2" || alive "$P3"; do
                   sleep 30
@@ -551,45 +585,99 @@ jobs:
                   IMG_CNT=$(find output -type f \( -name "*.png" -o -name "*.jpg" -o -name "*.jpeg" -o -name "*.webp" \) 2>/dev/null | wc -l)
                   echo "[FE-STATUS] Active:${ACTIVE:- none} | Saved -> JSON: $JSON_CNT, Screenshots: $IMG_CNT"
                 done
-                F=0
-                if [ -n "$P1" ]; then wait $P1 || F=1; fi
-                wait $P2 || F=1
-                wait $P3 || F=1
-                exit $F
-              ' || FE_EXIT=$?
-            echo "[HOST] frontend container exited with code $FE_EXIT at $(date -u +%T)"
-            if [ "$FE_EXIT" -eq 124 ]; then
-              echo "::error::Frontend crawl hit the 30-minute timeout"
-            fi
+
+                PUB_OK=false; CLI_OK=false; ADM_OK=false
+                if [ -n "$P1" ] && wait "$P1"; then PUB_OK=true; fi
+                if wait "$P2"; then CLI_OK=true; fi
+                if wait "$P3"; then ADM_OK=true; fi
+                {
+                  echo "FE_PUBLIC_OK=$PUB_OK"
+                  echo "FE_CLIENT_OK=$CLI_OK"
+                  echo "FE_ADMIN_OK=$ADM_OK"
+                } > output/.crawl-status.env
+                echo "[FE-STATUS] Results -> public=$PUB_OK client=$CLI_OK admin=$ADM_OK"
+                exit 0
+              ' || echo "::warning::Frontend container exited abnormally (possible 30m timeout)."
             docker rm -f fe-crawler >/dev/null 2>&1 || true
-            if [ "$PUBLIC_OK" != "true" ]; then
-              if [ "$PUBLIC_REQUIRED" = "true" ]; then
-                echo "::error::Public portal was unreachable and PUBLIC_REQUIRED=true"
-                FE_EXIT=1
-              else
-                echo "::warning::Public crawler was skipped (portal unreachable). Existing public JSON stays as-is. Set PUBLIC_REQUIRED=true to make this fatal."
-              fi
+            if [ -f frontend-repo/output/.crawl-status.env ]; then
+              # shellcheck disable=SC1091
+              source frontend-repo/output/.crawl-status.env
+              rm -f frontend-repo/output/.crawl-status.env
             fi
           fi
 
-          LR_EXIT=0
+          # ---------- Collect Background Backend Results ----------
+          BE_LR_ADMIN_OK=false; BE_LR_CLIENT_OK=false; BE_SB_OK=false; BE_TC_OK=false
           if [ -n "$LR_PID" ]; then
-            wait "$LR_PID" || LR_EXIT=$?
-            echo "[HOST] liferay finished with code $LR_EXIT"
+            wait "$LR_PID" || true
+            BE_LR_ADMIN_OK=$(cat /tmp/extract-status/be_lr_admin_ok 2>/dev/null || echo false)
+            BE_LR_CLIENT_OK=$(cat /tmp/extract-status/be_lr_client_ok 2>/dev/null || echo false)
           fi
-          SB_EXIT=0
           if [ -n "$SB_PID" ]; then
-            wait "$SB_PID" || SB_EXIT=$?
-            echo "[HOST] springboot finished with code $SB_EXIT"
+            if wait "$SB_PID"; then BE_SB_OK=true; fi
           fi
-          TC_EXIT=0
           if [ -n "$TC_PID" ]; then
-            wait "$TC_PID" || TC_EXIT=$?
-            echo "[HOST] technical finished with code $TC_EXIT"
+            if wait "$TC_PID"; then BE_TC_OK=true; fi
           fi
-          if [ "$FE_EXIT" -ne 0 ] || [ "$LR_EXIT" -ne 0 ] || [ "$SB_EXIT" -ne 0 ] || [ "$TC_EXIT" -ne 0 ]; then
-            echo "::error::Failed -> frontend exit=$FE_EXIT, liferay exit=$LR_EXIT, springboot exit=$SB_EXIT, technical exit=$TC_EXIT"
+
+          # Backend Core (Liferay Admin + Spring Boot + Technical) is strictly ATOMIC
+          BE_CORE_OK=true
+          if [ "$RUN_LR" = "true" ] && [ "$BE_LR_ADMIN_OK" != "true" ]; then BE_CORE_OK=false; fi
+          if [ "$RUN_SB" = "true" ] && [ "$BE_SB_OK" != "true" ]; then BE_CORE_OK=false; fi
+          if [ "$RUN_TC" = "true" ] && [ "$BE_TC_OK" != "true" ]; then BE_CORE_OK=false; fi
+          if [ "$RUN_LR" != "true" ] && [ "$RUN_SB" != "true" ] && [ "$RUN_TC" != "true" ]; then BE_CORE_OK=false; fi
+
+          # Track whether anything succeeded vs partial failures
+          ANY_OK=false
+          PARTIAL_FAIL=false
+          [ "$FE_PUBLIC_OK" = "true" ] && ANY_OK=true
+          [ "$FE_CLIENT_OK" = "true" ] && ANY_OK=true
+          [ "$FE_ADMIN_OK" = "true" ] && ANY_OK=true
+          [ "$BE_CORE_OK" = "true" ] && ANY_OK=true
+          [ "$BE_LR_CLIENT_OK" = "true" ] && ANY_OK=true
+
+          if [ "$RUN_FE" = "true" ]; then
+            if [ "$PUBLIC_OK" = "true" ] && [ "$FE_PUBLIC_OK" != "true" ]; then PARTIAL_FAIL=true; fi
+            if [ "$PUBLIC_OK" != "true" ] && [ "$PUBLIC_REQUIRED" = "true" ]; then PARTIAL_FAIL=true; fi
+            [ "$FE_CLIENT_OK" != "true" ] && PARTIAL_FAIL=true
+            [ "$FE_ADMIN_OK" != "true" ] && PARTIAL_FAIL=true
+          fi
+          if [ "$RUN_LR" = "true" ] && { [ "$BE_LR_ADMIN_OK" != "true" ] || [ "$BE_LR_CLIENT_OK" != "true" ]; }; then PARTIAL_FAIL=true; fi
+          if [ "$RUN_SB" = "true" ] && [ "$BE_SB_OK" != "true" ]; then PARTIAL_FAIL=true; fi
+          if [ "$RUN_TC" = "true" ] && [ "$BE_TC_OK" != "true" ]; then PARTIAL_FAIL=true; fi
+
+          {
+            echo "fe_public_ok=$FE_PUBLIC_OK"
+            echo "fe_client_ok=$FE_CLIENT_OK"
+            echo "fe_admin_ok=$FE_ADMIN_OK"
+            echo "be_lr_admin_ok=$BE_LR_ADMIN_OK"
+            echo "be_lr_client_ok=$BE_LR_CLIENT_OK"
+            echo "be_sb_ok=$BE_SB_OK"
+            echo "be_tc_ok=$BE_TC_OK"
+            echo "be_core_ok=$BE_CORE_OK"
+            echo "partial_failure=$PARTIAL_FAIL"
+          } >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### Stage 1: Extraction Summary"
+            echo "| Source | Status |"
+            echo "| :--- | :--- |"
+            [ "$RUN_FE" = "true" ] && echo "| Frontend: Public | $FE_PUBLIC_OK |"
+            [ "$RUN_FE" = "true" ] && echo "| Frontend: Client | $FE_CLIENT_OK |"
+            [ "$RUN_FE" = "true" ] && echo "| Frontend: Admin | $FE_ADMIN_OK |"
+            [ "$RUN_LR" = "true" ] && echo "| Backend: Liferay Admin API | $BE_LR_ADMIN_OK |"
+            [ "$RUN_SB" = "true" ] && echo "| Backend: Spring Boot Swagger | $BE_SB_OK |"
+            [ "$RUN_TC" = "true" ] && echo "| Backend: Technical (Azure Repo) | $BE_TC_OK |"
+            [ "$RUN_LR" = "true" ] && echo "| Backend: Client Liferay API | $BE_LR_CLIENT_OK |"
+            echo "| **Backend Core Atomic Eligibility** | **$BE_CORE_OK** |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$ANY_OK" != "true" ]; then
+            echo "::error::All requested extraction tasks failed."
             exit 1
+          fi
+          if [ "$PARTIAL_FAIL" = "true" ]; then
+            echo "::warning::Some extraction targets failed. Continuing with all successful targets."
           fi
 
       - name: Clean Up (Disconnect VPN, Remove Azure Source, Fix Permissions)
@@ -598,7 +686,7 @@ jobs:
           if [ -f /tmp/openvpn.pid ]; then sudo kill -TERM "$(cat /tmp/openvpn.pid)" || true; fi
           sudo killall openvpn 2>/dev/null || true
           sudo rm -f /tmp/vpn.ovpn /tmp/vpn-pass.txt /tmp/vpn-auth.txt /tmp/openvpn.log /tmp/openvpn.pid
-          rm -rf /tmp/azure-source-code
+          rm -rf /tmp/azure-source-code /tmp/extract-status
           if [ -d frontend-repo/output ]; then
             sudo chown -R "$(id -u):$(id -g)" frontend-repo/output
           fi
@@ -641,15 +729,22 @@ jobs:
           path: backend-repo/source-code-analyzer/output/*.json
           retention-days: 1
           overwrite: true
-          if-no-files-found: warn
+          if-no-files-found: ignore
 
   # ====================================================================
-  # STAGE 2: FAN-IN (Validate JSON, Strip Volatile Fields & Commit Atomically)
+  # STAGE 2: ISOLATED 5-UNIT JSON SYNC & FAN-IN GATE
+  #   Commit 1 (Independent): frontend/public/
+  #   Commit 2 (Independent): frontend/client/
+  #   Commit 3 (Independent): frontend/admin/
+  #   Commit 4 (Atomic Core): backend/admin-api/liferay/ + springboot/ + technical/
+  #   Commit 5 (Independent): backend/client-api/
+  #   All commits carry [skip ci]; pushed once so Stage 3 triggers exactly ONCE.
   # ====================================================================
   sync-json-data:
     needs: [vpn-extract-all]
     if: >-
       !cancelled() &&
+      needs.vpn-extract-all.result == 'success' &&
       github.event_name != 'push' &&
       (inputs.start_from == 'all' || inputs.start_from == 'frontend-only' || inputs.start_from == 'backend-only' || inputs.start_from == '')
     runs-on: ubuntu-latest
@@ -663,119 +758,163 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-
-      - name: Warn on Partial Extraction
-        if: contains(needs.*.result, 'failure')
-        run: echo "::warning::Some extraction jobs failed. Only data from the successful jobs will be synced (partial update)."
+          fetch-depth: 1
 
       - name: Download All Frontend & Backend Artifacts
         uses: actions/download-artifact@v4
         with:
           path: incoming
 
-      - name: Normalize JSON & Create a Single Atomic Commit
+      - name: Normalize JSON & Commit per Isolated Unit
         id: dedup
+        env:
+          FE_PUBLIC_OK: ${{ needs.vpn-extract-all.outputs.fe_public_ok }}
+          FE_CLIENT_OK: ${{ needs.vpn-extract-all.outputs.fe_client_ok }}
+          FE_ADMIN_OK: ${{ needs.vpn-extract-all.outputs.fe_admin_ok }}
+          BE_CORE_OK: ${{ needs.vpn-extract-all.outputs.be_core_ok }}
+          BE_LR_CLIENT_OK: ${{ needs.vpn-extract-all.outputs.be_lr_client_ok }}
+          RUN_ID: ${{ github.run_id }}
         run: |
           mkdir -p frontend backend/admin-api/springboot backend/admin-api/liferay backend/client-api backend/technical
-          FE_JSON_CHANGED=0
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
           JQ_NORM='if type == "object" then del(.generatedAt, .timestamp, .runId, .crawledAt) else . end'
+          COMMITS_CREATED=0
 
-          # 1. Frontend JSON files & screenshots
-          for dir in incoming/frontend-*; do
-            [ -d "$dir" ] || continue
-            while IFS= read -r file; do
-              rel="${file#$dir/}"
-              dest="frontend/$rel"
-              mkdir -p "$(dirname "$dest")"
-              if ! jq -S "$JQ_NORM" "$file" > /tmp/norm.json 2>/dev/null; then
-                echo "::warning::Invalid JSON skipped: $file"
-                continue
-              fi
-              if [ ! -f "$dest" ] || ! cmp -s /tmp/norm.json "$dest"; then
-                cp /tmp/norm.json "$dest"
-                FE_JSON_CHANGED=1
-              fi
-            done < <(find "$dir" -type f -name "*.json")
-
-            while IFS= read -r file; do
-              rel="${file#$dir/}"
-              dest="frontend/$rel"
-              mkdir -p "$(dirname "$dest")"
-              if [ "$FE_JSON_CHANGED" -eq 1 ] || [ ! -f "$dest" ]; then
-                cp "$file" "$dest"
-              fi
-            done < <(find "$dir" -type f \( -name "*.png" -o -name "*.jpg" -o -name "*.jpeg" -o -name "*.webp" \))
-          done
-
-          # 2. Backend JSON files
-          sync_be() {
+          sync_json_file() {
             local src="$1" dest="$2"
             [ -f "$src" ] || return 0
+            mkdir -p "$(dirname "$dest")"
             if ! jq -S "$JQ_NORM" "$src" > /tmp/norm.json 2>/dev/null; then
-              echo "::warning::Invalid backend JSON skipped: $src"
+              echo "::warning::Invalid JSON skipped: $src"
               return 0
             fi
             if [ ! -f "$dest" ] || ! cmp -s /tmp/norm.json "$dest"; then
               cp /tmp/norm.json "$dest"
             fi
           }
-          sync_be "incoming/backend-springboot-${{ github.run_id }}/springboot.json" "backend/admin-api/springboot/springboot.json"
-          sync_be "incoming/backend-liferay-${{ github.run_id }}/liferay-admin.json" "backend/admin-api/liferay/liferay.json"
-          sync_be "incoming/backend-liferay-${{ github.run_id }}/liferay-client.json" "backend/client-api/liferay-client.json"
 
-          # Technical: four split JSON files -> backend/technical/
-          TECH_DIR="incoming/backend-technical-${{ github.run_id }}"
-          if compgen -G "${TECH_DIR}/*.json" > /dev/null; then
-            rm -f backend/technical/technical.json
-            for f in "${TECH_DIR}"/*.json; do
-              sync_be "$f" "backend/technical/$(basename "$f")"
-            done
+          sync_frontend_portal() {
+            local portal="$1" ok_flag="$2"
+            if [ "$ok_flag" != "true" ]; then
+              echo "::notice::Skipping frontend/$portal commit (crawl did not succeed)."
+              return 0
+            fi
+            local src_dir="incoming/frontend-all-${RUN_ID}/${portal}"
+            if [ ! -d "$src_dir" ]; then
+              echo "::notice::No output folder found for frontend/$portal."
+              return 0
+            fi
+
+            while IFS= read -r file; do
+              local rel="${file#$src_dir/}"
+              sync_json_file "$file" "frontend/${portal}/${rel}"
+            done < <(find "$src_dir" -type f -name "*.json")
+
+            # Copy screenshots only when content actually changed (prevents Git repo bloat)
+            while IFS= read -r file; do
+              local rel="${file#$src_dir/}"
+              local dest="frontend/${portal}/${rel}"
+              mkdir -p "$(dirname "$dest")"
+              if [ ! -f "$dest" ] || ! cmp -s "$file" "$dest"; then
+                cp "$file" "$dest"
+              fi
+            done < <(find "$src_dir" -type f \( -name "*.png" -o -name "*.jpg" -o -name "*.jpeg" -o -name "*.webp" \))
+
+            git add "frontend/${portal}"
+            if ! git diff --staged --quiet; then
+              git commit -m "chore(crawl): sync ${portal} frontend data [run:${RUN_ID}] [skip ci]"
+              COMMITS_CREATED=$((COMMITS_CREATED + 1))
+            fi
+          }
+
+          # 1-3. Independent Frontend Commits (Public, Client, Admin)
+          sync_frontend_portal "public" "$FE_PUBLIC_OK"
+          sync_frontend_portal "client" "$FE_CLIENT_OK"
+          sync_frontend_portal "admin"  "$FE_ADMIN_OK"
+
+          # 4. Atomic Backend Core Commit (Admin Liferay API + Spring Boot Swagger + Azure Source Code)
+          if [ "$BE_CORE_OK" = "true" ]; then
+            sync_json_file "incoming/backend-liferay-${RUN_ID}/liferay-admin.json" "backend/admin-api/liferay/liferay.json"
+            sync_json_file "incoming/backend-springboot-${RUN_ID}/springboot.json" "backend/admin-api/springboot/springboot.json"
+
+            TECH_DIR="incoming/backend-technical-${RUN_ID}"
+            if compgen -G "${TECH_DIR}/*.json" > /dev/null; then
+              rm -f backend/technical/technical.json
+              for f in "${TECH_DIR}"/*.json; do
+                sync_json_file "$f" "backend/technical/$(basename "$f")"
+              done
+            fi
+
+            git add backend/admin-api/liferay backend/admin-api/springboot backend/technical
+            if ! git diff --staged --quiet; then
+              git commit -m "chore(backend): atomic sync admin-api, springboot-api & technical JSON [run:${RUN_ID}] [skip ci]"
+              COMMITS_CREATED=$((COMMITS_CREATED + 1))
+            fi
           else
-            echo "::notice::No technical artifact in this run; existing backend/technical/ left untouched."
+            echo "::notice::Skipping atomic backend core commit (one or more core parsers failed or were not run)."
           fi
+
+          # 5. Independent Client API Commit
+          if [ "$BE_LR_CLIENT_OK" = "true" ]; then
+            sync_json_file "incoming/backend-liferay-${RUN_ID}/liferay-client.json" "backend/client-api/liferay-client.json"
+            git add backend/client-api
+            if ! git diff --staged --quiet; then
+              git commit -m "chore(api): sync client Liferay API JSON [run:${RUN_ID}] [skip ci]"
+              COMMITS_CREATED=$((COMMITS_CREATED + 1))
+            fi
+          else
+            echo "::notice::Skipping client API commit (parser did not succeed or was not run)."
+          fi
+
           rm -f /tmp/norm.json
 
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add frontend backend
-          if git diff --staged --quiet; then
+          if [ "$COMMITS_CREATED" -eq 0 ]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "### JSON sync: no changes" >> "$GITHUB_STEP_SUMMARY"
+            echo "### Stage 2: JSON sync — no changes detected" >> "$GITHUB_STEP_SUMMARY"
           else
-            git commit -m "chore: sync frontend & backend JSON [run:${{ github.run_id }}] [skip ci]"
-            git pull --rebase origin main
-            git push
+            for i in 1 2 3 4 5; do
+              if git pull --rebase origin main && git push origin main; then break; fi
+              echo "Push conflict on attempt $i, retrying..."
+              sleep $((i * 3))
+              if [ "$i" -eq 5 ]; then exit 1; fi
+            done
             echo "changed=true" >> "$GITHUB_OUTPUT"
             {
-              echo "### JSON sync: changes committed"
+              echo "### Stage 2: JSON sync — ${COMMITS_CREATED} isolated commit(s) pushed"
               echo '```'
-              git show --stat --oneline HEAD | head -n 40
+              git log -n "$COMMITS_CREATED" --oneline
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   # ====================================================================
-  # STAGE 3: PIPELINE 3 - AI MDX GENERATOR (Artifact Only; No Commit Yet)
+  # STAGE 3: PIPELINE 3 - SINGLE FAN-IN AI MDX GENERATOR
+  #   Runs ONCE after all Stage 2 commits finish (zero duplicate LLM calls).
+  #   Includes 2s syntax fail-fast gate and safe concurrency.
   # ====================================================================
   p3-generate-mdx:
     needs: [sync-json-data]
     if: >-
       !cancelled() &&
-      !contains(needs.*.result, 'failure') &&
+      needs.sync-json-data.result != 'failure' &&
       github.event_name != 'push' &&
       inputs.start_from != 'deploy' &&
       (needs.sync-json-data.outputs.changed == 'true' ||
        inputs.start_from == 'generate' ||
-       inputs.force_ai == true)
+       inputs.force_ai == true ||
+       inputs.only_missing == true)
     runs-on: ubuntu-latest
-    timeout-minutes: 360
+    timeout-minutes: 120
     outputs:
       mdx_changed: ${{ steps.check_mdx.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ needs.sync-json-data.outputs.sha || github.sha }}
+          fetch-depth: 1
 
       - uses: actions/setup-python@v5
         with:
@@ -783,11 +922,14 @@ jobs:
           cache: 'pip'
           cache-dependency-path: 'requirements.txt'
 
+      - name: Pre-Flight Python Syntax Gate (Fail-Fast)
+        run: python3 -m py_compile scripts/compile_mdx.py scripts/mdx_generator/*.py
+
       - name: Install Tesseract & Python Dependencies
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends tesseract-ocr
-          pip install -r requirements.txt
+          pip install -q -r requirements.txt
 
       - name: Offline Self-Test
         if: inputs.mock_ai != true
@@ -797,15 +939,18 @@ jobs:
             --docs-root /tmp/test-docs --static-root /tmp/test-static \
             --manifest /tmp/test-manifest.json
 
-      - name: Compile JSON to MDX (Parallel AI Calls)
+      - name: Compile JSON to MDX (Single Batched AI Run)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          GEMINI_CONCURRENCY: ${{ vars.GEMINI_CONCURRENCY || '2' }}
           FORCE_AI: ${{ inputs.force_ai }}
+          ONLY_MISSING: ${{ inputs.only_missing }}
           MOCK_AI: ${{ inputs.mock_ai }}
         run: |
           EXTRA_FLAGS=""
           if [ "$FORCE_AI" = "true" ]; then EXTRA_FLAGS="$EXTRA_FLAGS --force"; fi
+          if [ "$ONLY_MISSING" = "true" ]; then EXTRA_FLAGS="$EXTRA_FLAGS --only-missing"; fi
           if [ "$MOCK_AI" = "true" ]; then EXTRA_FLAGS="$EXTRA_FLAGS --mock"; fi
 
           set +e
@@ -814,13 +959,13 @@ jobs:
             --docs-root ./docusaurus/docs \
             --static-root ./docusaurus/static \
             --manifest ./.sync-manifest.json \
-            --concurrency 3 \
+            --concurrency "${GEMINI_CONCURRENCY}" \
             $EXTRA_FLAGS
           EXIT_CODE=$?
           set -e
 
           if [ "$EXIT_CODE" -eq 1 ]; then
-            echo "::warning::Partial MDX compilation (exit code 1). Some files were skipped; check the logs for details."
+            echo "::warning::Partial MDX compilation (exit code 1). Some files failed; successful files will still be validated."
           elif [ "$EXIT_CODE" -gt 1 ]; then
             echo "::error::Fatal compiler error ($EXIT_CODE)."
             exit "$EXIT_CODE"
@@ -835,7 +980,7 @@ jobs:
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
             {
-              echo "### MDX changes"
+              echo "### Stage 3: MDX changes"
               echo '```'
               git diff --staged --stat | tail -n 40
               echo '```'
@@ -856,13 +1001,16 @@ jobs:
           include-hidden-files: true
 
   # ====================================================================
-  # STAGE 4: VALIDATE ALL 3 PORTALS -> COMMIT MDX -> DEPLOY PAGES
+  # STAGE 4: PORTAL-ISOLATED BUILD -> SELECTIVE MDX COMMIT -> SAFE DEPLOY
+  #   If 1 portal fails build, passed portals still commit their MDX and deploy,
+  #   while failed portals keep their last-known-good live version.
   # ====================================================================
   p4-build-portals:
     needs: [sync-json-data, p3-generate-mdx]
     if: >-
       !cancelled() &&
-      !contains(needs.*.result, 'failure') &&
+      needs.sync-json-data.result != 'failure' &&
+      needs.p3-generate-mdx.result != 'failure' &&
       (github.event_name == 'push' ||
        inputs.start_from == 'deploy' ||
        needs.p3-generate-mdx.outputs.mdx_changed == 'true')
@@ -876,6 +1024,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ needs.sync-json-data.outputs.sha || github.sha }}
+          fetch-depth: 1
 
       - name: Overlay Generated MDX Artifact
         if: needs.p3-generate-mdx.outputs.mdx_changed == 'true'
@@ -919,9 +1068,10 @@ jobs:
   p4-commit-mdx:
     needs: [p3-generate-mdx, p4-build-portals]
     if: >-
+      always() &&
       !cancelled() &&
-      needs.p4-build-portals.result == 'success' &&
       needs.p3-generate-mdx.outputs.mdx_changed == 'true' &&
+      (needs.p4-build-portals.result == 'success' || needs.p4-build-portals.result == 'failure') &&
       inputs.mock_ai != true
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -931,49 +1081,235 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+          fetch-depth: 1
 
-      - name: Download Validated MDX Artifact
+      - name: Download Passed Portal Build Markers
+        uses: actions/download-artifact@v4
+        with:
+          pattern: build-*-${{ github.run_id }}
+          path: _passed_builds
+
+      - name: Download Generated MDX Artifact into Staging
         uses: actions/download-artifact@v4
         with:
           name: generated-mdx-${{ github.run_id }}
-          path: .
+          path: _gen_mdx
 
-      - name: Commit & Push Validated MDX
+      - name: Selectively Commit Validated Portals & Merge Manifest
+        env:
+          RUN_ID: ${{ github.run_id }}
         run: |
+          PASSED=()
+          [ -d "_passed_builds/build-user-${RUN_ID}" ]   && PASSED+=("user")
+          [ -d "_passed_builds/build-client-${RUN_ID}" ] && PASSED+=("client")
+          [ -d "_passed_builds/build-admin-${RUN_ID}" ]  && PASSED+=("admin")
+
+          if [ "${#PASSED[@]}" -eq 0 ]; then
+            echo "::warning::No portals passed build validation. Skipping MDX commit."
+            exit 0
+          fi
+
+          echo "Passed portals eligible for MDX commit: ${PASSED[*]}"
+
+          copy_tree() {
+            local rel="$1"
+            if [ -d "_gen_mdx/${rel}" ]; then
+              mkdir -p "$(dirname "${rel}")"
+              rm -rf "${rel}"
+              cp -a "_gen_mdx/${rel}" "${rel}"
+            fi
+          }
+
+          for p in "${PASSED[@]}"; do
+            case "$p" in
+              user)
+                copy_tree "docusaurus/docs/govcon360-system-documentation"
+                copy_tree "docusaurus/static/img/public"
+                copy_tree "docusaurus/static/img/govcon360"
+                ;;
+              client)
+                copy_tree "docusaurus/docs/client-documentation"
+                copy_tree "docusaurus/static/img/client"
+                copy_tree "docusaurus/static/img/asponte"
+                ;;
+              admin)
+                copy_tree "docusaurus/docs/admin-documentation"
+                copy_tree "docusaurus/static/img/admin"
+                ;;
+            esac
+          done
+
+          # Merge ONLY passed portals' keys into .sync-manifest.json so failed portals retry next run
+          PASSED_CSV=$(IFS=,; echo "${PASSED[*]}")
+          python3 - "$PASSED_CSV" <<'PYEOF'
+          import json, sys
+          from pathlib import Path
+
+          passed = set(sys.argv[1].split(","))
+          prefixes = []
+          if "user" in passed:
+              prefixes += ["frontend::public::", "frontend::govcon360::"]
+          if "client" in passed:
+              prefixes += ["frontend::client::", "frontend::asponte::"]
+          if "admin" in passed:
+              prefixes += ["frontend::admin::", "api::", "technical::"]
+
+          repo_path = Path(".sync-manifest.json")
+          gen_path = Path("_gen_mdx/.sync-manifest.json")
+          repo_manifest = json.loads(repo_path.read_text(encoding="utf-8")) if repo_path.is_file() else {}
+          gen_manifest = json.loads(gen_path.read_text(encoding="utf-8")) if gen_path.is_file() else {}
+
+          for k, v in gen_manifest.items():
+              if any(k.startswith(pref) for pref in prefixes):
+                  repo_manifest[k] = v
+
+          repo_path.write_text(json.dumps(repo_manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+          PYEOF
+
+          rm -rf _passed_builds _gen_mdx
+
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add docusaurus/docs docusaurus/static .sync-manifest.json
           if ! git diff --staged --quiet; then
-            git commit -m "docs: sync AI-generated MDX [run:${{ github.run_id }}] [skip ci]"
-            git pull --rebase origin main
-            git push
+            git commit -m "docs: sync validated MDX (${PASSED_CSV}) [run:${RUN_ID}] [skip ci]"
+            for i in 1 2 3 4 5; do
+              if git pull --rebase origin main && git push origin main; then break; fi
+              sleep $((i * 3))
+              if [ "$i" -eq 5 ]; then exit 1; fi
+            done
           fi
 
   p4-package-pages:
     needs: [p4-build-portals]
     if: >-
+      always() &&
       !cancelled() &&
-      needs.p4-build-portals.result == 'success' &&
+      (needs.p4-build-portals.result == 'success' || needs.p4-build-portals.result == 'failure') &&
       inputs.mock_ai != true
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      deployable: ${{ steps.assemble.outputs.deployable }}
+      partial_deploy: ${{ steps.assemble.outputs.partial_deploy }}
+      user_fresh: ${{ steps.assemble.outputs.user_fresh }}
+      client_fresh: ${{ steps.assemble.outputs.client_fresh }}
+      admin_fresh: ${{ steps.assemble.outputs.admin_fresh }}
     steps:
-      - uses: actions/download-artifact@v4
-        with: { name: 'build-user-${{ github.run_id }}', path: build-all/user }
-      - uses: actions/download-artifact@v4
-        with: { name: 'build-client-${{ github.run_id }}', path: build-all/client }
-      - uses: actions/download-artifact@v4
-        with: { name: 'build-admin-${{ github.run_id }}', path: build-all/admin }
-      - uses: actions/upload-pages-artifact@v3
+      - name: Download All Passed Portal Builds
+        uses: actions/download-artifact@v4
+        with:
+          pattern: build-*-${{ github.run_id }}
+          path: incoming-builds
+
+      # Restore last-known-good cached builds for any portal that failed this run
+      - name: Restore Last-Good Cache (User)
+        uses: actions/cache/restore@v4
+        with:
+          path: fallback-builds/user
+          key: pages-last-good-user-${{ github.run_id }}
+          restore-keys: |
+            pages-last-good-user-
+
+      - name: Restore Last-Good Cache (Client)
+        uses: actions/cache/restore@v4
+        with:
+          path: fallback-builds/client
+          key: pages-last-good-client-${{ github.run_id }}
+          restore-keys: |
+            pages-last-good-client-
+
+      - name: Restore Last-Good Cache (Admin)
+        uses: actions/cache/restore@v4
+        with:
+          path: fallback-builds/admin
+          key: pages-last-good-admin-${{ github.run_id }}
+          restore-keys: |
+            pages-last-good-admin-
+
+      - name: Assemble Multi-Portal Site (Fresh + Fallback for Failed Portals)
+        id: assemble
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p build-all
+          FRESH_COUNT=0
+          PARTIAL=false
+          SUMMARY_ROWS=""
+
+          for p in user client admin; do
+            FRESH_DIR="incoming-builds/build-${p}-${RUN_ID}"
+            FALLBACK_DIR="fallback-builds/${p}"
+            if [ -d "$FRESH_DIR" ] && [ -n "$(ls -A "$FRESH_DIR" 2>/dev/null)" ]; then
+              cp -a "$FRESH_DIR" "build-all/${p}"
+              FRESH_COUNT=$((FRESH_COUNT + 1))
+              echo "${p}_fresh=true" >> "$GITHUB_OUTPUT"
+              SUMMARY_ROWS="${SUMMARY_ROWS}| ${p} | Deployed (fresh build) |\n"
+            elif [ -d "$FALLBACK_DIR" ] && [ -n "$(ls -A "$FALLBACK_DIR" 2>/dev/null)" ]; then
+              cp -a "$FALLBACK_DIR" "build-all/${p}"
+              PARTIAL=true
+              echo "${p}_fresh=false" >> "$GITHUB_OUTPUT"
+              echo "::warning::Portal '${p}' build failed; preserving last-known-good version."
+              SUMMARY_ROWS="${SUMMARY_ROWS}| ${p} | Preserved (previous live build) |\n"
+            else
+              PARTIAL=true
+              echo "${p}_fresh=false" >> "$GITHUB_OUTPUT"
+              echo "::warning::Portal '${p}' build failed and no cached fallback exists yet."
+              SUMMARY_ROWS="${SUMMARY_ROWS}| ${p} | Unavailable (failed, no cache) |\n"
+            fi
+          done
+
+          if [ "$FRESH_COUNT" -gt 0 ]; then
+            echo "deployable=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deployable=false" >> "$GITHUB_OUTPUT"
+            echo "::error::All 3 portal builds failed. Aborting deployment."
+          fi
+          echo "partial_deploy=$PARTIAL" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### Stage 4: Portal Packaging Summary"
+            echo "| Portal | Deployment Status |"
+            echo "| :--- | :--- |"
+            printf "%b" "$SUMMARY_ROWS"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Persist fresh builds as new last-known-good snapshots
+      - name: Save Last-Good Cache (User)
+        if: steps.assemble.outputs.user_fresh == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: build-all/user
+          key: pages-last-good-user-${{ github.run_id }}
+
+      - name: Save Last-Good Cache (Client)
+        if: steps.assemble.outputs.client_fresh == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: build-all/client
+          key: pages-last-good-client-${{ github.run_id }}
+
+      - name: Save Last-Good Cache (Admin)
+        if: steps.assemble.outputs.admin_fresh == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: build-all/admin
+          key: pages-last-good-admin-${{ github.run_id }}
+
+      - name: Upload Pages Artifact
+        if: steps.assemble.outputs.deployable == 'true'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: ./build-all
 
   p4-deploy:
     needs: [p4-package-pages, p4-commit-mdx]
     if: >-
+      always() &&
       !cancelled() &&
-      !contains(needs.*.result, 'failure') &&
       needs.p4-package-pages.result == 'success' &&
+      needs.p4-package-pages.outputs.deployable == 'true' &&
+      needs.p4-commit-mdx.result != 'failure' &&
       inputs.mock_ai != true
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -988,22 +1324,36 @@ jobs:
         uses: actions/deploy-pages@v4
 
   # ====================================================================
-  # FAILURE ALERT (Slack Webhook)
+  # FAILURE / PARTIAL-FAILURE ALERT (Slack Webhook)
   # ====================================================================
   notify-failure:
     needs: [vpn-extract-all, sync-json-data, p3-generate-mdx, p4-build-portals, p4-commit-mdx, p4-package-pages, p4-deploy]
-    if: failure()
+    if: >-
+      always() &&
+      !cancelled() &&
+      (contains(needs.*.result, 'failure') ||
+       needs.vpn-extract-all.outputs.partial_failure == 'true' ||
+       needs.p4-package-pages.outputs.partial_deploy == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
       - name: Send Slack Alert
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          PARTIAL_EXTRACT: ${{ needs.vpn-extract-all.outputs.partial_failure }}
+          PARTIAL_DEPLOY: ${{ needs.p4-package-pages.outputs.partial_deploy }}
+          DEPLOY_RESULT: ${{ needs.p4-deploy.result }}
         run: |
           if [ -z "$SLACK_WEBHOOK_URL" ]; then
-            echo "::warning::The SLACK_WEBHOOK_URL secret is not set, so the alert was skipped."
+            echo "::warning::SLACK_WEBHOOK_URL secret is not set; alert skipped."
             exit 0
           fi
-          curl -X POST -H 'Content-type: application/json' \
-            --data "{\"text\":\"❌ *Master Docs Pipeline Failed* (Run ID: \`${{ github.run_id }}\`)\nLogs: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}" \
-            "$SLACK_WEBHOOK_URL"
+          if [ "$DEPLOY_RESULT" = "success" ]; then
+            HEADER="⚠️ *Master Docs Pipeline Completed with Partial Failures*"
+          else
+            HEADER="❌ *Master Docs Pipeline Failed*"
+          fi
+          PAYLOAD=$(jq -n \
+            --arg text "${HEADER} (Run ID: \`${{ github.run_id }}\`)\nPartial Extract: \`${PARTIAL_EXTRACT:-false}\` | Partial Deploy: \`${PARTIAL_DEPLOY:-false}\`\nLogs: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            '{text: $text}')
+          curl -sS -X POST -H 'Content-type: application/json' --data "$PAYLOAD" "$SLACK_WEBHOOK_URL"
