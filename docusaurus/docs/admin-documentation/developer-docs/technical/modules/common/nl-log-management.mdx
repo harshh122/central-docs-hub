@@ -1,0 +1,134 @@
+---
+id: "nl-log-management"
+title: "nl-log-management"
+sidebar_position: 9
+description: "Documentation for nl-log-management."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Architectural Overview & Module Dependencies
+
+The `nl-log-management` backend and frontend subsystem provides administrative log viewing, streaming, filtering, and range downloading capabilities within the Liferay portal ecosystem. The module bridges an OSGi-managed Java backend (exposing MVC portlets and resource commands) with an xterm.js-powered frontend workspace that dynamically fetches, decompresses, and colorizes log outputs.
+
+```mermaid
+flowchart TD
+    subgraph Portal["Liferay Portal Environment"]
+        UI["Admin UI & Panel App"] --> Portlet["LogManagementPortlet"]
+        Portlet --> AccessChecker["LogManagementAccessChecker"]
+        Portlet --> ResourceCmds["LogDownloadMVCResourceCommand & LogRangeDownloadMVCResourceCommand"]
+        ResourceCmds --> LogsUtil["LogsUtil"]
+        ResourceCmds --> Config["LogManagementConfiguration"]
+        AccessChecker --> RoleUtil["RoleUtil"]
+    end
+    subgraph Storage["File System"]
+        LogsUtil --> Disk[("Liferay Home / Logs Directory")]
+    end
+    subgraph Frontend["Client-Side Subsystem"]
+        Main["main.js"] --> Fetcher["log-fetcher.js"]
+        Main --> Renderer["log-renderer.js"]
+        Main --> Colorizer["ansi-colorizer.js"]
+        Main --> Terminal["terminal-manager.js"]
+        Main --> Controls["ui-controls.js"]
+        Fetcher -->|"GET /serveResource"| ResourceCmds
+    end
+```
+
+### Module Summary
+
+| Metric | Count |
+| :--- | :--- |
+| Custom Class Count | 10 |
+| Generated Class Count | 0 |
+
+---
+
+## Class & Method Reference
+
+The Java backend consists of OSGi components, resource command controllers, configuration interfaces, and utility helpers residing under `nl.log.management`.
+
+| Class | Package / Annotations | Relationships (Extends / Implements / Injected Dependencies) | Method | Input Parameters | Return Type | Description & Dependencies |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `LogDownloadMVCResourceCommand` | `nl.log.management.resource`<br/>`@Component` | Implements: `MVCResourceCommand`<br/>Injected: `LogManagementAccessChecker _accessChecker`, `ConfigurationProvider _configurationProvider` | `serveResource` | `ResourceRequest resourceRequest`, `ResourceResponse resourceResponse` | `boolean` | Handles single log file streaming and preview retrieval. Depends on `LogManagementConfiguration`, `LogManagementPortletKeys`, `LogManagementAccessChecker`, `LogsUtil`. |
+| `LogDownloadMVCResourceCommand` | `nl.log.management.resource`<br/>`@Component` | Implements: `MVCResourceCommand`<br/>Injected: `LogManagementAccessChecker _accessChecker`, `ConfigurationProvider _configurationProvider` | `streamFile` | `HttpServletResponse response`, `File file` | `boolean` | Streams complete log files to the client response stream. |
+| `LogDownloadMVCResourceCommand` | `nl.log.management.resource`<br/>`@Component` | Implements: `MVCResourceCommand`<br/>Injected: `LogManagementAccessChecker _accessChecker`, `ConfigurationProvider _configurationProvider` | `streamPreview` | `HttpServletResponse response`, `File file`, `long offset`, `LogManagementConfiguration config` | `boolean` | Streams incremental log previews based on file offsets. |
+| `LogRangeDownloadMVCResourceCommand` | `nl.log.management.resource`<br/>`@Component` | Implements: `MVCResourceCommand`<br/>Injected: `LogManagementAccessChecker _accessChecker`, `ConfigurationProvider _configurationProvider` | `serveResource` | `ResourceRequest resourceRequest`, `ResourceResponse resourceResponse` | `boolean` | Handles multi-file date range export requests. Depends on `LogManagementConfiguration`, `LogManagementPortletKeys`, `LogManagementAccessChecker`, `LogsUtil`. |
+| `LogRangeDownloadMVCResourceCommand` | `nl.log.management.resource`<br/>`@Component` | Implements: `MVCResourceCommand`<br/>Injected: `LogManagementAccessChecker _accessChecker`, `ConfigurationProvider _configurationProvider` | `streamZip` | `HttpServletResponse response`, `List<File> files`, `String fromDateParam`, `String toDateParam`, `LogManagementConfiguration config` | `boolean` | Packages matching log files into an archived ZIP stream. |
+| `LogManagementAccessChecker` | `nl.log.management.util`<br/>`@Component` | Injected: `RoleLocalService _roleLocalService`, `UserLocalService _userLocalService` | `hasAccess` | `User user`, `long companyId`, `LogManagementConfiguration config` | `boolean` | Verifies user authorization against allowed roles and administrative privileges. Depends on `LogManagementConfiguration`, `LogManagementPortletKeys`, `LogsUtil`, `RoleUtil`. |
+| `LogManagementAccessChecker` | `nl.log.management.util`<br/>`@Component` | Injected: `RoleLocalService _roleLocalService`, `UserLocalService _userLocalService` | `userHasResourceAccess` | `User user`, `long companyId`, `LogManagementConfiguration config`, `HttpServletResponse httpServletResponse` | `boolean` | Checks resource-level access and writes error states if unauthorized. |
+| `LogManagementConfiguration` | `nl.log.management.configuration`<br/>`@ExtendedObjectClassDefinition`, `Meta.OCD` | None | `allowedRoleNames` | None | `String[]` | Configuration definition interface exposing OSGi configuration properties. |
+| `LogManagementConfiguration` | `nl.log.management.configuration`<br/>`@ExtendedObjectClassDefinition`, `Meta.OCD` | None | `defaultPreviewLines` | None | `int` | Configuration property defining initial preview line counts. |
+| `LogManagementConfiguration` | `nl.log.management.configuration`<br/>`@ExtendedObjectClassDefinition`, `Meta.OCD` | None | `liferayHomeDirectory` | None | `String` | Configuration property for base Liferay home path resolution. |
+| `LogManagementConfiguration` | `nl.log.management.configuration`<br/>`@ExtendedObjectClassDefinition`, `Meta.OCD` | None | `listCacheTtlSeconds` | None | `int` | Configuration property for file list caching duration. |
+| `LogManagementConfiguration` | `nl.log.management.configuration`<br/>`@ExtendedObjectClassDefinition`, `Meta.OCD` | None | `logFileSuffix` | None | `String` | Configuration property for identifying target log file extensions. |
+| `LogManagementConfiguration` | `nl.log.management.configuration`<br/>`@ExtendedObjectClassDefinition`, `Meta.OCD` | None | `logsDirName` | None | `String` | Configuration property for subdirectory naming under Liferay home. |
+| `LogManagementConfiguration` | `nl.log.management.configuration`<br/>`@ExtendedObjectClassDefinition`, `Meta.OCD` | None | `maxPreviewChunkBytes` | None | `int` | Configuration property restricting maximum preview chunk sizes. |
+| `LogManagementConfiguration` | `nl.log.management.configuration`<br/>`@ExtendedObjectClassDefinition`, `Meta.OCD` | None | `maxRangeZipBytes` | None | `int` | Configuration property restricting ZIP archive byte limits. |
+| `LogManagementConfiguration` | `nl.log.management.configuration`<br/>`@ExtendedObjectClassDefinition`, `Meta.OCD` | None | `maxRangeZipFiles` | None | `int` | Configuration property restricting maximum file counts in range archives. |
+| `LogManagementConfiguration` | `nl.log.management.configuration`<br/>`@ExtendedObjectClassDefinition`, `Meta.OCD` | None | `previewRefreshIntervals` | None | `String[]` | Configuration property defining permitted auto-refresh intervals. |
+| `LogManagementPanelApp` | `nl.log.management.application.list`<br/>`@Component` | Extends: `BasePanelApp`<br/>Injected: `Portlet _portlet` | `getPortlet` | None | `Portlet` | Registers the log management panel application within the control panel. Depends on `LogManagementPortletKeys`. |
+| `LogManagementPanelApp` | `nl.log.management.application.list`<br/>`@Component` | Extends: `BasePanelApp`<br/>Injected: `Portlet _portlet` | `getPortletId` | None | `String` | Returns the unique portlet identifier. |
+| `LogManagementPortlet` | `nl.log.management.portlet`<br/>`@Component` | Extends: `MVCPortlet`<br/>Injected: `LogManagementAccessChecker _accessChecker`, `ConfigurationProvider _configurationProvider`, `Portal _portal`, `SingleVMPool _singleVMPool`, `RoleLocalService _roleLocalService`, `UserLocalService _userLocalService` | `activate` | None | `void` | Activates and initializes portlet configurations. Depends on `LogManagementConfiguration`, `LogManagementPortletKeys`, `LogFileInfo`, `LogManagementAccessChecker`, `LogsUtil`, `RoleUtil`. |
+| `LogManagementPortlet` | `nl.log.management.portlet`<br/>`@Component` | Extends: `MVCPortlet`<br/>Injected: `LogManagementAccessChecker _accessChecker`, `ConfigurationProvider _configurationProvider`, `Portal _portal`, `SingleVMPool _singleVMPool`, `RoleLocalService _roleLocalService`, `UserLocalService _userLocalService` | `render` | `RenderRequest renderRequest`, `RenderResponse renderResponse` | `void` | Renders the primary log management view after permission validation. |
+| `LogFileInfo` | `nl.log.management.model`<br/>`RECORD` | None | `getLastModified` | None | `String` | Immutable record holding file metadata: last modification timestamp. |
+| `LogFileInfo` | `nl.log.management.model`<br/>`RECORD` | None | `getName` | None | `String` | Immutable record holding file metadata: filename. |
+| `LogFileInfo` | `nl.log.management.model`<br/>`RECORD` | None | `getSize` | None | `String` | Immutable record holding file metadata: formatted size string. |
+| `LogManagementPortletKeys` | `nl.log.management.constants` | None | Constructors | None | None | Portlet key constant definitions. |
+| `LogsUtil` | `nl.log.management.util` | None | `findTailStart` | `RandomAccessFile randomAccessFile`, `long fileLength`, `int lines` | `long` | Utility calculating tail byte offsets for log pagination. Depends on `LogManagementConfiguration`, `LogManagementPortletKeys`, `LogFileInfo`. |
+| `LogsUtil` | `nl.log.management.util` | None | `formatFileSize` | `long size` | `String` | Formats raw byte sizes into human-readable strings. |
+| `LogsUtil` | `nl.log.management.util` | None | `getFile` | `Path logsPath`, `String fileName` | `File` | Resolves and validates target file paths. |
+| `LogsUtil` | `nl.log.management.util` | None | `isValidFileName` | `String fileName` | `boolean` | Validates filenames against security traversal rules. |
+| `LogsUtil` | `nl.log.management.util` | None | `listLogFiles` | `Path logsPath`, `String logFileSuffix` | `List<LogFileInfo>` | Enumerates available log files within the directory. |
+| `LogsUtil` | `nl.log.management.util` | None | `listLogFilesInRange` | `Path logsPath`, `LocalDate fromDate`, `LocalDate toDate`, `String logFileSuffix` | `List<File>` | Filters log files matching a specified date range. |
+| `LogsUtil` | `nl.log.management.util` | None | `parseDateFromFileName` | `String fileName`, `String logFileSuffix` | `Optional<LocalDate>` | Parses dates from standard log naming patterns. |
+| `LogsUtil` | `nl.log.management.util` | None | `resolveConfiguration` | `ConfigurationProvider configurationProvider`, `long companyId`, `Log log` | `LogManagementConfiguration` | Resolves company-scoped configuration instances. |
+| `LogsUtil` | `nl.log.management.util` | None | `resolveLogFileByDate` | `Path logsPath`, `LocalDate date`, `String logFileSuffix` | `File` | Locates specific log files by calendar date. |
+| `LogsUtil` | `nl.log.management.util` | None | `resolveLogFileByName` | `Path logsPath`, `String fileName` | `File` | Resolves log files by explicit name. |
+| `LogsUtil` | `nl.log.management.util` | None | `resolveLogsPath` | `LogManagementConfiguration config` | `Path` | Resolves the absolute filesystem path for log storage. |
+| `LogsUtil` | `nl.log.management.util` | None | `sendError` | `HttpServletResponse response`, `int statusCode`, `String message` | `void` | Writes standardized error responses to HTTP streams. |
+| `RoleUtil` | `nl.log.management.util` | None | Constructors | None | None | Helper utility class. |
+| `RoleUtil` | `nl.log.management.util` | None | `isAdminOrOmni` | `User user`, `long companyId`, `RoleLocalService roleLocalService`, `UserLocalService userLocalService` | `boolean` | Evaluates if a given user holds administrator or omni-admin roles. |
+
+---
+
+## Frontend Analysis & Execution Workflows
+
+The frontend modules under `src/main/resources/META-INF/resources/js/` implement client-side log processing, terminal emulation via xterm.js, stream fetching, and UI control bindings.
+
+| File Path | Function / Component | Parameters | Calls & Flow | API Interactions |
+| :--- | :--- | :--- | :--- | :--- |
+| `modules/common/nl-log-management/.../ansi-colorizer.js` | `createColorizer` | `state` | Calls: `Object.freeze`<br/>Flow: Returns immutable colorizer methods (`colorizeLine`, `lineMatchesLevel`, `ANSI`, `RE`, `LEVEL_ORDER`). | None |
+| `modules/common/nl-log-management/.../ansi-colorizer.js` | `getFilterRegex` | `rawFilter` | Calls: `rawFilter.replace`<br/>Flow: Sanitizes and caches regular expressions for log text filtering. | None |
+| `modules/common/nl-log-management/.../ansi-colorizer.js` | `colorizeLine` | `line` | Calls: `RE.stack.test`, `out.replace`, `getFilterRegex`<br/>Flow: Applies ANSI color escape sequences to timestamps, log levels, threads, exceptions, and loggers. | None |
+| `modules/common/nl-log-management/.../ansi-colorizer.js` | `lineMatchesLevel` | `line`, `minLevelKey` | Calls: `line.match`<br/>Flow: Evaluates whether a log line satisfies the minimum selected severity level. | None |
+| `modules/common/nl-log-management/.../log-fetcher.js` | `resolveErrorMessage` | `rawText`, `status` | Calls: `(rawText || '').trim`, `trimmed.startsWith`, `trimmed.toLowerCase().includes`, `trimmed.toLowerCase`<br/>Flow: Resolves descriptive error messages from failed fetch responses. | None |
+| `modules/common/nl-log-management/.../log-fetcher.js` | `decompressResponse` | `response` | Calls: `new Response(response.body.pipeThrough(ds)).text`, `response.body.pipeThrough`, `response.arrayBuffer`, `new Response(blob.stream().pipeThrough(ds)).text`, `blob.stream().pipeThrough`, `blob.stream`<br/>Flow: Handles compressed stream decompression and text decoding. | None |
+| `modules/common/nl-log-management/.../log-fetcher.js` | `createLogFetcher` | `deps` | Calls: `Object.freeze`<br/>Flow: Returns core fetcher operations (`fetchOnce`, `buildPreviewURL`, `abortFetch`). | None |
+| `modules/common/nl-log-management/.../log-fetcher.js` | `buildPreviewURL` | None | Calls: `url.searchParams.set`, `String`, `url.toString`<br/>Flow: Constructs preview request URLs with appropriate query parameters and offsets. | None |
+| `modules/common/nl-log-management/.../log-fetcher.js` | `abortFetch` | None | Calls: `state.controller.abort`<br/>Flow: Aborts ongoing HTTP fetch operations. | None |
+| `modules/common/nl-log-management/.../log-fetcher.js` | `fetchOnce` | None | Calls: `showToast`, `buildPreviewURL`, `fetch`, `response.arrayBuffer`, `new Response(blob.stream().pipeThrough(ds)).text`, `blob.stream().pipeThrough`, `blob.stream`, `new TextDecoder('utf-8').decode`, `resolveErrorMessage`, `updateControlsVisibility`<br/>Flow: Executes asynchronous log chunk requests with error handling and toast notifications. | **GET** `url` via `fetch` (try/catch) |
+| `modules/common/nl-log-management/.../log-renderer.js` | `createLogRenderer` | `deps` | Calls: `Object.freeze`<br/>Flow: Returns rendering controller actions (`render`, `redrawAll`, `writeLines`, `writePlaceholder`, `resetPreview`). | None |
+| `modules/common/nl-log-management/.../log-renderer.js` | `getViewportEl` | None | Calls: `logContent.querySelector`<br/>Flow: Locates the xterm viewport element. | None |
+| `modules/common/nl-log-management/.../log-renderer.js` | `getScrollState` | None | Calls: `getViewportEl`, `Math.max`<br/>Flow: Computes current scroll positions and bottom-pinning states. | None |
+| `modules/common/nl-log-management/.../log-renderer.js` | `restoreScrollState` | `scrollState` | Calls: `getViewportEl`, `Math.max`, `Math.min`<br/>Flow: Restores scroll positions after redraw operations. | None |
+| `modules/common/nl-log-management/.../log-renderer.js` | `writeLines` | `lines` | Calls: `lines.map(...).join`, `lines.map`, `term.write`<br/>Flow: Writes formatted log lines into the terminal instance. | None |
+| `modules/common/nl-log-management/.../log-renderer.js` | `writePlaceholder` | None | Calls: `term.write`<br/>Flow: Writes initial placeholder messages into the terminal. | None |
+| `modules/common/nl-log-management/.../log-renderer.js` | `redrawAll` | `filtered` | Calls: `getScrollState`, `term.reset`, `term.write`, `writeLines`, `robustFit`, `requestAnimationFrame`<br/>Flow: Clears and redraws filtered log lines while preserving user scroll position. | None |
+| `modules/common/nl-log-management/.../log-renderer.js` | `resetPreview` | `stopAllActivity` | Calls: `stopAllActivity`, `term.reset`, `writePlaceholder`<br/>Flow: Resets terminal display and halts active polling. | None |
+| `modules/common/nl-log-management/.../log-renderer.js` | `render` | None | Calls: `(state.currentLevelFilter || 'ALL').toUpperCase`, `line.toLowerCase().includes`, `line.toLowerCase`, `line.match`, `filtered.push`, `/^\\s+/.test`, `lineMatchesLevel`, `getScrollState`, `writeLines`, `filtered.slice`<br/>Flow: Processes raw text streams through level and keyword filters before rendering. | None |
+| `modules/common/nl-log-management/.../main.js` | (Entry Script) | None | Initializes core event handlers and wiring. | **GET** `url` via `fetch` (try/catch in `handleDownload`) |
+| `modules/common/nl-log-management/.../terminal-manager.js` | `createTerminalManager` | `logContent` | Calls: `term.loadAddon`, `term.attachCustomKeyEventHandler`, `Object.freeze`<br/>Flow: Initializes xterm.js instance with fit and webgl addons. | None |
+| `modules/common/nl-log-management/.../terminal-manager.js` | `ensureTerminalOpen` | None | Calls: `logContent.replaceChildren`, `term.open`, `webglAddon.onContextLoss`, `term.loadAddon`, `globalThis.addEventListener`, `ro.observe`<br/>Flow: Mounts the terminal instance into the DOM and configures resize observers. | None |
+| `modules/common/nl-log-management/.../terminal-manager.js` | `robustFit` | None | Calls: `requestAnimationFrame`<br/>Flow: Triggers dimension refitting for the terminal viewport. | None |
+| `modules/common/nl-log-management/.../ui-controls.js` | `createUIControls` | `deps` | Calls: `Object.freeze`<br/>Flow: Returns UI utility methods for visibility, status, and timer controls. | None |
+| `modules/common/nl-log-management/.../ui-controls.js` | `showToast` | `message = 'Error'` | Calls: `Liferay.Util.openToast`, `alert`<br/>Flow: Displays toast notification banners or browser alerts. | None |
+| `modules/common/nl-log-management/.../ui-controls.js` | `clearTimer` | None | Calls: `clearInterval`<br/>Flow: Clears active auto-refresh interval timers. | None |
+| `modules/common/nl-log-management/.../ui-controls.js` | `stopAllActivity` | None | Calls: `clearTimer`, `fetcher.abortFetch`, `updateStatus`<br/>Flow: Stops timers, aborts fetches, and resets status displays. | None |
+| `modules/common/nl-log-management/.../ui-controls.js` | `getDefaultIntervalMs` | None | Calls: `Number`<br/>Flow: Resolves default refresh interval settings. | None |
+| `modules/common/nl-log-management/.../ui-controls.js` | `getSelectedIntervalMs` | None | Calls: `Number`, `String`, `getDefaultIntervalMs`<br/>Flow: Resolves user-selected refresh intervals. | None |
+| `modules/common/nl-log-management/.../ui-controls.js` | `scheduleAutoRefresh` | None | Calls: `getSelectedIntervalMs`, `setInterval`<br/>Flow: Schedules periodic log polling intervals. | None |
+| `modules/common/nl-log-management/.../ui-controls.js` | `updateControlsVisibility` | None | Calls: `isTodaySelected`<br/>Flow: Updates UI element visibility based on date selection. | None |
+| `modules/common/nl-log-management/.../ui-controls.js` | `updateStatus` | None | Calls: `isTodaySelected`, `getSelectedIntervalMs`, `Math.round`<br/>Flow: Updates status bar labels and countdown timers. | None |
+| `modules/common/nl-log-management/.../ui-controls.js` | `setPauseIcon` | `paused` | Calls: `pauseBtn.querySelector`<br/>Flow: Toggles play/pause iconography on control buttons. | None |

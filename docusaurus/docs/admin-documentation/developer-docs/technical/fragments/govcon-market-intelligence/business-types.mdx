@@ -1,0 +1,65 @@
+---
+id: "business-types"
+title: "Business Types"
+sidebar_position: 14
+description: "Documentation for Business Types."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Module Architecture & Deployment
+
+The `business-types` fragment belongs to the `govcon-market-intelligence` collection and acts as a specialized UI component providing picklist mapping and resolution for business classifications. 
+
+```mermaid
+flowchart TD
+    subgraph UI["Business Types Fragment"]
+        UI_JS["index.js\n(Entry Point)"]
+        UI_HTML["index.html\n(DOM Structure)"]
+        UI_CSS["index.css\n(Styling)"]
+    end
+
+    subgraph Config["Fragment Configurations"]
+        CFG_JSON["configuration.json"]
+        FRG_JSON["fragment.json"]
+    end
+
+    subgraph API["Backend Services"]
+        REST["/o/nl-govcon-grid-rest-service/v1.0/get-picklist-data"]
+    end
+
+    UI_JS -->|Calls GET API| REST
+    CFG_JSON -.- UI_JS
+    FRG_JSON -.- UI_JS
+```
+
+### Fragment Files & Descriptors
+
+| File Path | Role | Description |
+| :--- | :--- | :--- |
+| `fragments/govcon-market-intelligence/business-types/index.js` | Entry Point | Core JavaScript file implementing data fetching (`getBusinessTypes`) and name resolution (`getBusinessTypeName`). |
+| `fragments/govcon-market-intelligence/business-types/index.html` | DOM Structure | HTML layout markup consumed by the fragment renderer. |
+| `fragments/govcon-market-intelligence/business-types/index.css` | Styling | Scoped CSS rules governing the visual presentation of the fragment. |
+| `fragments/govcon-market-intelligence/business-types/configuration.json` | Configuration | Fragment field definitions and editable option properties. |
+| `fragments/govcon-market-intelligence/business-types/fragment.json` | Metadata | Liferay fragment descriptor mapping resource files and dependencies. |
+
+## Component Architecture
+
+| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `business-types` | None explicit in static analysis | Local execution via `index.js` | None | Fetches business type picklist data via REST and formats comma-separated business codes into human-readable strings. |
+
+## Functionality & Execution Workflows
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `fragments/govcon-market-intelligence/business-types/index.js` | `getBusinessTypes` | `onSuccessCallback` | `Promise<Response>` (via fetch) | `fetch`, `themeDisplay.getPortalURL` | Initiates an HTTP GET request to retrieve business type picklist options utilizing portal authentication tokens. |
+| `fragments/govcon-market-intelligence/business-types/index.js` | `getBusinessTypeName` | `codeString` | `String` | `String`, `String.split`, `Array.map`, `Array.join` | Parses comma-separated business type codes and maps them to their resolved names, returning an empty string if unpopulated. |
+
+## API Integration, Routing & State Flow
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `getBusinessTypes` | `GET` | `themeDisplay.getPortalURL() + "/o/nl-govcon-grid-rest-service/v1.0/get-picklist-data?picklist=Business%20Types&p_auth=" + Liferay.authToken` | Client: `fetch`, Error Handling: `catch` block for network or parsing rejections. |

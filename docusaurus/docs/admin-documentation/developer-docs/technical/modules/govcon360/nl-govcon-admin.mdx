@@ -11,60 +11,45 @@ This page is for engineering and operations. It documents internal services, ext
 
 ## Module Architecture & Dependencies
 
-The `nl-govcon-admin` module is a backend Java/OSGi module located under `modules/govcon360/nl-govcon-admin`. It provides administrative portlets and backend MVC resource commands for managing schedules, data capture operations, and dynamic UI grid configurations within the GovCon360 platform.
+The `nl-govcon-admin` module (`modules/govcon360/nl-govcon-admin`) is a backend OSGi module built on Liferay Portal's `MVCPortlet` framework. It provides administrative portlets, scheduling interfaces, grid column management, and internal integration with datalake services under the `nl.govcon` domain namespace.
 
 ```mermaid
 flowchart TD
-    subgraph Portal["GovCon360 Portal"]
-        AdminPortlet["NlGovconAdminPortlet"]
-        CaptureSched["CaptureScheduler"]
-        SchedPortlet["Schedule"]
+    subgraph AdminModule["nl-govcon-admin Module"]
+        Portlets["MVCPortlet Classes\n(NlGovconAdminPortlet,\nCaptureScheduler,\nSchedule)"]
+        Commands["MVCResourceCommand Handlers\n(FetchGridColumnsMVCResourceCommand,\nFetchGridColumnsConfigurationMVCResourceCommand,\nFetchObjectMVCResourceCommand,\nGetSchedulerDataMVCResource,\nGetCaptureSchedulerDataMVCResource)"]
+        Constants["NlGovconAdminPortletKeys"]
     end
 
-    subgraph Actions["MVC Resource Commands"]
-        FetchCols["FetchGridColumnsMVCResourceCommand"]
-        FetchColsConfig["FetchGridColumnsConfigurationMVCResourceCommand"]
-        FetchObj["FetchObjectMVCResourceCommand"]
-        GetCapData["GetCaptureSchedulerDataMVCResource"]
-        GetSchedData["GetSchedulerDataMVCResource"]
-    end
-
-    subgraph ExternalDeps["Platform Services"]
+    subgraph ExternalDeps["External / Shared Services"]
         DatalakeUtil["DatalakeServiceUtil"]
+        LiferayPortal["Liferay Portal API\n(User, Role, PermissionChecker)"]
     end
 
-    AdminPortlet --> GetSchedData
-    CaptureSched --> GetCapData
-    SchedPortlet --> FetchCols
-    
-    FetchCols --> DatalakeUtil
-    FetchColsConfig --> DatalakeUtil
-    FetchObj --> DatalakeUtil
-    GetSchedData --> DatalakeUtil
+    Portlets --> Constants
+    Commands --> Constants
+    Commands --> DatalakeUtil
+    Commands --> LiferayPortal
 ```
+
+### Analysis Summary
+
+| Custom Class Count | Generated Class Count |
+| :--- | :--- |
+| 9 | 0 |
 
 ## Class & Method Reference
 
-The module defines 9 custom Java classes responsible for portlet rendering, lifecycle handling, resource serving, and interaction with data lake services.
+The module contains 9 custom Java classes spanning portlet definitions, resource command handlers, and portlet key constants.
 
 | Class | Package / Annotations | Relationships (Extends / Implements / Injected Dependencies) | Method | Input Parameters | Return Type | Description & Dependencies |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **FetchGridColumnsConfigurationMVCResourceCommand** | `nl.govcon.admin.portlet.action`<br/>`@Component` | Implements: `MVCResourceCommand`<br/>Dependencies: `NlGovconAdminPortletKeys`, `DatalakeServiceUtil` | `serveResource` | `ResourceRequest resourceRequest`, `ResourceResponse resourceResponse` | `boolean` | Serves grid column configuration resources via the datalake utility. |
-| **FetchGridColumnsMVCResourceCommand** | `nl.govcon.admin.portlet.action`<br/>`@Component` | Implements: `MVCResourceCommand`<br/>Dependencies: `NlGovconAdminPortletKeys` | `serveResource` | `ResourceRequest resourceRequest`, `ResourceResponse resourceResponse` | `boolean` | Fetches grid column definitions for administrative UI components. |
-| **FetchObjectMVCResourceCommand** | `nl.govcon.admin.portlet.action`<br/>`@Component` | Implements: `MVCResourceCommand`<br/>Dependencies: `NlGovconAdminPortletKeys`, `DatalakeServiceUtil` | `serveResource` | `ResourceRequest resourceRequest`, `ResourceResponse resourceResponse` | `boolean` | Retrieves object data payloads using datalake service integration. |
-| **GetCaptureSchedulerDataMVCResource** | `nl.govcon.admin.portlet.action`<br/>`@Component` | Implements: `MVCResourceCommand`<br/>Dependencies: `NlGovconAdminPortletKeys` | `getAdmin`<br/>`getRoleByName`<br/>`initializePermissionChecker`<br/>`serveResource` | `long companyId`<br/>`long companyId, String roleStrId`<br/>`long companyId`<br/>`ResourceRequest resourceRequest, ResourceResponse resourceResponse` | `User`<br/>`Role`<br/>`void`<br/>`boolean` | Manages permissions and serves capture scheduler telemetry and data resources. |
-| **GetSchedulerDataMVCResource** | `nl.govcon.admin.portlet.action`<br/>`@Component` | Implements: `MVCResourceCommand`<br/>Dependencies: `NlGovconAdminPortletKeys`, `DatalakeServiceUtil` | `getAdmin`<br/>`getRoleByName`<br/>`initializePermissionChecker`<br/>`serveResource` | `long companyId`<br/>`long companyId, String roleStrId`<br/>`long companyId`<br/>`ResourceRequest resourceRequest, ResourceResponse resourceResponse` | `User`<br/>`Role`<br/>`void`<br/>`boolean` | Secures and serves general scheduler execution data leveraging datalake services. |
-| **CaptureScheduler** | `nl.govcon.admin.portlet`<br/>`@Component` | Extends: `MVCPortlet`<br/>Dependencies: `NlGovconAdminPortletKeys` | *None* | *None* | *None* | Portlet component responsible for rendering and managing the capture scheduler UI. |
-| **NlGovconAdminPortlet** | `nl.govcon.admin.portlet`<br/>`@Component` | Extends: `MVCPortlet`<br/>Dependencies: `NlGovconAdminPortletKeys` | *None* | *None* | *None* | Main administrative dashboard portlet controller for GovCon360. |
-| **Schedule** | `nl.govcon.admin.portlet`<br/>`@Component` | Extends: `MVCPortlet`<br/>Dependencies: `NlGovconAdminPortletKeys` | *None* | *None* | *None* | Portlet component for managing schedule configurations and clauses. |
-| **NlGovconAdminPortletKeys** | `nl.govcon.admin.constants` | *None* | *None* | *None* | *None* | Defines constants and portlet identifiers for `nl-govcon-admin`. |
-
-## Module Configurations & Embedded Frontend
-
-The module includes localization and configuration property files necessary for internationalization and administrative filter labels.
-
-### Configuration Files
-
-| File Path | File Type | Environment | Key Count | Sample Keys |
-| :--- | :--- | :--- | :--- | :--- |
-| `modules/govcon360/nl-govcon-admin/src/main/resources/content/Language.properties` | PROPERTIES | COMMON | 24 | `com.nl.capture.account.id`, `com.nl.capture.advanced.filter`, `com.nl.capture.agency.name`, `com.nl.filter.schedules`, `com.nl.schedules.add.new.clause` |
+| `FetchGridColumnsConfigurationMVCResourceCommand` | `nl.govcon.admin.portlet.action`<br />`@Component` | Implements: `MVCResourceCommand`<br />Dependencies: `nl.govcon.admin.constants.NlGovconAdminPortletKeys`, `nl.govcon.datalake.util.DatalakeServiceUtil` | `serveResource` | `ResourceRequest resourceRequest`, `ResourceResponse resourceResponse` | `boolean` | Handles AJAX resource requests for grid column configurations, interacting with Datalake utilities. |
+| `FetchGridColumnsMVCResourceCommand` | `nl.govcon.admin.portlet.action`<br />`@Component` | Implements: `MVCResourceCommand`<br />Dependencies: `nl.govcon.admin.constants.NlGovconAdminPortletKeys` | `serveResource` | `ResourceRequest resourceRequest`, `ResourceResponse resourceResponse` | `boolean` | Serves resource requests to retrieve grid columns for administration UI components. |
+| `FetchObjectMVCResourceCommand` | `nl.govcon.admin.portlet.action`<br />`@Component` | Implements: `MVCResourceCommand`<br />Dependencies: `nl.govcon.admin.constants.NlGovconAdminPortletKeys`, `nl.govcon.datalake.util.DatalakeServiceUtil` | `serveResource` | `ResourceRequest resourceRequest`, `ResourceResponse resourceResponse` | `boolean` | Fetches administrative data objects utilizing datalake service utility backing. |
+| `GetCaptureSchedulerDataMVCResource` | `nl.govcon.admin.portlet.action`<br />`@Component` | Implements: `MVCResourceCommand`<br />Dependencies: `nl.govcon.admin.constants.NlGovconAdminPortletKeys` | `getAdmin`<br />`getRoleByName`<br />`initializePermissionChecker`<br />`serveResource` | `long companyId`<br />`long companyId, String roleStrId`<br />`long companyId`<br />`ResourceRequest resourceRequest, ResourceResponse resourceResponse` | `User`<br />`Role`<br />`void`<br />`boolean` | Manages capture scheduler administrative data retrieval with permission checks and role validation. |
+| `GetSchedulerDataMVCResource` | `nl.govcon.admin.portlet.action`<br />`@Component` | Implements: `MVCResourceCommand`<br />Dependencies: `nl.govcon.admin.constants.NlGovconAdminPortletKeys`, `nl.govcon.datalake.util.DatalakeServiceUtil` | `getAdmin`<br />`getRoleByName`<br />`initializePermissionChecker`<br />`serveResource` | `long companyId`<br />`long companyId, String roleStrId`<br />`long companyId`<br />`ResourceRequest resourceRequest, ResourceResponse resourceResponse` | `User`<br />`Role`<br />`void`<br />`boolean` | Retrieves core scheduler execution logs and data metrics, integrating permission verification and datalake calls. |
+| `CaptureScheduler` | `nl.govcon.admin.portlet`<br />`@Component` | Extends: `MVCPortlet`<br />Dependencies: `nl.govcon.admin.constants.NlGovconAdminPortletKeys` | *None* | *None* | *None* | Main MVCPortlet component for managing capture scheduling operations. |
+| `NlGovconAdminPortlet` | `nl.govcon.admin.portlet`<br />`@Component` | Extends: `MVCPortlet`<br />Dependencies: `nl.govcon.admin.constants.NlGovconAdminPortletKeys` | *None* | *None* | *None* | Primary entry point portlet for the GovCon administration module. |
+| `Schedule` | `nl.govcon.admin.portlet`<br />`@Component` | Extends: `MVCPortlet`<br />Dependencies: `nl.govcon.admin.constants.NlGovconAdminPortletKeys` | *None* | *None* | *None* | MVCPortlet responsible for schedule configuration and oversight. |
+| `NlGovconAdminPortletKeys` | `nl.govcon.admin.constants`<br />`@Component` | Dependencies: *None* | *None* | *None* | *None* | Constant definitions defining portlet application names and routing identifiers for `nl-govcon-admin`. |

@@ -1,0 +1,73 @@
+---
+id: "potential-sam-gov"
+title: "Potential SAM Gov"
+sidebar_position: 49
+description: "Documentation for Potential SAM Gov."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Module Architecture & Deployment
+
+The `potential-sam-gov` fragment is part of the `govcon-market-intelligence` collection, situated at `fragments/govcon-market-intelligence/potential-sam-gov`. It functions as a specialized UI component providing market intelligence capabilities, specifically handling recommendation filtering, date parsing, data table pagination state management, and active filter display rendering via jQuery and DataTables.
+
+```mermaid
+flowchart TD
+    subgraph Fragment["Potential SAM Gov Fragment"]
+        HTML["index.html"] --> JS["index.js"]
+        CSS["index.css"] --> HTML
+        Config["configuration.json / fragment.json"] --> HTML
+        JS --> Table["listViewTable (DataTables)"]
+        JS --> DOM["DOM Elements & Event Handlers"]
+    end
+    
+    subgraph Operations["Execution Workflow"]
+        Table --> Reload["ajax.reload()"]
+        DOM --> Filter["filterResults / resetResults"]
+        DOM --> Display["updateAppliedFiltersDisplay"]
+    end
+```
+
+### Folder File Inventory
+
+| File Name | Role & Responsibility |
+| :--- | :--- |
+| `configuration.json` | Fragment configuration schema and instance properties. |
+| `fragment.json` | Fragment metadata, resource mappings, and definition descriptor. |
+| `index.css` | Styling rules specific to the potential SAM gov view and filter displays. |
+| `index.html` | Markup structure containing table containers, filter wrappers, and status indicators. |
+| `index.js` | Core logic controlling data table interactions, filter application, date formatting, and UI event listeners. |
+
+---
+
+## Component Architecture
+
+| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `potential-sam-gov` (Fragment) | N/A (Descriptor-driven) | Internal filter state (`currentFilters`, `solIds`), DataTables instance (`listViewTable`) | Table rows, filter badges, pagination info elements | Renders market intelligence data table, manages recommendation filters, and controls active filter badge bindings. |
+
+---
+
+## Functionality & Execution Workflows
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `fragments/govcon-market-intelligence/potential-sam-gov/index.js` | `success` | `response` | void | `response.recommendations.map`, `listViewTable.ajax.reload` | Processes recommendation results, extracts solicitation IDs, and triggers table reload. |
+| `fragments/govcon-market-intelligence/potential-sam-gov/index.js` | `error` | `xhr`, `status`, `error` | void | `console.warn` | Handles API failure by logging warning messages and allowing unfiltered fallback loading. |
+| `fragments/govcon-market-intelligence/potential-sam-gov/index.js` | `filterResults` | None | void | `listViewTable.ajax.reload` | Triggers a data table reload applying the current filter constraints. |
+| `fragments/govcon-market-intelligence/potential-sam-gov/index.js` | `resetResults` | None | void | `listViewTable.ajax.reload` | Resets active search or filter criteria and reloads the table. |
+| `fragments/govcon-market-intelligence/potential-sam-gov/index.js` | `formatToyyymmdd` | `isoDate` | string (`YYYY-MM-DD` or `'N/A'`) | `date.toISOString().split`, `date.toISOString` | Parses and formats ISO date strings into standard calendar dates. |
+| `fragments/govcon-market-intelligence/potential-sam-gov/index.js` | `getRequestKeyName` | `field` | string / value | N/A | Maps filter fields to corresponding request key values using `filterJSON`. |
+| `fragments/govcon-market-intelligence/potential-sam-gov/index.js` | `updateTableInfo` | None | void | `listViewTable.page.info`, `$('#table_info').html`, `$` | Extracts pagination metrics from the table instance and updates the status information DOM node. |
+| `fragments/govcon-market-intelligence/potential-sam-gov/index.js` | `updateAppliedFiltersDisplay` | None | void | `$.html`, `Object.keys`, `Object.values`, `filterDisplay.find` | Iterates over active filters, renders filter badges into `#recompetesAppliedFilters`, and binds click handlers for removal and clearing. |
+| `fragments/govcon-market-intelligence/potential-sam-gov/index.js` | `getFilterDisplayName` | `key` | string | N/A | Resolves internal filter keys to user-friendly display labels using the `displayNames` map. |
+
+---
+
+## API Integration, Routing & State Flow
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `success` / `error` handlers in `index.js` | GET / AJAX | Recommendations API (via DataTables AJAX source) | Consumes recommendation payload containing solicitation IDs (`response.recommendations`). On failure (`error`), logs a warning via `console.warn` and falls back to loading data without recommendation filters. |

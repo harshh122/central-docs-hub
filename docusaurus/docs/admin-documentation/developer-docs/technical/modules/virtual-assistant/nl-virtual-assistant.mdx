@@ -1,0 +1,102 @@
+---
+id: "nl-virtual-assistant"
+title: "nl-virtual-assistant"
+sidebar_position: 2
+description: "Technical reference for the nl-virtual-assistant backend module, covering REST resource implementations, permission checking, and OSGi/REST configurations."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Module Architecture & Dependencies
+
+The `nl-virtual-assistant` module (`modules/virtual-assistant/nl-virtual-assistant`) provides RESTful backend services for the `virtual-assistant` domain. It is structured around Liferay REST Builder contracts (`GlobalJSResource` and `PagesResource`) and DTO models (`AttachResult`, `CreateWidgetPageRequest`, `GlobalJSRequest`, `PageResult`) defined in `rest-openapi.yaml` and `rest-config.yaml`.
+
+The implementation layer (`nl-virtual-assistant-impl`) exposes two OSGi `@Component` REST resource classes—`GlobalJSResourceImpl` and `PagesResourceImpl`—which extend generated base classes (`BaseGlobalJSResourceImpl` and `BasePagesResourceImpl`) and interact with Liferay's `LayoutLocalService`, `ClientExtensionEntryRelLocalService`, and `GroupLocalService`. A custom `LiberalPermissionChecker` implements `PermissionChecker` for security evaluation.
+
+```mermaid
+flowchart TD
+    subgraph API["API Contracts & DTOs"]
+        GJR["GlobalJSResource"]
+        PR["PagesResource"]
+        DTOs["DTOs (AttachResult, CreateWidgetPageRequest, GlobalJSRequest, PageResult)"]
+    end
+
+    subgraph Impl["nl-virtual-assistant-impl"]
+        GJRI["GlobalJSResourceImpl (@Component)"]
+        PRI["PagesResourceImpl (@Component)"]
+        LPC["LiberalPermissionChecker (PermissionChecker)"]
+    end
+
+    subgraph Liferay["Liferay Core Services"]
+        LLS["LayoutLocalService"]
+        CEERLS["ClientExtensionEntryRelLocalService"]
+        GLS["GroupLocalService"]
+    end
+
+    GJRI -->|implements| GJR
+    PRI -->|implements| PR
+    GJRI -->|uses| DTOs
+    PRI -->|uses| DTOs
+
+    GJRI -->|injects| LLS
+    GJRI -->|injects| CEERLS
+    GJRI -->|injects| GLS
+
+    PRI -->|injects| LLS
+    PRI -->|injects| CEERLS
+    PRI -->|injects| GLS
+```
+
+## Class & Method Reference
+
+The following table documents all custom classes and their methods in `modules/virtual-assistant/nl-virtual-assistant`.
+
+| Class | Package / Annotations | Relationships (Extends / Implements / Injected Dependencies) | Method | Input Parameters | Return Type | Description & Dependencies |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `GlobalJSResourceImpl` | `com.nl.products.ai.chat.rest.internal.resource.v1_0` (`@Component`) | **Extends:** `BaseGlobalJSResourceImpl`<br/>**Injects:** `LayoutLocalService`, `ClientExtensionEntryRelLocalService`, `GroupLocalService` | `_badRequest` | `String fmt`, `Object args` | `WebApplicationException` | Constructs a 400 Bad Request exception. |
+| `GlobalJSResourceImpl` | `com.nl.products.ai.chat.rest.internal.resource.v1_0` (`@Component`) | **Extends:** `BaseGlobalJSResourceImpl` | `_notFound` | `String fmt`, `Object args` | `WebApplicationException` | Constructs a 404 Not Found exception. |
+| `GlobalJSResourceImpl` | `com.nl.products.ai.chat.rest.internal.resource.v1_0` (`@Component`) | **Injects:** `GroupLocalService` | `_requireSite` | `long groupId` | `void` | Validates that the target site (`groupId`) exists. |
+| `GlobalJSResourceImpl` | `com.nl.products.ai.chat.rest.internal.resource.v1_0` (`@Component`) | — | `_sc` | — | `ServiceContext` | Builds or retrieves the current `ServiceContext`. |
+| `GlobalJSResourceImpl` | `com.nl.products.ai.chat.rest.internal.resource.v1_0` (`@Component`) | — | `_serverError` | `String fmt`, `Object args` | `WebApplicationException` | Constructs a 500 Internal Server Error exception. |
+| `GlobalJSResourceImpl` | `com.nl.products.ai.chat.rest.internal.resource.v1_0` (`@Component`) | **Injects:** `ClientExtensionEntryRelLocalService` | `_upsertGlobalJSRel` | `long userId`, `long groupId`, `long classNameId`, `long classPK`, `String ceeERC`, `Object loadType`, `Object scriptLocation`, `ServiceContext sc` | `UpsertResult` | Creates or updates a client extension entry relationship for Global JS. |
+| `GlobalJSResourceImpl` | `com.nl.products.ai.chat.rest.internal.resource.v1_0` (`@Component`) | **Uses:** `GlobalJSRequest` | `_validateGlobalJSRequest` | `GlobalJSRequest body` | `void` | Validates the incoming `GlobalJSRequest` payload. |
+| `GlobalJSResourceImpl` | `com.nl.products.ai.chat.rest.internal.resource.v1_0` (`@Component`) | **Uses:** `GlobalJSRequest`, `AttachResult` | `putGlobalJSForPage` | `Long siteId`, `Long layoutId`, `GlobalJSRequest body` | `AttachResult` | Attaches or updates Global JS for a specific page layout. |
+| `GlobalJSResourceImpl` | `com.nl.products.ai.chat.rest.internal.resource.v1_0` (`@Component`) | **Uses:** `GlobalJSRequest`, `AttachResult` | `putGlobalJSForSite` | `Long siteId`, `GlobalJSRequest body` | `AttachResult` | Attaches or updates Global JS at the site level. |
+| `GlobalJSResourceImpl` | `com.nl.products.ai.chat.rest.internal.resource.v1_0` (`@Component`) | **Injects:** `LayoutLocalService` | `resolveLayout` | `long siteId`, `long layoutId` | `Layout` | Resolves a Liferay `Layout` by `siteId` and `layoutId`. |
+| `PagesResourceImpl` | `com.nl.products.ai.chat.rest.internal.resource.v1_0` (`@Component`) | **Extends:** `BasePagesResourceImpl`<br/>**Injects:** `LayoutLocalService`, `ClientExtensionEntryRelLocalService`, `GroupLocalService` | `_applyPortletChangesWithRetry` | `long plid`, `java.util.function.Consumer\<com.liferay.portal.kernel.model.LayoutTypePortlet\> mutator` | `Layout` | Applies portlet configuration mutations to a layout with retry handling. |
+| `PagesResourceImpl` | `com.nl.products.ai.chat.rest.internal.resource.v1_0` (`@Component`) | — | `_badRequest` | `String fmt`, `Object args` | `WebApplicationException` | Constructs a 400 Bad Request exception. |
+| `PagesResourceImpl` | `com.nl.products.ai.chat.rest.internal.resource.v1_0` (`@Component`) | — | `_ceePortletId` | `String clientExtensionERC` | `String` | Derives the portlet ID from a client extension external reference code. |
+| `PagesResourceImpl` | `com.nl.products.ai.chat.rest.internal.resource.v1_0` (`@Component`) | — | `_conflict` | `String fmt`, `Object args` | `WebApplicationException` | Constructs a 409 Conflict exception. |
+| `PagesResourceImpl` | `com.nl.products.ai.chat.rest.internal.resource.v1_0` (`@Component`) | — | `_forbidden` | `String fmt`, `Object args` | `WebApplicationException` | Constructs a 403 Forbidden exception. |
+| `PagesResourceImpl` | `com.nl.products.ai.chat.rest.internal.resource.v1_0` (`@Component`) | — | `_notFound` | `String fmt`, `Object args` | `WebApplicationException` | Constructs a 404 Not Found exception. |
+| `PagesResourceImpl` | `com.nl.products.ai.chat.rest.internal.resource.v1_0` (`@Component`) | **Injects:** `GroupLocalService` | `_requireSite` | `long groupId` | `void` | Validates that the target site (`groupId`) exists. |
+| `PagesResourceImpl` | `com.nl.products.ai.chat.rest.internal.resource.v1_0` (`@Component`) | — | `_sc` | — | `ServiceContext` | Builds or retrieves the current `ServiceContext`. |
+| `PagesResourceImpl` | `com.nl.products.ai.chat.rest.internal.resource.v1_0` (`@Component`) | — | `_serverError` | `String fmt`, `Object args` | `WebApplicationException` | Constructs a 500 Internal Server Error exception. |
+| `PagesResourceImpl` | `com.nl.products.ai.chat.rest.internal.resource.v1_0` (`@Component`) | **Uses:** `CreateWidgetPageRequest`, `PageResult` | `postCreateWidgetPage` | `Long siteId`, `CreateWidgetPageRequest body` | `PageResult` | Creates a new widget page in the specified site. |
+| `LiberalPermissionChecker` | `com.nl.products.ai.chat.rest.internal.security.permission` | **Implements:** `PermissionChecker`<br/>**Constructor:** `LiberalPermissionChecker(User user)` | `clone` | — | `PermissionChecker` | Clones the permission checker instance. |
+| `LiberalPermissionChecker` | `com.nl.products.ai.chat.rest.internal.security.permission` | **Implements:** `PermissionChecker` | `getCompanyId` | — | `long` | Returns the company ID associated with the user. |
+| `LiberalPermissionChecker` | `com.nl.products.ai.chat.rest.internal.security.permission` | **Implements:** `PermissionChecker` | `getGuestUserRoleIds` | — | `long[]` | Returns role IDs for the guest user. |
+| `LiberalPermissionChecker` | `com.nl.products.ai.chat.rest.internal.security.permission` (`@Deprecated`) | **Implements:** `PermissionChecker` | `getOwnerResourceBlockIds` | `long companyId`, `long groupId`, `String name`, `String actionId` | `List\<Long\>` | Deprecated method returning owner resource block IDs. |
+| `LiberalPermissionChecker` | `com.nl.products.ai.chat.rest.internal.security.permission` | **Implements:** `PermissionChecker` | `getOwnerRoleId` | — | `long` | Returns the owner role ID. |
+| `LiberalPermissionChecker` | `com.nl.products.ai.chat.rest.internal.security.permission` | **Implements:** `PermissionChecker` | `getPermissionChecksMap` | — | `Map\<Object,Object\>` | Returns the permission checks map. |
+| `LiberalPermissionChecker` | `com.nl.products.ai.chat.rest.internal.security.permission` (`@Deprecated`) | **Implements:** `PermissionChecker` | `getResourceBlockIds` | `long companyId`, `long groupId`, `long userId`, `String name`, `String actionId` | `List\<Long\>` | Deprecated method returning resource block IDs. |
+| `LiberalPermissionChecker` | `com.nl.products.ai.chat.rest.internal.security.permission` | **Implements:** `PermissionChecker` | `getRoleIds` | `long userId`, `long groupId` | `long[]` | Returns role IDs for the given user and group. |
+| `LiberalPermissionChecker` | `com.nl.products.ai.chat.rest.internal.security.permission` | **Implements:** `PermissionChecker` | `getUser` | — | `User` | Returns the `User` associated with this permission checker. |
+| `LiberalPermissionChecker` | `com.nl.products.ai.chat.rest.internal.security.permission` | **Implements:** `PermissionChecker` | `getUserBag` | — | `UserBag` | Returns the `UserBag` for the user. |
+| `LiberalPermissionChecker` | `com.nl.products.ai.chat.rest.internal.security.permission` | **Implements:** `PermissionChecker` | `getUserId` | — | `long` | Returns the user ID. |
+| `LiberalPermissionChecker` | `com.nl.products.ai.chat.rest.internal.security.permission` | **Implements:** `PermissionChecker` | `hasOwnerPermission` | `long companyId`, `String name`, `long primKey`, `long ownerId`, `String actionId` | `boolean` | Evaluates owner permission for the specified resource and action. |
+
+## Module Configurations & Embedded Frontend
+
+The `nl-virtual-assistant-impl` submodule includes Gradle, REST Builder, and OSGi REST configuration files. No embedded frontend assets are present in this module.
+
+| File Path | File Type | Environment | Purpose |
+| :--- | :--- | :--- | :--- |
+| `modules/virtual-assistant/nl-virtual-assistant/nl-virtual-assistant-impl/gradle.properties` | `PROPERTIES` | `COMMON` | Gradle build properties for `nl-virtual-assistant-impl`. |
+| `modules/virtual-assistant/nl-virtual-assistant/nl-virtual-assistant-impl/rest-config.yaml` | `YAML` | `COMMON` | Liferay REST Builder configuration defining code generation settings. |
+| `modules/virtual-assistant/nl-virtual-assistant/nl-virtual-assistant-impl/rest-openapi.yaml` | `YAML` | `COMMON` | OpenAPI specification defining `GlobalJSResource`, `PagesResource`, and DTO schemas. |
+| `modules/virtual-assistant/nl-virtual-assistant/nl-virtual-assistant-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/global-js.properties` | `PROPERTIES` | `COMMON` | OSGi REST configuration properties for `GlobalJSResource` (`v1_0`). |
+| `modules/virtual-assistant/nl-virtual-assistant/nl-virtual-assistant-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/openapi.properties` | `PROPERTIES` | `COMMON` | OSGi REST configuration properties for OpenAPI (`v1_0`). |
+| `modules/virtual-assistant/nl-virtual-assistant/nl-virtual-assistant-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/pages.properties` | `PROPERTIES` | `COMMON` | OSGi REST configuration properties for `PagesResource` (`v1_0`). |

@@ -2,7 +2,7 @@
 id: "fetch-auth-token"
 title: "Fetch Auth Token"
 sidebar_position: 14
-description: "Documentation for Fetch Auth Token."
+description: "Engineering reference and execution workflow for the fetch-auth-token common fragment."
 ---
 
 :::warning[INTERNAL]
@@ -11,48 +11,52 @@ This page is for engineering and operations. It documents internal services, ext
 
 ## Module Architecture & Deployment
 
-The `fetch-auth-token` fragment is a modular component under the `common-fragment` collection. It encapsulates token retrieval logic and presents a self-contained runtime environment via its file manifest.
+The `fetch-auth-token` fragment is a reusable client-side component housed within the `common-fragment` collection (`fragments/common-fragment/fetch-auth-token`). It provides token retrieval logic for frontend clients needing authenticated session contexts.
 
 ```mermaid
 flowchart TD
-    subgraph Fragment["fetch-auth-token (common-fragment)"]
-        F1["index.js (getAccessToken)"] --> F2["index.html"]
-        F3["configuration.json"] --> F1
-        F4["fragment.json"] --> F1
-        F5["index.css"] --> F2
+    subgraph Fragment["Fetch Auth Token Fragment"]
+        CF[("configuration.json")]
+        FJ[("fragment.json")]
+        CSS["index.css"]
+        HTML["index.html"]
+        JS["index.js"]
     end
+
+    JS -->|Executes| GA["getAccessToken()"]
+    GA -->|Resolves| P["Promise"]
 ```
 
-### File Manifest & Roles
+### Fragment Files & Configurations
 
-| File Path | Role & Description |
-| :--- | :--- |
-| `fragments/common-fragment/fetch-auth-token/index.js` | Main entry point containing the authentication token promise handling function. |
-| `fragments/common-fragment/fetch-auth-token/index.html` | Markup container and execution root for the fragment. |
-| `fragments/common-fragment/fetch-auth-token/index.css` | Styling rules scoped to the fragment presentation. |
-| `fragments/common-fragment/fetch-auth-token/configuration.json` | Fragment configuration properties and parameter mappings. |
-| `fragments/common-fragment/fetch-auth-token/fragment.json` | Fragment metadata, descriptor definitions, and asset bindings. |
+| File Path / Name | Role & Responsibility |
+|------------------|-----------------------|
+| `fragments/common-fragment/fetch-auth-token/configuration.json` | Fragment runtime configuration parameters and schema definitions. |
+| `fragments/common-fragment/fetch-auth-token/fragment.json` | Fragment metadata, dependency declarations, and asset mappings. |
+| `fragments/common-fragment/fetch-auth-token/index.css` | Scoped styling rules for the fragment view. |
+| `fragments/common-fragment/fetch-auth-token/index.html` | Markup template rendering the fragment shell. |
+| `fragments/common-fragment/fetch-auth-token/index.js` | Entry point implementing the core authentication token retrieval logic. |
 
 ---
 
 ## Component Architecture
 
 | Component | Props | State & Hooks | Child Components Rendered | Responsibility |
-| :--- | :--- | :--- | :--- | :--- |
-| `fetch-auth-token` (index.js) | None detected | None detected | None detected | Exposes token resolution lifecycle via `getAccessToken`. |
+|-----------|-------|---------------|--------------------------|----------------|
+| `fetch-auth-token` | None explicitly defined | Internal promise-based state | None | Encapsulates the token acquisition mechanism via asynchronous promise execution. |
 
 ---
 
 ## Functionality & Execution Workflows
 
 | File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `fragments/common-fragment/fetch-auth-token/index.js` | `getAccessToken` | None specified | `Promise` | Returns a new `Promise` containing the anonymous executor callback. | Initiates asynchronous retrieval of the authentication access token. |
+|------|----------|------------------|----------------------|--------------|-------------|
+| `fragments/common-fragment/fetch-auth-token/index.js` | `getAccessToken` | None | `Promise` | `return new Promise(<fn getAccessToken.<anonymous@4:22>>)` | Asynchronously initializes and returns an access token promise for downstream services. |
 
 ---
 
 ## API Integration, Routing & State Flow
 
 | Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
-| :--- | :--- | :--- | :--- |
-| `getAccessToken` | Unspecified (Promise-based) | Internal / Deferred | Returns a promise wrapper; concrete network endpoints are resolved within the anonymous promise executor. |
+|------------------|-------------|----------|-------------------------------------|
+| `getAccessToken` | N/A (Client Utility) | N/A | Wraps asynchronous execution flow inside a standard JavaScript `Promise` structure. |

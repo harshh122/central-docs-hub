@@ -2,57 +2,70 @@
 id: "naics-psc"
 title: "Naics Psc"
 sidebar_position: 42
-description: "Engineering documentation for the naics-psc fragment in the govcon-market-intelligence collection."
+description: "Engineering documentation and technical reference for the Naics Psc frontend fragment."
 ---
 
 :::warning[INTERNAL]
 This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
 :::
 
-# Naics Psc
-
 ## Module Architecture & Deployment
 
-The `naics-psc` fragment belongs to the `govcon-market-intelligence` collection and is structured as a client-side component. It encapsulates classification sub-tab handling, row opacity adjustment for filter items, and award loading logic. The fragment relies on a standard layout comprised of markup, styles, behavioral scripts, and descriptor manifests.
+The `naics-psc` fragment is part of the `govcon-market-intelligence` collection, providing specialized classification and filtering UI elements for NAICS and PSC codes within the government contracting market intelligence platform. 
 
 ```mermaid
 flowchart TD
-    subgraph Fragment["naics-psc (govcon-market-intelligence)"]
-        HTML["index.html"] --> JS["index.js"]
-        CSS["index.css"] --> HTML
-        CFG["configuration.json"] --> DESC["fragment.json"]
-        DESC --> JS
+    subgraph Fragment["Naics Psc Fragment"]
+        Config["configuration.json"] --> Frag["fragment.json"]
+        Frag --> HTML["index.html"]
+        Frag --> CSS["index.css"]
+        Frag --> JS["index.js"]
+    end
+    
+    subgraph Runtime["Runtime Execution"]
+        HTML --> DOM["DOM Elements"]
+        CSS --> DOM
+        JS --> DOM
+        JS --> API["loadAwards(code, type)"]
     end
 ```
 
-### Folder Files & Roles
+### File Roles & Build Structure
 
-| File Name | Role & Responsibility |
-| :--- | :--- |
-| `configuration.json` | Fragment-level configuration and configurable field definitions. |
-| `fragment.json` | Fragment metadata, deployment descriptors, and dependency wiring. |
-| `index.css` | Scoped styling rules and presentation for the fragment interface. |
-| `index.html` | Markup template containing the DOM structure and layout elements. |
-| `index.js` | Entry point containing client-side event handlers, DOM queries, and utility functions. |
+| File Path | Role | Description |
+| :--- | :--- | :--- |
+| `fragments/govcon-market-intelligence/naics-psc/configuration.json` | Configuration | Fragment-level property definitions and customizable parameters. |
+| `fragments/govcon-market-intelligence/naics-psc/fragment.json` | Descriptor | Metadata descriptor binding the fragment assets and entry points. |
+| `fragments/govcon-market-intelligence/naics-psc/index.css` | Stylesheet | Styling rules for filter rows, classification sub-tabs, and UI components. |
+| `fragments/govcon-market-intelligence/naics-psc/index.html` | Markup | Structural template and layout container for the fragment. |
+| `fragments/govcon-market-intelligence/naics-psc/index.js` | Logic | Client-side behavioral script containing DOM interactions and state management helpers. |
+
+---
 
 ## Component Architecture
 
-The fragment acts as a monolithic client-side component rendered via its template and scripts.
+The fragment is structured around standard web components and DOM query selectors managed via `index.js`.
 
 | Component | Props | State & Hooks | Child Components Rendered | Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
-| `NaicsPsc` (`index.js`) | None | Local DOM state via jQuery and native element selectors | None | Manages classification sub-tab state, filter row delete icon opacity toggles, and award loading hooks. |
+| `naics-psc` (Root Fragment) | None | Local DOM state (`.naicspsc-filter-row`, `.nav-link.classification-sub-tab`) | Filter rows, Sub-tabs, Delete icons | Manages classification filter rows, sub-tab active states, and award loading hooks. |
+
+---
 
 ## Functionality & Execution Workflows
 
-The following table documents the functions implemented in `fragments/govcon-market-intelligence/naics-psc/index.js`.
+The script `fragments/govcon-market-intelligence/naics-psc/index.js` implements several utility functions to handle UI state transitions and data triggers.
 
 | File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `fragments/govcon-market-intelligence/naics-psc/index.js` | `getActiveTabId` | None | `String` (Tab ID attribute) | `$`, `$(\".nav-link.classification-sub-tab.active\").attr` <br/> *Flow:* `return $(\".nav-link.classification-sub-tab.active\").attr(\"id\")` | Queries the DOM using jQuery to determine and return the identifier of the active classification sub-tab. |
-| `fragments/govcon-market-intelligence/naics-psc/index.js` | `naicsPscUpdateDeleteIconOpacity` | None | `void` | `document.querySelectorAll`, `rows[0].querySelector`, `rows[0].querySelector(\".web-x\").classList.toggle` <br/> *Flow:* `rows = document.querySelectorAll(\".naicspsc-filter-row\")`; `rows[0].querySelector(\".web-x\").classList.toggle(\"opacity_none\", rows.length === 1)` | Adjusts the visibility/opacity of the delete icon (`.web-x`) on filter rows depending on whether a single filter row remains. |
-| `fragments/govcon-market-intelligence/naics-psc/index.js` | `loadAwards` | `code`, `type` | `String` (Empty string) | *Flow:* `return \"\"` | Stub function intended to handle award loading based on classification code and type parameters. |
+| `fragments/govcon-market-intelligence/naics-psc/index.js` | `getActiveTabId` | None | `String` (ID attribute) | `$(\".nav-link.classification-sub-tab.active\").attr(\"id\")` | Retrieves the active sub-tab identifier using jQuery selectors. |
+| `fragments/govcon-market-intelligence/naics-psc/index.js` | `naicsPscUpdateDeleteIconOpacity` | None | `Void` (Class toggle side-effect) | `rows = document.querySelectorAll(\".naicspsc-filter-row\")`, `rows[0].querySelector(\".web-x\").classList.toggle(\"opacity_none\", rows.length === 1)` | Adjusts the visibility/opacity of delete icons based on the count of active filter rows. |
+| `fragments/govcon-market-intelligence/naics-psc/index.js` | `loadAwards` | `code`, `type` | `String` (Empty string) | Returns `""` | Stub or initialization hook designed to load awards by code and classification type. |
+
+---
 
 ## API Integration, Routing & State Flow
 
-The fragment does not declare direct external REST API bindings in the analyzed metadata, relying instead on local DOM state inspection (`getActiveTabId`), UI toggles (`naicsPscUpdateDeleteIconOpacity`), and deferred loading hooks (`loadAwards`). State is driven by CSS class selectors such as `.nav-link.classification-sub-tab.active` and `.naicspsc-filter-row`.
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `loadAwards` | Internal Hook | N/A | Receives `code` and `type` parameters to initiate data retrieval workflows. |

@@ -2,7 +2,7 @@
 id: "vendor-apis-overview"
 title: "Vendor APIs Overview"
 sidebar_position: 1
-description: "High-level overview of the GovCon API Vendor module architecture, configuration, and data structures."
+description: "High-level overview and configuration for the GovCon API Vendor module."
 ---
 
 | Property | Value |
@@ -15,46 +15,25 @@ description: "High-level overview of the GovCon API Vendor module architecture, 
 
 ```mermaid
 flowchart TD
-    subgraph Client["Caller / Client Application"]
-        A["API Client"]
+    Caller -->|HTTPS Request| Gateway["GovCon API Gateway"]
+    subgraph "GovCon API"
+        Gateway -->|Authenticates & Routes| Controller["Vendor Controller"]
+        Controller -->|Processes Request| Service["Vendor Service"]
+        Service -->|Queries Data| DB[("Database")]
     end
-
-    subgraph Gateway["GovCon API Gateway"]
-        B["Authentication & Authorization"]
-    end
-
-    subgraph Controller["Vendor API Controllers"]
-        C["Vendor Resource Controller"]
-    end
-
-    subgraph Service["GovCon Service Layer"]
-        D["Vendor Processing Service"]
-    end
-
-    subgraph External["Database & External Stores"]
-        E[("Vendor Data Store")]
-    end
-
-    A -->|"HTTP Request (Bearer Token)"| B
-    B -->|"Validated Request"| C
-    C -->|"Invokes Operations"| D
-    D -->|"Queries Records"| E
-    E -->|"Returns Data"| D
-    D -->|"DTO Response"| C
-    C -->|"JSON Response"| A
+    DB -->|Data| Service
+    Service -->|Response| Controller
+    Controller -->|JSON Response| Caller
 ```
 
 ## Configuration
 
+- **Authentication**: Required (`auth_required: true`). Requests must supply valid authorization headers as provisioned by the GovCon360 platform.
 - **Base URL**: `https://nl-govcon-agency-api-qa-internal.nlproducts.net`
-- **Authentication**: Required (`Bearer` token format in the `Authorization` header)
-- **Headers**: 
-  - `Content-Type: application/json`
-  - `Accept: application/json`
 
 ## Data
 
-The Vendor APIs module interacts with the following schemas and data structures:
+The following data schemas and structures are referenced across the Vendor API module:
 
 - `VendorInput`
 - `DataList`
@@ -62,9 +41,9 @@ The Vendor APIs module interacts with the following schemas and data structures:
 - `SbaEntities`
 - `PeopleSearchCriteria`
 
-## Endpoint Method Overviews
+## Endpoints Overview
 
-This module contains a total of 12 endpoints (8 `POST`, 4 `GET`). Review individual method overviews below for detailed request and response payloads:
+The Vendor API module contains 12 total endpoints (8 POST, 4 GET). Refer to the method-specific overviews for complete request and response parameters:
 
 - [GET Overview](./endpoints/get/get-overview.mdx)
 - [POST Overview](./endpoints/post/post-overview.mdx)

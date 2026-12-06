@@ -9,84 +9,94 @@ description: "Documentation for govcon-customer-content."
 This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
 :::
 
-## Module Architecture & Deployment
+## Architectural Overview & Flow
 
-The `govcon-customer-content` client extension packages a React-based custom element (`govcon-customer-content`) designed for Liferay integration. Built via Vite with React plugins, it bundles custom element registration through standard DOM lifecycle callbacks (`connectedCallback` and `disconnectedCallback`) inside `src/index.tsx`.
+The `govcon-customer-content` client extension packages a React-based custom web element (`govcon-customer-content`) built using Vite and TanStack React Query. It mounts directly into the portal DOM, initializes a React root via `src/index.tsx`, renders the `App` shell component, and manages customer client profiles through a dedicated service layer communicating with Liferay and backend APIs.
 
 ```mermaid
 flowchart TD
-  subgraph ClientExtension["govcon-customer-content"]
-    Index["src/index.tsx"] --> App["src/App.tsx"]
-    App --> CustomerContent["src/elements/customer-content/customer-content.tsx"]
-    CustomerContent --> Service["src/services/CustomerContentService.ts"]
-    Service --> GovConService["src/services/GovConService.ts"]
-    GovConService --> Fetch["window.fetch / Liferay.Util.fetch"]
-  end
-  subgraph Build["Build Pipeline"]
-    Vite["vite.config.ts"] --> Assemble[".vite to static assembly"]
-  end
+    subgraph Browser["Browser Runtime"]
+        CE["govcon-customer-content (Custom Element)"]
+        IDX["src/index.tsx"]
+        APP["App.tsx (App Component)"]
+        CC["CustomerContent Component"]
+        CS["ClientSelect / ClientSearch"]
+    end
+
+    subgraph Services["Service & Fetch Layer"]
+        CCS["CustomerContentService.ts"]
+        GCS["GovConService.ts (customFetch / withQuery)"]
+    end
+
+    subgraph API["Backend / Liferay API"]
+        FE["window.fetch / Liferay.Util.fetch"]
+    end
+
+    CE -->|connectedCallback| IDX
+    IDX -->|renders| APP
+    APP -->|renders| CC
+    CC -->|renders| CS
+    CC -->|useQuery / fetchClientProfiles| CCS
+    CCS -->|customFetch| GCS
+    GCS -->|HTTP Request| FE
 ```
 
-### Module File Roles & Configuration
+## Module Architecture & Deployment
 
-| File Path | Role & Summary |
-| :--- | :--- |
-| `src/index.tsx` | Custom element entry point implementing `connectedCallback` and `disconnectedCallback` using React's `createRoot`. |
-| `src/App.tsx` | Root application component rendering `CustomerContent`. |
-| `src/elements/customer-content/customer-content.tsx` | Core feature component containing sub-components (`CustomerContent`, `ClientSelect`, `ClientSearch`, `MenuLinks`) and hooks. |
-| `src/services/CustomerContentService.ts` | Service layer handling client profile data fetching via `fetchClientProfiles`. |
-| `src/services/GovConService.ts` | HTTP communication layer providing `customFetch` and query parameter serialization (`withQuery`). |
-| `src/global.d.ts` | Global TypeScript declarations including `FormBuilder`. |
-| `vite.config.ts` | Build configuration utilizing Vite and `@vitejs/plugin-react` with asset filename overrides. |
+The extension is defined by `client-extension.yaml` and packaged via Vite (`vite.config.ts`). Output assets from Vite's build process are assembled into the `static` destination directory as defined in the configuration.
 
----
+| File Path | Role | External Dependencies / Frameworks | Internal Imports | Exports |
+| :--- | :--- | :--- | :--- | :--- |
+| `src/App.tsx` | Component Shell | None | `./elements/customer-content/customer-content` | `App` |
+| `src/elements/customer-content/customer-content.tsx` | UI Component & Element Logic | `@tanstack/react-query`, `react` | `../../services/CustomerContentService` | `CustomerContent` |
+| `src/global.d.ts` | Type Definition | None | None | `FormBuilder` |
+| `src/index.tsx` | Custom Element Entrypoint | `@tanstack/react-query`, `react`, `react-dom/client` | `./App` | None |
+| `src/services/CustomerContentService.ts` | API Data Service | None | `./GovConService` | `TsTypeAliasDecl`, `fetchClientProfiles` |
+| `src/services/GovConService.ts` | Fetch Wrapper Utility | None | None | `customFetch` |
+| `vite.config.ts` | Build Configuration | `@vitejs/plugin-react`, `path`, `url`, `vite` | None | `assetFileNames` |
 
 ## Component Architecture
 
-The frontend component hierarchy centers around customer profile selection, search filtering, and navigation link construction.
+The React component hierarchy centers around `CustomerContent`, which coordinates profile state, selection, and sub-components for menu navigation and search filtering.
 
 | Component | Props | State & Hooks | Child Components Rendered | Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
-| `App` | None | None | `CustomerContent` | Root component wrapper. |
-| `CustomerContent` | None | `selectedClient` (useState) | `ClientSelect`, `MenuLinks` | Manages customer profile queries via TanStack React Query and selection state. |
-| `ClientSelect` | `clients`, `error`, `onSelect`, `selectedClient` | `select2Ready` (useState) | `ClientSearch` | Integrates Select2 jQuery components or falls back to search rendering. |
-| `ClientSearch` | `clients`, `error`, `onSelect`, `selectedClient` | `isOpen` (useState), `searchText` (useState) | None | Renders interactive search filtering and dropdown list for client profiles. |
-| `MenuLinks` | `accountExternalReferenceCode`, `items` | None | None | Renders account-specific navigation links. |
-
----
+| `App` | None | None | `CustomerContent` | Root application container wrapper. |
+| `MenuLinks` | `accountExternalReferenceCode`, `items` | None | None | Renders navigation menu links tied to the active account reference. |
+| `ClientSearch` | `clients`, `error`, `onSelect`, `selectedClient` | `isOpen` (`useState`, `false`), `searchText` (`useState`, `''`) | None | Provides searchable dropdown filtering for client profiles. |
+| `ClientSelect` | `clients`, `error`, `onSelect`, `selectedClient` | `select2Ready` (`useState`, `hasSelect2`) | `ClientSearch` | Integrates select-2 select elements with fallback to `ClientSearch`. |
+| `CustomerContent` | None | `selectedClient` (`useState`, `null`), plus `useQuery` | `ClientSelect`, `MenuLinks` | Manages client profile queries, active selections, and state orchestration. |
 
 ## Functionality & Execution Workflows
 
-Important utility, service, and component functions across the extension codebase are detailed below.
+Important functions and methods implemented across the frontend service and component layers:
 
-| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| File | Function / Method | Input Parameters | Return Type / Output | Calls / Flow | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `src/elements/customer-content/customer-content.tsx` | `getCustomerName` | `client: ClientProfile` | string | Returns `client.customerName || client.name || 'Unnamed Customer'`. | Extracts display name for a client profile. |
-| `src/elements/customer-content/customer-content.tsx` | `getClientKey` | `client: ClientProfile, index: number` | string | `String`, `getCustomerName` | Generates a unique key for client iteration. |
-| `src/elements/customer-content/customer-content.tsx` | `getJQuery` | None | `Select2JQuery \| undefined` | Checks `browserWindow.jQuery \|\| browserWindow.$`. | Resolves global jQuery instance. |
-| `src/elements/customer-content/customer-content.tsx` | `hasSelect2` | None | boolean | `Boolean`, `getJQuery` | Verifies Select2 plugin availability on jQuery. |
-| `src/elements/customer-content/customer-content.tsx` | `buildAccountHref` | `path: string, accountExternalReferenceCode: string` | string | `accountExternalReferenceCode?.trim`, `url.searchParams.set` | Appends account reference codes to navigation URLs. |
-| `src/services/CustomerContentService.ts` | `fetchClientProfiles` | `signal: AbortSignal` | `Promise<ClientProfile[]>` | `customFetch` | Fetches all client profiles with pagination and filters. |
-| `src/services/GovConService.ts` | `withQuery` | `url: string, parameters: Record<string, QueryValue>` | string | `Object.entries`, `search.toString` | Appends query parameters to a base URL. |
-| `src/services/GovConService.ts` | `customFetch` | `CustomFetchParameters` | `Promise<T>` | `withQuery`, `window.fetch`, `window.Liferay.Util.fetch`, `JSON.parse` | Executes authenticated HTTP requests with error parsing. |
-
----
+| `src/elements/customer-content/customer-content.tsx` | `getCustomerName` | `client: ClientProfile` | `string` | Returns `client.customerName`, `client.name`, or `'Unnamed Customer'`. | Resolves a display name for a given client profile record. |
+| `src/elements/customer-content/customer-content.tsx` | `getClientKey` | `client: ClientProfile`, `index: number` | `string` | `String`, `getCustomerName` | Generates a unique key string for client items. |
+| `src/elements/customer-content/customer-content.tsx` | `getJQuery` | None | `Select2JQuery \| undefined` | Accesses `browserWindow.jQuery` or `browserWindow.$`. | Retrieves global jQuery instance if present in the window environment. |
+| `src/elements/customer-content/customer-content.tsx` | `hasSelect2` | None | `boolean` | `Boolean`, `getJQuery` | Checks whether jQuery Select2 plugin is available. |
+| `src/elements/customer-content/customer-content.tsx` | `buildAccountHref` | `path: string`, `accountExternalReferenceCode: string` | `string` | `accountExternalReferenceCode?.trim`, `url.searchParams.set` | Constructs account-scoped navigation URLs with search parameters. |
+| `src/elements/customer-content/customer-content.tsx` | `queryFn` | `{signal}` | `Promise<ClientProfile[]>` | `fetchClientProfiles` | React Query fetch function wrapper for client profiles. |
+| `src/index.tsx` | `connectedCallback` | None | `void` | `createRoot`, `this.root.render` | Custom element lifecycle method mounting the React root. |
+| `src/index.tsx` | `disconnectedCallback` | None | `void` | `this.root?.unmount` | Custom element lifecycle method unmounting the React root. |
+| `src/services/CustomerContentService.ts` | `fetchClientProfiles` | `signal: AbortSignal` | `Promise<ClientProfile[]>` | `customFetch` | Fetches client profiles from the API endpoint with default pagination parameters. |
+| `src/services/GovConService.ts` | `withQuery` | `url: string`, `parameters: Record<string, QueryValue>` | `string` | `Object.entries`, `search.toString` | Appends query parameter pairs to request URLs. |
+| `src/services/GovConService.ts` | `customFetch` | `{body, headers, method, parameters, signal, url}` | `Promise<T>` | `withQuery`, `window.fetch`, `window.Liferay.Util.fetch`, `JSON.parse` | Core HTTP wrapper handling requests, JSON serialization, and error parsing. |
+| `vite.config.ts` | `assetFileNames` | `assetInfo` | `string` | Returns output asset filename formatting rules. | Configures bundled asset naming conventions during Vite builds. |
 
 ## API Integration, Routing & State Flow
 
-| Owner / Function | HTTP Method | Endpoint / Service | Request / Response & Error Handling |
+The extension relies on TanStack React Query for asynchronous data fetching and state caching, interfacing with backend APIs via `GovConService`.
+
+| Owner / Function | HTTP Method | Endpoint / Service Call | Request / Response & Error Handling |
 | :--- | :--- | :--- | :--- |
-| `CustomerContentService.ts` / `fetchClientProfiles` | `GET` | Client Profiles API via `customFetch` | Requests `accountType: 'ALL'`, page `1`, pageSize `200`. Returns `ClientProfile[]` items array with fallback on error response text parsing. |
+| `fetchClientProfiles` (`CustomerContentService.ts`) | `GET` | Client Profiles API (`accountType: 'ALL'`, `page: 1`, `pageSize: 200`) | Invokes `customFetch`, returning profile items array or empty fallback list (`response?.items ?? []`). |
+| `customFetch` (`GovConService.ts`) | Configurable (`GET` default) | Dynamic URL via `withQuery` | Executes `window.fetch` or `Liferay.Util.fetch`, parses JSON responses, and throws descriptive errors with status codes on failure. |
 
-### Client Extension Configuration
+### Module Configurations
 
-The following build-time and deployment configuration is defined in `client-extension.yaml`:
-
-| Key / Property | Value / Setting | Description |
-| :--- | :--- | :--- |
-| `key` | `customer-content` | Unique module identifier. |
-| `name` | `Customer Content` | Human-readable name. |
-| `type` | `customElement` | Client extension type. |
-| `friendlyURLMapping` | `customer-content` | URL mapping path. |
-| `htmlElementName` | `govcon-customer-content` | Custom HTML tag name. |
-| `useESM` | `true` | Uses ECMAScript modules. |
+| Configuration Key | Name | Type | Friendly URL Mapping | HTML Element Name | Use ESM |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `customer-content` | Customer Content | `customElement` | `customer-content` | `govcon-customer-content` | `true` |

@@ -9,65 +9,47 @@ description: "Documentation for Fetch Auth Token."
 This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
 :::
 
-# Fetch Auth Token
+## Module Architecture & Deployment
 
-## Architectural Overview & Summary
-
-This document details the internal structure, dependencies, and execution flow of the `fetch-auth-token` fragment within the `govcon-market-intelligence` collection. This frontend fragment provides authentication token retrieval capabilities via a localized script execution loop.
+The `fetch-auth-token` fragment is a component-type UI fragment residing within the `govcon-market-intelligence` collection. It packages authentication token acquisition logic into a self-contained structure for deployment within the Liferay/portal platform ecosystem.
 
 ```mermaid
 flowchart TD
-    subgraph Collection["govcon-market-intelligence"]
-        subgraph Fragment["fetch-auth-token"]
-            CFG["configuration.json & fragment.json"] --> IDX["index.js (getAccessToken)"]
-            CSS["index.css"] --> HTML["index.html"]
-            IDX --> HTML
-        end
+    subgraph Fragment["govcon-market-intelligence / fetch-auth-token"]
+        Cfg["configuration.json"] --> Frag["fragment.json"]
+        Frag --> IndexJS["index.js (getAccessToken)"]
+        Html["index.html"] --> IndexJS
+        Css["index.css"] --> IndexJS
     end
-    Client["Client Application"] -->|Invokes| IDX
+    IndexJS --> AuthAPI["Token Endpoint"]
+    AuthAPI --> |"Returns Access Token"| IndexJS
 ```
 
-### Analysis Summary
+### Fragment File Inventory & Roles
 
-| Key | Value |
+| File Name | Role & Responsibility |
 | :--- | :--- |
-| Collection | govcon-market-intelligence |
-| Fragment | fetch-auth-token |
-| Fragment Type | component |
-
----
-
-## Module Architecture & Deployment
-
-The `fetch-auth-token` fragment relies on standard fragment assembly descriptors and localized configuration assets located under the `fragments/govcon-market-intelligence/fetch-auth-token` path.
-
-| File Path | Role | Description |
-| :--- | :--- | :--- |
-| `fragments/govcon-market-intelligence/fetch-auth-token/configuration.json` | Configuration | Fragment parameter configurations and default settings. |
-| `fragments/govcon-market-intelligence/fetch-auth-token/fragment.json` | Descriptor | Metadata and resource mappings for fragment deployment. |
-| `fragments/govcon-market-intelligence/fetch-auth-token/index.css` | Styling | Local stylesheet defining visual constraints for the fragment view. |
-| `fragments/govcon-market-intelligence/fetch-auth-token/index.html` | Markup | Structural HTML template hosting the fragment layout. |
-| `fragments/govcon-market-intelligence/fetch-auth-token/index.js` | Logic | JavaScript entry point implementing the token fetcher workflow. |
+| `configuration.json` | Defines fragment-level configuration options and field definitions. |
+| `fragment.json` | Liferay fragment descriptor mapping HTML, CSS, and JS entry points. |
+| `index.css` | Stylesheet encapsulating fragment presentation rules. |
+| `index.html` | Markup template establishing the structural HTML layout. |
+| `index.js` | JavaScript entry point exposing the authentication token retrieval routine. |
 
 ---
 
 ## Component Architecture
 
-The fragment operates as a standalone UI component unit leveraging local HTML/CSS integration alongside asynchronous token resolution hooks.
-
 | Component | Props | State & Hooks | Child Components Rendered | Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
-| `fetch-auth-token` | None detected | None detected | None detected | Renders the HTML markup and exposes the `getAccessToken` execution loop. |
+| `fetch-auth-token` | None explicitly declared in metadata | None explicitly declared | None | Encapsulates asynchronous access token acquisition logic for GovCon API calls. |
 
 ---
 
 ## Functionality & Execution Workflows
 
-The primary logic enclosed in this fragment centers on asynchronous credential verification and token retrieval.
-
 | File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `fragments/govcon-market-intelligence/fetch-auth-token/index.js` | `getAccessToken` | None specified | `Promise` | `return new Promise(...)` | Instantiates and returns a Promise handling the asynchronous retrieval of the authentication access token. |
+| `fragments/govcon-market-intelligence/fetch-auth-token/index.js` | `getAccessToken` | None | `Promise` | Returns `new Promise(<fn getAccessToken.<anonymous@4:22>>)` | Asynchronously fetches and returns an access token for downstream authenticated platform requests. |
 
 ---
 
@@ -75,4 +57,4 @@ The primary logic enclosed in this fragment centers on asynchronous credential v
 
 | Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
 | :--- | :--- | :--- | :--- |
-| `getAccessToken` | N/A (Internal Promise) | N/A | Encapsulates asynchronous token request logic inside a standard JavaScript Promise structure. |
+| `getAccessToken` | Internal Async | Token Provider | Returns a Promise resolving to the target authorization token. Errors propagate via promise rejection. |

@@ -11,66 +11,50 @@ This page is for engineering and operations. It documents internal services, ext
 
 ## Module Architecture & Deployment
 
-The `cards` component is part of the `common-fragment` collection under `fragments/common-fragment/cards`. It encapsulates UI templating and data formatting logic specifically designed for rendering SAM.gov card data structures, agency icons, and loading skeletons.
+The `cards` fragment resides within the `common-fragment` collection under the `fragments/common-fragment/cards` path. It serves as a reusable UI component template rendering structured card layouts for entities like solicitations and agencies.
 
 ```mermaid
 flowchart TD
-    subgraph Fragment["Common Fragment: Cards"]
-        CF["configuration.json"] --> IDX["index.js"]
-        FJ["fragment.json"] --> IDX
-        CSS["index.css"] --> HTML["index.html"]
-        HTML --> IDX
-    end
-    
-    subgraph Functions["SAM.gov Card Logic"]
-        IDX --> SGC["SAMGovCardTemplate"]
-        SGC --> CAD["createAgencyDetailsIcon"]
-        SGC --> FAA["formatAwardAmount"]
-        SGC --> FD["formatDate"]
-        IDX --> GCS["getCardSkeleton"]
+    subgraph Fragment["Cards Fragment Architecture"]
+        Cfg["configuration.json"] --> Comp["index.js (SAMGovCardTemplate)"]
+        Desc["fragment.json"] --> Comp
+        Styles["index.css"] --> UI["index.html"]
+        Comp --> UI
     end
 ```
 
-### Folder File Roles
+### File Roles & Configuration
 
-| File Name | Responsibility & Role |
+| File Path | Role & Responsibility |
 | :--- | :--- |
-| `configuration.json` | Component configuration and property definitions. |
-| `fragment.json` | Metadata and fragment registration details. |
-| `index.css` | Styling rules for card layouts, typography, and skeleton loaders. |
-| `index.html` | HTML template structure for the card component. |
-| `index.js` | JavaScript execution entry point containing formatting utilities and template builders. |
+| `fragments/common-fragment/cards/configuration.json` | Defines configuration parameters and settings for the cards fragment. |
+| `fragments/common-fragment/cards/fragment.json` | Fragment descriptor outlining metadata, entry points, and dependencies. |
+| `fragments/common-fragment/cards/index.css` | Stylesheet governing layout, typography, and visual presentation of cards and skeleton loaders. |
+| `fragments/common-fragment/cards/index.html` | HTML template structure for rendering card elements. |
+| `fragments/common-fragment/cards/index.js` | JavaScript execution entry point containing templates, formatting utilities, and skeleton loaders. |
 
 ---
 
 ## Component Architecture
 
-The cards fragment operates primarily as a rendering utility and template generator rather than a stateful React component tree.
-
-| Component / Entry | Props | State & Hooks | Child Components Rendered | Responsibility |
+| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
-| `cards` (`index.js`) | `data`, `meta`, `existingPipelines`, `pageUrlSolicitation`, `pageUrlAgency` | None | None (HTML string builder / DOM templates) | Generates HTML markup for SAM.gov cards, formats dates and award amounts, and provides loading skeletons. |
+| `cards` (`index.js`) | `data`, `meta`, `existingPipelines`, `pageUrlSolicitation`, `pageUrlAgency` | None (Stateless Template Function) | None (HTML template strings) | Constructs HTML markup for SAM.gov card templates, formats dates, evaluates award amounts, and generates skeleton loading placeholders. |
 
 ---
 
 ## Functionality & Execution Workflows
 
-The table below documents all functions defined within `fragments/common-fragment/cards/index.js`, their parameters, internal calls, and execution flow.
-
 | File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `fragments/common-fragment/cards/index.js` | `SAMGovCardTemplate` | `data`, `meta`, `existingPipelines`, `pageUrlSolicitation`, `pageUrlAgency` | `string` (HTML markup) | `createAgencyDetailsIcon`, `[data.popCity, ...].filter`, `formatDate`, `Math.floor`, `formatAwardAmount` | Builds the card template by parsing solicitation data, constructing agency icons, and formatting dates and monetary amounts. |
-| `fragments/common-fragment/cards/index.js` | `formatDate` | `dateValue` | `string` | `new Date(dateValue).toLocaleDateString` | Formats raw date strings into localized short date format (`en-US`). |
-| `fragments/common-fragment/cards/index.js` | `formatAwardAmount` | `amount` | `string` | `isNaN`, `Number`, `.toFixed` | Parses numerical award amounts and formats them into abbreviated human-readable strings ($B, $M, $K). |
-| `fragments/common-fragment/cards/index.js` | `createAgencyDetailsIcon` | `orgKey`, `title` | `string` (HTML markup) | None | Generates an information icon string with an inline `onclick` handler to display agency modal details. |
-| `fragments/common-fragment/cards/index.js` | `getCardSkeleton` | `count = 6` | `string` (HTML markup) | None | Returns a repeating skeleton HTML structure used during asynchronous data loading phases. |
+| `fragments/common-fragment/cards/index.js` | `SAMGovCardTemplate` | `data`, `meta`, `existingPipelines`, `pageUrlSolicitation`, `pageUrlAgency` | HTML string | `createAgencyDetailsIcon`, `filter`, `join`, `formatDate`, `Math.floor`, `formatAwardAmount` | Builds the main solicitation card template including agency metadata, place of performance, deadline calculations, and formatting. |
+| `fragments/common-fragment/cards/index.js` | `formatDate` | `dateValue` | Formatted date string (`en-US` format) | `new Date(dateValue).toLocaleDateString` | Converts raw date inputs into concise short-month date representations. |
+| `fragments/common-fragment/cards/index.js` | `formatAwardAmount` | `amount` | Formatted currency string (`B`, `M`, `K`, or raw value) | `isNaN`, `Number`, `toFixed` | Scales raw numerical award amounts into readable billions, millions, or thousands notation. |
+| `fragments/common-fragment/cards/index.js` | `createAgencyDetailsIcon` | `orgKey`, `title` | HTML markup string | None | Generates an interactive info icon with an `onclick` handler to populate modal details. |
+| `fragments/common-fragment/cards/index.js` | `getCardSkeleton` | `count = 6` | Skeleton HTML string | None | Generates loading skeleton markup placeholders based on the requested count. |
 
 ---
 
 ## API Integration, Routing & State Flow
 
-The `cards` fragment does not directly invoke external REST/GraphQL APIs or manage local component state. It processes pre-fetched data objects passed directly into its template generation functions (`SAMGovCardTemplate`). 
-
-| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
-| :--- | :--- | :--- | :--- |
-| `SAMGovCardTemplate` | N/A (Client-side rendering utility) | None | Operates on ingested `data` objects. Relies on `formatAwardAmount` and `isNaN` checks to handle missing or malformed financial records safely. |
+The `cards` fragment does not execute direct fetch or axios API calls. It relies entirely on data passed through its template parameters (`data`, `meta`) originating from parent fragment containers or upstream data-fetching pipelines. Navigation links are established via URL parameters (`pageUrlSolicitation`, `pageUrlAgency`) injected into the template execution context.

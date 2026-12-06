@@ -9,95 +9,70 @@ description: "Documentation for contract-vehicle-details."
 This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
 :::
 
-## Architectural Overview & Fragment Lifecycle
+## Overview & Architecture
 
-The `contract-vehicle-details` fragment (`fragments/govcon/contract-vehicle-details`) provides dynamic UI rendering and REST integration for government contract vehicles and award data within the GovCon collection. It coordinates asynchronous data fetching, timeline rendering, tab switching, and competitor analysis using native browser `fetch` and jQuery selectors.
+The `contract-vehicle-details` fragment (located at `fragments/govcon/contract-vehicle-details`) provides dynamic UI rendering, timeline tracking, and REST integrations for government contracting (GovCon) vehicle records. It interacts with multiple backend microservices—including vendor APIs, award tracking, and recommendations—via secure bearer token authentication.
 
 ```mermaid
 flowchart TD
-    subgraph UI["Fragment UI (contract-vehicle-details)"]
-        Tab["viewTab() / Navigation"]
-        Timeline["renderTimeline() / Timeline Markers"]
-        Subsidiaries["openAssociatedEntities()"]
+    subgraph UI["contract-vehicle-details Fragment"]
+        Index["index.js (Entry Point)"]
+        UI_Tabs["Tab Management (viewTab)"]
+        UI_Time["Timeline Render (renderTimeline)"]
     end
 
-    subgraph DataFetch["Asynchronous Fetch Layer"]
-        Token["window.getAccessToken()"]
-        ApiTotal["fetchTotalAmount()"]
-        ApiTimeline["loadTimeline()"]
-        ApiCompetitors["fetchOrderedCompetitors()"]
-        ApiChart["fetchChartData() / recommendations"]
+    subgraph APIs["External & Internal Backend Endpoints"]
+        Vendors["/api/vendor/v1/ordered-vendors"]
+        Awards["/api/award/v1/yearly-obligation-by-parent"]
+        Recs["/api/recommendation/v1/recommend"]
+        Recompetes["/o/nl-recompetes/v1.0/recompetes/existence"]
     end
 
-    subgraph ExternalAPI["Backend Services"]
-        GovConAPI["/api/vendor/v1/ordered-vendors"]
-        AwardAPI["/api/award/v1/yearly-obligation-by-parent"]
-        RecAPI["/api/recommendation/v1/recommend"]
-        RecompeteAPI["/o/nl-recompetes/v1.0/recompetes/existence"]
-    end
-
-    UI --> Tab
-    UI --> Timeline
-    UI --> Subsidiaries
-    DataFetch --> Token
-    DataFetch --> ApiTotal
-    DataFetch --> ApiTimeline
-    DataFetch --> ApiCompetitors
-    DataFetch --> ApiChart
-    ApiCompetitors --> GovConAPI
-    ApiChart --> AwardAPI
-    ApiChart --> RecAPI
-    ApiTotal --> RecompeteAPI
+    Index -->|fetchTotalAmount & loadTimeline| APIs
+    Index -->|fetchOrderedCompetitors| Vendors
+    Index -->|fetchChartData| Awards
+    Index -->|fetchCompetitors| Recs
+    Index -->|checkRecompeteExistence| Recompetes
 ```
-
----
 
 ## Module Architecture & Deployment
 
 | Attribute | Detail |
-| :--- | :--- |
-| **Fragment Collection** | `govcon` |
-| **Fragment Name** | `contract-vehicle-details` |
-| **Entry Point File Path** | `fragments/govcon/contract-vehicle-details/index.js` |
-| **Primary Dependency Interface** | Global window handlers (`window.getAccessToken`, `window.fetchCompetitors`, `window.getBusinessTypeName`) |
-
----
+| --- | --- |
+| **Fragment Path** | `fragments/govcon/contract-vehicle-details` |
+| **Primary File** | `fragments/govcon/contract-vehicle-details/index.js` |
+| **Collection** | `govcon` |
+| **Category** | `fragments-detail` |
 
 ## Component Architecture
 
-| Component / Handler Group | Props | State & Hooks | Child Components Rendered | Responsibility |
-| :--- | :--- | :--- | :--- | :--- |
-| `award-container` / Navigation | `tab`, `element` | DOM-based active classes | Sidebar menus, content panes (`detail-*`) | Handles tab switching and visibility toggles across award detail sections. |
-| `timeline` Container | `result` (Array) | DOM element positioning | Timeline date nodes, flag elements | Computes relative date offsets via `getPosition()` and renders chronological milestone markers. |
-| Subsidiaries Table | `el` | None | Associated entities tab grid | Triggers subsidiary population and focuses the associated entities tab. |
-
----
+| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
+| --- | --- | --- | --- | --- |
+| `contract-vehicle-details/index.js` | None (DOM-bound fragment) | Local window contexts, DOM element states | Subsidiary tables, timelines, charts | Manages contract view states, timeline positioning, and data fetching for GovCon vehicle entities. |
 
 ## Functionality & Execution Workflows
 
 | File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `fragments/govcon/contract-vehicle-details/index.js` | `openAssociatedEntities` | `el` | `void` | `populateSubsidiariesTable(el, true)`, `document.getElementById("associated-entities-tab")`, `tab.click()` | Activates the associated entities tab and populates subsidiary data. |
-| `fragments/govcon/contract-vehicle-details/index.js` | `showContractNotFound` | None | `void` | `$(".detail_page_area").hide()`, `$("#mainAPIError").show()` | Hides detail container views and surfaces the main API error notification. |
-| `fragments/govcon/contract-vehicle-details/index.js` | `viewTab` | `tab`, `element` | `void` | `$(element).closest`, `$("div[class^='detail-']").hide`, `$(\".detail-\" + tab).show`, `$(element).addClass` | Manages tab activation state, hiding inactive panels and displaying the requested detail pane. |
-| `fragments/govcon/contract-vehicle-details/index.js` | `fetchTotalAmount` | `totalObligation` | `Promise<void>` | `window.getAccessToken()`, `fetch()`, `response.json()`, `contract.piid.trim()` | Fetches total financial obligation values and handles task order panel visibility. |
-| `fragments/govcon/contract-vehicle-details/index.js` | `loadTimeline` | None | `Promise<void>` | `window.getAccessToken()`, `fetch()`, `response.json()`, `renderTimeline()` | Requests timeline event data and hands results over to the renderer. |
-| `fragments/govcon/contract-vehicle-details/index.js` | `renderBusinessTypeAsync` | `codes` | `void` | `Array.isArray()`, `$("#businessTypeString").html()`, `window.getBusinessTypeName()` | Resolves and displays business classification strings for entity codes. |
-| `fragments/govcon/contract-vehicle-details/index.js` | `renderTimeline` | `result` | `void` | `document.getElementById()`, `Math.max()`, `getPosition()`, `document.createElement()` | Builds chronological milestones within the timeline DOM node based on start and end dates. |
-| `fragments/govcon/contract-vehicle-details/index.js` | `getPosition` | `date` | `number` (percentage) | `(date - timelineStart) / total * 100` | Calculates relative percentage position of a date on the timeline axis. |
-| `fragments/govcon/contract-vehicle-details/index.js` | `formatDate` | `date` | `string` | `date.toLocaleDateString()` | Formats Date objects into standard `MM/DD/YY` strings using en-US locale options. |
-| `fragments/govcon/contract-vehicle-details/index.js` | `fetchOrderedCompetitors` | None | `Promise<void>` | `window.fetchCompetitors()`, `window.getAccessToken()`, `fetch()`, `JSON.stringify()` | Retrieves competitor records, maps UEI identifiers, and posts to the ordered vendors API. |
-
----
+| --- | --- | --- | --- | --- | --- |
+| `fragments/govcon/contract-vehicle-details/index.js` | `openAssociatedEntities` | `el` | None | `populateSubsidiariesTable`, `document.getElementById`, `tab.click` | Switches view context to associated subsidiaries and triggers table population. |
+| `fragments/govcon/contract-vehicle-details/index.js` | `showContractNotFound` | None | None | `$(\".detail_page_area\").hide`, `$`, `$(\"#mainAPIError\").show` | Hides detail views and presents the main API error container. |
+| `fragments/govcon/contract-vehicle-details/index.js` | `viewTab` | `tab`, `element` | None | `$(element).closest`, `$`, `$(\"div[class^='detail-']\").hide`, `$(\".detail-\" + tab).show`, `$(\".detail-\" + tab).removeClass`, `container.find(\".nav-link.active\").removeClass`, `container.find`, `$(element).addClass`, `document.querySelectorAll` | Handles tab navigation and container visibility switching within the award view. |
+| `fragments/govcon/contract-vehicle-details/index.js` | `fetchTotalAmount` | `totalObligation` | Promise&lt;void> (Async) | `window.getAccessToken`, `fetch`, `response.json`, `contract.piid.trim`, `$(\".taskorders\").hide`, `$`, `$(\".detail-taskorders\").hide`, `document.getElementById`, `console.warn`, `console.error` | Fetches total obligation and contract financial metrics with Bearer token authentication. |
+| `fragments/govcon/contract-vehicle-details/index.js` | `loadTimeline` | None | Promise&lt;void> (Async) | `window.getAccessToken`, `fetch`, `response.json`, `renderTimeline`, `console.error` | Loads timeline milestone data from the backend and triggers timeline rendering. |
+| `fragments/govcon/contract-vehicle-details/index.js` | `renderBusinessTypeAsync` | `codes` | None | `Array.isArray`, `$(\"#businessTypeString\").html`, `$`, `Object.keys`, `window.getBusinessTypeName`, `window.getBusinessTypes` | Resolves and renders business type strings into the target DOM element. |
+| `fragments/govcon/contract-vehicle-details/index.js` | `renderTimeline` | `result` | None | `document.getElementById`, `start.getFullYear`, `Math.max`, `end.getFullYear`, `current.getFullYear`, `getPosition`, `document.createElement`, `timeline.appendChild`, `markers.forEach` | Constructs and appends timeline nodes and date markers to the DOM. |
+| `fragments/govcon/contract-vehicle-details/index.js` | `getPosition` | `date` | Number | Mathematical calculation | Calculates percentage position of a date along the timeline axis. |
+| `fragments/govcon/contract-vehicle-details/index.js` | `formatDate` | `date` | String | `date.toLocaleDateString` | Formats a Date object into a short US date string. |
+| `fragments/govcon/contract-vehicle-details/index.js` | `fetchOrderedCompetitors` | None | Promise&lt;void> (Async) | `window.fetchCompetitors`, `competitors.map`, `window.getAccessToken`, `fetch`, `JSON.stringify`, `$(\".competitorspartpagenorecords\").show`, `$`, `response.json`, `document.getElementById`, `$(\".competitorspartpagenorecords\").hide` | Fetches competitor details and queries the ordered-vendors endpoint. |
 
 ## API Integration, Routing & State Flow
 
 | Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
-| :--- | :--- | :--- | :--- |
-| `fetchTotalAmount` | `GET` | `apiUrl` | Requests total obligation metrics with Bearer token authentication. Error handling: `try/catch`. |
-| `loadTimeline` | `GET` | `apiUrl` | Fetches chronological milestone data. Error handling: `try/catch` with status checks. |
-| `fetchOrderedCompetitors` | `POST` | `${apiBaseUrl}/api/vendor/v1/ordered-vendors?page=0&limit=10` | Sends JSON body with mapped UEIs (`{ ueis: ueis }`). Error handling: `try/catch`. |
-| `fetchAgencyDetails` | `GET` | `apiUrl` | Retrieves metadata associated with the contracting agency. Error handling: `try/catch`. |
-| `fetchChartData` | `GET` | `${apiBaseUrl}/api/award/v1/yearly-obligation-by-parent?parent_award_pi_id=${window.org_key}&page=1&limit=10` | Fetches yearly obligation analytics by parent award key. |
-| `fetchCompetitors` | `GET` | `${apiBaseUrl}/api/recommendation/v1/recommend?query_id=${window.vendor_uei}&query_mode=vendor&return_mode=vendor&page=1&limit=5` | Queries vendor recommendations. |
-| `<anonymous@907:2>.checkRecompeteExistence` | `POST` | `portalURL + "/o/nl-recompetes/v1.0/recompetes/existence?p_auth=" + encodeURIComponent(authToken)` | Posts generated award IDs to verify recompete existence. Error handling: `catch`. |
+| --- | --- | --- | --- |
+| `fetchTotalAmount` | GET | `apiUrl` | Request headers include Bearer token. Error handling via `try/catch`. |
+| `loadTimeline` | GET | `apiUrl` | Request headers include Bearer token. Error handling via `try/catch`. |
+| `fetchOrderedCompetitors` | POST | `${apiBaseUrl}/api/vendor/v1/ordered-vendors?page=0&limit=10` | Body: `JSON.stringify({ ueis: ueis })`. Error handling via `try/catch`. |
+| `fetchAgencyDetails` | GET | `apiUrl` | Request headers include Bearer token. Error handling via `try/catch`. |
+| `fetchChartData` | GET | `${apiBaseUrl}/api/award/v1/yearly-obligation-by-parent?parent_award_pi_id=${window.org_key}&page=1&limit=10` | Standard fetch call. |
+| `fetchCompetitors` | GET | `${apiBaseUrl}/api/recommendation/v1/recommend?query_id=${window.vendor_uei}&query_mode=vendor&return_mode=vendor&page=1&limit=5` | Standard fetch call. |
+| `<anonymous@907:2>.checkRecompeteExistence` | POST | `portalURL + "/o/nl-recompetes/v1.0/recompetes/existence?p_auth=" + encodeURIComponent(authToken)` | Body: `JSON.stringify({ generatedUniqueAwardIds: [generatedUniqueAwardId], type: getRec...` Error handling via `catch`. |

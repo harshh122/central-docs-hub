@@ -9,68 +9,107 @@ description: "Documentation for Architecture and Repository Overview."
 This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
 :::
 
-## Repository Architecture & Overview
+## Repository Architecture & Level Classification
 
-This document provides a Principal Systems Architect reference for the `azure-source-code` repository. The workspace is structured around a Liferay Workspace pattern, orchestrating OSGi backend modules, client extensions, page fragments, and shared npm packages (`@azure/sdk` and `@azure/ui`).
+The `azure-source-code` repository is organized as a Liferay Workspace containing modular backend OSGi bundles, frontend client extensions, site fragments, and shared npm packages. Below is the system interaction map and top-level directory classification.
 
 ```mermaid
 flowchart TD
-    subgraph Workspace["Liferay Workspace (azure-source-code)"]
-        BE["OSGi Modules (/modules)"]
-        CE["Client Extensions (/client-extensions)"]
-        FR["Fragments (/fragments)"]
-        
-        subgraph Shared["Shared Packages"]
-            SDK["packages/sdk"]
-            UI["packages/ui"]
-            ESLINT["packages/eslint"]
-        end
+    subgraph Platform["Liferay Platform & Runtime"]
+        BE["Backend Services (API & OSGi Modules)"]
+        DB[("Database / Liferay DB")]
     end
 
-    BE --> DB[("Liferay Portal / DB")]
-    CE --> SDK
-    CE --> UI
-    FR --> UI
-    SDK --> LiferayAPI["Liferay Headless & JSONWS APIs"]
-    UI --> LiferayAPI
+    subgraph ClientExtensions["Client Extensions (/client-extensions)"]
+        CE["Remote Apps & Theme Extenders"]
+    end
+
+    subgraph Fragments["Site Fragments (/fragments)"]
+        FR["Collections & HTML/CSS/JS Layouts"]
+    end
+
+    subgraph Shared["Shared Monorepo Packages (/packages)"]
+        SDK["packages/sdk (Liferay & Object Services)"]
+        UI["packages/ui (React Components & Form Builder)"]
+        ESL["packages/eslint (Shared Linter Config)"]
+    end
+
+    CE -->|"HTTP/REST"| BE
+    FR -->|"Client Rendering"| BE
+    SDK -->|"Liferay Headless APIs"| BE
+    UI -->|"Consumes"| SDK
+    BE --> DB
 ```
 
-### Top-Level Directory Classification
-
-| Directory | Responsibility / Role | Primary Technologies | Build & Config Files |
-| :--- | :--- | :--- | :--- |
-| `modules/` | OSGi backend modules providing server-side logic, portlets, and services. | Java, OSGi, BND | `bnd.bnd`, `build.gradle` |
-| `client-extensions/` | Frontend and integration client extensions deployed to Liferay. | JavaScript, TypeScript, HTML, CSS | `client-extension.yaml` |
-| `fragments/` | Site builder fragment collections for visual page composition. | HTML, CSS, JSON, JavaScript | `fragment.json` |
-| `packages/sdk/` | Core JavaScript SDK wrapping Liferay Headless APIs, Object services, and fetch utilities. | JavaScript, Vite | `package.json`, `vite.config.js` |
-| `packages/ui/` | Reusable React component library, form builder/viewer, and data table components. | React, Material-UI, ClayUI, Vite | `package.json`, `vite.config.js` |
-| `packages/eslint/` | Shared linting configurations and rules across frontend packages. | JavaScript, ESLint | `package.json` |
-| `configs/` | Environment-specific deployment and server configurations. | Properties, YAML, JSON | Configuration descriptors |
-
----
-
-## Repository Analysis Summary
-
-| Analysis Summary Metric | Count |
-| :--- | :--- |
-| Frontend Files | 61 |
-| Frontend Modules | 6 |
-| Osgi Modules | 81 |
-| Total Modules | 106 |
-| Client Extensions | 43 |
-| Fragment Collections | 13 |
+| Directory / Module Path | Responsibility | Primary Build / Config Files |
+| :--- | :--- | :--- |
+| `modules/` | OSGi backend modules, REST APIs, language bundles, and backend integrations. | `bnd.bnd`, `build.gradle` |
+| `client-extensions/` | Frontend client extensions, remote apps, and styling extensions. | `client-extension.yaml` |
+| `fragments/` | Page builder fragments and collections. | `fragment.json`, HTML/CSS/JS files |
+| `configs/` | Per-environment configuration and override files for deployment. | OSGi `.config` files |
+| `packages/sdk/` | Shared SDK providing Liferay service wrappers and object synchronization utilities. | `package.json`, `vite.config.js` |
+| `packages/ui/` | Shared React component library, data tables, and dynamic React Form Builder. | `package.json` |
+| `packages/eslint/` | Shared lint rules and configurations across frontend workspaces. | `package.json`, `index.js` |
 
 ---
 
 ## Backend & Frontend Integration
 
-The architecture separates server-side OSGi bundles from decoupled frontend applications and extensions:
-- **`packages/sdk`**: Communicates with Liferay REST endpoints (`/o/headless-delivery/`, `/o/object-admin/`, `/o/headless-admin-user/`) using `Liferay.Util.fetch` and OAuth2 clients.
-- **`packages/ui`**: Consumes the SDK and provides higher-level widgets, data tables, and React Form Builder integrations.
-- **Client Extensions & Fragments**: Consume the shared packages to render dynamic UI inside Liferay pages without heavy server-side coupling.
+The repository bridges Java-based OSGi backend modules (`modules/`) with modern React-based frontend packages (`packages/ui/`, `packages/sdk/`) and Liferay client extensions. 
+
+- **Backend OSGi Modules**: Provide headless REST endpoints, database access, and server-side business logic via Liferay's service builder and OSGi runtimes.
+- **Shared SDK (`packages/sdk`)**: Acts as the communication layer between client-side extensions and Liferay headless services (`/o/headless-delivery`, `/o/object-admin`, etc.), utilizing `Liferay.Util.fetch` and OAuth2 token handling.
+- **Shared UI & Form Builder (`packages/ui`)**: Implements Material-UI (`@mui/material`) and Clay components alongside `@react-form-builder/core` to supply dynamic form authoring and rendering capabilities to fragments and client extensions.
 
 ---
 
 ## Build & Environment Configuration
 
-The repository uses Gradle for Java/OSGi dependency resolution and Vite for bundling frontend shared packages. Environment settings are isolated within the `configs/` directory, allowing modular deployments across different Liferay portal stages.
+The repository uses Gradle for Java module orchestration and Vite/npm for frontend package bundling.
+
+- **Workspace Root**: Contains workspace-level gradle settings and classification directories (`client-extensions`, `configs`, `fragments`, `modules`).
+- **Environment Configurations (`configs/`)**: Provides staged property and configuration files that inject runtime parameters into target Liferay container instances.
+- **Vite Tooling**: `packages/sdk` and `packages/ui` utilize Vite builds configured via `vite.config.js` to output consumable browser modules and bundles.
+
+---
+
+## Shared Package References & API Integration
+
+Below is the detailed reference for shared packages, module dependencies, and functional workflows extracted from the repository architecture.
+
+### Shared Package Inventories & Dependencies
+
+| Package Path | File Count | External Dependencies | Primary Role / Export |
+| :--- | :--- | :--- | :--- |
+| `packages/eslint` | 1 | `@eslint/js`, `eslint`, `eslint-config-prettier`, `eslint-plugin-import`, `eslint-plugin-perfectionist`, `eslint-plugin-react`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`, `eslint-plugin-unused-imports`, `globals` | Linting rules and configuration export (`plugin`). |
+| `packages/sdk` | 4 | `lodash`, `vite` | Liferay API wrapper, `LiferayService`, and `ObjectService` resource management. |
+| `packages/ui` | 26 | `@clayui/loading-indicator`, `@clayui/table`, `@mui/material`, `@react-form-builder/components-material-ui`, `@react-form-builder/core`, `@react-form-builder/designer`, `@react-form-builder/indexed-db-form-storage`, `@tanstack/react-query`, `@vitejs/plugin-react`, `clayui-core`, `lodash`, `mui-file-input`, `path`, `react`, `sweetalert2`, `vite` | React component library, data tables, and React Form Builder modules. |
+
+### SDK & UI Function & Component Reference
+
+| File Path | Component / Function | Parameters / Props | Return Type / Output | Calls / Execution Flow |
+| :--- | :--- | :--- | :--- | :--- |
+| `packages/sdk/src/LiferayService.js` | `liferayFetch` | `url`, `method = 'GET'`, `body = null` | `Promise<any>` | Checks if body method (`POST`, `PUT`, `PATCH`), encodes query params, invokes `Liferay.Util.fetch`, parses JSON response. |
+| `packages/sdk/src/LiferayService.js` | `getOAuth2Client` | `name`, `customHeaders`, `portal` | `Object` | Initializes `Liferay.OAuth2Client.FromUserAgentApplication(name)`, catches errors, falls back to `Liferay.Util.fetch`. |
+| `packages/sdk/src/ObjectService.js` | `runBatch` | `items = []`, `handler`, `batchSize = 1` | `Promise<Array>` | Slices items into chunks, executes `Promise.all` over handlers, aggregates results. |
+| `packages/ui/src/DataTable.jsx` | `DataTable` | `items`, `columns`, `fields`, `actions`, `allFields`, `link`, `onFetch`, `onRowClick`, `disablePagination`, `disableSearch`, `pageSize`, `defaultSort`, `search`, `selectable`, `selectedItems` | JSX.Element | Manages server-side or client-side pagination, search state, sorting, and row selection via `useResource` and Clay components. |
+| `packages/ui/src/form/FormViewer.jsx` | `ReactFormViewer` | `formERC`, `forms`, `state`, `data`, `onSubmit`, `onChange` | JSX.Element | Fetches form definitions using React Query and renders form viewer with source binding. |
+| `packages/ui/src/form/services.js` | `fetchForm` | `erc` | `Promise<Object>` | Fetches form schema from `/o/c/forms/by-external-reference-code/${erc}` and parses JSON body. |
+| `packages/ui/src/hooks/useCopyToClipboard.js` | `useCopyToClipboard` | None | `Function` | Copies text to clipboard using `navigator.clipboard.writeText` with fallback to `oldSchoolCopy` and toast notification. |
+| `packages/ui/src/hooks/useResource.js` | `useResource` | `{link, page, pageSize, search, disablePagination, allFields, queryFn, queryKey, ...}` | `QueryResult` | Memoizes request parameters and queries Liferay resource endpoints via `useQuery`. |
+
+---
+
+## Repository Analysis Summary
+
+| Analysis Metric | Count |
+| :--- | :--- |
+| Total Modules | 106 |
+| OSGi Modules | 81 |
+| Frontend Modules | 33 |
+| Frontend Files | 158 |
+| JSP Files | 27 |
+| Language Bundles | 17 |
+| REST API Files | 48 |
+| Client Extensions | 43 |
+| Fragment Collections | 13 |

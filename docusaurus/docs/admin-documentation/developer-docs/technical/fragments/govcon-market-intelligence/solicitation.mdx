@@ -1,0 +1,70 @@
+---
+id: "solicitation"
+title: "Solicitation"
+sidebar_position: 59
+description: "Documentation for Solicitation."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Module Architecture & Deployment
+
+The `solicitation` fragment resides within the `govcon-market-intelligence` collection (`fragments/govcon-market-intelligence/solicitation`). It acts as a specialized UI component built for Liferay-based portals to render interactive solicitation tables, manage grid column configurations, and integrate with backend REST services.
+
+```mermaid
+flowchart TD
+    Client["Browser / Portal UI"] -->|Loads Fragment| IndexJS["index.js (initializeSolicitationSection)"]
+    IndexJS -->|GET /o/c/mysolicitations| LiferayHeadless["Liferay Headless API"]
+    IndexJS -->|POST /o/nl-govcon-grid-rest-service/v1.0/| GridService["GovCon Grid REST Service"]
+    GridService -->|Returns Columns & Metadata| IndexJS
+    IndexJS -->|Renders & Destroys| DataTables["DataTables Instances (#solicitationTable, #solicitationCardViewTable)"]
+```
+
+### File Roles & Configuration Assets
+
+| File Name | Role / Responsibility |
+| :--- | :--- |
+| `index.js` | Core execution logic handling DOM initialization, AJAX requests, encoding normalization, and DataTable binding. |
+| `index.html` | Markup template containing view sections (`#soliciCardView`, `#soliciListView`, `#sortBySelectSection`) and data containers. |
+| `index.css` | Stylesheet governing layout rules, loader visibility (`.loader_area`), and component hiding classes. |
+| `fragment.json` | Liferay fragment metadata definition. |
+| `configuration.json` | Fragment configuration properties and default parameters. |
+
+---
+
+## Component Architecture
+
+| Component / DOM Target | Props / Selectors | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `initializeSolicitationSection` | `agencyOrgKey`, `agencyName` | URL checks, AJAX state | N/A | Entry point establishing initial data fetch and triggering column configurations. |
+| `#solicitationTable` | DataTable selectors | Destroy / Re-init state | DataTable rows / cells | Displays tabular list views of solicitations. |
+| `#solicitationCardViewTable` | DataTable selectors | Destroy / Re-init state | Card-formatted grid items | Displays alternative card-based layouts for solicitations. |
+| `.loader_area` | CSS display state | Visibility toggle (`none` / `block`) | Spinner / Loading graphics | Manages loading indicators during asynchronous operations. |
+
+---
+
+## Functionality & Execution Workflows
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `index.js` | `initializeSolicitationSection` | `agencyOrgKey`, `agencyName` | `void` (Async AJAX) | `solicitationCurrentURL.includes`, `Number`, `$.ajax`, `loadColumnConfiguration` | Checks URL context, fetches custom object entries from Liferay, and initiates column setup. |
+| `index.js` | `success` (init) | `response` | `void` | `loadColumnConfiguration` | Handles successful retrieval of initial solicitation records and chains column setup. |
+| `index.js` | `error` (init) | `xhr`, `status`, `error` | `void` | `console.error`, `$(\".loader_area\").css`, `$` | Logs initialization failures and hides the loader overlay. |
+| `index.js` | `fixEncoding` | `text` | `String` (`N/A` or cleaned text) | String replace operations on broken character sequences | Normalizes corrupted character encodings in text fields. |
+| `index.js` | `loadColumnConfiguration` | `agencyOrgKey`, `agencyOrgName` | `void` (Async AJAX) | `$.ajax`, `JSON.stringify` | Posts request to fetch dynamic grid column configurations from the GovCon REST service. |
+| `index.js` | `success` (column config) | `rawResponse` | `void` | `JSON.parse`, `DataTable.isDataTable`, `DataTable().destroy`, `prepareColumns`, `prepareInitialFilters` | Parses column metadata, tears down existing table instances, and rebuilds DataTables. |
+| `index.js` | `error` (column config) | `xhr`, `status`, `error` | `void` | `console.error` | Logs failures encountered while fetching grid column definitions. |
+| `index.js` | `prepareInitialFilters` | `agencyOrgKey`, `agencyOrgName` | `void` | `$(\"#soliciCardView\").addClass`, `$(\"#soliciListView\").removeClass`, `solicitationAddFilter` | Sets initial view states, toggles card/list visibility, and applies default filters. |
+| `index.js` | `prepareColumns` | None | `void` | `solicitationColumnGrids.push`, `solicitationColumnConfiguration.forEach` | Iterates over column configurations and populates grid definitions. |
+| `index.js` | `render` | `data`, `type`, `meta` | `String` (HTML markup) | `solicitationRecompetes.find` | Renders customized cell actions, anchor links, and recompete indicators within DataTable columns. |
+
+---
+
+## API Integration, Routing & State Flow
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `initializeSolicitationSection` | `GET` | `/o/c/mysolicitations?p_auth={Liferay.authToken}` | Fetches custom object entries; error handler logs issues and hides loader elements. |
+| `loadColumnConfiguration` | `POST` | `/o/nl-govcon-grid-rest-service/v1.0/fetchGridColumnsConfiguration` | Sends organization parameters as JSON payload; parses configuration response or logs parsing errors. |

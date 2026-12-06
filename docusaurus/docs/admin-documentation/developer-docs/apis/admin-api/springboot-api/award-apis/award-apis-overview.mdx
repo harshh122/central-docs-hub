@@ -2,7 +2,7 @@
 id: "award-apis-overview"
 title: "Award APIs Overview"
 sidebar_position: 1
-description: "High-level overview of the GovCon Award APIs module."
+description: "Overview and architecture for the Award APIs module."
 ---
 
 | Property | Value |
@@ -15,37 +15,26 @@ description: "High-level overview of the GovCon Award APIs module."
 
 ```mermaid
 flowchart TD
-    Caller["API Client"] -->|"HTTPS Request"| Gateway["GovCon API Gateway"]
-    Gateway -->|"Validates Token"| Auth["Auth Service"]
-    Auth -->|"Authorized"| Controller["Award Controller"]
-    Controller -->|"Queries Data"| Service["Award Service"]
-    Service -->|"Reads / Writes"| DB[("Database")]
-    DB --> Service
-    Service --> Controller
-    Controller --> Gateway
-    Gateway -->|"JSON Response"| Caller
+    Caller["API Client"] -->|HTTPS Request| Gateway["API Gateway / Auth"]
+    Gateway -->|Validates Token| Controller["Award Controller"]
+    Controller -->|Invokes Service| Service["Award Service"]
+    Service -->|Queries Data| DB[("Database / External Store")]
+    DB -->|Returns Data| Service
+    Service -->|Returns DTO| Controller
+    Controller -->|Response| Caller
 ```
 
 ## Configuration
 
-- Auth: Bearer token `Authorization` header required for all requests.
-- Base URL: `https://nl-govcon-agency-api-qa-internal.nlproducts.net`
+- **Authentication**: Required (`auth_required: true`) for all requests via standard bearer tokens or API keys.
+- **Base URL**: `https://nl-govcon-agency-api-qa-internal.nlproducts.net`
 
 ## Data
 
-Referenced schemas include:
-- `SubAwardInput`
-- `DataList`
-- `State`
-- `Psc`
-- `Naics`
-- `AwardInput`
-- `AgencyVendor`
-- `AgencyCode`
-- `Wrapper`
+- **Schemas referenced**: `SubAwardInput`, `DataList`, `State`, `Psc`, `Naics`, `AwardInput`, `AgencyVendor`, `AgencyCode`, `Wrapper`
 
-## Endpoint Overviews
+## Endpoint Method Overviews
 
-For detailed endpoint listings, please refer to the following method overviews:
+For detailed endpoint documentation, please refer to the following method overviews:
 - [GET Overview](./endpoints/get/get-overview.mdx)
 - [POST Overview](./endpoints/post/post-overview.mdx)

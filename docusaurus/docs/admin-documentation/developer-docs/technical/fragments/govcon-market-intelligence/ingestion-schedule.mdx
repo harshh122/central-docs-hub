@@ -1,0 +1,78 @@
+---
+id: "ingestion-schedule"
+title: "Ingestion Schedule"
+sidebar_position: 36
+description: "Documentation for Ingestion Schedule."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Module Architecture & Deployment
+
+The `ingestion-schedule` fragment belongs to the `govcon-market-intelligence` collection and serves as a dynamic user interface component for managing and inspecting data ingestion jobs. It interfaces directly with Liferay portal services using authentication tokens and asynchronous jQuery AJAX queries.
+
+```mermaid
+flowchart TD
+    subgraph Fragment["govcon-market-intelligence / ingestion-schedule"]
+        UI["index.html (UI Markup)"] --> JS["index.js (Controller Logic)"]
+        CSS["index.css (Styles)"] --> UI
+        JS --> Bind["bindCustomerJobsUi"]
+        Bind --> State["setCustomerJobsDynamicUiByRadioState"]
+        State --> AllJobs["populateAllJobsDropdown"]
+        State --> CustJobs["populateCustomerOnlyDropdown"]
+        AllJobs --> Ajax["fetchPage ($.ajax)"]
+        CustJobs --> Ajax
+    end
+    
+    subgraph Platform["Liferay Platform"]
+        Ajax --> API["ingestionSchedulesBaseUrl"]
+        API --> Auth["Liferay.authToken"]
+    end
+```
+
+### Component Inventory & File Roles
+
+| File Name | Role / Responsibility |
+| :--- | :--- |
+| `configuration.json` | Defines fragment configurable properties and runtime options. |
+| `fragment.json` | Fragment metadata descriptor specifying entry points and resource assets. |
+| `index.css` | Scoped style sheet for the ingestion schedule layout and dropdown controls. |
+| `index.html` | Markup structure containing filter inputs, radio buttons, and dynamic select elements. |
+| `index.js` | Client-side controller script handling event binding, state management, and AJAX pagination. |
+
+---
+
+## Component Architecture
+
+| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `ingestion-schedule` | N/A (DOM-based fragment) | jQuery event states, radio selection values (`dataLakeJobsFilter`), Select2 dropdown state | Dynamic select dropdowns (`#customerJobsDynamicSelect`), option lists | Orchestrates filtering, state toggling, and asynchronous population of ingestion job records. |
+
+---
+
+## Functionality & Execution Workflows
+
+The behavior of the `ingestion-schedule` script centers around radio button selection states that drive dynamic dropdown configurations and paginated API fetches.
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `fragments/govcon-market-intelligence/ingestion-schedule/index.js` | `bindCustomerJobsUi` | None | void | `$('input[name="dataLakeJobsFilter"]').on`, `setCustomerJobsDynamicUiByRadioState` | Binds change event listeners to data lake job filter inputs. |
+| `fragments/govcon-market-intelligence/ingestion-schedule/index.js` | `setCustomerJobsDynamicUiByRadioState` | None | void | `$('#customerJobsDynamicLabel')`, `$('#customerJobsDynamicSelect')`, `populateAllJobsDropdown`, `populateCustomerOnlyDropdown` | Adjusts label text and triggers appropriate dropdown population methods depending on the active radio button. |
+| `fragments/govcon-market-intelligence/ingestion-schedule/index.js` | `populateAllJobsDropdown` | None | void | `$('#customerJobsDynamicSelect')`, `fetchPage` | Clears and resets the dynamic select element with an "All" default option before fetching data. |
+| `fragments/govcon-market-intelligence/ingestion-schedule/index.js` | `fetchPage` (All) | None | jqXHR | `$.ajax` | Executes a GET request against `ingestionSchedulesBaseUrl` using the Liferay auth token. |
+| `fragments/govcon-market-intelligence/ingestion-schedule/index.js` | `success` (All) | `res` | void | `renderDropdown`, `res.items.forEach`, `fetchPage` | Processes successful responses from the all-jobs fetch, populating dropdown items and handling pagination. |
+| `fragments/govcon-market-intelligence/ingestion-schedule/index.js` | `error` (All) | None | void | `console.error`, `renderDropdown` | Logs dropdown load failures and renders fallback options. |
+| `fragments/govcon-market-intelligence/ingestion-schedule/index.js` | `populateCustomerOnlyDropdown` | None | void | `$('#customerJobsDynamicSelect')`, `fetchPage` | Resets the dynamic select element with an "All Customers" default option and initiates data fetching. |
+| `fragments/govcon-market-intelligence/ingestion-schedule/index.js` | `fetchPage` (Customer) | None | jqXHR | `$.ajax` | Executes a targeted GET request against `ingestionSchedulesBaseUrl` for customer-specific records. |
+| `fragments/govcon-market-intelligence/ingestion-schedule/index.js` | `success` (Customer) | `res` | void | `renderDropdown`, `res.items.forEach`, `fetchPage` | Processes customer-specific ingestion schedules upon successful retrieval. |
+| `fragments/govcon-market-intelligence/ingestion-schedule/index.js` | `error` (Customer) | None | void | `renderDropdown` | Handles errors during customer-only dropdown population. |
+
+---
+
+## API Integration, Routing & State Flow
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `fetchPage` | `GET` | `ingestionSchedulesBaseUrl` | Requests ingestion schedule records passing headers with `x-csrf-token: Liferay.authToken`. Success callbacks process `res.items` via iteration and `renderDropdown`, while error handlers log failures using `console.error`. |

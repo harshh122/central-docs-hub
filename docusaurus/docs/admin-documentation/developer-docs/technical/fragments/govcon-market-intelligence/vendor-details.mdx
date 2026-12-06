@@ -11,43 +11,36 @@ This page is for engineering and operations. It documents internal services, ext
 
 ## Module Architecture & Deployment
 
-The `vendor-details` fragment is part of the `govcon-market-intelligence` collection, providing vendor profile information, partnership management workflows, spending insights, and integration with Liferay commerce and account services.
+The `vendor-details` fragment belongs to the `govcon-market-intelligence` collection and serves as a core UI component for rendering vendor insights, portfolio data, and account relationships within the platform.
 
 ```mermaid
 flowchart TD
-    subgraph Portal["Liferay Portal Environment"]
+    subgraph Portal["Portal (Web Platform)"]
         VD["vendor-details (index.js)"]
-        HTML["index.html"]
-        CSS["index.css"]
-        Config["configuration.json & fragment.json"]
     end
 
-    subgraph CommerceAPI["Liferay Headless Commerce & Account APIs"]
-        CA["/o/headless-commerce-admin-account/v1.0/accounts"]
-        AR["/o/nl-account-relationship/v1.0/account-relationships/existence"]
+    subgraph APIs["External & Headless Services"]
+        HCA["Headless Commerce Admin Account API"]
+        ACR["Account Relationship API"]
+        VAPI["Vendor Spending API"]
     end
 
-    subgraph GovConAPI["GovCon Intelligence Services"]
-        SP["/api/vendor/v1/spending-over-time"]
-    end
-
-    Config --> VD
-    HTML --> VD
-    CSS --> VD
-    VD -->|POST / DELETE| CA
-    VD -->|POST| AR
-    VD -->|GET| SP
+    VD -- "POST /o/headless-commerce-admin-account/v1.0/accounts" --> HCA
+    VD -- "GET/DELETE Account Relationships" --> ACR
+    VD -- "GET /api/vendor/v1/spending-over-time" --> VAPI
 ```
 
 ### File Roles & Build Assets
 
-| File Path | Role & Description |
+The fragment folder contains the following assets used during assembly and deployment:
+
+| File Name | Role / Responsibility |
 | :--- | :--- |
-| `fragments/govcon-market-intelligence/vendor-details/index.js` | Main client-side script containing view switching, account toggling, API interactions, and error handling. |
-| `fragments/govcon-market-intelligence/vendor-details/index.html` | Markup structure defining tabs (`.profile`, `.portfolio`, `.spending-insights`), containers, and UI controls. |
-| `fragments/govcon-market-intelligence/vendor-details/index.css` | Styling definitions for vendor layout, detail sections, and responsive view states. |
-| `fragments/govcon-market-intelligence/vendor-details/configuration.json` | Fragment configuration schema and field definitions. |
-| `fragments/govcon-market-intelligence/vendor-details/fragment.json` | Liferay fragment metadata definition. |
+| `configuration.json` | Defines fragment configuration properties and schema settings. |
+| `fragment.json` | Fragment metadata descriptor defining type, collection, and entry points. |
+| `index.css` | Scoped styling for vendor details layouts, tabs, and error cards. |
+| `index.html` | Markup template containing DOM nodes for profile, portfolio, and spending views. |
+| `index.js` | Core execution script handling DOM interactions, tab switching, and API integrations. |
 
 ---
 
@@ -55,10 +48,9 @@ flowchart TD
 
 | Component / DOM Node | Props | State & Hooks | Child Components Rendered | Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
-| `vendor-details` Root | N/A | Tab navigation, error states, partner existence status | `.profile`, `.portfolio`, `.spending-insights` | Main container orchestrating vendor data presentation and view rendering. |
-| `addAsPartner` Button | `data-id` | Click handlers for partnership creation and removal | N/A | Toggles partner association state via Liferay commerce admin accounts. |
-| Tab Navigation (`viewTab`) | `tab`, `element` | Active class toggling, DOM visibility (`.show()`, `.hide()`) | Dropdown items, tab contents | Controls switching between profile, portfolio, and spending views. |
-| Error Card (`showErrorCard`) | `{containerId, title, message, icon, showRetryBtn, buttonText, onTryAgain}` | DOM injection for error banners | Retry button event listener | Renders standardized error states with recovery actions. |
+| `vendor-details` | `uei`, `type`, `accountId` | Local DOM state, active tab status | Profile, Portfolio, Spending Insights tabs | Main container rendering vendor market intelligence metrics. |
+| `addAsPartner` | `element`, `requestData` | Click handlers, Partner status toggle | None | Manages merchant account association via Liferay headless commerce APIs. |
+| `viewTab` | `tab`, `element` | Active class toggles, display states | Tab content containers | Controls navigation and visibility between profile, portfolio, and insights views. |
 
 ---
 
@@ -66,16 +58,16 @@ flowchart TD
 
 | File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `index.js` | `formatCertificationDate` | `value` | `string` | `String(value).trim`, `Number.isNaN`, `date.getTime`, `date.toLocaleDateString` | Parses and formats raw certification date strings into localized US date formats. |
-| `index.js` | `addAsPartner` | `element` | `Promise<void>` | `parseInt`, `fetch`, `JSON.stringify` | Submits a POST request to add the vendor as an account partner via Liferay headless commerce APIs. |
-| `index.js` | `deleteAccount` | `accountId` | `Promise<void>` | `window.confirmBeforeRemoval` | Prompts user confirmation before executing account removal workflows. |
-| `index.js` | `checkAndToggleAddAsPartner` | `name` | `Promise<void>` | `encodeURIComponent`, `fetch`, `toastr.error`, `response.json`, `document.getElementById`, `toggleAccountBtn` | Queries account status and toggles the partnership button UI state accordingly. |
-| `index.js` | `toggleAccountBtn` | `type = "add"`, `accountId = ""` | `void` | `document.getElementById`, `element.removeAttribute`, `element.setAttribute` | Updates the DOM attributes (`data-id`) and appearance of the partner action button. |
-| `index.js` | `onclick` (Partner) | N/A | `void` | `addAsPartner` | Event listener binding click actions to `addAsPartner`. |
-| `index.js` | `onclick` (Delete) | N/A | `void` | `deleteAccount` | Event listener binding click actions to `deleteAccount`. |
-| `index.js` | `viewTab` | `tab`, `element` | `void` | `$(\"div[class^='detail-']\").hide`, `$`, `$(\".detail-\" + tab).show`, `$(\".spending-insights\").addClass`, etc. | Manages visibility classes across detail tabs, dropdown menus, and active profile views. |
-| `index.js` | `showVendorDetailsErrorPage` | N/A | `void` | `document.getElementById` | Displays the top-level vendor details error screen. |
-| `index.js` | `showErrorCard` | `{containerId, title, message, icon, showRetryBtn, buttonText, onTryAgain}` | `void` | `document.getElementById`, `container.querySelector`, `retryBtn.addEventListener` | Injects structured error cards into specified container elements with retry bindings. |
+| `index.js` | `formatCertificationDate` | `value` | `String` (Formatted Date) | `String(value).trim`, `Number.isNaN`, `date.toLocaleDateString` | Normalizes and formats raw date strings into standard localized outputs. |
+| `index.js` | `addAsPartner` | `element` | `Promise<Response>` | `parseInt`, `fetch`, `JSON.stringify` | Registers the vendor as a business partner using headless commerce APIs. |
+| `index.js` | `deleteAccount` | `accountId` | `Promise<void>` | `window.confirmBeforeRemoval` | Prompts user confirmation and triggers partner removal workflow. |
+| `index.js` | `checkAndToggleAddAsPartner` | `name` | `Promise<void>` | `encodeURIComponent`, `fetch`, `toastr.error`, `response.json`, `toggleAccountBtn` | Queries account existence and toggles partner action button states. |
+| `index.js` | `toggleAccountBtn` | `type = "add"`, `accountId = ""` | `void` | `document.getElementById`, `element.removeAttribute`, `element.setAttribute` | Updates button DOM attributes based on partnership status. |
+| `index.js` | `onclick` | *None* | `void` | `addAsPartner` | Event binder triggering partner creation workflow. |
+| `index.js` | `onclick` | *None* | `void` | `deleteAccount` | Event binder triggering account deletion workflow. |
+| `index.js` | `viewTab` | `tab`, `element` | `void` | `$(\"div[class^='detail-']\").hide`, `$(\".detail-\" + tab).show` | Manages tab switching logic across detail views. |
+| `index.js` | `showVendorDetailsErrorPage` | *None* | `void` | `document.getElementById` | Renders the global error state container. |
+| `index.js` | `showErrorCard` | `{containerId, title, message, icon, showRetryBtn, buttonText, onTryAgain}` | `void` | `document.getElementById`, `container.querySelector`, `retryBtn.addEventListener` | Injects structured error cards with retry capabilities into specified containers. |
 
 ---
 
@@ -83,8 +75,8 @@ flowchart TD
 
 | Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
 | :--- | :--- | :--- | :--- |
-| `addAsPartner` | `POST` | `${window.location.origin}/o/headless-commerce-admin-account/v1.0/accounts?p_auth=${Liferay.authToken}` | Request body: `JSON.stringify(requestData)`. Error handling via `.catch()`. |
-| `deleteAccount.<callback@141:7>` | `DELETE` | `url` | Dynamic endpoint evaluation. Error handling via `try/catch`. |
-| `checkAndToggleAddAsPartner` | `GET` | `url` | Dynamic endpoint evaluation with Accept headers. Error handling via `try/catch` and `toastr.error`. |
-| `<callback@222:19>.loadSpendingChart.<callback@2013:34>` | `GET` | `${apiBaseUrl}/api/vendor/v1/spending-over-time?uei=${uei}&type=${type}` | Queries spending metrics over time for a given UEI and type. Error handling via `.catch()`. |
-| `<anonymous@2549:2>.checkAccountExistence` | `POST` | `portalURL + "/o/nl-account-relationship/v1.0/account-relationships/existence?p_auth=" + encodeURIComponent(authToken)` | Request body: `JSON.stringify({ accountType: "vendor", accountTypeReferences: [vendorUei], })`. Error handling via `.catch()`. |
+| `addAsPartner` | `POST` | `${window.location.origin}/o/headless-commerce-admin-account/v1.0/accounts?p_auth=${Liferay.authToken}` | Sends `JSON.stringify(requestData)` payload. Handled via `.catch()`. |
+| `deleteAccount` | `DELETE` | `url` | Deletes account relationship. Handled via `try/catch`. |
+| `checkAndToggleAddAsPartner` | `GET` | `url` | Fetches account status. Handled via `try/catch`. |
+| `loadSpendingChart` | `GET` | `${apiBaseUrl}/api/vendor/v1/spending-over-time?uei=${uei}&type=${type}` | Fetches spending metrics over time. Handled via `.catch()`. |
+| `checkAccountExistence` | `POST` | `portalURL + "/o/nl-account-relationship/v1.0/account-relationships/existence?p_auth=" + encodeURIComponent(authToken)` | Sends `JSON.stringify({ accountType: "vendor", accountTypeReferences: [vendorUei] })`. Handled via `.catch()`. |

@@ -11,79 +11,72 @@ This page is for engineering and operations. It documents internal services, ext
 
 ## Overview & Architecture
 
-The `DatatableList` fragment (located in `fragments/govcon/DatatableList`) is a client-side interface component designed to manage dynamic grid data, user filters, state persistence, and filter-sharing workflows. It coordinates state operations via jQuery-based DOM manipulation and interacts with headless backend endpoints under `/o/nl-data-headless/v1.0/` and account relationship services.
+The `DatatableList` fragment (located in `fragments/govcon/DatatableList`) is a rich client-side data presentation and filtering component. It manages saved filter states, user sharing permissions for filters, date range normalizations, dynamic grid loading configurations, and export actions via asynchronous API calls.
 
 ```mermaid
 flowchart TD
-    subgraph Browser["Client Browser (DatatableList Fragment)"]
-        UI["DOM / jQuery Elements\n(DatatableList index.js)"]
-        State["Filter & Share State Management"]
-        UI --> State
-    end
+  subgraph Client["DatatableList Fragment (Browser / jQuery / Fetch)"]
+    UI["DOM Elements & jQuery Handlers"]
+    UI -->|Validates & Normalizes| State["Filter & User Share State"]
+    State -->|Calls API Methods| FetchClient["Fetch Client Wrapper"]
+  end
 
-    subgraph HeadlessAPIs["Liferay Headless & Custom APIs"]
-        FiltersAPI["/o/nl-data-headless/v1.0/filters"]
-        ShareAPI["/o/nl-data-headless/v1.0/filters/share"]
-        UsersAPI["/o/nl-data-headless/v1.0/filters/share/users"]
-        AccountAPI["/o/nl-account-relationship/v1.0/account-relationships/search"]
-    end
-
-    State -->|"GET / POST / PUT"| FiltersAPI
-    State -->|"POST"| ShareAPI
-    State -->|"GET"| UsersAPI
-    State -->|"POST"| AccountAPI
+  subgraph Endpoints["Headless Services & APIs"]
+    FetchClient -->|GET / POST| FiltersAPI["/o/nl-data-headless/v1.0/filters"]
+    FetchClient -->|POST| SearchAPI["/o/nl-account-relationship/v1.0/account-relationships/search"]
+    FetchClient -->|GET| UsersAPI["/o/nl-data-headless/v1.0/filters/share/users"]
+    FetchClient -->|POST| ShareAPI["/o/nl-data-headless/v1.0/filters/share"]
+  end
 ```
 
 ## Summary Counts
 
-| Analysis Summary Key | Count |
-|---|---|
-| totalFragments | 1 |
-| totalApiInteractions | 12 |
-| totalFunctions | 10 |
+| Metric | Count |
+| :--- | :--- |
+| Fragments | 1 |
+| Functions | 10 |
+| Api Interactions | 12 |
 
 ## Module Architecture & Deployment
 
-The `DatatableList` fragment relies on `fragments/govcon/DatatableList/index.js` as its execution entry point. It manages filter criteria normalization, validation, user permission states, and asynchronous communication with backend headless services.
-
-| File Path | Role / Description | External Third-Party Dependencies |
-|---|---|---|
-| `fragments/govcon/DatatableList/index.js` | Main controller for datatable filtering, sharing state, and configuration loading. | jQuery (`$`), Fetch API |
+| File Path | Role | External Libraries / Dependencies |
+| :--- | :--- | :--- |
+| `fragments/govcon/DatatableList/index.js` | Main controller and DOM event / data binding entry point for the DatatableList fragment. | jQuery (`$`), Fetch API |
 
 ## Component Architecture
 
 | Component | Props | State & Hooks | Child Components Rendered | Responsibility |
-|---|---|---|---|---|
-| `DatatableList` | None (Fragment Config) | `shareFilterState`, `allFilters`, `gridKey` | Shared Users List, Save Filter Dialog, Filter Selectors | Manages grid state, user sharing lists, filter validation, and API syncing. |
+| :--- | :--- | :--- | :--- | :--- |
+| `DatatableList` (`index.js`) | None (Fragment-scoped) | `shareFilterState` (`selectedUsers`, `workingUsers`), filter caches (`allFilters`), validation states | Selected users list, site users list, save filter dialog elements | Manages datatable filters, sharing configurations, name validations, and asynchronous grid loads. |
 
 ## Functionality & Execution Workflows
 
 | File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
-|---|---|---|---|---|---|
-| `fragments/govcon/DatatableList/index.js` | `setSaveFilterPageName` | None / Dynamic | `void` | `(element).text`, `(element).toggle` | Toggles and updates page name elements corresponding to the active `gridKey`. |
-| `fragments/govcon/DatatableList/index.js` | `updateSaveModeVisibility` | None | `void` | `(element).prop`, `savedFilters.find`, `nameInput.val` | Adjusts visibility and checked states for filter saving options (new vs. update). |
-| `fragments/govcon/DatatableList/index.js` | `normalizeDateRange` | `from`, `to` | `Object` `{ from, to }` | `normalize` | Normalizes date range boundaries for filter queries. |
-| `fragments/govcon/DatatableList/index.js` | `normalize` | `date`, `isFrom` | `String` | `RegExp.test`, `date.split`, `Date.getDate`, `String.padStart` | Parses and normalizes partial or complete ISO date strings (`YYYY-MM-DD` or `YYYY-MM`). |
-| `fragments/govcon/DatatableList/index.js` | `removeUserFromSiteUsersList` | `userId` | `void` | `shareFilterState.selectedUsers.find`, `renderSiteUsers`, `initializeSiteUserSelect` | Removes a user from the site users list and moves them to working selections. |
-| `fragments/govcon/DatatableList/index.js` | `updateSaveFilterButtonState` | None | `void` | `(element).is`, `(element).prop`, `(element).toggleClass` | Enables or disables the save filter action button based on pending selection state. |
-| `fragments/govcon/DatatableList/index.js` | `validateFilterName` | None | `void` | `input.val`, `value.replace`, `error.text`, `isDuplicateFilterName` | Sanitizes input values, removing illegal characters and validating filter name requirements. |
-| `fragments/govcon/DatatableList/index.js` | `isDuplicateFilterName` | `filterName`, `currentFilterId` | `Boolean` | `filterName.trim`, `allFilters.some` | Checks if a normalized filter name already exists within the current collection. |
-| `fragments/govcon/DatatableList/index.js` | `renderSelectedUsers` | None | `void` | `document.getElementById`, `Array.map`, `Array.join` | Renders the selected shared users list into the designated DOM container. |
-| `fragments/govcon/DatatableList/index.js` | `removeUser` | `userId` | `void` | `shareFilterState.selectedUsers.find`, `renderSelectedUsers`, `renderSiteUsers` | Removes a user from selected state and re-initializes selection selectors. |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `index.js` | `setSaveFilterPageName` | None | `void` | `$` , `pageNameElement.text` , `pageNameElement.toggle` | Sets and toggles visibility of the page name element for the current grid key. |
+| `index.js` | `updateSaveModeVisibility` | None | `void` | `$` , `newRadio.prop` , `updateRadio.prop` , `savedFilters.find` , `nameInput.val` | Updates the visibility and checked state of filter save mode options (New vs Update). |
+| `index.js` | `normalizeDateRange` | `from`, `to` | `Object` (`{ from, to }`) | `normalize` | Normalizes date range boundaries for filter queries. |
+| `index.js` | `normalize` | `date`, `isFrom` | `string` | Regex tests, string splitting, `new Date()`, `padStart` | Formats and normalizes individual date strings into full ISO range strings. |
+| `index.js` | `removeUserFromSiteUsersList` | `userId` | `void` | `shareFilterState.selectedUsers.find/filter`, `renderSiteUsers`, `initializeSiteUserSelect` | Moves a user from the site users list to selected sharing list. |
+| `index.js` | `updateSaveFilterButtonState` | None | `void` | `$` , `prop` , `toggleClass` | Enables or disables the save filter button based on pending user selections. |
+| `index.js` | `validateFilterName` | None | `void` | `$` , `input.val` , `replace` , `error.text` , `isDuplicateFilterName` | Sanitizes filter name inputs, strips special characters, and validates uniqueness/presence. |
+| `index.js` | `isDuplicateFilterName` | `filterName`, `currentFilterId` | `boolean` | `filterName.trim().toLowerCase` , `allFilters.some` | Checks if a given filter name already exists in the loaded filter set. |
+| `index.js` | `renderSelectedUsers` | None | `void` | `document.getElementById` , `map` , `join` | Renders the HTML markup for users selected to share a filter. |
+| `index.js` | `removeUser` | `userId` | `void` | `shareFilterState.selectedUsers.find/filter`, `renderSelectedUsers`, `renderSiteUsers` | Removes a user from the selected sharing list and returns them to the working pool. |
 
 ## API Integration, Routing & State Flow
 
 | Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
-|---|---|---|---|
-| `loadFilters` | GET | `apiInstanceUrl+"/o/nl-data-headless/v1.0/filters?filterTypes=all&pageSize=500"` | Fetches all available filter definitions. |
-| `loadSavedFilter` | GET | `${apiInstanceUrl}/o/nl-data-headless/v1.0/filters` | Retrieves saved filter configurations for the current context. |
-| `loadDataConfig` | GET | `GRID_DEFINITION_ENDPOINT` | Loads grid column and structural configuration. |
-| `loadExternalOptions` | GET | `url` | Fetches dynamic dropdown options from remote source. |
-| `fetchExistenceForIds.<callback>` | POST | `/o/nl-account-relationship/v1.0/account-relationships/search` | Checks account relationship existence by chunks (`JSON.stringify({ accountTypeReference: chunk })`). |
-| `exportData` | POST | `url` | Exports grid data payloads with `try/catch` error handling (`JSON.stringify(payload)`). |
-| `<callback@4536:5>` | PUT / POST | `apiUrl` | Creates or updates filter entities dynamically with `try/catch` error handling. |
-| `<callback@4536:5>` | POST | `/o/nl-data-headless/v1.0/filters/share` | Shares filters with specified users (`try/catch` error handling). |
-| `syncUpdatedFilterShares` | POST | `apiInstanceUrl + "/o/nl-data-headless/v1.0/filters/share/delete"` | Synchronizes removed share IDs (`JSON.stringify({ filterShareIds: removedShareIds })`). |
-| `syncUpdatedFilterShares` | POST | `apiInstanceUrl + "/o/nl-data-headless/v1.0/filters/share"` | Synchronizes newly added share user entries. |
-| `getSiteUsers` | GET | `apiInstanceUrl+"/o/nl-data-headless/v1.0/filters/share/users"` | Retrieves available site users for filter sharing dialogs. |
-| `shareFilter` | POST | `apiInstanceUrl+"/o/nl-data-headless/v1.0/filters/share"` | Posts filter sharing payload to backend services. |
+| :--- | :--- | :--- | :--- |
+| `loadFilters` | GET | `apiInstanceUrl+"/o/nl-data-headless/v1.0/filters?filterTypes=all&pageSize=500"` | Fetches all available filter definitions for the instance. |
+| `loadSavedFilter` | GET | `${apiInstanceUrl}/o/nl-data-headless/v1.0/filters` | Retrieves saved filter configurations. |
+| `loadDataConfig` | GET | `GRID_DEFINITION_ENDPOINT` | Loads grid column and definition metadata. |
+| `loadExternalOptions` | GET | `url` | Fetches dynamic select options from an external endpoint. |
+| `fetchExistenceForIds` | POST | `/o/nl-account-relationship/v1.0/account-relationships/search` | Body: `JSON.stringify({ accountTypeReference: chunk })` |
+| `exportData` | POST | `url` | Body: `JSON.stringify(payload)`. Error handling via `try/catch`. |
+| `<callback@4536:5>` | `isUpdate ? "PUT" : "POST"` | `apiUrl` | Body: `JSON.stringify(payload)`. Error handling via `try/catch`. |
+| `<callback@4536:5>` | POST | `/o/nl-data-headless/v1.0/filters/share` | Body: `JSON.stringify(sharePayload)`. Error handling via `try/catch`. |
+| `syncUpdatedFilterShares` | POST | `apiInstanceUrl + "/o/nl-data-headless/v1.0/filters/share/delete"` | Body: `JSON.stringify({ filterShareIds: removedShareIds })` |
+| `syncUpdatedFilterShares` | POST | `apiInstanceUrl + "/o/nl-data-headless/v1.0/filters/share"` | Body: `JSON.stringify({ shareEntries: ... })` |
+| `getSiteUsers` | GET | `apiInstanceUrl+"/o/nl-data-headless/v1.0/filters/share/users"` | Retrieves site users available for sharing filters. |
+| `shareFilter` | POST | `apiInstanceUrl+"/o/nl-data-headless/v1.0/filters/share"` | Body: `JSON.stringify(payload)` |

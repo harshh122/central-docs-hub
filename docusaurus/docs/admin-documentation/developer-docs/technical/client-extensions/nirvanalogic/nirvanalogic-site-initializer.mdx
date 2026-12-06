@@ -1,0 +1,98 @@
+---
+id: "nirvanalogic-site-initializer"
+title: "nirvanalogic-site-initializer"
+sidebar_position: 4
+description: "Documentation for nirvanalogic-site-initializer."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Module Architecture & Deployment
+
+The `nirvanalogic-site-initializer` client extension is located at `client-extensions/nirvanalogic/nirvanalogic-site-initializer`. It acts as a comprehensive bootstrap and configuration engine for the Nirvana Logic web platform, defining a core site initializer alongside an OAuth headless server configuration and multiple public site instance settings (such as cookie banners, accessibility menus, analytics, and SEO configurations).
+
+```mermaid
+flowchart TD
+    subgraph ClientExtension["nirvanalogic-site-initializer Client Extension"]
+        SC["client-extension.yaml Descriptor"]
+        SI["site-initializer/ (Site Bootstrap Asset)"]
+        FR["site-initializer/fragments/"]
+        
+        subgraph Fragments["Fragments"]
+            PN["phone-number-with-country-code"]
+            VT["validated-text-input"]
+        end
+        
+        SC --> SI
+        SI --> FR
+        FR --> PN
+        FR --> VT
+    end
+
+    subgraph LiferayPlatform["Liferay Platform & Headless APIs"]
+        OAuth["OAuth Headless Server (Liferay.Headless.Site.everything)"]
+        InstSets["Instance Settings (Accessibility, Cookie, Analytics, SEO)"]
+        AddrAPI["/o/headless-admin-address/v1.0/countries"]
+        
+        SC --> OAuth
+        SC --> InstSets
+        PN --> AddrAPI
+    end
+```
+
+### Build & Assemble Configuration
+
+The extension assembles layout structures, page fragments, and configurations during the build pipeline:
+
+| From Directory / Source | Into Destination | Role / Target |
+| :--- | :--- | :--- |
+| `site-initializer` | `site-initializer` | Bundles site-initializer templates, structures, and fragment bundles into the final distribution package. |
+
+---
+
+## Component Architecture
+
+The frontend components integrated within the site initializer fragments handle client-side user input validation and dynamic data fetching.
+
+| Component / Fragment File | Props | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `site-initializer/fragments/group/form-fragments/fragments/phone-number-with-country-code/index.js` | None (DOM Element attributes) | Local fetch state for countries | Select dropdown elements, input fields | Fetches country codes via Headless Address API and populates phone number prefix selectors. |
+| `site-initializer/fragments/group/form-fragments/fragments/validated-text-input/index.js` | None (DOM Element attributes) | Validation state classes (`is-valid`, `is-invalid`, `d-none`) | Input element, error element nodes | Manages text input validation loops, regex rule checking, and error/success CSS class toggling. |
+
+---
+
+## Functionality & Execution Workflows
+
+The table below documents the core functions extracted from the fragment scripts, detailing their parameters, return types, call flows, and operational dependencies.
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `site-initializer/fragments/group/form-fragments/fragments/phone-number-with-country-code/index.js` | `<anonymous@1:2>.loadCountries` | None | `Promise<void>` / JSON country list | Calls `fetch` against `/o/headless-admin-address/v1.0/countries?pageSize=300&sort=name:asc`. | Asynchronously loads the global country list to populate the phone prefix selector. |
+| `site-initializer/fragments/group/form-fragments/fragments/validated-text-input/index.js` | `validate` | None | `boolean` | Calls `inputElement.value.trim`, `hideErrors`, `showError`, `regex.test`, `inputElement.classList.add`, `console.error`. Flow: `value = inputElement.value.trim()`, `hideErrors()`, `showError(errorRequired)` (returns `false`), `showError(errorInvalid)` (returns `false`). | Evaluates input against defined requirements and regular expressions, displaying appropriate validation errors. |
+| `site-initializer/fragments/group/form-fragments/fragments/validated-text-input/index.js` | `showError` | `errorElement` | `void` | Calls `inputElement.classList.add`, `errorElement.classList.remove`. Flow: `inputElement.classList.add('is-invalid')`, `errorElement.classList.remove('d-none')`. | Marks the target input as invalid and removes the hidden class from the specific error message element. |
+| `site-initializer/fragments/group/form-fragments/fragments/validated-text-input/index.js` | `hideErrors` | None | `void` | Calls `inputElement.classList.remove`, `errorRequired.classList.add`, `errorInvalid.classList.add`. Flow: `inputElement.classList.remove('is-valid', 'is-invalid')`, `errorRequired.classList.add('d-none')`, `errorInvalid.classList.add('d-none')`. | Clears validation state classes and hides all active error messages on the target input element. |
+
+---
+
+## API Integration, Routing & State Flow
+
+The site initializer establishes communication with Liferay headless services and exposes configuration keys for platform instance settings.
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `site-initializer/fragments/group/form-fragments/fragments/phone-number-with-country-code/index.js#<anonymous@1:2>.loadCountries` | `GET` | `/o/headless-admin-address/v1.0/countries?pageSize=300&sort=name:asc` | Requests sorted country catalog from Headless Address API. Error Handling: `try/catch`. |
+
+### Client Extension Configurations & Instance Settings
+
+| Key | Name | Type | Scopes / Details |
+| :--- | :--- | :--- | :--- |
+| `nirvana-logic-site-initializer` | Nirvana Logic Site Initializer | `siteInitializer` | Primary site bootstrap configuration. |
+| `nirvana-logic-site-initializer-oauth-application-headless-server` | Nirvana Logic OAuth Application Headless Server | `oAuthApplicationHeadlessServer` | Scopes: `Liferay.Headless.Site.everything`. |
+| `lr-accessibility-menu-nirvana-logic-public-site-configuration` | NL Accessibility Menu Public Site Configuration | `instanceSettings` | Public site accessibility tooling configuration. |
+| `lr-cookie-banner-nirvana-logic-public-site-configuration` | NL Cookie Banner Public Site Configuration | `instanceSettings` | Public site cookie banner settings. |
+| `lr-cookie-consent-nirvana-logic-public-site-configuration` | NL Cookie Consent Public Site Configuration | `instanceSettings` | Cookie consent framework settings. |
+| `lr-cookie-preference-handling-nirvana-logic-public-site-configuration` | NL Cookie Preference Handling Public Site Configuration | `instanceSettings` | Cookie preference handling engine configuration. |
+| `nl-analytics-nirvana-logic-public-site-configuration` | NL Analytics Site Configuration | `instanceSettings` | Public site analytics tracker setup. |
+| `lr-seo-nirvana-logic-public-site-configuration` | NL SEO Site Configuration | `instanceSettings` | Public site search engine optimization settings. |

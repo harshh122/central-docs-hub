@@ -11,63 +11,66 @@ This page is for engineering and operations. It documents internal services, ext
 
 ## Overview & Architecture
 
-The `simple-barchart` fragment resides within the `govcon-chart-fragment` collection and provides data visualization capabilities using D3.js and jQuery. It renders dynamic, responsive bar charts backed by a dedicated configuration and HTML template structure.
+The `simple-barchart` fragment is part of the `govcon-chart-fragment` collection, providing a responsive D3.js-powered visual component for rendering budgetary and financial bar charts within web platform interfaces. 
 
 ```mermaid
 flowchart TD
-    UI["HTML Container (index.html)"] -->|Loads| JS["Fragment Logic (index.js)"]
-    JS -->|Configures Styles| CSS["Stylesheet (index.css)"]
-    JS -->|Applies Settings| CFG["Configuration (configuration.json)"]
-    JS -->|Metadata| FCG["Descriptor (fragment.json)"]
-    JS -->|Renders D3 Elements| D3["D3.js Visualization Engine"]
-    JS -->|Manages Tooltips| JQ["jQuery DOM & Tooltip Engine"]
+    subgraph Fragment["govcon-chart-fragment / simple-barchart"]
+        HTML["index.html"] --> JS["index.js"]
+        CSS["index.css"] --> JS
+        Config["configuration.json & fragment.json"] --> JS
+        
+        subgraph Functions["Execution Workflow"]
+            JS --> LC["loadChart()"]
+            LC --> IT["initTooltip()"]
+            LC --> CS["createSVGBg()"]
+            CS --> DB["drawBars()"]
+            IT --> ST["showTooltip()"]
+            ST --> FU["formatUSD()"]
+        end
+    end
+    
+    DOM[("DOM / Web Container")] --> Fragment
 ```
-
-### Folder File Inventory & Responsibilities
-
-| File Path / Name | Role & Responsibility |
-| :--- | :--- |
-| `fragments/govcon-chart-fragment/simple-barchart/index.js` | Core JavaScript module executing D3 chart binding, scaling, bar drawing, and tooltip interactions. |
-| `fragments/govcon-chart-fragment/simple-barchart/index.html` | Markup container template for mounting the visualization SVG and layout elements. |
-| `fragments/govcon-chart-fragment/simple-barchart/index.css` | Styling definitions for chart containers, axis elements, and SVG bar paths. |
-| `fragments/govcon-chart-fragment/simple-barchart/configuration.json` | JSON configuration parameters governing data mappings and layout properties. |
-| `fragments/govcon-chart-fragment/simple-barchart/fragment.json` | Fragment metadata descriptor defining type, version, and integration bindings. |
-
----
 
 ## Module Architecture & Deployment
 
-This fragment operates as a self-contained frontend component packaged for dynamic runtime injection. It relies on external visualization libraries (D3) and DOM manipulation libraries (jQuery) loaded in the host portal environment.
+The table below outlines the file roles, descriptors, and build artifacts that compose the `simple-barchart` fragment package under `fragments/govcon-chart-fragment/simple-barchart`.
 
-- **Entry Point:** `fragments/govcon-chart-fragment/simple-barchart/index.js`
-- **Descriptor File:** `fragments/govcon-chart-fragment/simple-barchart/fragment.json`
-- **Configuration File:** `fragments/govcon-chart-fragment/simple-barchart/configuration.json`
-- **Fragment Type:** `component`
-
----
+| File Path / Name | Role / Purpose | Build & Assemble Steps | External Dependencies |
+| :--- | :--- | :--- | :--- |
+| `fragments/govcon-chart-fragment/simple-barchart/index.js` | Core logic, D3 scale calculations, data mapping, and tooltip interaction handlers. | Compiled and bundled via fragment packaging pipeline. | D3.js, jQuery (`$`) |
+| `fragments/govcon-chart-fragment/simple-barchart/index.html` | Markup template container for mounting the SVG chart. | Static asset inclusion during fragment rendering. | None |
+| `fragments/govcon-chart-fragment/simple-barchart/index.css` | Styling definitions for SVG paths, container layout, and tooltips. | Processed by platform asset pipeline. | None |
+| `fragments/govcon-chart-fragment/simple-barchart/configuration.json` | Configuration schema and default runtime properties. | Parsed at fragment initialization. | None |
+| `fragments/govcon-chart-fragment/simple-barchart/fragment.json` | Fragment metadata descriptor defining type, entry points, and dependencies. | Registered with platform fragment registry. | None |
 
 ## Component Architecture
 
+The `simple-barchart` fragment operates as a single modular JavaScript execution unit bound to an HTML container element.
+
 | Component | Props | State & Hooks | Child Components Rendered | Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
-| `simple-barchart` | `chartId`, `rawData` | Internal `CHART_CONFIG` state object tracking scales, dimensions, and visible data slices | SVG `g`, `path` (bars), grid lines, tooltip `div` | Orchestrates data sorting, slicing, D3 scale calculation, SVG background generation, and tooltip lifecycle management. |
-
----
+| `simple-barchart` (`index.js`) | `chartId`, `rawData` | Local `CHART_CONFIG` state object, D3 scale bindings (`xScale`, `yScale`) | SVG background, grid lines, path bars, `#budgetaryTooltip` DOM node | Data transformation, scale computation, SVG rendering, and hover tooltip interactions. |
 
 ## Functionality & Execution Workflows
 
+The following table documents the core functions implemented in `fragments/govcon-chart-fragment/simple-barchart/index.js`, detailing their parameters, outputs, and internal method calls.
+
 | File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `index.js` | `loadChart` | `chartId`, `rawData` | `void` | `rawData.map`, `rawData.sort`, `CHART_CONFIG.data.slice`, `console.error`, `initTooltip`, `createSVGBg`, `drawBars` | Processes raw data entries, applies sorting and slicing filters, and initializes chart background rendering and tooltips. |
-| `index.js` | `createSVGBg` | `chartId` | `void` | `d3.scaleBand`, `d3.scaleLinear`, `d3.max`, `d3.select`, `svg.append` | Computes D3 band and linear scales, clears existing SVG markup, and appends grid lines and container groups. |
-| `index.js` | `drawBars` | `chartId` | `void` | `d3.select`, `selectAll`, `data`, `join` | Selects SVG group elements, binds visible chart data, and draws bar path elements. |
-| `index.js` | `initTooltip` | `chartId` | jQuery object | `$`, `$("body").append`, `$("#budgetaryTooltip").css` | Appends the budgetary tooltip DOM node to the body and initializes its hidden absolute-position styling. |
-| `index.js` | `formatUSD` | `v` | String | `new Intl.NumberFormat` | Formats numeric values into standard USD currency strings. |
-| `index.js` | `showTooltip` | `event`, `d` | `void` | `clearTimeout`, `$("#budgetaryTooltip").html`, `formatUSD`, `$` | Populates and displays the tooltip HTML structure with fiscal year and financial figures. |
+| `index.js` | `loadChart` | `chartId`, `rawData` | Void (side-effect rendering) | `rawData.map`, `rawData.sort`, `CHART_CONFIG.data.slice`, `console.error`, `initTooltip`, `createSVGBg`, `drawBars` | Filters and sorts incoming raw data, slices the visible data subset, initializes tooltips, and triggers background and bar rendering. |
+| `index.js` | `createSVGBg` | `chartId` | Void (SVG DOM mutation) | `d3.scaleBand`, `d3.scaleLinear`, `d3.max`, `d3.select`, `d3.select(chartId).html` | Computes D3 band and linear scales, clears existing SVG markup, appends the main SVG group element, and draws background grid lines. |
+| `index.js` | `drawBars` | `chartId` | Void (SVG path selection) | `d3.select`, `selectAll`, `data`, `join` | Selects chart SVG elements, binds visible data points, and renders bar path geometries. |
+| `index.js` | `initTooltip` | `chartId` | jQuery element reference | `$`, `$("body").append`, `$("#budgetaryTooltip").css` | Appends the tooltip DOM container to the document body if absent and configures initial absolute positioning and display styles. |
+| `index.js` | `formatUSD` | `v` | Formatted currency string | `new Intl.NumberFormat` | Formats numeric input values into standard USD currency strings (`en-US`). |
+| `index.js` | `showTooltip` | `event`, `d` | Void (DOM style update) | `clearTimeout`, `$("#budgetaryTooltip").html`, `formatUSD`, `$` | Clears hide timers, populates tooltip markup with fiscal year and formatted budget data, and positions the tooltip relative to the cursor event. |
 
----
+## API Integration, Routing & State Flow
 
-Title: simple barchart
-Category: fragments-detail
-Collection: govcon-chart-fragment
-Fragment: simple-barchart
+The `simple-barchart` fragment manages its internal state via a scoped `CHART_CONFIG` configuration object and integrates with the host container through DOM selection and jQuery-based event management.
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `loadChart` | N/A (Client-side) | N/A (Embedded data payload) | Validates `rawData` presence; logs an error via `console.error('loadChart: no data to render after filtering.')` if dataset is empty after slicing. |
+| `showTooltip` | N/A (Client-side) | N/A (DOM interaction) | Binds to mouse events, rendering formatted USD values via `Intl.NumberFormat` and positioning via jQuery CSS bindings. |

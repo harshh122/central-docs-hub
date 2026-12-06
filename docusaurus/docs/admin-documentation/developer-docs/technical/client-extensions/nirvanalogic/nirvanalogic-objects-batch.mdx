@@ -2,60 +2,62 @@
 id: "nirvanalogic-objects-batch"
 title: "nirvanalogic-objects-batch"
 sidebar_position: 3
-description: "Documentation for nirvanalogic-objects-batch."
+description: "Detailed architecture and deployment reference for the nirvanalogic-objects-batch client extension."
 ---
 
 :::warning[INTERNAL]
 This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
 :::
 
-## Module Architecture & Deployment
+## Overview & Architectural Context
 
-The `nirvanalogic-objects-batch` client extension manages automated object data processing and synchronization tasks. It operates within the `client-extensions/nirvanalogic/nirvanalogic-objects-batch` directory, utilizing configuration definitions to handle headless batch engine communication and secure authentication scopes.
+The `nirvanalogic-objects-batch` client extension provides batch processing definitions and OAuth headless server security configurations within the `nirvanalogic` domain. It orchestrates automated data transfers and object mutations through configured batch request definitions (`nirvanalogic-requests`) and secures execution contexts via dedicated OAuth application scopes.
 
 ```mermaid
 flowchart TD
-    subgraph Extension["nirvanalogic-objects-batch"]
-        BE["Batch Engine Configuration<br/>(nirvanalogic-requests-objects-batch)"]
-        OA["OAuth Headless Server<br/>(nirvanalogic-batch-oauth-application)"]
-        AS["Assemble Pipeline<br/>(batch/nirvanalogic-requests)"]
+    subgraph ClientExtension["nirvanalogic-objects-batch"]
+        BE["Batch Configuration (nirvanalogic-requests)"]
+        OA["OAuth Application (Headless Server)"]
     end
 
-    BE --> OA
-    OA --> AS
+    subgraph Platform["Liferay Platform Services"]
+        BE -->|Executes Data Sync| BE_Engine["Liferay Batch Engine"]
+        OA -->|Authenticates & Authorizes| ObjectAPI["Headless Admin Object & Site APIs"]
+    end
 ```
 
-### Module Configuration & Assemble Mappings
+## Module Architecture & Deployment
 
-| Configuration Key | Configuration Name | Type | Scopes / Details |
-| :--- | :--- | :--- | :--- |
-| `nirvanalogic-requests-objects-batch` | Nirvana Logic Requests Objects Batch | `batch` | Target integration for batch request handling |
-| `nirvanalogic-batch-oauth-application` | Nirvana Logic Batch OAuth Application | `oAuthApplicationHeadlessServer` | `Liferay.Headless.Admin.Object.everything`, `Liferay.Headless.Batch.Engine.everything`, `Liferay.Headless.Site.everything` |
+The extension path for this module is located at `client-extensions/nirvanalogic/nirvanalogic-objects-batch`. It functions as a declarative configuration bundle rather than a compiled frontend or backend module, leveraging Liferay's client extension SPI for headless batch provisioning.
 
-| Source Path (`from`) | Target Destination (`into`) |
+| Attribute | Detail |
 | :--- | :--- |
-| `batch/nirvanalogic-requests` | `batch/nirvanalogic-requests` |
-
----
+| **Extension Name** | `nirvanalogic-objects-batch` |
+| **Domain** | `nirvanalogic` |
+| **Extension Path** | `client-extensions/nirvanalogic/nirvanalogic-objects-batch` |
+| **Category** | `client-extensions-detail` |
 
 ## Component Architecture
 
-| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
-| :--- | :--- | :--- | :--- | :--- |
-| `nirvanalogic-objects-batch` | None (Client Extension Descriptor) | None | None | Defines headless batch execution boundaries and authentication scopes |
+Since `nirvanalogic-objects-batch` is a non-UI batch configuration extension, its "components" consist of declarative entry points and assembled workspace files.
 
----
+| Component / File Path | Role | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `batch/nirvanalogic-requests` | Source Batch Definition Folder | None | None | Holds raw batch processing configuration files assembled into the runtime target directory. |
 
 ## Functionality & Execution Workflows
 
-| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+Execution workflows are managed entirely through declarative batch definitions and headless OAuth trust agreements.
+
+| File / Context | Function / Entry Point | Input Parameters | Return Type / Output | Calls / Flow | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `client-extensions/nirvanalogic/nirvanalogic-objects-batch` | Batch Assembly & Execution | Workspace configuration files | Assembled bundle in `batch/nirvanalogic-requests` | Reads `assemble` mapping rules and packages batch payloads | Orchestrates the packaging of batch definitions for deployment |
+| `batch/nirvanalogic-requests` | Batch Assembly Engine | Source path: `batch/nirvanalogic-requests` | Assembled target: `batch/nirvanalogic-requests` | Assembles files during the build/deployment lifecycle | Copies batch definitions into the designated runtime deployment structure. |
 
----
+## Configurations & Security Scopes
 
-## API Integration, Routing & State Flow
+The extension defines batch processing keys and headless OAuth server configurations required for system-to-system integration.
 
-| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| Configuration Key | Name | Type | Scopes / Details |
 | :--- | :--- | :--- | :--- |
-| Headless Batch Engine API (`nirvanalogic-requests-objects-batch`) | POST / GET | `/o/batch/...` | Authenticated via `nirvanalogic-batch-oauth-application` scopes for object and site administration |
+| `nirvanalogic-requests-objects-batch` | Nirvana Logic Requests Objects Batch | `batch` | Batch payload processor configuration mapping. |
+| `nirvanalogic-batch-oauth-application` | Nirvana Logic Batch OAuth Application | `oAuthApplicationHeadlessServer` | `Liferay.Headless.Admin.Object.everything`, `Liferay.Headless.Batch.Engine.everything`, `Liferay.Headless.Site.everything` |

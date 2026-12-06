@@ -1,0 +1,150 @@
+---
+id: "nl-provisioning"
+title: "nl-provisioning"
+sidebar_position: 12
+description: "Documentation for nl-provisioning."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Architectural Overview & System Flow
+
+The `nl-provisioning` module is a core part of the system's backend architecture. It orchestrates tenant onboarding, AWS Route53 integration, Kubernetes Ingress routing, SSO Keycloak configurations, and client provisioning workflows. It interacts with Liferay Object definitions, REST endpoints, and external services to provision business accounts and maintain site states.
+
+```mermaid
+flowchart TD
+    subgraph Portal["Portal / UI Layer"]
+        UI["Frontend Datatable Shimmer & Scripts"]
+        FC["Fragment Sync MVC Resource Commands"]
+    end
+
+    subgraph RestAPI["REST API Layer (govcon-client-rest, nl-aws-route53-rest, etc.)"]
+        CR["ClientResourceImpl / ClientProfileResourceImpl"]
+        SR["SsoConfigurationResourceImpl / SsoIdentityProviderResourceImpl"]
+        DR["DnsRecordResourceImpl & HostResourceImpl"]
+    end
+
+    subgraph Core["Core Business Logic (nl-client-provisioning-core, nl-user-provisioning-core)"]
+        CS["ClientServiceImpl"]
+        B2B["B2BSsoProvisioningServiceImpl"]
+        AWS["AwsRoute53ServiceImpl"]
+    end
+
+    subgraph Data["Persistence & External Services"]
+        Obj[("Liferay Object Entries & Definitions")]
+        Keycloak["Keycloak IAM Realms"]
+        Route53["AWS Route53 / Ingress"]
+    end
+
+    UI -->|AJAX / Resources| FC
+    UI -->|HTTP REST| RestAPI
+    RestAPI --> Core
+    Core --> Obj
+    Core --> Keycloak
+    Core --> Route53
+```
+
+## Summary Counts
+
+| Metric | Count |
+| :--- | :--- |
+| Custom Class Count | 169 |
+| Generated Class Count | 147 |
+
+## Module Architecture & Dependencies
+
+The module structure comprises multiple sub-projects handling specialized provisioning domains:
+- `govcon-client-rest`: Exposes REST endpoints for client extensions, profiles, legal info, portfolios, and user feedback.
+- `nl-client-provisioning-core`: Contains backend service implementations for account creation, client provisioning, and company profile syncing.
+- `nl-aws-core` & `nl-aws-route53-rest`: Manages DNS records and AWS Route53 domain synchronization.
+- `nl-kubernetes-ingress-rest`: Manages ingress host records and Liferay host synchronization.
+- `nl-user-provisioning-core` & `nl-user-provisioning-rest`: Handles user provisioning, capacity, invitations, and role assignments.
+- `nl-sso-provisioning-rest`: Manages Keycloak SSO configurations and upstream identity providers.
+- `nl-fragment-sync`: Handles MVC resource commands for synchronizing site plans and fragment statuses.
+
+```mermaid
+flowchart TD
+    subgraph Submodules["nl-provisioning Submodules"]
+        CR["govcon-client-rest"] --> CC["nl-client-provisioning-core"]
+        AR["nl-aws-route53-rest"] --> AC["nl-aws-core"]
+        KR["nl-kubernetes-ingress-rest"] --> AC
+        UR["nl-user-provisioning-rest"] --> UC["nl-user-provisioning-core"]
+        SR["nl-sso-provisioning-rest"] --> CC
+        FS["nl-fragment-sync"]
+    end
+```
+
+## Class & Method Reference
+
+| Class | Package / Annotations | Relationships (Extends / Implements / Injected Dependencies) | Method | Input Parameters | Return Type | Description & Dependencies |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `ClientExtensionResourceImpl` | `govcon.client.rest.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseClientExtensionResourceImpl`<br/>**Injected:** `ClientExtensionProvisioningService`, `CompanyLocalService`, `GroupLocalService`, `LayoutSetLocalService`, `RoleLocalService`, `UserLocalService` | `getCompanyClientExtensionsVerification`<br/>`postCompanyClientExtensionsProvision` | `Long companyId`, `Long siteId` | `ClientExtensionVerification` | Verifies and provisions client extensions for a specific company and site. |
+| `ClientIdentityResourceImpl` | `govcon.client.rest.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseClientIdentityResourceImpl`<br/>**Injected:** `AccountUtils`, `ClientService` | `postClientIdentityProvision` | `Long clientId`, `Long clientRequestId` | `ClientIdentityProvisioningResult` | Provisions client identity mappings. |
+| `ClientProfileRequestResourceImpl` | `govcon.client.rest.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseClientProfileRequestResourceImpl`<br/>**Injected:** `ObjectEntryManagerRegistry`, `ObjectDefinitionLocalService`, `ObjectEntryLocalService`, `CompanyProfileService`, `MessageBus` | `postClientProfile` | `ClientProfileRequest clientProfileRequest` | `ClientProfileRequest` | Handles incoming client profile requests and registers provisioning callbacks. |
+| `ClientProfileResourceImpl` | `govcon.client.rest.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseClientProfileResourceImpl`<br/>**Injected:** `ClientService`, `ClientDetailsService`, `AccountMasterService`, `OrganizationService`, `ObjectEntryLocalService`, `AccountAccessChecker` | `getClientProfiles`<br/>`getClientCompanyProfileDetails`<br/>`getClientCompanyBannerDetails` | `String accountType`, `Pagination pagination`<br/>`String uei` | `Page<ClientProfile>`<br/>`CompanyProfile`<br/>`CompanyBannerDetails` | Retrieves client profiles, company profile details, and banner information. |
+| `ClientResourceImpl` | `govcon.client.rest.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseClientResourceImpl`<br/>**Injected:** `AccountUtils`, `CompanyLocalService`, `GroupLocalService`, `ObjectDefinitionLocalService`, `ObjectEntryLocalService` | `deleteProvisionedClient`<br/>`updateClientStatus` | `Long clientId`<br/>`Long clientId`, `ClientStatusBody clientStatusBody` | `Response` | Manages provisioned client lifecycle and status updates. |
+| `CompanyLegalInfoResourceImpl` | `govcon.client.rest.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseCompanyLegalInfoResourceImpl`<br/>**Injected:** `CompanyLegalInfoService`, `AccountAccessChecker` | `patchCompanyLegalInfoDetails` | `Long objectId`, `Long groupId`, `CompanyLegalInfo companyLegalInfo` | `Response` | Updates legal information details for a company. |
+| `CompanyPortfolioResourceImpl` | `govcon.client.rest.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseCompanyPortfolioResourceImpl`<br/>**Injected:** `CompanyPortfolioService`, `AccountAccessChecker` | `getCompanyPortfolioDetails`<br/>`patchCompanyPortfolio` | `String uei`<br/>`Long objectId`, `Long groupId`, `CompanyPortfolio companyPortfolio` | `CompanyPortfolio`<br/>`Response` | Manages company portfolio details and updates. |
+| `CompanyProfileResourceImpl` | `govcon.client.rest.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseCompanyProfileResourceImpl`<br/>**Injected:** `CompanyProfileService`, `AccountAccessChecker` | `patchClientProfileBusinessInfo`<br/>`addCompanyProfileCertificate`<br/>`postClientProfileCapabilitiesAttachment` | `Long objectId`, `Long groupId`, `BusinessInfo businessInfo`... | `Response` | Manages business info, certifications, and capabilities attachments. |
+| `DnsRecordResourceImpl` | `nl.aws.route53.rest.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseDnsRecordResourceImpl`<br/>**Injected:** `AwsRoute53Service` | `createDnsRecord`<br/>`deleteDnsRecord`<br/>`getDnsRecords`<br/>`syncDomains` | `DnsRecordRequest dnsRecordRequest`<br/>`String domainName`<br/>*(none)* | `Response`<br/>`Page<String>` | Manages DNS records and domain synchronization via Route53. |
+| `FragmentSyncStatusMVCResourceCommand` | `nl.fragment.sync.resource`<br/>`@Component` | **Extends:** `BaseMVCResourceCommand`<br/>**Injected:** `FragmentSyncService`, `Portal` | `doServeResource` | `ResourceRequest resourceRequest`, `ResourceResponse resourceResponse` | `void` | Serves resource requests for fragment sync status. |
+| `HostResourceImpl` | `nl.kubernetes.ingress.rest.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseHostResourceImpl`<br/>**Injected:** `KubernetesIngressService` | `addHost`<br/>`deleteHost`<br/>`getHosts`<br/>`triggerLiferayHostSync` | `HostRecord hostRecord`<br/>`String domain`<br/>*(none)* | `Response`<br/>`Page<HostRecord>`<br/>`SyncResult` | Manages Kubernetes ingress host records and Liferay synchronization. |
+| `ManagedUserResourceImpl` | `nl.user.provisioning.rest.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseManagedUserResourceImpl`<br/>**Injected:** `RoleLocalService`, `UserProvisioningService`, `UserInvitationService`, `UserRoleService`, `UserCapacityService`, `UserPasswordService`, `AccountUtils` | `_authorizeCompany`<br/>`_dto`<br/>`_capacityDto` | `Long requestedCompanyId`<br/>`UserView view`<br/>`UserCapacitySummary capacity` | `long`<br/>`ManagedUser`<br/>`UserCapacity` | Manages user provisioning, invitations, and role assignments within a company context. |
+| `PreviewFragmentSyncMVCResourceCommand` | `nl.fragment.sync.resource`<br/>`@Component` | **Extends:** `BaseMVCResourceCommand`<br/>**Injected:** `FragmentSyncService`, `Portal` | `doServeResource` | `ResourceRequest resourceRequest`, `ResourceResponse resourceResponse` | `void` | Serves preview actions for fragment synchronization site plans. |
+| `ProfileSettingsResourceImpl` | `govcon.client.rest.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseProfileSettingsResourceImpl`<br/>**Injected:** `ProfileSettingsService` | `getCompanyProfileSettings`<br/>`patchCompanyProfileSetting` | `String uei`<br/>`Long objectId`, `Long groupId`, `ProfileSettings profileSettings` | `ProfileSettings`<br/>`Response` | Manages company profile settings and configurations. |
+| `SharedRealmResourceImpl` | `govcon.client.rest.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseSharedRealmResourceImpl`<br/>**Injected:** `SharedRealmProvisioningService` | `postSharedRealmProvision` | `Boolean validateOnly` | `SharedRealmProvisioningResult` | Triggers shared realm provisioning in Keycloak. |
+| `SsoConfigurationResourceImpl` | `nl.sso.provisioning.rest.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseSsoConfigurationResourceImpl`<br/>**Injected:** `IdentityProviderAuditService`, `RealmService`, `SsoAuthorization`, `SsoCompanyContext` | `getSsoConfiguration`<br/>`putSsoSettings` | `*(none)*`<br/>`SsoSettings ssoSettings` | `SsoConfiguration`<br/>`SsoSettings` | Retrieves and updates SSO configuration settings. |
+| `SsoIdentityProviderResourceImpl` | `nl.sso.provisioning.rest.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseSsoIdentityProviderResourceImpl`<br/>**Injected:** `IdentityProviderAuditService`, `RealmService`, `SsoAuthorization`, `SsoCompanyContext` | `getSsoIdentityProviders`<br/>`getSsoIdentityProvider`<br/>`deleteSsoIdentityProvider`<br/>`getSsoIdentityProviderRedirectUri` | `String alias` | `Page<SsoIdentityProvider>`<br/>`SsoIdentityProvider`<br/>`Response`<br/>`SsoRedirectUri` | Manages upstream OIDC/SAML identity providers for SSO. |
+| `StartFragmentSyncMVCResourceCommand` | `nl.fragment.sync.resource`<br/>`@Component` | **Extends:** `BaseMVCResourceCommand`<br/>**Injected:** `FragmentSyncService`, `Portal` | `doServeResource` | `ResourceRequest resourceRequest`, `ResourceResponse resourceResponse` | `void` | Initiates the fragment synchronization process. |
+| `UserFeedbackResourceImpl` | `govcon.client.rest.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseUserFeedbackResourceImpl`<br/>**Injected:** `UserLocalService`, `CompanyLocalService`, `ObjectEntryLocalService` | `postUserFeedBack`<br/>`validate` | `UserFeedbackRequest userFeedbackRequest`<br/>`UserFeedbackRequest request`, `long companyId` | `Response`<br/>`void` | Handles user feedback submissions and validation. |
+| `AccountMasterServiceImpl` | `nl.client.provisioning.core.internal`<br/>`@Component` | **Implements:** `AccountMasterService`<br/>**Injected:** `FilterFactory`, `ObjectEntryLocalService`, `ObjectDefinitionLocalService`, `ObjectEntryManagerRegistry` | `addAccountMasterEntry`<br/>`getAccountMasterEntry`<br/>`updateAccountMasterEntry` | `long createdBy`, `long accountId`, ...<br/>`String uei`<br/>`long objectEntryId`, `Map<String,Serializable> values` | `void`<br/>`ObjectEntry`<br/>`ObjectEntry` | Manages master account object entries in Liferay. |
+| `AccountServiceImpl` | `nl.client.provisioning.core.internal`<br/>`@Component` | **Implements:** `AccountService`<br/>**Injected:** `AddressLocalService`, `AccountMasterService` | `createBusinessAccount`<br/>`addAccountAddress`<br/>`findByUei` | `long userId`, `long companyId`, `String erc`, ...<br/>`long userId`, `long companyId`, ...<br/>`String uei` | `AccountEntry`<br/>`Address`<br/>`UserAccount` | Provides business account creation, address management, and lookup services. |
+| `ActiveBillingContractLookup` | `nl.user.provisioning.core.internal`<br/>`@Component` | **Injected:** `AccountEntryLocalService`, `LocalObjectEntryQuery`, `ObjectDefinitionLocalService`, `Portal` | `getActiveContractValues`<br/>`fetchContractDefinition` | `long companyId` | `Optional<Map<String,Serializable>>`<br/>`ObjectDefinition` | Looks up active billing contracts associated with a company. |
+| `AwsRoute53ServiceImpl` | `nl.aws.core.internal`<br/>`@Component` | **Implements:** `AwsRoute53Service`<br/>**Injected:** `ProvisioningAwsConfigurationProvider` | `createDNSRecord`<br/>`deleteDNSRecord`<br/>`getAvailableDomains`<br/>`syncDomainsFromLiferay` | `String domainName` | `void`<br/>`List<String>` | Interacts with AWS Route53 to manage DNS records. |
+| `B2BSsoProvisioningConfiguration` | `nl.client.provisioning.core.configuration`<br/>`@Component` | **Annotations:** `ExtendedObjectClassDefinition`, `Meta.OCD` | `clientPrefix`<br/>`realmPrefix`<br/>`publicKeycloakUrl` | `*(none)*` | `String` | Configuration interface for B2B SSO provisioning properties. |
+| `B2BSsoProvisioningServiceImpl` | `nl.client.provisioning.core.internal`<br/>`@Component` | **Implements:** `B2BSsoProvisioningService`<br/>**Injected:** `SharedRealmProvisioningService`, `ConfigurationProvider`, `RealmService`, `ClientService`, `RoleService`, `OrganizationService`, `OidcConnectionService`, `UserService`, `GroupService`, `OAuthClientEntryLocalService` | `_ensureGroup`<br/>`_ensureOrganization`<br/>`_ensureRealmUser` | `String realmName`, `String name`<br/>... | `GroupDto`<br/>`OrganizationDto`<br/>`UserDto` | Orchestrates B2B Keycloak realm, organization, group, and user provisioning. |
+| `BaseNavigationMenuModelListener` | `nl.client.provisioning.core.internal.listener`<br/>`@Component` | **Extends:** `BaseModelListener`<br/>**Injected:** `FragmentEntryLinkLocalService`, `GovConRouteConfigurationProvisioner`, `LayoutLocalService`, `LayoutPageTemplateEntryLocalService` | `onAfterCreate` | `SiteNavigationMenu siteNavigationMenu` | `void` | Model listener handling site navigation menu creation events. |
+| `BillingContractActivationModelListener` | `nl.user.provisioning.core.internal`<br/>`@Component` | **Extends:** `BaseModelListener`<br/>**Injected:** `ActiveBillingContractLookup`, `ObjectDefinitionLocalService` | `onBeforeCreate`<br/>`onBeforeUpdate` | `ObjectEntry objectEntry`<br/>`ObjectEntry originalObjectEntry`, `ObjectEntry objectEntry` | `void` | Validates billing contract activation constraints before create/update. |
+| `ClientDetailsServiceImpl` | `nl.client.provisioning.core.internal`<br/>`@Component` | **Implements:** `ClientDetailsService`<br/>**Injected:** `ObjectEntryLocalService`, `ObjectEntryManagerRegistry`, `ObjectDefinitionLocalService`, `AccountMasterService`, `AccountService` | `_getClientDetailsEntry`<br/>`_getCompanyBannerDetails`<br/>`_getCompanyLegalInfo` | `long companyId`, `long userId`, `String uei` | `CompanyProfile`<br/>`CompanyBannerDetails`<br/>`CompanyLegalInfo` | Retrieves and formats detailed company profile, banner, and legal data. |
+| `ClientExtensionProvisioner` | `nl.client.provisioning.core.internal`<br/>`@Component` | **Implements:** `ClientExtensionProvisioningService`<br/>**Injected:** `ClientExtensionEntryLocalService`, `CETManager` | `provision`<br/>`verify` | `long companyId`, `long userId`, `String siteFriendlyURL`, `String clientDomain` | `void`<br/>`JSONObject` | Provisions and verifies client extensions. |
+| `ClientProvisioningDestinationConfigurator` | `govcon.client.rest.internal.messagelistener.configuration`<br/>`@Component` | **Injected:** `DestinationFactory` | `activate`<br/>`_deactivate` | `BundleContext bundleContext` | `void` | Configures message bus destinations for asynchronous client provisioning. |
+| `ClientProvisioningMessageListener` | `govcon.client.rest.internal.messagelistener`<br/>`@Component` | **Implements:** `MessageListener`<br/>**Injected:** `ClientService` | `receive` | `Message message` | `void` | Listens for client provisioning messages on the message bus. |
+| `ClientServiceImpl` | `nl.client.provisioning.core.internal`<br/>`@Component` | **Implements:** `ClientService`<br/>**Injected:** `OrganizationService`, `ObjectEntryLocalService`, `CompanyLocalService`, `AccountService`, `ClientDetailsService`, `UserService`, `AccountMasterService`, `ObjectDefinitionLocalService`, `ObjectEntryManagerRegistry`, `CompanyService`, `OAuth2Service`, `GroupService`, `ClientSiteSettingsProvisioner`, `MenuIconPermissionProvisioner`, `RolePermissionProvisioner` | `_createB2BClient`<br/>`_createB2CClient`<br/>`_configureNetworking` | `ProvisioningContext ctx`<br/>`ObjectEntry clientRequestEntry`<br/>`String domain` | `void` | Core service for orchestrating B2B and B2C client provisioning workflows. |
+| `ClientSiteSettingsProvisioner` | `nl.client.provisioning.core.internal`<br/>`@Component` | **Injected:** `GroupLocalService` | `provision` | `long groupId`, `String clientName`, `String uei` | `void` | Provisions site settings for newly created client sites. |
+| `CompanyLegalInfoServiceImpl` | `nl.client.provisioning.core.internal`<br/>`@Component` | **Implements:** `CompanyLegalInfoService`<br/>**Injected:** `AccountMasterService`, `ObjectEntryLocalService`, `AccountService` | `updateCompanyLegalInfo`<br/>`getValidatedMasterEntry` | `long companyId`, `long groupId`, `long userId`, `long entryId`, `String uei`, `CompanyLegalInfo companyLegalInfo` | `void`<br/>`ObjectEntry` | Manages updates and retrieval for company legal information. |
+| `CompanyPortfolioServiceImpl` | `nl.client.provisioning.core.internal`<br/>`@Component` | **Implements:** `CompanyPortfolioService`<br/>**Injected:** `AccountMasterService`, `ObjectEntryLocalService`, `ObjectDefinitionLocalService` | `createCompanyPortfolio`<br/>`updateCompanyPortfolio`<br/>`getCompanyPortfolio` | `long companyId`, `long userId`, `String uei`, `JSONObject requestPayload`, `ServiceContext sc` | `ObjectEntry`<br/>`JSONObject` | Manages creation, updating, and retrieval of company portfolios. |
+
+## Frontend Script Analysis
+
+The frontend integration features datatable shimmer effects and scroll synchronization utilities deployed across client and platform site initializers.
+
+| File Path | Function Name | Input Parameters | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `modules/common/nl-provisioning/govcon-client-site-initializer/.../govconDatatableShimmerEffect.js`<br/>`modules/common/nl-provisioning/govcon-platform-site-initializer/.../govconDatatableShimmerEffect.js` | `syncDataTableScroll` | `wrapperSelector` | `setTimeout`, `$(document).on`, `initScrollSync` | Synchronizes table header and body scrolling for DataTables. |
+| | `initScrollSync` | `*(none)*` | `$`, `$wrapper.find`, `$head.off`, `$body.off`, `$head.on`, `$body.on` | Binds scroll event handlers to DataTables scroll containers. |
+| | `renderCopyCell` | `{text = "", html = "", link = "", copyText = true, copyLink = false, openLink = false}` | `text.toString`, `replace`, `split`, `map`, `join` | Renders a copyable table cell wrapper with text and link copy features. |
+| | `updateAddControlsState` | `containerId`, `addButtonId`, `configArray` | `configArray.filter`, `document.querySelectorAll`, `prop`, `toggleClass`, `css` | Updates the enabled/disabled state of add controls based on configuration limits. |
+| | `showSkeletonOverlay` | `colCount`, `rows` | `document.querySelector`, `wrapper.querySelector`, `document.createElement`, `wrapper.appendChild`, `colgroup.cloneNode`, `table.appendChild`, `td.appendChild`, `tr.appendChild`, `tbody.appendChild`, `overlay.replaceChildren` | Displays a shimmer skeleton loading overlay over tables. |
+| | `hideSkeletonOverlay` | `*(none)*` | `document.querySelector` | Removes the shimmer skeleton loading overlay. |
+
+## Module Configurations & Properties
+
+| File Path | File Type | Environment |
+| :--- | :--- | :--- |
+| `modules/common/nl-provisioning/govcon-client-rest/govcon-client-rest-impl/rest-config.yaml` | YAML | COMMON |
+| `modules/common/nl-provisioning/govcon-client-rest/govcon-client-rest-impl/rest-openapi.yaml` | YAML | COMMON |
+| `modules/common/nl-provisioning/govcon-client-rest/govcon-client-rest-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/client-extension.properties` | PROPERTIES | COMMON |
+| `modules/common/nl-provisioning/govcon-client-rest/govcon-client-rest-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/client-identity.properties` | PROPERTIES | COMMON |
+| `modules/common/nl-provisioning/govcon-client-rest/govcon-client-rest-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/client-profile-request.properties` | PROPERTIES | COMMON |
+| `modules/common/nl-provisioning/govcon-client-rest/govcon-client-rest-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/client-profile.properties` | PROPERTIES | COMMON |
+| `modules/common/nl-provisioning/govcon-client-rest/govcon-client-rest-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/client.properties` | PROPERTIES | COMMON |
+| `modules/common/nl-provisioning/govcon-client-rest/govcon-client-rest-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/company-legal-info.properties` | PROPERTIES | COMMON |
+| `modules/common/nl-provisioning/govcon-client-rest/govcon-client-rest-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/company-portfolio.properties` | PROPERTIES | COMMON |
+| `modules/common/nl-provisioning/govcon-client-rest/govcon-client-rest-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/company-profile.properties` | PROPERTIES | COMMON |
+| `modules/common/nl-provisioning/govcon-client-rest/govcon-client-rest-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/openapi.properties` | PROPERTIES | COMMON |
+| `modules/common/nl-provisioning/govcon-client-rest/govcon-client-rest-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/profile-settings.properties` | PROPERTIES | COMMON |
+| `modules/common/nl-provisioning/govcon-client-rest/govcon-client-rest-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/shared-realm.properties` | PROPERTIES | COMMON |
+| `modules/common/nl-provisioning/govcon-client-rest/govcon-client-rest-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/user-feedback.properties` | PROPERTIES | COMMON |
+| `modules/common/nl-provisioning/nl-aws-route53-rest/nl-aws-route53-rest-impl/rest-config.yaml` | YAML | COMMON |

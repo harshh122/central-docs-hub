@@ -11,78 +11,56 @@ This page is for engineering and operations. It documents internal services, ext
 
 ## Module Architecture & Deployment
 
-The `datatable` fragment under the `govcon` collection provides dynamic grid configuration, custom column filtering, date formatting, and horizontal synchronization utilities for tabular data rendering. It runs as an embedded client-side fragment script.
+The `datatable` UI fragment belongs to the `govcon` collection (`fragments/govcon/datatable`). It supplies reusable client-side data grid rendering logic, column filtering utilities, synchronized top-scrollbars, template string resolution, and date formatting tailored for government contracting interface components.
 
 ```mermaid
 flowchart TD
-    subgraph Fragment["govcon / datatable"]
-        Index["fragments/govcon/datatable/index.js"]
-        
-        subgraph Core["Table & Grid Operations"]
-            BC["buildColumns"]
-            CF["createColumnFilterRow"]
-            TS["initializeTopScrollbar"]
-        end
-        
-        subgraph Utils["Formatters & Handlers"]
-            FD["formatDateTimeUS"]
-            BH["buildHeaderTitle"]
-            RN["resolveNavigationTemplate"]
-            OE["openAssociatedEntities"]
-        end
-        
-        Index --> BC
-        Index --> CF
-        Index --> TS
-        Index --> FD
-        Index --> BH
-        Index --> RN
-        Index --> OE
+    subgraph UI["GovCon UI Platform"]
+        DT["datatable Fragment (index.js)"]
+        Scroll["initializeTopScrollbar"]
+        Filters["createColumnFilterRow"]
+        Nav["resolveNavigationTemplate"]
+        Format["formatDateTimeUS"]
     end
 
-    TS --> DOM["DOM Container & Scroll Body"]
-    CF --> Thead["Table Header (thead)"]
-    OE --> Tab["Associated Entities Tab"]
+    subgraph DOM["Browser DOM & Tables"]
+        DOMBody["dt-scroll-body"]
+        DOMHead["dt-scroll-head thead"]
+        DOMTabs["Associated Entities Tab"]
+    end
+
+    DT --> Scroll
+    DT --> Filters
+    DT --> Nav
+    DT --> Format
+    Scroll --> DOMBody
+    Filters --> DOMHead
+    DT --> DOMTabs
 ```
-
-### File Roles & Entry Points
-
-| File Path | Role | Description |
-| :--- | :--- | :--- |
-| `fragments/govcon/datatable/index.js` | Fragment Entry Point | Defines table initialization routines, UI element binding helpers, formatting utilities, and column configuration filters. |
-
----
 
 ## Component Architecture
 
-The datatable fragment does not define explicit React components, operating instead through direct DOM manipulation, event binding, and jQuery-backed container selections within the `govcon` collection workspace.
-
-| Component / Container | Props | State & Hooks | Child Components Rendered | Responsibility |
+| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
-| `datatable` (DOM Container) | `container`, `configuration` | Scroll synchronization state | Scroll headers, filter rows, data cells | Orchestrates column generation, top scrollbar alignment, and column-level filtering interfaces. |
-
----
+| `datatable` (`fragments/govcon/datatable/index.js`) | Configuration objects, container DOM elements, column descriptors | Internal DOM scrolling states, filter inputs | Table headers, column filter rows, info modal icons | Orchestrates table column construction, header title building, synchronization of top scrollbars, and event bindings for record grids. |
 
 ## Functionality & Execution Workflows
 
-Important functions defined across the fragment script:
-
 | File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `fragments/govcon/datatable/index.js` | `openAssociatedEntities` | `el` | `void` | `populateSubsidiariesTable`, `document.getElementById`, `tab.click` | Triggers subsidiary table population and switches UI view to the associated entities tab. |
-| `fragments/govcon/datatable/index.js` | `createAgencyDetailsIcon` | `orgKey`, `title` | HTML String | None | Generates an agency detail info modal icon with embedded click handlers. |
-| `fragments/govcon/datatable/index.js` | `formatDateTimeUS` | `dateValue`, `showTime = true` | Formatted Date String | `Object.assign`, `Intl.DateTimeFormat.format` | Converts raw date inputs into localized US format strings (`en-US`). |
-| `fragments/govcon/datatable/index.js` | `initializeTopScrollbar` | `container` | `void` | `container.querySelector`, `document.createElement`, `scrollBody.before` | Injects and synchronizes a secondary horizontal scrollbar at the top of wide data tables. |
-| `fragments/govcon/datatable/index.js` | `onscroll` | None | `void` | None | Handles scroll position synchronization events. |
-| `fragments/govcon/datatable/index.js` | `resolveNavigationTemplate` | `template`, `row` | String | `template.replace` | Resolves placeholders within navigation templates using row data. |
-| `fragments/govcon/datatable/index.js` | `buildHeaderTitle` | `item` | HTML String | None | Constructs table header titles with annotation and info icons. |
-| `fragments/govcon/datatable/index.js` | `buildColumns` | `configuration` | Array | `configuration.filter`, `configuration.sort` | Filters and sorts column configuration sets for table generation. |
-| `fragments/govcon/datatable/index.js` | `createColumnFilterRow` | `container`, `columns`, `cleanId`, `onColumnFilterChange` | `void` | `$(container).find`, `$thead.find(...).remove`, `$thead.append` | Injects interactive column filter row elements into the table header structure. |
-
----
+| `fragments/govcon/datatable/index.js` | `openAssociatedEntities` | `el` | None | `populateSubsidiariesTable`, `document.getElementById`, `tab.click` | Triggers subsidiary data population and switches the active view tab to the associated entities pane. |
+| `fragments/govcon/datatable/index.js` | `createAgencyDetailsIcon` | `orgKey`, `title` | HTML String | None | Generates an info-circle modal trigger icon markup string containing agency details bindings. |
+| `fragments/govcon/datatable/index.js` | `formatDateTimeUS` | `dateValue`, `showTime = true` | Formatted Date String | `Object.assign`, `new Intl.DateTimeFormat("en-US", options).format` | Standardizes date and timestamp formatting according to US conventions (`en-US` locale). |
+| `fragments/govcon/datatable/index.js` | `initializeTopScrollbar` | `container` | None | `container.querySelector`, `document.createElement`, `scrollBody.before`, `topScroll.querySelector`, `bodyScroll?.querySelector` | Synchronizes horizontal scrolling behavior across wide data tables by injecting a secondary top scrollbar element linked to the body scroll port. |
+| `fragments/govcon/datatable/index.js` | `onscroll` | None | None | None | Event listener hook managing synchronized scroll offset positions. |
+| `fragments/govcon/datatable/index.js` | `onscroll` | None | None | None | Secondary or mirrored scroll event handler maintaining DOM position alignment. |
+| `fragments/govcon/datatable/index.js` | `resolveNavigationTemplate` | `template`, `row` | String | `template.replace` | Resolves templated navigation strings using contextual row data properties. |
+| `fragments/govcon/datatable/index.js` | `buildHeaderTitle` | `item` | HTML String | None | Constructs column header titles including annotation icons and label text. |
+| `fragments/govcon/datatable/index.js` | `buildColumns` | `configuration` | Array | `configuration.filter`, `configuration.sort` | Filters and sorts incoming column configuration objects to assemble valid table structures. |
+| `fragments/govcon/datatable/index.js` | `createColumnFilterRow` | `container`, `columns`, `cleanId`, `onColumnFilterChange` | None | `$(container).find`, `$`, `$thead.find().remove`, `$thead.append` | Injects interactive column filter rows into the datatable header element based on configuration definitions. |
 
 ## API Integration, Routing & State Flow
 
 | Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
 | :--- | :--- | :--- | :--- |
-| *N/A* | *Client-side DOM* | *Local DOM / Tab Switching* | Operates on client DOM elements and local container states without direct backend API calls within these utility functions. |
+| `datatable` fragment lifecycle | N/A (Client-side DOM manipulation) | Local DOM / Event Handlers | Operates entirely client-side on DOM elements; data fetching and subsidiary table population are delegated to parent integration modules via callback handles (`populateSubsidiariesTable`). |

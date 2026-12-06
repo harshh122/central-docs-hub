@@ -9,74 +9,81 @@ description: "Documentation for Add As Lead."
 This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
 :::
 
-## Module Architecture & Deployment
+## Architectural Overview & Execution Flow
 
-The `add-as-lead` fragment belongs to the `govcon-market-intelligence` collection within the frontend architecture. It provides lead conversion mechanisms for government contracting data, validating existence against backend services and creating lead entities via REST endpoints.
+The `add-as-lead` fragment belongs to the `govcon-market-intelligence` collection within the frontend architecture. It runs client-side inside portal views to let users convert market intelligence items—such as recompetes and sam.gov solicitations—into operational leads via REST API calls.
 
 ```mermaid
 flowchart TD
-    subgraph UI["Add As Lead Fragment UI"]
-        IndexJS["index.js (DOM Handlers & State)"]
-        IndexHTML["index.html"]
-        IndexCSS["index.css"]
+    subgraph Browser["Browser Client (`add-as-lead`)"]
+        UI["DOM Element (`index.js`)"] -->|Extract Metadata| FN["DOM & ID Helpers (`getLeadType`, `getAwardId`, etc.)"]
+        FN -->|Check State| API1["Existence Checks (`checkRecompeteExistence`, `checkSolicitationExistence`)"]
+        UI -->|Trigger Action| API2["Lead Creation (`addAsLead`)"]
     end
 
-    subgraph Config["Fragment Configuration"]
-        FragmentJSON["fragment.json"]
-        ConfigurationJSON["configuration.json"]
+    subgraph Backend["Backend Microservices"]
+        API1 -->|POST `/o/nl-recompetes/v1.0/recompetes/existence`| RECOMPETE_SVC["Recompete Service"]
+        API1 -->|POST `/o/nl-sam-gov/v1.0/solicitations/existence`| SAM_SVC["SAM.gov Service"]
+        API2 -->|POST `/o/nl-sam-gov/v1.0/solicitations`| SAM_SVC
+        API2 -->|POST `/o/nl-recompetes/v1.0/recompetes`| RECOMPETE_SVC
     end
 
-    subgraph BackendEndpoints["Backend Services"]
-        RecompeteCheck["POST /o/nl-recompetes/v1.0/recompetes/existence"]
-        SolicitationCheck["POST /o/nl-sam-gov/v1.0/solicitations/existence"]
-        SolicitationCreate["POST /o/nl-sam-gov/v1.0/solicitations"]
-        RecompeteCreate["POST /o/nl-recompetes/v1.0/recompetes"]
-    end
-
-    IndexJS -->|"checks existence"| RecompeteCheck
-    IndexJS -->|"checks existence"| SolicitationCheck
-    IndexJS -->|"creates record"| SolicitationCreate
-    IndexJS -->|"creates record"| RecompeteCreate
-    FragmentJSON --> IndexJS
-    ConfigurationJSON --> IndexJS
+    RECOMPETE_SVC --> DB[(Database)]
+    SAM_SVC --> DB
 ```
 
-### Folder Files & Roles
+---
 
-| File Path | Role & Description |
+## Module Architecture & Deployment
+
+The fragment is structured as a self-contained frontend component package located at `fragments/govcon-market-intelligence/add-as-lead`. It relies on standard portal fragment assets including HTML templates, CSS styles, client-side JavaScript execution logic, and metadata descriptors.
+
+| File Path / Asset | Role & Responsibility |
 | :--- | :--- |
-| `fragments/govcon-market-intelligence/add-as-lead/index.js` | Core DOM manipulation, lead attribute extractors, spinner management, and REST API integration via `fetch`. |
-| `fragments/govcon-market-intelligence/add-as-lead/index.html` | Markup structure for the lead action trigger component. |
-| `fragments/govcon-market-intelligence/add-as-lead/index.css` | Styling rules for lead states, spinners, and disabled buttons. |
-| `fragments/govcon-market-intelligence/add-as-lead/fragment.json` | Fragment metadata descriptor defining type and asset mappings. |
-| `fragments/govcon-market-intelligence/add-as-lead/configuration.json` | Configuration schema definitions for fragment options. |
+| `fragments/govcon-market-intelligence/add-as-lead/index.js` | Main client-side script managing DOM interaction, state indicators, and REST communications. |
+| `fragments/govcon-market-intelligence/add-as-lead/index.html` | Markup template defining the user interface structure for the lead action. |
+| `fragments/govcon-market-intelligence/add-as-lead/index.css` | Scoped styling rules for lead buttons, spinners, and disabled states. |
+| `fragments/govcon-market-intelligence/add-as-lead/configuration.json` | Fragment configuration schema and editable field definitions. |
+| `fragments/govcon-market-intelligence/add-as-lead/fragment.json` | Fragment metadata descriptor defining type, collection, and runtime resource bindings. |
+
+---
 
 ## Component Architecture
 
-| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
+The user interface behavior is governed by DOM element inspection and state updates handled entirely within the fragment script runtime.
+
+| Component / Selector | Props | State & Hooks | Child Components Rendered | Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
-| `add-as-lead` (`index.js`) | DOM Dataset Attributes (`data-lead-type`, `data-generated-id`, `data-solicitation-id`, `data-award-id`) | DOM class states (`added-lead`, `aria-busy`, `aria-disabled`) | Span icons, status spinners (`.add-lead-spinner`) | Intercepts user interaction to check existence and register leads in backend services. |
+| `a.add-to-recompete` (DOM Node) | `data-lead-type`, `data-generated-id`, `data-solicitation-id`, `data-award-id` | `added-lead`, `data-recompete-check`, `aria-busy`, `aria-disabled` | Spinner `span` element | Primary interactive trigger for lead qualification and creation. |
+
+---
 
 ## Functionality & Execution Workflows
 
+The table below details all functions implemented in `fragments/govcon-market-intelligence/add-as-lead/index.js`, including their inputs, outputs, and internal flow logic.
+
 | File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `fragments/govcon-market-intelligence/add-as-lead/index.js` | `getLeadType` | `el` | `string` | `(el.dataset.leadType \|\| "").toLowerCase` | Extracts and normalizes the lead type from element datasets. |
-| `fragments/govcon-market-intelligence/add-as-lead/index.js` | `getGeneratedId` | `el` | `string \| null` | `el.getAttribute` | Retrieves generated ID attributes from the DOM element. |
-| `fragments/govcon-market-intelligence/add-as-lead/index.js` | `getSolicitationId` | `el` | `string` | `el.getAttribute` | Retrieves and trims solicitation identifiers from the DOM element. |
-| `fragments/govcon-market-intelligence/add-as-lead/index.js` | `getAwardId` | `el` | `string` | `document.getElementById`, `header.textContent.trim`, `el.getAttribute` | Resolves award IDs from buttons, headers, or generated attributes. |
-| `fragments/govcon-market-intelligence/add-as-lead/index.js` | `getRecompeteKey` | `el` | `string` | `getLeadType`, `getGeneratedId`, `getAwardId` | Constructs composite keys (`leadType|generatedId`) for recompete tracking. |
-| `fragments/govcon-market-intelligence/add-as-lead/index.js` | `markLeadAsAdded` | `el` | `void` | `getLeadType`, `el.querySelector`, `el.classList.add`, `el.setAttribute` | Updates element classes and attributes to reflect an added lead state. |
-| `fragments/govcon-market-intelligence/add-as-lead/index.js` | `showLeadSpinner` | `el` | `void` | `el.querySelector`, `document.createElement`, `icon.after` | Inserts an active loading spinner into the lead action button. |
-| `fragments/govcon-market-intelligence/add-as-lead/index.js` | `hideLeadSpinner` | `el` | `void` | `el.querySelector`, `spinner.remove`, `el.removeAttribute` | Removes the loading spinner and resets busy attributes. |
-| `fragments/govcon-market-intelligence/add-as-lead/index.js` | `lockDetailRecompeteLinks` | None | `void` | `document.querySelectorAll` | Locks all detail recompete links on the page. |
-| `fragments/govcon-market-intelligence/add-as-lead/index.js` | `enableDetailRecompeteLink` | `el` | `void` | `el.setAttribute`, `el.removeAttribute` | Enables specific detail recompete links by removing disabled flags. |
+| `fragments/govcon-market-intelligence/add-as-lead/index.js` | `getLeadType` | `el` | `string` | `(el.dataset.leadType \|\| "").toLowerCase` | Extracts and normalizes the lead classification from dataset attributes. |
+| `fragments/govcon-market-intelligence/add-as-lead/index.js` | `getGeneratedId` | `el` | `string` | `el.getAttribute("data-generated-id")`, `el.getAttribute("data-generated-unique")` | Retrieves unique generated identifiers from element attributes. |
+| `fragments/govcon-market-intelligence/add-as-lead/index.js` | `getSolicitationId` | `el` | `string` | `el.getAttribute("data-solicitation-id")` | Extracts and trims the solicitation identifier from the element. |
+| `fragments/govcon-market-intelligence/add-as-lead/index.js` | `getAwardId` | `el` | `string` | `el.getAttribute("data-award-id")`, `document.getElementById`, `header.textContent` | Resolves award identifiers from data attributes or DOM fallback headers, cleaning query parameters and trailing slashes. |
+| `fragments/govcon-market-intelligence/add-as-lead/index.js` | `getRecompeteKey` | `el` | `string` | `getLeadType`, `getGeneratedId`, `getAwardId` | Constructs composite keys (`leadType\|generatedId`, `contract\|contractId`, or `award\|awardId`) for cache and existence lookups. |
+| `fragments/govcon-market-intelligence/add-as-lead/index.js` | `markLeadAsAdded` | `el` | `void` | `getLeadType`, `el.querySelector`, `el.classList.add`, `el.setAttribute` | Updates DOM element styles and attributes to indicate a successful lead addition. |
+| `fragments/govcon-market-intelligence/add-as-lead/index.js` | `showLeadSpinner` | `el` | `void` | `el.querySelector`, `document.createElement`, `icon.after` | Injects a loading spinner into the trigger element and marks it busy (`aria-busy="true"`). |
+| `fragments/govcon-market-intelligence/add-as-lead/index.js` | `hideLeadSpinner` | `el` | `void` | `el.querySelector`, `spinner.remove`, `el.removeAttribute` | Removes the loading spinner and clears busy attributes from the trigger element. |
+| `fragments/govcon-market-intelligence/add-as-lead/index.js` | `lockDetailRecompeteLinks` | *None* | `void` | `document.querySelectorAll("a.add-to-recompete")` | Iterates across all detail recompete links to disable or lock interactions. |
+| `fragments/govcon-market-intelligence/add-as-lead/index.js` | `enableDetailRecompeteLink` | `el` | `void` | `el.classList.contains`, `el.setAttribute`, `el.removeAttribute` | Sets the recompete check status to ready and clears disabled ARIA attributes. |
+
+---
 
 ## API Integration, Routing & State Flow
 
+The fragment communicates directly with backend microservices via `fetch` calls, wrapping operations in `try/catch` blocks for error management.
+
 | Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
 | :--- | :--- | :--- | :--- |
-| `checkRecompeteExistence` | `POST` | `/o/nl-recompetes/v1.0/recompetes/existence` | Body: `JSON.stringify({ generatedUniqueAwardIds: ids, type: type })`. Error handling via `try/catch`. |
-| `checkSolicitationExistence` | `POST` | `/o/nl-sam-gov/v1.0/solicitations/existence` | Body: `JSON.stringify({ solicitationIds: ids })`. Error handling via `try/catch`. |
-| `addAsLead` | `POST` | `/o/nl-sam-gov/v1.0/solicitations` | Body: `JSON.stringify({ samGovSolicitationCreates: [ { noticeId: noticeId, solicitation ... } })`. Error handling via `try/catch`. |
-| `addAsLead` | `POST` | `/o/nl-recompetes/v1.0/recompetes` | Body: `JSON.stringify(requestBody)`. Error handling via `try/catch`. |
+| `checkRecompeteExistence` | `POST` | `/o/nl-recompetes/v1.0/recompetes/existence` | Body: `JSON.stringify({ generatedUniqueAwardIds: ids, type: type })`<br/>Client: `fetch`<br/>Error Handling: `try/catch` |
+| `checkSolicitationExistence` | `POST` | `/o/nl-sam-gov/v1.0/solicitations/existence` | Body: `JSON.stringify({ solicitationIds: ids })`<br/>Client: `fetch`<br/>Error Handling: `try/catch` |
+| `addAsLead` (Solicitations) | `POST` | `/o/nl-sam-gov/v1.0/solicitations` | Body: `JSON.stringify({ samGovSolicitationCreates: [ { noticeId: noticeId, solicitation... } ] })`<br/>Client: `fetch`<br/>Error Handling: `try/catch` |
+| `addAsLead` (Recompetes) | `POST` | `/o/nl-recompetes/v1.0/recompetes` | Body: `JSON.stringify(requestBody)`<br/>Client: `fetch`<br/>Error Handling: `try/catch` |

@@ -2,66 +2,62 @@
 id: "pick-list-dropdown"
 title: "Pick List DropDown"
 sidebar_position: 5
-description: "Engineering reference and technical architecture document for the Pick List DropDown fragment."
+description: "Engineering reference and component analysis for the Pick List DropDown fragment."
 ---
 
 :::warning[INTERNAL]
 This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
 :::
 
-## Architectural Overview & Fragment Analysis
+## Architectural Overview & Fragment Scope
 
-The `Pick List DropDown` is a frontend UI input fragment located within the `govcon-form-fragments` collection. It handles asynchronous data fetching to populate dropdown menu selection items via HTTP `GET` requests using the native `fetch` API.
+The `pick-list-dropdown` fragment serves as a structured input component within the `govcon-form-fragments` collection, designed to retrieve and display selection items dynamically via external endpoints.
 
 ```mermaid
 flowchart TD
-    subgraph Fragment["govcon-form-fragments / pick-list-dropdown"]
-        CFG["configuration.json & fragment.json"]
-        CSS["index.css"]
+    subgraph Fragment["Pick List DropDown Fragment"]
+        UI["index.js (Component Entry)"]
+        Config["configuration.json & fragment.json"]
+        Style["index.css"]
         HTML["index.html"]
-        JS["index.js"]
     end
 
     subgraph API["External Data Source"]
-        Endpoint["GET endpoint"]
+        Endpoint["GET Picklist Items Endpoint"]
     end
 
-    CFG -->|Defines Metadata| JS
-    HTML -->|Mount Point| JS
-    CSS -->|Styles| HTML
-    JS -->|fetchPicklistItems| Endpoint
+    UI -->|"fetches items via fetch()"| Endpoint
+    Config -.->|"defines metadata"| UI
+    Style -.->|"applies styles"| UI
+    HTML -.->|"renders structure"| UI
 ```
 
 ## Module Architecture & Deployment
 
-The fragment package is self-contained under the `fragments/govcon-form-fragments/fragments/pick-list-dropdown` directory, consisting of configuration manifests, stylesheets, markup entry points, and execution logic.
+The fragment package is self-contained under `fragments/govcon-form-fragments/fragments/pick-list-dropdown`. The table below details the file roles within the module package.
 
 | File Path | Role & Description |
 | :--- | :--- |
-| `fragments/govcon-form-fragments/fragments/pick-list-dropdown/configuration.json` | Fragment configuration schema and runtime parameter properties. |
-| `fragments/govcon-form-fragments/fragments/pick-list-dropdown/fragment.json` | Core metadata descriptor defining fragment type (`input`), assets, and collection bindings. |
-| `fragments/govcon-form-fragments/fragments/pick-list-dropdown/index.css` | Scoped styling rules for the pick list dropdown component. |
-| `fragments/govcon-form-fragments/fragments/pick-list-dropdown/index.html` | Markup structure providing the DOM mount context. |
-| `fragments/govcon-form-fragments/fragments/pick-list-dropdown/index.js` | Execution logic containing the initialization script and API interaction handlers. |
+| `fragments/govcon-form-fragments/fragments/pick-list-dropdown/configuration.json` | Configuration schema and property definitions for the pick list dropdown. |
+| `fragments/govcon-form-fragments/fragments/pick-list-dropdown/fragment.json` | Fragment metadata descriptor specifying entry points and resource mappings. |
+| `fragments/govcon-form-fragments/fragments/pick-list-dropdown/index.css` | Styling definitions specific to the dropdown component layout and presentation. |
+| `fragments/govcon-form-fragments/fragments/pick-list-dropdown/index.html` | DOM markup structure template for the fragment. |
+| `fragments/govcon-form-fragments/fragments/pick-list-dropdown/index.js` | Core JavaScript entry point containing lifecycle logic, event handlers, and data fetching functions. |
 
 ## Component Architecture
 
-The fragment is structured as a single input-type component instance.
-
 | Component | Props | State & Hooks | Child Components Rendered | Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
-| `pick-list-dropdown` | Configured via `configuration.json` | Internal component state / lifecycle hooks | Native `<select>` or custom dropdown elements | Renders input drop-down options fetched dynamically from remote endpoints. |
+| `pick-list-dropdown` | Fragment configuration props | Not specified | Native DOM elements / Select options | Renders a drop-down list populated via asynchronous fetch requests. |
 
 ## Functionality & Execution Workflows
 
-Important execution functions and handlers implemented within the fragment files:
-
 | File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `fragments/govcon-form-fragments/fragments/pick-list-dropdown/index.js` | `<anonymous@1:2>.fetchPicklistItems` | None (reads configuration endpoint) | `Promise<Response>` | Invokes `fetch` via `GET` to target endpoint | Executes remote data retrieval for pick list options and handles network exceptions via `catch`. |
+| `fragments/govcon-form-fragments/fragments/pick-list-dropdown/index.js` | `fetchPicklistItems` | None (reads target URL) | `Promise<Response>` | Invokes `fetch` via GET | Fetches pick list items asynchronously from the configured endpoint, handling network errors via `.catch()`. |
 
 ## API Integration, Routing & State Flow
 
 | Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
 | :--- | :--- | :--- | :--- |
-| `<anonymous@1:2>.fetchPicklistItems` | `GET` | `url` | Performs an asynchronous HTTP `GET` request using `fetch`. Network or execution errors are intercepted and handled via `.catch()` blocks. |
+| `<anonymous@1:2>.fetchPicklistItems` | `GET` | `url` | Performs a standard `fetch` call to retrieve items. Errors are intercepted and managed via `.catch()` blocks. |

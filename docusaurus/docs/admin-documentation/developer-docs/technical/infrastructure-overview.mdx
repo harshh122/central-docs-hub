@@ -1,0 +1,157 @@
+---
+id: "infrastructure-overview"
+title: "Infrastructure Overview"
+sidebar_position: 6
+description: "Documentation for Infrastructure Overview."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Architectural Overview & System Topology
+
+The `azure-source-code` repository is structured around an enterprise portal architecture combining OSGi backend modules, client extensions (headless servers, batch processors, and custom elements), and shared React UI packages. 
+
+```mermaid
+flowchart TD
+    subgraph Client["Client Tier"]
+        FE["Frontend Custom Elements & Themes"]
+        CE["Client Extensions (Batch & Headless)"]
+    end
+
+    subgraph Portal["Liferay Portal Platform"]
+        OSGi["OSGi Backend Modules"]
+        Services["REST Services & OpenApi Contracts"]
+    end
+
+    subgraph Packages["Shared Packages"]
+        UI["packages/ui (Form Builder, DataTable, Hooks)"]
+        ESLint["packages/eslint"]
+    end
+
+    subgraph Storage["Data Tier"]
+        DB[("Database & Datalake")]
+    end
+
+    FE -->|Renders via| UI
+    CE -->|Executes API calls| Services
+    OSGi -->|Exposes contracts| Services
+    Services -->|Persists & Queries| DB
+    UI -->|Consumes| Services
+```
+
+## OSGi Backend Modules
+
+The backend architecture consists of OSGi bundles organized across commercial, common, and govcon360 domains. These modules provide REST endpoints, scheduled cron jobs, data management services, and integrations.
+
+### OSGi Modules Inventory
+
+| Module Name | Domain | Slug | Path | Custom Classes | Generated Classes | DTO Count | API Contracts / Resources | Internal Package Dependencies | Config Files |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `govcon-billing-cron` | commerce | `govcon-billing-cron` | `commerce/govcon-billing-cron` | 6 | 0 | 0 | None | `com.govcon.billing.configuration`, `com.govcon.billing.scheduler` | None |
+| `nl-govcon-commerce` | commerce | `nl-govcon-commerce` | `commerce/nl-govcon-commerce` | 12 | 0 | 0 | None | `nl.govcon.headless.commerce.admin.order`, `nl.govcon.headless.commerce.delivery.order` | None |
+| `nl-analytics` | common | `nl-analytics` | `common/nl-analytics` | 4 | 0 | 0 | None | `nl.analytics.configuration`, `nl.analytics.constants` | None |
+| `nl-batch-deployment-manager` | common | `nl-batch-deployment-manager` | `common/nl-batch-deployment-manager` | 65 | 0 | 0 | None | `nl.batch.deployment.manager.configuration`, `nl.batch.deployment.manager.constants`, `nl.batch.deployment.manager.model`, `nl.batch.deployment.manager.resource`, `nl.batch.deployment.manager.service`, `nl.batch.deployment.manager.util` | None |
+| `nl-govcon-account-utils` | common | `nl-govcon-account-utils` | `common/nl-govcon-account-utils` | 8 | 0 | 0 | None | `nl.govcon.account`, `nl.govcon.account.dto`, `nl.govcon.account.internal` | None |
+| `nl-govcon-notification` | common | `nl-govcon-notification` | `common/nl-govcon-notification` | 31 | 16 | 5 | `EmailResource`, `NotificationResource` | `com.nl.notification.configuration`, `nl.govcon.notification.core.api`, `nl.govcon.notification.core.configuration`, `nl.govcon.notification.core.constants`, `nl.govcon.notification.core.dto`, `nl.govcon.notification.core.exception`, `nl.govcon.notification.rest.dto.v1_0`, `nl.govcon.notification.rest.internal.resource.v1_0`, `nl.govcon.notification.rest.resource.v1_0`, `nl.notification.constants` | `rest-config.yaml`, `rest-openapi.yaml`, `email.properties`, `notification.properties`, `openapi.properties` |
+| `nl-govcon-panel` | common | `nl-govcon-panel` | `common/nl-govcon-panel` | 7 | 0 | 0 | None | None | None |
+| `nl-james-service` | common | `nl-james-service` | `common/nl-james-service` | 2 | 0 | 0 | None | `com.portal.james.configuration` | None |
+| `nl-keycloak` | common | `nl-keycloak` | `common/nl-keycloak` | 64 | 96 | 45 | `BrandingResource`, `ClientResource`, `GroupResource`, `IdentityProviderResource`, `OidcConnectionResource`, `RealmResource`, `RealmSmtpResource`, `RoleResource`, `UserProfileResource`, `UserResource` | `nl.govcon.account`, `nl.govcon.keycloak.api`, `nl.govcon.keycloak.api.dto`, `nl.govcon.keycloak.configuration`, `nl.govcon.keycloak.internal.auth`, `nl.govcon.keycloak.internal.utils`, `nl.govcon.keycloak.oidc.api`, `nl.govcon.keycloak.oidc.internal`, `nl.keycloak.client.rest.dto.v1_0`, `nl.keycloak.client.rest.internal.resource.v1_0` | `rest-config.yaml`, `rest-openapi.yaml`, `client.properties`, `group.properties`, `openapi.properties`, `realm-smtp.properties`, `role.properties` |
+| `nl-log-management` | common | `nl-log-management` | `common/nl-log-management` | 10 | 0 | 0 | None | `nl.log.management.configuration`, `nl.log.management.constants`, `nl.log.management.model`, `nl.log.management.util` | None |
+| `nl-login` | common | `nl-login` | `common/nl-login` | 28 | 0 | 0 | None | `nl.login.configuration`, `nl.login.constants`, `nl.login.hooks`, `nl.login.oidc`, `nl.login.util` | None |
+| `nl-overrides` | common | `nl-overrides` | `common/nl-overrides` | 1 | 0 | 0 | None | None | None |
+| `nl-provisioning` | common | `nl-provisioning` | `common/nl-provisioning` | 169 | 147 | 74 | `ClientExtensionResource`, `ClientIdentityResource`, `ClientProfileRequestResource`, `ClientProfileResource`, `ClientResource`, `CompanyLegalInfoResource`, `CompanyPortfolioResource`, `CompanyProfileResource`, `DnsRecordResource`, `HostResource`, `ManagedUserResource`, `ProfileSettingsResource` | `govcon.client.rest.dto.v1_0`, `govcon.client.rest.internal.resource.v1_0`, `govcon.client.rest.internal.util`, `govcon.client.rest.resource.v1_0`, `nl.aws.core.api`, `nl.aws.core.configuration`, `nl.aws.core.configuration.provider`, `nl.aws.core.internal.utils`, `nl.aws.route53.rest.dto.v1_0`, `nl.aws.route53.rest.internal.resource.v1_0` | `rest-config.yaml`, `rest-openapi.yaml`, `client-extension.properties`, `client-identity.properties`, `client-profile-request.properties`, `client-profile.properties`, `client.properties`, `company-legal-info.properties` |
+| `provisioning-rest-services` | common | `provisioning-rest-services` | `common/provisioning-rest-services` | 2 | 8 | 0 | `AccountManagementResource` | `provisioning.rest.services.internal.resource.v1_0`, `provisioning.rest.services.resource.v1_0` | `rest-config.yaml`, `rest-openapi.yaml`, `account-management.properties`, `openapi.properties` |
+| `nl-business-development` | govcon360 | `nl-business-development` | `govcon360/nl-business-development` | 128 | 176 | 101 | `AISettingResource`, `AccountRelationshipResource`, `ContactResource`, `EbuyResource`, `EmailParserResource`, `LeadResource`, `LeadWorkspaceResource`, `ProcurementNoticeResource`, `RecompeteResource`, `SamGovSolicitationResource`, `SymphonyResource` | `com.portal.james.service`, `nl.client.provisioning.core.api`, `nl.client.provisioning.core.dto`, `nl.client.provisioning.core.util`, `nl.govcon.account`, `nl.govcon.api.helper`, `nl.govcon.business.development.accounts.enrichment`, `nl.govcon.business.development.accounts.service`, `nl.govcon.business.development.accounts.service.impl`, `nl.govcon.business.development.accounts.util` | `rest-config.yaml`, `rest-openapi.yaml`, `account-relationship.properties`, `openapi.properties`, `contact.properties` |
+| `nl-data-headless` | govcon360 | `nl-data-headless` | `govcon360/nl-data-headless` | 9 | 53 | 36 | `FiltersResource`, `GridMetadataResource`, `SavedFilterResource`, `SharedFilterResource` | `nl.govcon.account`, `nl.govcon.headless.data.dto.v1_0`, `nl.govcon.headless.data.internal.resource.v1_0`, `nl.govcon.headless.data.internal.util`, `nl.govcon.headless.data.resource.v1_0`, `nl.govcon.notification.core.api` | `rest-config.yaml`, `rest-openapi.yaml`, `filters.properties`, `grid-metadata.properties`, `openapi.properties`, `saved-filter.properties`, `shared-filter.properties` |
+| `nl-govcon-admin` | govcon360 | `nl-govcon-admin` | `govcon360/nl-govcon-admin` | 9 | 0 | 0 | None | `nl.govcon.admin.constants`, `nl.govcon.datalake.util` | None |
+| `nl-govcon-api-admin` | govcon360 | `nl-govcon-api-admin` | `govcon360/nl-govcon-api-admin` | 6 | 0 | 0 | None | `nl.govcon.api.admin.bean`, `nl.govcon.api.admin.constants`, `nl.govcon.api.admin.util` | None |
+| `nl-govcon-api-helper` | govcon360 | `nl-govcon-api-helper` | `govcon360/nl-govcon-api-helper` | 3 | 0 | 0 | None | `nl.govcon.api.helper`, `nl.govcon.api.helper.configuration` | None |
+| `nl-govcon-common-service` | govcon360 | `nl-govcon-common-service` | `govcon360/nl-govcon-common-service` | 1 | 0 | 0 | None | None | None |
+| `nl-govcon-common-utilities-upgrade` | govcon360 | `nl-govcon-common-utilities-upgrade` | `govcon360/nl-govcon-common-utilities-upgrade` | 4 | 0 | 0 | None | `nl.govcon.common.utilities.upgrade.internal.entries`, `nl.govcon.common.utilities.upgrade.internal.v1_0_0` | None |
+| `nl-govcon-datalake` | govcon360 | `nl-govcon-datalake` | `govcon360/nl-govcon-datalake` | 13 | 0 | 0 | None | `nl.govcon.datalake.configuration`, `nl.govcon.datalake.constants`, `nl.govcon.datalake.util` | None |
+| `nl-govcon-export-rest-service` | govcon360 | `nl-govcon-export-rest-service` | `govcon360/nl-govcon-export-rest-service` | 21 | 11 | 3 | `ExportResource` | `nl.client.provisioning.core.api`, `nl.client.provisioning.core.util`, `nl.govcon.api.helper`, `nl.govcon.datalake.util`, `nl.govcon.export.rest.service.dto.v1_0`, `nl.govcon.export.rest.service.internal.background.task`, `nl.govcon.export.rest.service.internal.batchapi`, `nl.govcon.export.rest.service.internal.cache`, `nl.govcon.export.rest.service.internal.configurations`, `nl.govcon.export.rest.service.internal.configurations.provider` | `rest-config.yaml`, `rest-openapi.yaml`, `export.properties`, `openapi.properties` |
+| `nl-govcon-grid-rest-service` | govcon360 | `nl-govcon-grid-rest-service` | `govcon360/nl-govcon-grid-rest-service` | 6 | 12 | 1 | `FragmentDetailsResource`, `GridManagementResource` | `nl.govcon.datalake.util`, `nl.govcon.grid.rest.service.dto.v1_0`, `nl.govcon.grid.rest.service.internal.resource.v1_0`, `nl.govcon.grid.rest.service.resource.v1_0`, `nl.govcon.grid.rest.service.util` | `rest-config.yaml`, `rest-openapi.yaml`, `fragment-details.properties`, `grid-management.properties`, `openapi.properties` |
+| `nl-govcon-layout-provider` | govcon360 | `nl-govcon-layout-provider` | `govcon360/nl-govcon-layout-provider` | 14 | 0 | 0 | None | `nl.govcon.api.helper`, `nl.govcon.layout.provider.configuration`, `nl.govcon.layout.provider.constant`, `nl.govcon.layout.provider.friendlyurl.resolver`, `nl.govcon.layout.provider.model`, `nl.govcon.layout.provider.service`, `nl.govcon.layout.provider.util` | None |
+
+---
+
+## Client Extensions
+
+Client extensions handle front-end elements, themes, favicons, and headless server batch processes.
+
+### Client Extensions Inventory
+
+| Extension Name | Domain | Path | Types | Frontend File Count | API Endpoint Count | External Dependencies | Assemble Mappings |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `govcon-billing-cron` | commerce | `commerce/govcon-billing-cron` | `oAuthApplicationHeadlessServer` | 5 | 2 | `date-fns`, `dotenv`, `lodash`, `node-cron`, `node:fs`, `node:path` | None |
+| `govcon-business-development-batch` | govcon | `govcon/govcon-business-development-batch` | `batch`, `oAuthApplicationHeadlessServer` | 0 | 0 | None | `batch/00-account-relationships` -> `batch/00-account-relationships`<br/>`batch/01-recompetes` -> `batch/01-recompetes`<br/>`batch/02-sam-gov` -> `batch/02-sam-gov`<br/>`batch/03-procurement-notices` -> `batch/03-procurement-notices`<br/>`batch/04-workspace` -> `batch/04-workspace`<br/>`batch/05-audit` -> `batch/05-audit`<br/>`batch/06-contacts` -> `batch/06-contacts`<br/>`batch/07-find-and-nurture` -> `batch/07-find-and-nurture`<br/>`batch/08-lead-prospector-configuration` -> `batch/08-lead-prospector-configuration`<br/>`batch/09-partner-finder` -> `batch/09-partner-finder` |
+| `govcon-provisioning` | govcon | `govcon/govcon-provisioning` | `customElement` | 28 | 0 | `@clayui/autocomplete`, `@clayui/button`, `@clayui/form`, `@clayui/icon`, `@clayui/layout`, `@clayui/modal`, `@eslint/js`, `@tanstack/react-query`, `@vitejs/plugin-react`, `eslint` | `.vite` -> `static` |
+| `govcon-provisioning-object-batch` | govcon | `govcon/govcon-provisioning-object-batch` | `batch`, `oAuthApplicationHeadlessServer` | 0 | 0 | None | `batch/client-provisioning` -> `batch/client-provisioning` |
+| `govcon360-favicon` | govcon | `govcon/govcon-favicon` | `themeFavicon` | 0 | 0 | None | `assets` -> `static` |
+| `govcon360-theme-css` | govcon | `govcon/govcon-theme-css` | `themeCSS` | 0 | 0 | None | `build/buildTheme/icon-fonts` -> `static/icon-fonts`<br/>`build/buildTheme/fonts` -> `static/fonts`<br/>`build/buildTheme/vendor` -> `static/vendor` |
+| `nirvanalogic-favicon` | nirvanalogic | `nirvanalogic/nirvanalogic-favicon` | `themeFavicon` | 0 | 0 | None | `assets` -> `static` |
+| `nl-marketing-accelerator-theme` | marketing-accelerator | `marketing-accelerator/nl-marketing-accelerator-theme` | `themeCSS` | 0 | 0 | None | None |
+
+---
+
+## Shared Frontend Packages
+
+Shared packages contain core UI components, form builders, and tooling configurations utilized across frontend extensions.
+
+### Shared Packages Reference
+
+**packages/ui**
+
+#### Package Overview: `packages/ui`
+- **Path:** `packages/ui`
+- **File Count:** 26 files
+- **Role Counts:** 9 components, 3 hooks, 1 api service
+- **External Dependencies:** `@clayui/loading-indicator`, `@clayui/table`, `@mui/material`, `@react-form-builder/components-material-ui`, `@react-form-builder/core`, `@react-form-builder/designer`, `@react-form-builder/indexed-db-form-storage`, `@tanstack/react-query`, `@vitejs/plugin-react`, `clayui-core`, `lodash`, `mui-file-input`, `path`, `react`, `sweetalert2`, `vite`
+
+#### Internal Module Relationships
+| Source File / Component | Target File / Function | Relationship Type |
+| --- | --- | --- |
+| `packages/ui/src/DataTable.jsx` | `packages/ui/src/hooks/useResource.js` | IMPORTS |
+| `packages/ui/src/DataTable.jsx` | `packages/ui/src/Loader.jsx` | IMPORTS |
+| `packages/ui/src/DataTable.jsx#DataTable` | `packages/ui/src/hooks/useResource.js#useResource` | CALLS |
+| `packages/ui/src/DataTable.jsx#DataTable` | `packages/ui/src/Loader.jsx#Loader` | RENDERS |
+| `packages/ui/src/form/FormBuilder.jsx` | `packages/ui/src/form/components/index.js` | IMPORTS |
+| `packages/ui/src/form/FormViewer.jsx` | `packages/ui/src/form/hooks.js` | IMPORTS |
+| `packages/ui/src/form/FormViewer.jsx` | `packages/ui/src/form/components/index.js` | IMPORTS |
+| `packages/ui/src/form/FormViewer.jsx` | `packages/ui/src/form/services.js` | IMPORTS |
+| `packages/ui/src/form/FormViewer.jsx#ReactFormViewer` | `packages/ui/src/form/hooks.js#useFormSources` | CALLS |
+| `packages/ui/src/form/FormViewer.jsx#ReactFormViewer.getForm.queryFn` | `packages/ui/src/form/services.js#fetchForm` | CALLS |
+| `packages/ui/src/form/components/MuiAccordion.jsx` | `packages/ui/src/form/components/internal/categories.js` | IMPORTS |
+| `packages/ui/src/form/components/MuiAutocomplete.jsx` | `packages/ui/src/form/services.js` | IMPORTS |
+| `packages/ui/src/form/components/MuiAutocomplete.jsx` | `packages/ui/src/form/components/internal/categories.js` | IMPORTS |
+| `packages/ui/src/form/components/MuiAutocomplete.jsx` | `packages/ui/src/form/components/internal/defineFormControl.js` | IMPORTS |
+| `packages/ui/src/form/components/MuiAutocomplete.jsx#MuiAutocomplete.<callback>` | `packages/ui/src/form/services.js#customFetch` | CALLS |
+| `packages/ui/src/form/components/MuiAvatar.jsx` | `packages/ui/src/form/components/internal/categories.js` | IMPORTS |
+| `packages/ui/src/form/components/MuiFileInput.jsx` | `packages/ui/src/form/components/internal/categories.js` | IMPORTS |
+| `packages/ui/src/form/components/MuiIconButton.jsx` | `packages/ui/src/form/components/internal/categories.js` | IMPORTS |
+| `packages/ui/src/form/components/index.js` | Multiple Material UI Components (`MuiAccordion`, `MuiAvatar`, `MuiIconButton`, `MuiAutocomplete`, `MuiFileInput`, `MuiHierarchyCheckboxSelect`) | IMPORTS |
+| `packages/ui/src/form/components/internal/baseInputProps.js` | `packages/ui/src/form/components/internal/sharedProps.js` | IMPORTS |
+| `packages/ui/src/form/hooks.js` | `packages/ui/src/form/services.js` | IMPORTS |
+| `packages/ui/src/form/hooks.js#useFormSources` | `packages/ui/src/form/services.js#customFetch` | CALLS |
+| `packages/ui/src/form/hooks.js#useFormDefinition` | `packages/ui/src/form/services.js#fetchForm` | CALLS |
+| `packages/ui/src/form/index.js` | `packages/ui/src/form/FormViewer.jsx` | RE_EXPORTS |
+| `packages/ui/src/hooks/index.js` | `packages/ui/src/hooks/useCopyToClipboard.js`, `useResource.js` | RE_EXPORTS |
+| `packages/ui/src/hooks/useCopyToClipboard.js` | `packages/ui/src/sweetalert2.js` | IMPORTS |
+| `packages/ui/src/index.js` | `packages/ui/src/hooks/index.js`, `DataTable.jsx`, `Loader.jsx` | RE_EXPORTS |
+
+#### API Endpoints & Services (`packages/ui`)
+| Function | HTTP Method | Client | Endpoint |
+| --- | --- | --- | --- |
+| `packages/ui/src/form/services.js#fetchLiferay` | `config.method ?? 'GET'` | `fetch` | `url.toString()` |
+| `packages/ui/src/form/services.js#fetchGovCon` | `method` | `fetch` | `${window.apiBaseUrl}${config.url}` |
+| `packages/ui/src/form/services.js#fetchForm` | `GET` | `fetch` | `/o/c/forms/by-external-reference-code/${erc}` |
+
+**packages/eslint**
+
+#### Package Overview: `packages/eslint`
+- **Path:** `packages/eslint`
+- **File Count:** 1 file (`packages/eslint/index.js`)
+- **Entry Points:** `packages/eslint/index.js` (declared in `package.json`)
+- **External Dependencies:** `@eslint/js`, `eslint`, `eslint-config-prettier`, `eslint-plugin-import`, `eslint-plugin-perfectionist`, `eslint-plugin-react`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`, `eslint-plugin-unused-imports`, `globals`

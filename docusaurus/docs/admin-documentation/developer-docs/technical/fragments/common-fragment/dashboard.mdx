@@ -9,54 +9,67 @@ description: "Documentation for Dashboard."
 This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
 :::
 
-## Module Architecture & Deployment
+## Overview & Architecture
 
-The `dashboard` fragment under the `common-fragment` collection represents a discrete frontend building block deployed as a component package. It integrates configuration descriptors, structural HTML, styling, and client-side JavaScript execution flows into a cohesive layout.
+This document provides technical specifications for the `dashboard` fragment under the `common-fragment` collection. The fragment executes client-side DOM layout synchronization to normalize chart heights across distinct rendering panels.
 
 ```mermaid
 flowchart TD
-    subgraph Dashboard["Dashboard Fragment (common-fragment/dashboard)"]
-        FJ["fragment.json"] --> CJ["configuration.json"]
-        CJ --> HTML["index.html"]
-        HTML --> CSS["index.css"]
-        CSS --> JS["index.js (matchChartHeights)"]
+    subgraph Fragment["Dashboard Fragment (fragments/common-fragment/dashboard)"]
+        HTML["index.html"] --> JS["index.js"]
+        CSS["index.css"] --> HTML
+        Config["configuration.json / fragment.json"] --> JS
+        JS --> Match["matchChartHeights() Function"]
     end
 ```
 
-### Fragment File Inventory & Roles
+### Analysis Summary
 
-| File Path | Role & Description |
+| Metric | Count |
 | :--- | :--- |
-| `fragments/common-fragment/dashboard/fragment.json` | Fragment metadata and asset manifest descriptor. |
-| `fragments/common-fragment/dashboard/configuration.json` | Fragment-level configurable properties and default field definitions. |
-| `fragments/common-fragment/dashboard/index.html` | Structural markup defining the component DOM layout. |
-| `fragments/common-fragment/dashboard/index.css` | Styling definitions and CSS rules for the dashboard views. |
-| `fragments/common-fragment/dashboard/index.js` | Client-side entry point managing DOM mutations and layout synchronizations. |
+
+*(No explicit summary counts were provided in the analysis payload.)*
+
+---
+
+## Module Architecture & Deployment
+
+The `dashboard` fragment resides in `fragments/common-fragment/dashboard` and packages layout, styling, and initialization logic for portal viewports.
+
+| File Path | Role | Description |
+| :--- | :--- | :--- |
+| `fragments/common-fragment/dashboard/index.js` | Entry / Execution | Contains client-side DOM manipulation and chart height synchronization logic. |
+| `fragments/common-fragment/dashboard/index.html` | Markup Layout | Defines the structural DOM template for the dashboard fragment. |
+| `fragments/common-fragment/dashboard/index.css` | Styling | Applies visual presentation rules and layout styles. |
+| `fragments/common-fragment/dashboard/configuration.json` | Configuration | Defines fragment-level configuration options and schema bindings. |
+| `fragments/common-fragment/dashboard/fragment.json` | Descriptor | Liferay/Platform fragment metadata descriptor file. |
 
 ---
 
 ## Component Architecture
 
-The dashboard component renders layout structures combining pie and bar analytics containers.
+The dashboard fragment operates as a vanilla client-side component rendered within dynamic portal slots.
 
 | Component | Props | State & Hooks | Child Components Rendered | Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
-| `dashboard` | None (Fragment-driven) | None detected | Pie Chart container, Bar Chart container | Manages layout presentation and chart dimension synchronization. |
+| `dashboard` | None (Client-rendered) | None (Vanilla DOM) | None | Encapsulates dashboard metrics layout and synchronizes DOM heights. |
 
 ---
 
 ## Functionality & Execution Workflows
 
-The client-side execution workflow relies on DOM query manipulation to unify component dimensions across responsive layouts.
+The table below details functions discovered within the fragment codebase, tracking execution flow, native API calls, and dependencies.
 
 | File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `fragments/common-fragment/dashboard/index.js` | `matchChartHeights` | None | Void (DOM style mutation) | `document.getElementById`, `Math.max` -> `maxHeight = Math.max(pieChart.offsetHeight, barChart.offsetHeight)` | Synchronizes the display height of distinct chart containers by reading offset metrics and applying the maximum dimension. |
+| `fragments/common-fragment/dashboard/index.js` | `matchChartHeights` | None | Void (DOM Mutation) | • `document.getElementById`<br/>• `Math.max`<br/>Flow: `maxHeight = Math.max(pieChart.offsetHeight, barChart.offsetHeight)` | Calculates and normalizes the pixel height between pie and bar chart elements. |
 
 ---
 
 ## API Integration, Routing & State Flow
 
+The fragment interacts exclusively with the DOM and local stylesheet rules, maintaining no direct backend API integrations or routing state machines within its isolated scope.
+
 | Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
 | :--- | :--- | :--- | :--- |
-| `dashboard` fragment runtime | None | None | Operates as a static layout fragment with internal DOM calculation logic (`matchChartHeights`); no direct asynchronous network calls or routing handlers are registered within this component layer. |
+| *None detected* | *N/A* | *N/A* | *No external API requests, routing hooks, or asynchronous state flows are executed by this fragment.* |

@@ -1,0 +1,81 @@
+---
+id: "contactformsubmit"
+title: "ContactFormSubmit"
+sidebar_position: 8
+description: "Engineering documentation for the ContactFormSubmit common fragment component."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Overview & Architecture
+
+The `ContactFormSubmit` fragment is a self-contained frontend component belonging to the `common-fragment` collection. It resides at `fragments/common-fragment/contactformsubmit` and provides an interactive contact form submission mechanism with integrated user account pre-population and REST submission flows.
+
+```mermaid
+flowchart TD
+    subgraph Fragment["ContactFormSubmit Fragment"]
+        HTML["index.html"]
+        JS["index.js"]
+        CSS["index.css"]
+        Config["configuration.json & fragment.json"]
+    end
+
+    subgraph Portal["Liferay Portal Backend"]
+        UserAPI["/o/headless-admin-user/v1.0/my-user-account"]
+        CustomAPI["Configured apiUrl Endpoint"]
+    end
+
+    HTML -->|"Renders UI"| JS
+    CSS -->|"Styles"| HTML
+    Config -->|"Defines metadata & settings"| Fragment
+    JS -->|"GET (prepopulateLoggedInUser)"| UserAPI
+    JS -->|"POST (payload)"| CustomAPI
+```
+
+### Analysis Summary
+
+| Metric | Count |
+| :--- | :--- |
+| fragments | 1 |
+
+---
+
+## Module Architecture & Deployment
+
+The table below outlines the core files comprising the `ContactFormSubmit` fragment deployment bundle within the repository structure.
+
+| File Path | Role & Responsibility |
+| :--- | :--- |
+| `fragments/common-fragment/contactformsubmit/index.js` | Main entry point containing DOM lifecycle logic, event handlers, and asynchronous API interactions. |
+| `fragments/common-fragment/contactformsubmit/index.html` | Markup structure defining the contact form inputs, labels, and container elements. |
+| `fragments/common-fragment/contactformsubmit/index.css` | Scoped styling definitions for the contact form UI layout. |
+| `fragments/common-fragment/contactformsubmit/fragment.json` | Liferay fragment definition descriptor specifying metadata and resource mappings. |
+| `fragments/common-fragment/contactformsubmit/configuration.json` | Fragment configuration schema defining customizable options and properties. |
+
+---
+
+## Component Architecture
+
+| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `ContactFormSubmit` | None (Fragment-managed) | Local form state, user session state | HTML input elements, submit button, feedback containers | Manages user input collection, prepopulates account data, and executes form submissions via fetch. |
+
+---
+
+## Functionality & Execution Workflows
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `fragments/common-fragment/contactformsubmit/index.js` | `prepopulateLoggedInUser` | None | `Promise<Object>` / User account data | Calls `fetch` against `${portalUrl}/o/headless-admin-user/v1.0/my-user-account` | Fetches authenticated user details to prepopulate form fields. |
+| `fragments/common-fragment/contactformsubmit/index.js` | `<callback@233:11>` | Form submit event | `Promise<Response>` | Calls `fetch` against `apiUrl` via `POST` with `JSON.stringify(payload)` | Handles form submission lifecycle and payload transmission. |
+
+---
+
+## API Integration, Routing & State Flow
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `<anonymous@1:2>.prepopulateLoggedInUser` | GET | `${portalUrl}/o/headless-admin-user/v1.0/my-user-account` | Client: `fetch`<br/>Error Handling: `try/catch` |
+| `<anonymous@1:2>.<callback@233:11>` | POST | `apiUrl` | Request Body: `JSON.stringify(payload)`<br/>Client: `fetch`<br/>Error Handling: `try/catch` |

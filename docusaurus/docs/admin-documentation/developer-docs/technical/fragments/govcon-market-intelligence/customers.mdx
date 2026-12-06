@@ -11,64 +11,61 @@ This page is for engineering and operations. It documents internal services, ext
 
 ## Module Architecture & Deployment
 
-The `customers` fragment belongs to the `govcon-market-intelligence` collection, located at `fragments/govcon-market-intelligence/customers`. It functions as a self-contained UI fragment utilizing vanilla JavaScript, HTML, and CSS structured around a dynamic data table integration.
+The `customers` fragment belongs to the `govcon-market-intelligence` collection and acts as a dynamic UI component for rendering market intelligence account data. The fragment's physical runtime is contained within the `fragments/govcon-market-intelligence/customers` directory, managed via local layout descriptors and configuration files.
 
 ```mermaid
 flowchart TD
     subgraph Fragment["govcon-market-intelligence / customers"]
-        IndexJS["index.js (Logic & State)"]
-        IndexHTML["index.html (Markup & Table)"]
-        IndexCSS["index.css (Styles)"]
-        ConfigJSON["configuration.json"]
-        FragmentJSON["fragment.json"]
+        FJS["index.js (Entry & Logic)"]
+        FHTML["index.html (Markup Structure)"]
+        FCSS["index.css (Styling)"]
+        FCONF["configuration.json"]
+        FDESC["fragment.json"]
     end
-
-    subgraph API["External API"]
-        Endpoint["apiUrl (GET /accounts)"]
-    end
-
-    IndexJS -->|"fetchAccounts()"| Endpoint
-    IndexJS -->|"populateDataTable()"| IndexHTML
-    ConfigJSON -->|"defines runtime metadata"| FragmentJSON
+    
+    API["External Account API"] -->|GET apiUrl| FJS
+    FJS -->|Populates Data| FHTML
+    FCSS -->|Styles| FHTML
+    FDESC -->|Describes Metadata| Fragment
+    FCONF -->|Applies Settings| Fragment
 ```
 
-### Fragment File Inventory & Roles
+### Fragment Files & Descriptors
 
-| File Path | Role & Description |
-| :--- | :--- |
-| `fragments/govcon-market-intelligence/customers/index.js` | Core execution logic handling data retrieval, asynchronous fetching, and DataTable initialization. |
-| `fragments/govcon-market-intelligence/customers/index.html` | Markup skeleton containing the target container and `#customerTable` node. |
-| `fragments/govcon-market-intelligence/customers/index.css` | Component-scoped styles for layout and rendered links. |
-| `fragments/govcon-market-intelligence/customers/configuration.json` | Configuration schema definitions for fragment parameters and options. |
-| `fragments/govcon-market-intelligence/customers/fragment.json` | Metadata descriptor binding the fragment to the platform registry. |
+| File Path / Name | Role & Responsibility |
+|------------------|----------------------|
+| `fragments/govcon-market-intelligence/customers/index.js` | Primary execution logic, data fetching, and DataTable initialization. |
+| `fragments/govcon-market-intelligence/customers/index.html` | DOM container hosting the customer data table structure. |
+| `fragments/govcon-market-intelligence/customers/index.css` | Scoped styling rules for the customer fragment. |
+| `fragments/govcon-market-intelligence/customers/configuration.json` | Fragment-specific configuration options and runtime parameters. |
+| `fragments/govcon-market-intelligence/customers/fragment.json` | Fragment metadata, deployment descriptors, and asset mappings. |
 
 ---
 
 ## Component Architecture
 
-The fragment operates as a single modular unit orchestrating DOM manipulation and third-party table rendering without a heavy framework runtime.
+The frontend component hierarchy relies on a single container structure initialized via JavaScript bindings and jQuery DataTables.
 
-| Component / File | Props | State & Hooks | Child Components Rendered | Responsibility |
-| :--- | :--- | :--- | :--- | :--- |
-| `fragments/govcon-market-intelligence/customers/index.js` | None (Runtime parameters via configuration) | Local execution scope state for account data | None (jQuery DataTables plugin DOM nodes) | Fetches account records via `fetch`, transforms JSON payload, and initializes data tables. |
-| `fragments/govcon-market-intelligence/customers/index.html` | N/A | Static markup | `#customerTable` element | Provides structural container for UI rendering. |
+| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
+|--------------------------------------------|-------|---------------|--------------------------|----------------------------------------------------------|
+| `customers` (Fragment Container) | None | Runtime Account Array | DataTable rows, Account hyperlink cells | Fetches account objects from the backend and constructs an interactive tabular view. |
 
 ---
 
 ## Functionality & Execution Workflows
 
-The following table details the internal methods defined within `index.js`, tracing their parameters, return types, call hierarchies, and execution flows.
+The following table documents the functions defined within `fragments/govcon-market-intelligence/customers/index.js`:
 
 | File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `fragments/govcon-market-intelligence/customers/index.js` | `fetchAccounts` | None | `Promise<void>` / JSON response handling | `fetch(apiUrl)`, `.then()`, `.catch()` | Initiates an asynchronous HTTP GET request against `apiUrl` to retrieve customer account records. |
-| `fragments/govcon-market-intelligence/customers/index.js` | `populateDataTable` | `accounts` (Array) | Initialized DataTable instance | `$('#customerTable').DataTable`, `$` | Binds raw account array data to the `#customerTable` DOM element, destroying existing instances and re-rendering columns. |
-| `fragments/govcon-market-intelligence/customers/index.js` | `render` | `data`, `type`, `row` | `string` (HTML anchor or fallback dash) | Return statements evaluating website formatting | Column rendering utility that outputs an HTML hyperlink anchor or `'-'` if data is missing. |
+|-----------------------------------------------|---------------------|------------------|----------------------|--------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------|
+| `fragments/govcon-market-intelligence/customers/index.js` | `fetchAccounts` | None | Promise / Response data | `fetch(apiUrl) .then(<fn fetchAccounts.<callback@11:13>>) .then(<fn fetchAccounts.<callback@17:13>>) .catch(<fn` | Asynchronously requests account records from the endpoint defined by `apiUrl`. |
+| `fragments/govcon-market-intelligence/customers/index.js` | `populateDataTable` | `accounts` | Initialized DataTable instance | `$('#customerTable').DataTable({ data: accounts, destroy: true, columns: [ { data: 'name', title: 'Name' }, { d` | Re-initializes or updates the target DOM table with fetched account records using jQuery DataTables. |
+| `fragments/govcon-market-intelligence/customers/index.js` | `render` | `data`, `type`, `row` | String (`-` or HTML anchor) | `return '-'`, `return \`&lt;a href="\$\{website\}" class="account-link" data-id="\$\{website\}">\$\{website\}&lt;/a>\`` | Formats column output dynamically depending on row payload content (such as rendering external website hyperlinks). |
 
 ---
 
 ## API Integration, Routing & State Flow
 
 | Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
-| :--- | :--- | :--- | :--- |
-| `fetchAccounts` | `GET` | `apiUrl` | Requests account payload via `fetch()`. Implements `.catch()` error handling for network or parsing failures. |
+|------------------|-------------|----------|---------------------------------------------------------------------------------|
+| `fetchAccounts` | GET | `apiUrl` | Executes an asynchronous network call via the native `fetch` API, parsing JSON responses and routing errors through a `.catch()` block. |

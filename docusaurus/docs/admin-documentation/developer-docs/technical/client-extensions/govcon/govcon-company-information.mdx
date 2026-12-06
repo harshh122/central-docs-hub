@@ -1,0 +1,160 @@
+---
+id: "govcon-company-information"
+title: "govcon-company-information"
+sidebar_position: 9
+description: "Documentation for govcon-company-information."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Module Architecture & Deployment
+
+The `govcon-company-information` client extension encapsulates core firmographic data management interfaces for government contractors within the Liferay platform. It packages a React-based single-page custom element bundled via Vite, initializing via a custom Web Component entry point (`src/index.tsx`) that mounts into the host DOM.
+
+```mermaid
+flowchart TD
+    subgraph Portal["Liferay Platform Portal"]
+        CE["company-information Custom Element"]
+        Index["src/index.tsx (Runtime Initialization)"]
+        App["src/App.tsx / ProfileSettings"]
+    end
+
+    subgraph UI["Profile Management Views"]
+        Dashboard["CompanyInformationDashboard"]
+        Banner["CompanyBanner"]
+        Profile["CompanyProfile"]
+        Portfolio["CompanyPortfolio"]
+        Legal["LegalInformation"]
+    end
+
+    subgraph Services["API & Utility Layer"]
+        Api["companyApi.ts (Fetch Client)"]
+        Validation["fieldValidation.ts"]
+        Refresh["companyHeaderRefresh.ts"]
+    end
+
+    subgraph Backend["Backend REST Services"]
+        Rest["/o/govcon-client-rest/v1.0/*"]
+        Addr["/o/headless-admin-address/v1.0/*"]
+    end
+
+    CE --> Index
+    Index --> App
+    App --> Dashboard
+    App --> Banner
+    App --> Profile
+    App --> Portfolio
+    App --> Legal
+    
+    Banner --> Api
+    Profile --> Api
+    Portfolio --> Api
+    Legal --> Api
+    Dashboard --> Api
+
+    Banner --> Validation
+    Profile --> Validation
+    Portfolio --> Validation
+    Legal --> Validation
+
+    Banner --> Refresh
+    Legal --> Refresh
+    Profile --> Refresh
+```
+
+### Module Configuration & Build Parameters
+
+| Parameter | Value / Target |
+| :--- | :--- |
+| **Extension Name** | `govcon-company-information` |
+| **Extension Path** | `client-extensions/govcon/govcon-company-information` |
+| **Category** | `client-extensions-detail` |
+| **HTML Element Name** | `company-information` |
+| **Friendly URL Mapping** | `company-information` |
+| **Build Assembly** | Copy `.vite` output into `static` |
+| **External Dependencies** | `@clayui/button`, `@clayui/icon`, `@clayui/modal`, `@tanstack/react-query`, `react`, `react-dom`, `vite` |
+
+---
+
+## Component Architecture
+
+The frontend implementation relies on a modular hierarchy of React components handling distinct facets of the corporate profile, ranging from high-level dashboards to deep taxonomy selections (NAICS and PSC hierarchies).
+
+| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `App` | `{children}` | None | `children` | Root layout wrapper for runtime elements. |
+| `AddressRegionSelect2` | `id, value, selectedLabel, placeholder, countryId, onChange, disabled` | `useEffect`, `useRef` | None | Region/state selector integrated with Select2 and Liferay address APIs. |
+| `SearchableSelect` | `id, label, value, options, placeholder, onChange, disabled` | `select2Available` (`useState`), `useEffect`, `useRef` | None | Generic searchable drop-down control backed by jQuery Select2. |
+| `NaicsSelect` | `label, value, selectedLabel, placeholder, onChange` | `select2Available` (`useState`), `useEffect`, `useRef` | None | Specific control for navigating and picking NAICS industry codes. |
+| `CompanyBanner` | `onGoBack, clientUEI, clientUEILoading, canEdit` | `form`, `loading`, `saveMessage`, `error`, `logoPreview`, `countryOptions`, `legalStructureOptions`, `sicOptions`, `sicLoading`, `clientUei` | `GovconToast`, `NaicsSelect`, `SearchableSelect` | Manages core company identity, registration identifiers (UEI/CAGE), logos, and primary descriptors. |
+| `CompanyInformationDashboard` | `onManageBannerDetails, onManageProfileDetails, onManagePortfolioDetails, onManageLegalDetails, onManageProfileSettings` | `showAlert`, `showPublicInfoModal`, `publicCardProgress`, `privateCardProgress` | `ClayButton`, `ClayModal`, `CompletionCard` | Centralized completion metrics and dashboard cards guiding profile readiness. |
+| `CompletionCard` | `card, isPrivate, onClick` | None | `ClayButton` | Individual progress tracking card displayed inside the dashboard view. |
+| `CompanyInformationHeader` | `onGoBack, canEdit` | `optimizeProfileInfo`, `optimizePortfolioInfo`, `profileVisibility`, `objectId`, `loading`, `saving`, `saveMessage`, `saveError`, `showPublicInfoModal` | `ClayButton`, `ClayModal`, `GovconToast` | Controls profile visibility settings and public directory optimization preferences. |
+| `CompanyPortfolio` | `onGoBack, canEdit` | `formData`, `view`, `returnSection`, `agencyOptions`, `recipientOptions`, `portfolioObjectId`, `clientUEI`, `loading`, `saving`, `saveMessage` | `GovconToast`, `LocationGroup`, `NaicsSelection`, `PortfolioSelectRow`, `PscSelection` | Manages past performance, top customers, competitors, NAICS/PSC codes, and target operating regions. |
+| `PortfolioSelectRow` | `index, value, placeholder, resource, initialOptions, excludedValues, onChange, onRemove, onMove` | None | `MasterSelect2` | Single item row for master-backed portfolio selections. |
+| `PortfolioTextRow` | `index, value, placeholder, onChange, onRemove, onMove` | None | None | Single free-text entry row within portfolio lists. |
+| `LocationGroup` | `label, values, ids, placeholder, countryId, disabled, onChange, onRemove, onMove, onAdd` | None | `AddressRegionSelect2` | Geographic operating footprint list container. |
+| `CompanyProfile` | `onGoBack, canEdit` | `formData`, `loading`, `saving`, `capabilityStatementFile`, `capabilityStatementFileName`, `capabilityStatementDownloadUrl`, `capabilityStatementFileSize`, `deletingCapabilityAttachment`, `saveMessage`, `saveError` | `Fragment`, `GovconToast`, `NaicsSelection`, `SearchableSelectField`, `TextField` | Detailed corporate attributes, ownership, bonding levels, socio-economic certifications, and capability attachments. |
+| `Section` | `number, title, subtitle, children` | None | None | Layout card section wrapper with numbering and titles. |
+| `TextField` | `label, value, onChange, placeholder, type, disabled, validationKey, error, onBlur` | None | None | Form input field with inline validation capabilities. |
+| `SearchableSelectField` | `label, value, onChange, options, placeholder, disabled, fullWidth` | `select2Available` (`useState`), `useEffect`, `useRef` | None | Liferay/Select2 integrated drop-down field. |
+| `GlobalSettings` | None | `settings`, `openSettingId`, `editingSettingId`, `editName`, `editNaics`, `editPsc`, `modalType`, `modalSearch`, `openNaicsGroup`, `openPscGroup` | None | Global administrative configuration settings manager. |
+| `GovconToast` | `message, type, onClose, duration` | `visible` (`useState`), `useEffect` | Portal target | Toast notification banner rendering messages via React portals. |
+| `LegalInformation` | `onGoBack, canEdit` | `formData`, `loading`, `saving`, `saveMessage`, `saveError`, `otherInvestorError`, `clientUEI`, `companyLegalObjectId`, `countryOptions`, `regionOptions` | `GovconToast`, `SearchableSelect` | Corporate legal structure, ownership composition, investor classifications, and registration addresses. |
+| `MasterSelect2` | `value, onChange, placeholder, resource, initialOptions, id, excludedIds` | `useEffect`, `useRef` | None | Dropdown wrapper integrating remote master option sets. |
+| `NaicsSelection` | `initialSelected, lockedCodes, onCancel, onAdd, breadcrumbParent` | `options`, `selected`, `searchInput`, `search`, `loading`, `error`, `expanded` | `NaicsTreeNode` | Hierarchical modal picker for NAICS industry classifications. |
+| `NaicsTreeNode` | `node, depth, selectedCodes, onToggle, onExpand, expanded, lockedCodes` | `useEffect`, `useRef` | `NaicsTreeNode` | Recursive tree node for rendering nested NAICS categories. |
+| `ProfileSettings` | None | `companyInformationView`, `clientUEI`, `clientUEILoading` | `CompanyBanner`, `CompanyInformationDashboard`, `CompanyInformationHeader`, `CompanyPortfolio`, `CompanyProfile`, `LegalInformation`, `SettingsProfileHeader` | Master router component switching between dashboard and sub-views. |
+| `PscSelection` | `initialSelected, onCancel, onAdd` | `options`, `selected`, `searchInput`, `search`, `loading`, `error`, `expanded` | `PscTreeNode` | Hierarchical modal picker for Product and Service Codes (PSC). |
+| `PscTreeNode` | `node, depth, selectedCodes, onToggle, onExpand, expanded` | `useEffect`, `useRef` | `PscTreeNode` | Recursive tree node rendering PSC classification groups. |
+| `SaveOverlay` | `saving` | None | None | Loading modal overlay preventing user interaction during saving states. |
+| `SettingsProfileHeader` | `onViewCompanyProfile` | `banner` (`useState`), `useEffect`, `useMemo`, `useRef` | `ClayButton` | Summary header banner displaying active corporate entity metadata. |
+
+---
+
+## Functionality & Execution Workflows
+
+Important utility functions, state normalizers, and execution flows within the codebase:
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `src/elements/profile-settings/CompanyBanner.tsx` | `toForm` | `payload: any` | `BannerForm` | `unwrapResponse`, `parseStringArray` | Normalizes raw API banner responses into form state structures. |
+| `src/elements/profile-settings/CompanyBanner.tsx` | `getInitials` | `name: string` | `string` | String tokenization and mapping | Derives company initials for avatar placeholders. |
+| `src/elements/profile-settings/CompanyPortfolio.tsx` | `normalizePortfolio` | `portfolio: CompanyPortfolio` | `PortfolioFormData` | `normalizeMasterItems`, array slicing & sorting | Flattens and organizes portfolio dataset fields for form rendering. |
+| `src/elements/profile-settings/CompanyProfile.tsx` | `normaliseCompanyProfile` | `payload, bannerPayload, legalPayload, resolvedUei` | `FormData` | `unwrapResponse`, `parseStringArray`, `picklistValue` | Consolidates profile, banner, and legal responses into a unified profile form model. |
+| `src/elements/profile-settings/NaicsSelection.tsx` | `buildHierarchy` | `options: SelectOption[]` | `NaicsNode[]` | Array reduction and sorting | Transforms flat option arrays into a hierarchical tree structure for NAICS selection. |
+| `src/elements/profile-settings/PscSelection.tsx` | `filterTree` | `nodes: PscTreeNodeData[], search: string` | `PscTreeNodeData[]` | Recursive filtering | Filters product and service code trees based on user search strings. |
+| `src/elements/profile-settings/fieldValidation.ts` | `validateTextFields` | `form: HTMLFormElement` | `boolean` | DOM query selection, inline error rendering | Runs validation across form text fields and handles smooth scrolling to errors. |
+| `src/elements/profile-settings/companyApi.ts` | `getFreshClientData` | `resource: string, uei: string, signal: AbortSignal` | `Promise<any>` | `fetch`, `buildClientApiUrl`, `getCsrfToken` | Bypasses cache to fetch fresh client resource records. |
+| `src/elements/profile-settings/companyApi.ts` | `getAllPagedItems` | `baseUrl: string, signal: AbortSignal` | `Promise<any[]>` | Paged `fetch` loop | Recursively iterates through paginated Liferay/REST endpoints to accumulate complete collections. |
+| `src/utils/apiLoader.ts` | `installApiLoader` | None | `void` | Global `fetch` wrapper patching, event listener registration | Installs global request interceptors to show loading overlays during API activity. |
+
+---
+
+## API Integration, Routing & State Flow
+
+The client extension communicates with Liferay headless services, address registries, and custom GovCon REST endpoints.
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `CompanyProfile.<callback>.loadExistingFileSize` | `HEAD` / `GET` | `documentUrl` | Fetches capability attachment metadata; wrapped in `try/catch`. |
+| `ProfileSettings.<callback>.loadClientUEI` | `GET` | `/o/govcon-client-rest/v1.0/getClientUEI/${groupId}` | Retrieves current client Unique Entity Identifier (UEI); `try/catch`. |
+| `companyApi.ts#getFreshClientData` | `GET` | `buildClientApiUrl(resource, uei)` | Fetches fresh resource payloads with disabled caching. |
+| `companyApi.ts#getClientData` | `GET` | `buildClientApiUrl(resource, uei)` | In-memory cached getter for client datasets. |
+| `companyApi.ts#getAllPagedItems` | `GET` | `${baseUrl}${separator}page=${page}&pageSize=${pageSize}` | Iterative paginated resource retrieval. |
+| `companyApi.ts#getAddressRegions` | `GET` | Liferay Address headless API (`/o/headless-admin-address/v1.0/countries/.../regions`) | Retrieves region options for a specified country ID. |
+| `companyApi.ts#getAddressRegionsPage` | `GET` | Liferay Address headless API (`/o/headless-admin-address/v1.0/countries`) | Searches country options (e.g., United States); `try/catch`. |
+| `companyApi.ts#getCurrentUserAccount` | `GET` | `/o/headless-admin-user/v1.0/my-user-account` | Retrieves currently authenticated Liferay user profile. |
+| `companyApi.ts#fetchNaicsHierarchy` | `GET` | `NAICS_HIERARCHY_API_BASE` | Loads NAICS industry classification tree. |
+| `companyApi.ts#getCertificationMasterOptions` | `GET` | Master API base (`${baseUrl}/api/master/v1/${path}`) | Retrieves master classification options. |
+| `companyApi.ts#fetchPscHierarchy` | `GET` | `PSC_HIERARCHY_API_BASE` | Loads Product and Service Code hierarchy tree. |
+| `companyApi.ts#getClientUEI` | `GET` | Dynamic URL parameter | Resolves client UEI string. |
+| `companyApi.ts#getClientProfileSettings` | `GET` | `/o/govcon-client-rest/v1.0/client/profile-setting/${encodeURIComponent(normalizedUei)}` | Loads profile visibility and optimization settings. |
+| `companyApi.ts#getClientCompanyPortfolio` | `GET` | `/o/govcon-client-rest/v1.0/client/company-portfolio/${encodeURIComponent(normalizedUei)}` | Loads past performance and portfolio records. |
+| `companyApi.ts#getSicOptions` | `POST` | Master API search endpoint with JSON sorting/search body | Retrieves Standard Industrial Classification (SIC) options. |
+| `companyApi.ts#putClientCompanyBanner` | `PUT` | Dynamic URL parameter | Updates company banner records with JSON payload. |
+| `companyApi.ts#mutateClientProfile` | `method` (configurable) | Dynamic URL parameter | Generic profile mutation helper. |
+| `companyApi.ts#postClientProfileCapabilitiesAttachment` | `POST` | Dynamic URL parameter | Uploads capability statement file attachments via `FormData`. |
+| `companyApi.ts#deleteClientProfileCapabilitiesAttachment` | `DELETE` | Dynamic URL parameter | Deletes existing capability statement attachments. |

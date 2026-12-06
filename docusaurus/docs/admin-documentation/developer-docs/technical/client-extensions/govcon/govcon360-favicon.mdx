@@ -2,65 +2,40 @@
 id: "govcon360-favicon"
 title: "govcon360-favicon"
 sidebar_position: 28
-description: "Detailed internal documentation for the govcon360-favicon client extension."
+description: "Internal architecture and configuration reference for the govcon360-favicon client extension."
 ---
 
 :::warning[INTERNAL]
 This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
 :::
 
-## Overview & Architectural Context
+## Architectural Overview & Deployment
 
-The `govcon360-favicon` client extension is a specialized static asset delivery module within the `client-extensions/govcon/govcon360-favicon` path. It is responsible for supplying custom theme favicon assets to the Govcon platform architecture.
+The `govcon360-favicon` client extension is located at `client-extensions/govcon/govcon360-favicon`. It functions as a static asset deployment module responsible for registering custom favicon resources into the target platform environment.
 
 ```mermaid
 flowchart TD
-    subgraph ClientExtensions["Client Extensions Pipeline"]
-        Ext["govcon360-favicon"] --> Assets["assets/"]
+    subgraph ClientExtension["Client Extension: govcon360-favicon"]
+        Assets["Assets Directory"] -->|"Assemble (from assets into static)"| Static["Static Output"]
     end
-    subgraph BuildPipeline["Build & Assemble Engine"]
-        Assets -->|"assemble: from assets into static"| Static["static/"]
-    end
-    subgraph Portal["Govcon Portal Platform"]
-        Static --> PortalRuntime["Platform Runtime / Theme Engine"]
+
+    subgraph Portal["Target Platform Portal"]
+        Static -->|"Theme Favicon Registration"| Theme["Theme Engine"]
     end
 ```
 
-## Module Architecture & Deployment
+### Build & Assemble Configuration
 
-The table below outlines the build-time orchestration, directory layout, and deployment descriptors associated with the `govcon360-favicon` extension.
+The extension uses a direct asset copy pipeline during the build and assembly phase, mapping raw binary or vector icon assets directly into the platform's static serving path.
 
-| Property / Parameter | Value | Description |
+| Source Directory | Target Directory | Operation Type |
 | :--- | :--- | :--- |
-| **Extension Name** | `govcon360-favicon` | Unique identifier for the client extension package. |
-| **Extension Path** | `client-extensions/govcon/govcon360-favicon` | Relative repository path to the extension source. |
-| **Domain** | `govcon` | Platform domain namespace owning this client extension. |
-| **Category** | `client-extensions-detail` | Classification within the documentation metadata catalog. |
-| **Assemble Source** | `assets` | Source directory containing raw favicon files. |
-| **Assemble Target** | `static` | Destination directory utilized during build assembly. |
+| `assets` | `static` | Direct File Assembly (`from` / `into`) |
 
-## Module Configurations
+## Configurations & Extension Metadata
 
-The configuration entries defined for `govcon360-favicon` govern its runtime binding and capability mapping inside the target platform.
+The extension declares its integration requirements through standard client extension descriptors, identifying itself as a theme-level favicon provider.
 
-| Configuration Key | Configuration Name | Type | Description |
-| :--- | :--- | :--- | :--- |
-| `govcon360-favicon` | `Govcon360 Favicon` | `themeFavicon` | Declares the extension type as a theme favicon provider, binding visual branding assets to the portal theme layout engine. |
-
-## Component Architecture
-
-:::note[Component Analysis]
-No frontend components, JSX elements, React hooks, or UI templates were detected in this static asset client extension.
-:::
-
-## Functionality & Execution Workflows
-
-:::note[Workflow Analysis]
-No active script functions, custom hooks, or runtime routines were detected. This module operates strictly via build-time asset assembly (`assets` mapped into `static`).
-:::
-
-## API Integration, Routing & State Flow
-
-:::note[API & Routing Analysis]
-No network requests, REST endpoints, GraphQL queries, custom routing rules, or state management providers are registered within this client extension.
-:::
+| Configuration Key | Name | Extension Type |
+| :--- | :--- | :--- |
+| `govcon360-favicon` | Govcon360 Favicon | `themeFavicon` |

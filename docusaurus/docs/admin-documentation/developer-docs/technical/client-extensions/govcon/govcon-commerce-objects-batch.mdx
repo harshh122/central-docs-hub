@@ -1,0 +1,64 @@
+---
+id: "govcon-commerce-objects-batch"
+title: "govcon-commerce-objects-batch"
+sidebar_position: 6
+description: "Detailed architecture and configuration reference for the govcon-commerce-objects-batch client extension."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Architectural Overview & Deployment
+
+The `govcon-commerce-objects-batch` client extension handles automated data ingestion and batch orchestration within the GovCon commerce domain. It integrates headless server operations via OAuth 2.0 authorization scopes, provisioning automated batch jobs for commerce objects such as billing data (`00-billing-objects`).
+
+```mermaid
+flowchart TD
+    subgraph ClientExtension["govcon-commerce-objects-batch"]
+        BatchCfg["Batch Configuration\n(00-billing-objects)"]
+        OAuthCfg["OAuth Application Headless Server\n(Scopes: Object, Batch, Site, Notification)"]
+    end
+
+    subgraph TargetPlatform["Liferay Platform Services"]
+        BatchEngine["Liferay Headless Batch Engine"]
+        AdminObject["Liferay Headless Admin Object"]
+        NotificationREST["Liferay Notification REST"]
+    end
+
+    BatchCfg -->|invokes| BatchEngine
+    OAuthCfg -->|authenticates| AdminObject
+    OAuthCfg -->|authenticates| NotificationREST
+```
+
+### File Roles and Assembly Mapping
+
+The extension follows a standard client extension assemble structure, packaging designated batch execution folders for deployment into the platform runtime.
+
+| Source Directory / Artifact | Target Assembly Destination | Role & Description |
+| :--- | :--- | :--- |
+| `batch/00-billing-objects` | `batch/00-billing-objects` | Contains dataset definitions and schema payloads for automated billing object batch imports. |
+
+---
+
+## Component Architecture
+
+The `govcon-commerce-objects-batch` item does not contain frontend UI components or React hooks. Its architecture is defined entirely by backend batch configurations and headless OAuth security descriptors.
+
+| Component / Configuration Key | Type | Associated Scopes / Parameters | Responsibility |
+| :--- | :--- | :--- | :--- |
+| `govcon-commerce-objects-batch` | `batch` | Source: `batch/00-billing-objects` | Orchestrates scheduled or triggered batch execution routines for GovCon commerce data. |
+| `govcon-commerce-objects-batch-oauth-application` | `oAuthApplicationHeadlessServer` | `Liferay.Headless.Admin.Object.everything`, `Liferay.Headless.Batch.Engine.everything`, `Liferay.Headless.Site.everything`, `Liferay.Notification.REST.everything` | Provisions secure headless server authentication for automated service-to-service communication. |
+
+---
+
+## Functionality, Execution Workflows & API Integration
+
+Because this client extension is configured purely as a batch integration and security descriptor package, execution workflows are handled natively by the Liferay Headless Batch Engine utilizing the provisioned OAuth application scopes.
+
+| Integration Target | HTTP Method / Protocol | Scope / Permission Required | Description & Error Handling |
+| :--- | :--- | :--- | :--- |
+| Headless Admin Object API | REST / OAuth 2.0 | `Liferay.Headless.Admin.Object.everything` | Provisions, reads, and updates commerce object definitions during batch execution runs. Errors return standard JSON problem details. |
+| Batch Engine API | REST / OAuth 2.0 | `Liferay.Headless.Batch.Engine.everything` | Submits, monitors, and processes batch job tasks from the `00-billing-objects` data set. |
+| Site REST API | REST / OAuth 2.0 | `Liferay.Headless.Site.everything` | Resolves site context scoping for imported billing commerce items. |
+| Notification REST API | REST / OAuth 2.0 | `Liferay.Notification.REST.everything` | Triggers alerts and notification logs upon completion or failure of batch cycles. |

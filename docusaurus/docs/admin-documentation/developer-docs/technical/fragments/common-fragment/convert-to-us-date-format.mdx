@@ -11,44 +11,49 @@ This page is for engineering and operations. It documents internal services, ext
 
 ## Module Architecture & Deployment
 
-The `convert-to-us-date-format` fragment within the `common-fragment` collection provides date formatting utilities tailored for US date presentation and timezone string handling. It is organized as a self-contained frontend fragment module containing configuration manifests, HTML markup, styles, and JavaScript execution logic.
+The `convert-to-us-date-format` fragment is part of the `common-fragment` collection. It packages client-side UI logic, styling, and structural markup to handle localized US date formatting within front-end applications.
 
 ```mermaid
 flowchart TD
-    subgraph Fragment["Convert to US Date Format Fragment"]
-        Config["configuration.json & fragment.json"] --> Entry["fragments/common-fragment/convert-to-us-date-format/index.js"]
-        Markup["index.html"] --> Entry
-        Styles["index.css"] --> Entry
-        Entry --> Fn1["formatToUSDate(isoDate)"]
-        Entry --> Fn2["formatToUSWithEDT(inputDateStr)"]
+    subgraph Fragment["convert-to-us-date-format (Fragment)"]
+        HTML["index.html"] --> JS["index.js"]
+        CSS["index.css"] --> JS
+        Config["configuration.json / fragment.json"] --> JS
     end
+    JS --> UI["Client UI Layer"]
 ```
 
-### Folder Files and Artifacts
+### Folder Structure & File Roles
 
-| File | Role / Responsibility |
-| :--- | :--- |
-| `configuration.json` | Fragment configuration schema and runtime settings. |
-| `fragment.json` | Fragment metadata, dependency declarations, and asset pointers. |
-| `index.css` | Scoped styling rules for the fragment UI. |
-| `index.html` | HTML template markup for the fragment component. |
-| `index.js` | Main JavaScript entry point containing date formatting functions. |
+| File Name | File Role & Purpose |
+| --- | --- |
+| `fragments/common-fragment/convert-to-us-date-format/index.js` | Primary execution module containing date conversion and formatting functions. |
+| `fragments/common-fragment/convert-to-us-date-format/index.html` | Structural markup template for the fragment. |
+| `fragments/common-fragment/convert-to-us-date-format/index.css` | Styling definitions for the fragment presentation. |
+| `fragments/common-fragment/convert-to-us-date-format/fragment.json` | Fragment metadata descriptor. |
+| `fragments/common-fragment/convert-to-us-date-format/configuration.json` | Runtime configuration parameters for the fragment. |
+
+---
 
 ## Component Architecture
 
 | Component | Props | State & Hooks | Child Components Rendered | Responsibility |
-| :--- | :--- | :--- | :--- | :--- |
-| `convert-to-us-date-format` | None explicitly defined | None | None | Renders and executes date formatting transformations using standard template structures. |
+| --- | --- | --- | --- | --- |
+| `convert-to-us-date-format` | None explicitly declared | None detected | None | Renders and executes US date transformations (`formatToUSDate`, `formatToUSWithEDT`) via client-side logic. |
+
+---
 
 ## Functionality & Execution Workflows
 
 | File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `fragments/common-fragment/convert-to-us-date-format/index.js` | `formatToUSDate` | `isoDate` | String (`MM/DD/YYYY`) | `date.getFullYear`, `date.getMonth`, `String(date.getMonth() + 1).padStart`, `date.getDate`, `String(date.getDate()).padStart`, `String` <br/><br/> **Flow:** <br/>1. `month = String(date.getMonth() + 1).padStart(2, '0')`<br/>2. `day = String(date.getDate()).padStart(2, '0')`<br/>3. `year = date.getFullYear()`<br/>4. `return \`$\{month\}/$\{day\}/$\{year\}\`` | Parses an ISO date string and formats it into standard US numerical date format. |
-| `fragments/common-fragment/convert-to-us-date-format/index.js` | `formatToUSWithEDT` | `inputDateStr` | String (Formatted date with timezone abbreviation) | `dateTimeFormatter.format`, `timeZoneFormatter.formatToParts`, `parts.find` <br/><br/> **Flow:** <br/>1. `formattedDateTime = dateTimeFormatter.format(date)`<br/>2. `parts = timeZoneFormatter.formatToParts(date)`<br/>3. `return \`$\{formattedDateTime\} $\{timeZoneAbbr\}\`` | Formats a date string including explicit timezone formatting via Intl formatters. |
+| --- | --- | --- | --- | --- | --- |
+| `fragments/common-fragment/convert-to-us-date-format/index.js` | `formatToUSDate` | `isoDate` | String (`MM/DD/YYYY`) | `String(date.getMonth() + 1).padStart`, `String`, `date.getMonth`, `String(date.getDate()).padStart`, `date.getDate`, `date.getFullYear` | Converts an ISO date string into standard US numeric format (`MM/DD/YYYY`). |
+| `fragments/common-fragment/convert-to-us-date-format/index.js` | `formatToUSWithEDT` | `inputDateStr` | String (Formatted date with time zone abbreviation) | `dateTimeFormatter.format`, `timeZoneFormatter.formatToParts`, `parts.find` | Formats a date string including time zone adjustments and abbreviation suffixes (such as EDT). |
+
+---
 
 ## API Integration, Routing & State Flow
 
 | Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
-| :--- | :--- | :--- | :--- |
-| `convert-to-us-date-format` | N/A (Client-side utility) | N/A | Performs pure client-side transformation on provided date inputs without issuing external HTTP requests. |
+| --- | --- | --- | --- |
+| `convert-to-us-date-format` | N/A (Client-Side Utility) | None | Operates completely on client-side state without direct external HTTP calls or remote endpoints. |

@@ -1,0 +1,120 @@
+---
+id: "govcon-saved-filters"
+title: "govcon-saved-filters"
+sidebar_position: 24
+description: "Technical reference for the govcon-saved-filters Liferay custom element client extension."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+The `govcon-saved-filters` client extension (`client-extensions/govcon/govcon-saved-filters`) is a React-based Liferay `customElement` (`<govcon-saved-filters>`) that provides a management interface for viewing, editing, and sharing saved grid filters. It mounts via a custom element lifecycle in `src/index.tsx`, installs a global fetch loader (`src/utils/apiLoader.ts`), and renders `SavedFiltersPage` alongside a jQuery/DateRangePicker calendar bridge (`src/elements/saved-filters/savedFilterCalendar.ts`).
+
+```mermaid
+flowchart TD
+    subgraph Liferay["Liferay Portal (Custom Element Host)"]
+        CE["&lt;govcon-saved-filters&gt; (src/index.tsx)"]
+    end
+
+    subgraph App["Saved Filters Application (src/elements/saved-filters)"]
+        SFP["SavedFiltersPage"]
+        MFL["ManageFilterListDataTable"]
+        SFL["SavedFilterList"]
+        FE["FilterEditor"]
+        SPM["SharePeopleModal"]
+        CAL["savedFilterCalendar.ts (DateRangePicker Bridge)"]
+    end
+
+    subgraph Utils["Runtime Utilities (src/utils)"]
+        LOADER["apiLoader.ts (Global Fetch Interceptor)"]
+    end
+
+    subgraph Backend["Liferay Headless API"]
+        API["/o/nl-data-headless/v1.0/filters"]
+    end
+
+    CE -->|mounts| SFP
+    CE -->|installs| LOADER
+    SFP -->|renders| MFL
+    MFL -->|renders| SFL
+    MFL -->|renders| FE
+    MFL -->|renders| SPM
+    SFP -->|calls installSavedFilterCalendarBridge| CAL
+    SFP -->|fetches via liferayFetch| API
+```
+
+## Module Architecture & Deployment
+
+The extension is configured in `client-extension.yaml` and `package.json` at `client-extensions/govcon/govcon-saved-filters`, and built with Vite (`vite.config.ts`) into `.vite`, which is assembled into `static`.
+
+| Property | Value |
+| --- | --- |
+| Extension Key | `govcon-saved-filters` |
+| Name | `Saved Filters` |
+| Type | `customElement` |
+| HTML Element Name | `govcon-saved-filters` |
+| Friendly URL Mapping | `govcon-saved-filters` |
+| Use ESM | `true` |
+| Assemble Mapping | `.vite` -> `static` |
+| Root Evidence | `client-extension.yaml`, `package.json` |
+
+### External Dependencies
+
+`react`, `react-dom`, `vite`, `@vitejs/plugin-react`, `eslint`, `@eslint/js`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`, `typescript-eslint`, `globals`, `path`, `url`.
+
+### File Inventory
+
+| File Path | Exports | Role / Notes |
+| --- | --- | --- |
+| `src/index.tsx` | — | Custom element entry point (`connectedCallback`, `disconnectedCallback`), waits for access token and mounts `SavedFiltersPage`. |
+| `src/elements/saved-filters/SavedFiltersPage.tsx` | `SavedFiltersPage` | Main page, filter list, filter editor, share modal, and Liferay fetch helpers. |
+| `src/elements/saved-filters/SaveFilterModal.tsx` | `SaveFilterModal` | Modal component for saving a filter with name and user selection. |
+| `src/elements/saved-filters/savedFilterCalendar.ts` | `installSavedFilterCalendarBridge` | DOM/MutationObserver bridge that attaches jQuery `daterangepicker` to `.custom-calendar-input` elements. |
+| `src/utils/apiLoader.ts` | `beginApiLoader`, `endApiLoader`, `installApiLoader` | Wraps `window.fetch` to display a blocking loading overlay during active API requests. |
+| `src/global.d.ts` | `ReactFormBuilder`, `ReactFormViewer` | Global TypeScript declarations; no functions, components, hooks, or API calls detected. |
+| `vite.config.ts` | `assetFileNames` | Vite build configuration; outputs `index.css` or `[name][extname]`. |
+
+## Component Architecture
+
+| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
+| --- | --- | --- | --- | --- |
+| `SavedFiltersPage` | — | — | `ManageFilterListDataTable` | Root React component mounted by the custom element. |
+| `ManageFilterListDataTable` | — | `useState`: `filters`, `loading`, `error`, `sortDescending`, `currentPage`, `pageSize`, `activeTab`, `editingFilter`, `editingSourceTab`, `shareFilter` | `FilterEditor`, `SavedFilterList`, `SharePeopleModal` | Coordinates tab state (`mine` / `shared`), pagination, editing, and sharing workflows. |
+| `SavedFilterList` | `filters`, `loading`, `error`, `sortDescending`, `setSortDescending`, `currentPage`, `setCurrentPage`, `pageSize`, `setPageSize`, `onEdit`, `onAddPeople`, `onDelete`, `activeTab`, `onTabChange` | `useState`: `jumpPage` | `SavedFilterPagination`, `SharedUserAvatar` | Renders the paginated, sortable table of saved/shared filters. |
+| `SavedFilterPagination` | `safePage`, `totalPages`, `setCurrentPage`, `ariaLabel` | — | — | Renders pagination controls for the filter list. |
+| `SharedUserAvatar` | `user` | `useState`: `error` | — | Displays a user avatar with fallback handling for broken thumbnails. |
+| `FilterEditor` | `filter`, `sourceTab`, `onBack`, `onSaved` | `useState`: `gridKey`, `gridName`, `fields`, `staticParameters`, `rows`, `name`, `saving`, `loading`, `editorError`, `people` | `FilterRow`, `SharedUserAvatar`, `SiteUserSelect2`, `ViewerDropdown` | Edits filter metadata, criteria rows, and shared viewers. |
+| `FilterRow` | `row`, `index`, `fields`, `onChange`, `onAdd`, `onRemove`, `staticParameters`, `selectedFieldIds`, `readOnly`, `canAdd` | — | `ValueSelect2` | Renders a single filter criterion row with field, operator, and value inputs. |
+| `ValueSelect2` | `row`, `field`, `staticParameters`, `onChange`, `disabled` | — | — | Renders single/multi-select value inputs for a filter row. |
+| `SharePeopleModal` | `filter`, `selectedPeople`, `availablePeople`, `onClose`, `onSave` | `useState`: `draftPeople`, `saving`, `error`, `addPeopleOpen`, `openViewerId`, `ownerEmail`, `modalHost` | `SharedUserAvatar`, `SiteUserSelect2`, `ViewerDropdown` | Modal for adding/removing users who can view a shared filter. |
+| `SiteUserSelect2` | `users`, `onSelect`, `dropdownParentSelector` | — | — | Select2-backed user picker for sharing filters. |
+| `ViewerDropdown` | `person`, `openId`, `onToggle`, `onRemove` | — | — | Dropdown menu for managing an individual viewer's access. |
+| `SaveFilterModal` | `open`, `filterName`, `gridKey`, `users`, `onFilterNameChange`, `onSave`, `onClose` | — | — | Modal dialog for saving a filter (`src/elements/saved-filters/SaveFilterModal.tsx`). |
+
+## Functionality & Execution Workflows
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| --- | --- | --- | --- | --- | --- |
+| `src/index.tsx` | `prepareRuntimeConfiguration` | — | `Promise<void>` | `waitForAccessToken` | Waits for the runtime access token before mounting the React root. |
+| `src/index.tsx` | `connectedCallback` | — | `void` | `prepareRuntimeConfiguration`, `createRoot`, `this.root.render` | Custom element mount lifecycle; renders `SavedFiltersPage`. |
+| `src/index.tsx` | `disconnectedCallback` | — | `void` | `this.root?.unmount` | Unmounts the React root when the custom element is removed. |
+| `src/index.tsx` | `waitForAccessToken` | `timeout = 10000`, `interval = 100` | `Promise<void>` | — | Polls for the Liferay access token until available or timeout. |
+| `src/elements/saved-filters/SavedFiltersPage.tsx` | `getFiltersApi` | `tab: 'mine' \| 'shared'` | `string` | — | Returns the `/o/nl-data-headless/v1.0/filters` endpoint URL for the active tab. |
+| `src/elements/saved-filters/SavedFiltersPage.tsx` | `liferayFetch` | `url: string`, `init: RequestInit = {}` | `Promise<T>` | `getLiferayAuthToken`, `fetch`, `JSON.parse` | Executes authenticated `fetch` requests with `credentials: 'include'` and parses JSON responses. |
+| `src/elements/saved-filters/SavedFiltersPage.tsx` | `extractFilters` | `payload: FiltersResponse \| SavedFilter[]` | `SavedFilter[]` | `Array.isArray` | Normalizes filter arrays from varying API response shapes (`savedFilterItems`, `sharedFilterItems`, `items`, `filters`, `results`). |
+| `src/elements/saved-filters/SavedFiltersPage.tsx` | `showSavedFilterToast` | `title: string`, `description: string`, `variant` | `void` | `document.createElement`, `container.append` | Creates and displays a fixed-position toast notification. |
+| `src/elements/saved-filters/SavedFiltersPage.tsx` | `getOperators` / `isRangeField` | `field: GridField` | `Operator[]` / `boolean` | `normalizeMetaKey` | Determines available filter operators and whether a field uses range inputs. |
+| `src/elements/saved-filters/savedFilterCalendar.ts` | `installSavedFilterCalendarBridge` | — | `() => void` | `initializeAll`, `observer.observe` | Injects calendar styles, initializes `daterangepicker` on matching inputs, and watches DOM mutations. |
+| `src/utils/apiLoader.ts` | `installApiLoader` | — | `void` | `getState`, `ensureStyles`, `window.fetch.bind`, `document.addEventListener` | Monkey-patches `window.fetch` and blocks pointer events while `activeRequests > 0`. |
+| `src/utils/apiLoader.ts` | `beginApiLoader` / `endApiLoader` | — | `void` | `beginRequest` / `endRequest` | Manually increments/decrements the global API loader state. |
+| `vite.config.ts` | `assetFileNames` | `assetInfo` | `string` | — | Names CSS assets `index.css` and preserves `[name][extname]` for other assets. |
+
+## API Integration, Routing & State Flow
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| --- | --- | --- | --- |
+| `liferayFetch` (`SavedFiltersPage.tsx`) | `GET` (and configurable via `init`) | `url` (e.g., `/o/nl-data-headless/v1.0/filters?filterTypes=shared&pageSize...`) | Sends `Accept: application/json` and `credentials: 'include'`. On non-OK responses, reads response text and throws `Error('Request failed (status): text')`. |
+
+- **Global Request State**: `installApiLoader` in `src/utils/apiLoader.ts` wraps `window.fetch` to track `activeRequests` on `window.__GOVCON_API_LOADER__`, toggling `.is-visible` on the loader element and `.govcon-api-loading` on `document.documentElement` and `document.body`.
+- **Component State**: `ManageFilterListDataTable` manages the active tab (`mine` vs `shared`), sorting, pagination, and modal/editor transitions (`editingFilter`, `shareFilter`) without client-side URL routing.

@@ -11,41 +11,36 @@ This page is for engineering and operations. It documents internal services, ext
 
 ## Module Architecture & Deployment
 
-The `common-functions` UI fragment under the `govcon-market-intelligence` collection provides shared utility logic, DOM manipulation wrappers, and REST communication helpers for market intelligence interfaces. It acts as a supporting runtime fragment loaded by larger portal pages and widget components.
+The `common-functions` fragment resides within the `govcon-market-intelligence` collection under the `fragments/govcon-market-intelligence/common-functions` directory. It supplies core DOM manipulation, filter selection, and asynchronous AJAX integration utilities for market intelligence views.
 
 ```mermaid
 flowchart TD
-    subgraph UI["GovCon Market Intelligence"]
-        CF["common-functions (index.js)"]
+    subgraph Fragment["govcon-market-intelligence / common-functions"]
+        CF["index.js (Common Functions)"]
         HTML["index.html"]
         CSS["index.css"]
+        CFG["configuration.json & fragment.json"]
     end
-    
-    subgraph Config["Fragment Definitions"]
-        FJ["fragment.json"]
-        CJ["configuration.json"]
+
+    subgraph Portal["Portal Platform Services"]
+        TD["themeDisplay.getPortalURL()"]
+        AJAX["$.ajax (REST Integration)"]
     end
-    
-    subgraph Backend["REST Services"]
-        RS["nl-govcon-grid-rest-service v1.0"]
-    end
-    
-    CF --> HTML
-    CF --> CSS
-    FJ --> CF
-    CJ --> CF
-    CF -->|"$.ajax (POST)"| RS
+
+    CF -->|fetches saved & shared filters| AJAX
+    AJAX -->|appends base URL| TD
+    CFG -->|defines fragment metadata| HTML
 ```
 
-### File Inventory & Roles
+### File Inventory and Roles
 
-| File Path | Role & Responsibilities |
+| File Name | Role & Responsibility |
 | :--- | :--- |
-| `fragments/govcon-market-intelligence/common-functions/index.js` | Core execution file containing DOM manipulation functions, filter selectors, and AJAX handlers. |
-| `fragments/govcon-market-intelligence/common-functions/index.html` | Markup template structure for the fragment. |
-| `fragments/govcon-market-intelligence/common-functions/index.css` | Styling definitions and layout rules. |
-| `fragments/govcon-market-intelligence/common-functions/fragment.json` | Liferay/portal fragment metadata descriptor. |
-| `fragments/govcon-market-intelligence/common-functions/configuration.json` | Fragment configuration options schema. |
+| `index.js` | Core execution file containing DOM helpers, Select2 initializations, and AJAX filters. |
+| `index.html` | Markup template containing placeholder structures for fragment rendering. |
+| `index.css` | Styling rules supporting layout and opacity transitions (e.g., `.opacity_none`). |
+| `configuration.json` | Fragment configuration options schema. |
+| `fragment.json` | Liferay/Portal fragment definition and asset mappings. |
 
 ---
 
@@ -53,24 +48,22 @@ flowchart TD
 
 | Component | Props | State & Hooks | Child Components Rendered | Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
-| `common-functions` | None (Runtime JS Module) | None | None | Exposes global or scoped helper functions for search criteria selection, filter opacity management, template population, and AJAX retrieval of saved/shared filters. |
+| `common-functions` (`index.js`) | None (Utility library) | DOM element selectors via jQuery (`$`) | None | Provides shared UI behavior, dropdown population via Select2, and filter synchronization. |
 
 ---
 
 ## Functionality & Execution Workflows
 
-The following table documents the functions defined in `fragments/govcon-market-intelligence/common-functions/index.js`, their parameters, internal calls, and execution flow.
-
 | File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `fragments/govcon-market-intelligence/common-functions/index.js` | `selectSearchCriteria` | `btnclass`, `criteria` | Unspecified (jQuery chain) | `$("." + btnclass).text`, `$` <br/>`$("." + btnclass).text(criteria)` | Updates the text content of elements matching the provided button class with the selected search criteria. |
-| `fragments/govcon-market-intelligence/common-functions/index.js` | `updateDeleteIconOpacity` | `filterContainer` | Unspecified | `document.getElementById`, `container.querySelectorAll`, `rows[0].querySelector`, `classList.add`, `classList.remove` <br/>`container = document.getElementById(filterContainer)`, `rows = container.querySelectorAll(".filter-row")`, applies/removes `"opacity_none"` on `.web-x`. | Manages the visibility/opacity of delete icons in filter rows based on container state. |
-| `fragments/govcon-market-intelligence/common-functions/index.js` | `fetchSavedFilter` | `selectId`, `gridName` | Unspecified (AJAX Promise) | `$("#" + selectId).empty`, `$`, `$.ajax`, `themeDisplay.getPortalURL`, `JSON.stringify` <br/>`$("#" + selectId).empty()`, `$.ajax({ type: "POST", url: themeDisplay.getPortalURL() + "/o/nl-govcon-grid-rest-service/v1.0/fetchSavedFilter..." })` | Clears the target select element and issues an asynchronous POST request to fetch saved filters from the GovCon grid REST service. |
-| `fragments/govcon-market-intelligence/common-functions/index.js` | `success` (Callback) | `response` | Unspecified | `response.items.forEach`, `$("#" + selectId).select2`, `$` <br/>`response.items.forEach(...)`, `$("#" + selectId).select2({ placeholder: "Select saved filter", ... })` | Success callback for `fetchSavedFilter` that iterates over response items and initializes the Select2 dropdown plugin. |
-| `fragments/govcon-market-intelligence/common-functions/index.js` | `fetchSharedFilter` | `selectId`, `gridName` | Unspecified (AJAX Promise) | `$("#" + selectId).empty`, `$`, `document.createElement`, `$("#cvSharedFilterList").append`, `$.ajax`, `themeDisplay.getPortalURL`, `JSON.stringify` <br/>`$("#" + selectId).empty()`, `blank = document.createElement("option")`, `$.ajax({ type: "POST", url: themeDisplay.getPortalURL() + "/o/nl-govcon-grid-rest-service/v1.0/fetchSharedFilter..." })` | Clears the target select, appends a blank option element, and issues a POST request to fetch shared filters. |
-| `fragments/govcon-market-intelligence/common-functions/index.js` | `success` (Callback) | `response` | Unspecified | `response.items.forEach`, `$("#" + selectId).select2`, `$` <br/>`response.items.forEach(...)`, `$("#" + selectId).select2({ placeholder: "Select shared filter", ... })` | Success callback for `fetchSharedFilter` that populates items and configures Select2 settings. |
-| `fragments/govcon-market-intelligence/common-functions/index.js` | `complete` | None | Unspecified | None recorded | AJAX completion handler function. |
-| `fragments/govcon-market-intelligence/common-functions/index.js` | `populateTemplate` | `template`, `item` | String | `template.replace` <br/>`return template.replace(/\{(\w+)\}/g, ...)` | Replaces placeholders matching pattern `{\w+}` in a string template using properties from the provided item object. |
+| `fragments/govcon-market-intelligence/common-functions/index.js` | `selectSearchCriteria` | `btnclass`, `criteria` | Void / DOM update | `$(\".\" + btnclass).text(criteria)` | Updates the text label of search criteria buttons based on user selection. |
+| `fragments/govcon-market-intelligence/common-functions/index.js` | `updateDeleteIconOpacity` | `filterContainer` | Void / DOM mutation | `container = document.getElementById(filterContainer)`, `rows = container.querySelectorAll(\".filter-row\")`, toggles `.opacity_none` | Manages visual opacity states of delete icons within filter rows. |
+| `fragments/govcon-market-intelligence/common-functions/index.js` | `fetchSavedFilter` | `selectId`, `gridName` | AJAX Request | `$(\"#\" + selectId).empty()`, `$.ajax(...)` with `themeDisplay.getPortalURL()` | Empties the target selector and issues a POST request to retrieve saved filters. |
+| `fragments/govcon-market-intelligence/common-functions/index.js` | `success` | `response` | Void / Select2 initialization | `response.items.forEach(...)`, `$(\"#\" + selectId).select2(...)` | Iterates through saved filter response items and binds them to a Select2 dropdown component. |
+| `fragments/govcon-market-intelligence/common-functions/index.js` | `fetchSharedFilter` | `selectId`, `gridName` | AJAX Request | `$(\"#\" + selectId).empty()`, `document.createElement(\"option\")`, `$.ajax(...)` | Clears selector, appends a blank option element, and fetches shared filters from the REST endpoint. |
+| `fragments/govcon-market-intelligence/common-functions/index.js` | `success` | `response` | Void / Select2 initialization | `response.items.forEach(...)`, `$(\"#\" + selectId).select2(...)` | Iterates through shared filter response items and initializes the Select2 dropdown. |
+| `fragments/govcon-market-intelligence/common-functions/index.js` | `complete` | None | Void | None | Completion handler hook for AJAX lifecycle events. |
+| `fragments/govcon-market-intelligence/common-functions/index.js` | `populateTemplate` | `template`, `item` | String | `template.replace(/\\{(\\w+)\\}/g, ...)` | Replaces tokenized placeholders in string templates with corresponding item properties. |
 
 ---
 
@@ -78,5 +71,5 @@ The following table documents the functions defined in `fragments/govcon-market-
 
 | Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
 | :--- | :--- | :--- | :--- |
-| `fetchSavedFilter` | `POST` | `/o/nl-govcon-grid-rest-service/v1.0/fetchSavedFilter` | Sends JSON payload containing grid configuration; processes `response.items` via success callback and initializes Select2. |
-| `fetchSharedFilter` | `POST` | `/o/nl-govcon-grid-rest-service/v1.0/fetchSharedFilter` | Sends JSON payload for shared filters; populates shared filter dropdown elements on successful response. |
+| `fetchSavedFilter` | `POST` | `/o/nl-govcon-grid-rest-service/v1.0/fetchSavedFilter` | Sends JSON payload via `$.ajax` using portal root URL (`themeDisplay.getPortalURL()`), processing items via success callback. |
+| `fetchSharedFilter` | `POST` | `/o/nl-govcon-grid-rest-service/v1.0/fetchSharedFilter` | Sends JSON payload via `$.ajax` using portal root URL (`themeDisplay.getPortalURL()`), populating shared filter lists. |

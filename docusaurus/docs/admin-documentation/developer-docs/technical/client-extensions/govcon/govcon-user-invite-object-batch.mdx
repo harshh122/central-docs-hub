@@ -2,72 +2,71 @@
 id: "govcon-user-invite-object-batch"
 title: "govcon-user-invite-object-batch"
 sidebar_position: 26
-description: "Detailed architecture and deployment reference for the govcon-user-invite-object-batch client extension."
+description: "Detailed architecture and deployment specifications for client-extension govcon-user-invite-object-batch."
 ---
 
 :::warning[INTERNAL]
 This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
 :::
 
-# govcon-user-invite-object-batch
+## Module Architecture & Deployment
 
-## Overview & Architecture
-
-The `govcon-user-invite-object-batch` client extension handles automated batch processing and headless authentication for GovCon user invitations. Located at `client-extensions/govcon/govcon-user-invite-object-batch`, it coordinates batch data pipelines using OAuth headless server capabilities and structured assemble mappings.
+The `govcon-user-invite-object-batch` client extension manages batch processing operations and headless server OAuth applications for user invitation workflows within the `govcon` domain. Located at `client-extensions/govcon/govcon-user-invite-object-batch`, the extension leverages Liferay headless batch engine configurations and object administration scopes.
 
 ```mermaid
 flowchart TD
-    subgraph ClientExtension["GovCon User Invite Batch Client Extension"]
-        BatchEngine["Batch Engine (Liferay.Headless.Batch.Engine.everything)"]
-        AdminObject["Admin Object API (Liferay.Headless.Admin.Object.everything)"]
-        SiteAPI["Site API (Liferay.Headless.Site.everything)"]
-        
-        OAuthApp["GovCon User Invite Batch OAuth Application"]
-        
+    subgraph ClientExtension["govcon-user-invite-object-batch"]
         BatchReq["batch/00-user-invite-request"]
-        BatchUser["batch/01-user-invite"]
-        
-        OAuthApp --> BatchEngine
-        OAuthApp --> AdminObject
-        OAuthApp --> SiteAPI
-        
-        BatchReq --> BatchEngine
-        BatchUser --> BatchEngine
+        BatchInvite["batch/01-user-invite"]
     end
+
+    subgraph Configs["Extension Configurations"]
+        BatchConfig["GovCon User Invite Batch (batch)"]
+        OAuthConfig["GovCon User Invite Batch OAuth Application"]
+    end
+
+    subgraph Scopes["OAuth Scopes"]
+        ObjScope["Liferay.Headless.Admin.Object.everything"]
+        BatchScope["Liferay.Headless.Batch.Engine.everything"]
+        SiteScope["Liferay.Headless.Site.everything"]
+    end
+
+    BatchConfig --> BatchReq
+    BatchConfig --> BatchInvite
+    OAuthConfig --> ObjScope
+    OAuthConfig --> BatchScope
+    OAuthConfig --> SiteScope
 ```
 
-## Module Architecture & Deployment
+### Assemble Instructions
 
-The extension bundles configurations for headless authentication scopes and directory assemble mappings.
-
-### Configurations & Scopes
-
-| Configuration Key | Name | Type | Scopes / Permissions |
-| :--- | :--- | :--- | :--- |
-| `govcon-user-invite-batch` | GovCon User Invite Batch | `batch` | N/A |
-| `govcon-user-invite-batch-oauth-application` | GovCon User Invite Batch OAuth Application | `oAuthApplicationHeadlessServer` | `Liferay.Headless.Admin.Object.everything`, `Liferay.Headless.Batch.Engine.everything`, `Liferay.Headless.Site.everything` |
-
-### Assemble Mapping
-
-| Source Path (`from`) | Target Destination (`into`) | Role / Description |
+| Source Path (`from`) | Target Path (`into`) | Description |
 | :--- | :--- | :--- |
-| `batch/00-user-invite-request` | `batch/00-user-invite-request` | Initial staging payload directory for invite requests |
-| `batch/01-user-invite` | `batch/01-user-invite` | Secondary processing directory for validated user invites |
+| `batch/00-user-invite-request` | `batch/00-user-invite-request` | Stages the initial user invite request payloads for batch ingestion. |
+| `batch/01-user-invite` | `batch/01-user-invite` | Stages processed user invite execution records for batch engine execution. |
 
 ## Component Architecture
 
-This client extension does not contain interactive frontend components, React hooks, or UI element trees. Its execution lifecycle is entirely server-side batch processing driven by OAuth headless credentials.
+This client-extension instance is a headless batch and OAuth application integration component rather than a web-rendering UI module. Its structural components are defined entirely through configuration descriptors rather than frontend React trees.
+
+| Component / Configuration | Type | Responsibility / Scopes |
+| :--- | :--- | :--- |
+| `govcon-user-invite-batch` | `batch` | Defines the batch ingestion pipelines (`00-user-invite-request` and `01-user-invite`). |
+| `govcon-user-invite-batch-oauth-application` | `oAuthApplicationHeadlessServer` | Grants headless server authentication rights using scopes: `Liferay.Headless.Admin.Object.everything`, `Liferay.Headless.Batch.Engine.everything`, and `Liferay.Headless.Site.everything`. |
 
 ## Functionality & Execution Workflows
 
-No explicit function signatures or method declarations were detected in the configuration descriptors. Processing is handled natively by the platform batch engine using the assemble pipelines listed above.
+No explicit frontend hooks, React components, or custom Java/TypeScript logic functions were detected in this client extension. Execution flow is handled entirely via the headless batch engine configurations and assemble pipelines defined in `client-extensions/govcon/govcon-user-invite-object-batch`.
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `client-extensions/govcon/govcon-user-invite-object-batch` | *None* (Configuration-driven) | N/A | N/A | Assembles batch files into target paths | Manages batch definitions for user invite requests and object invites. |
 
 ## API Integration, Routing & State Flow
 
-Interactions with external systems are managed via headless APIs secured by the OAuth application scopes defined in the extension configuration.
+Interactions occur through headless server OAuth authentication and batch ingestion endpoints bound to the configured scopes.
 
 | Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
 | :--- | :--- | :--- | :--- |
-| `Liferay.Headless.Batch.Engine` | POST / BATCH | `/o/headless-batch-engine/*` | Executes batch import/export operations for user invite objects; requires Bearer token authentication via OAuth. |
-| `Liferay.Headless.Admin.Object` | GET / POST / PUT | `/o/headless-admin-object/*` | Manages custom object definitions and record data related to invitations. |
-| `Liferay.Headless.Site` | GET | `/o/headless-admin-site/*` | Resolves site context for tenant-scoped user invite operations. |
+| Batch Engine Ingestion | `POST` / `PUT` | `/o/batch-engine/v1.0/...` | Accepts batch JSON/CSV payloads for user invite requests; returns task status objects. Errors are logged via the Liferay Batch Engine framework. |
+| Headless Object Admin | `GET` / `POST` / `PUT` / `DELETE` | `/o/headless-admin-object/v1.0/...` | Object interactions authenticated via OAuth application scopes. |

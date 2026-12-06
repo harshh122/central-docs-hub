@@ -9,64 +9,67 @@ description: "Documentation for Add As Account Relationship."
 This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
 :::
 
-## Module Architecture & Deployment
+## Architectural Overview & Fragment Pipeline
 
-The `add-as-account-relationship` fragment belongs to the `govcon-market-intelligence` collection. It handles account relationship mappings within the portal interface via dynamic client-side scripting and REST integrations.
+The `add-as-account-relationship` fragment is part of the `govcon-market-intelligence` collection within the frontend architecture. It provides modal-based account relationship management, handling user input via checkbox selections, checking existing relationships through search endpoints, and persisting new account links via REST APIs.
 
 ```mermaid
 flowchart TD
-    subgraph Fragment["add-as-account-relationship Fragment"]
-        UI["index.html"] --> JS["index.js"]
-        CSS["index.css"] --> UI
-        CFG["configuration.json & fragment.json"] --> UI
-    end
-    
-    subgraph Endpoints["Backend REST Services"]
-        API1["/o/nl-account-relationship/v1.0/account-relationships/search"]
-        API2["/o/nl-account-relationship/v1.0/account-relationships"]
+    subgraph UI["Fragment UI (index.html & index.js)"]
+        Trigger["User Interaction / Anchor Element"] -->|Calls| AddAsAccount["addAsAccount(el)"]
+        AddAsAccount -->|Shows| Modal["Bootstrap Modal (#addAccount)"]
+        Modal -->|Syncs| SyncBtn["syncSaveButton()"]
+        SaveAction["Save Button Click"] -->|Executes| SaveRel["saveAccountRelationship()"]
     end
 
-    JS -->|POST search| API1
-    JS -->|POST save| API2
+    subgraph API["Account Relationship Headless APIs"]
+        SaveRel -->|POST /search| SearchEP[("/o/nl-account-relationship/v1.0/account-relationships/search")]
+        SaveRel -->|POST /create| CreateEP[("/o/nl-account-relationship/v1.0/account-relationships")]
+    end
+
+    SearchEP -->|Validation / Duplicate Check| DB[("Account Database")]
+    CreateEP -->|Persist Link| DB
 ```
 
-### Folder Files & Roles
+## Module Architecture & Deployment
 
-| File Name | Role / Description |
+The fragment package is located at `fragments/govcon-market-intelligence/add-as-account-relationship` and comprises standard frontend composition files.
+
+| File Path | Role & Responsibilities |
 | :--- | :--- |
-| `index.js` | Core client-side logic managing modals, form checks, UI state, and REST API interactions. |
-| `index.html` | Markup structure for the account relationship modal and trigger elements. |
-| `index.css` | Styling rules for the fragment UI and relationship state indicators (`.account-added`). |
-| `fragment.json` | Fragment metadata descriptor. |
-| `configuration.json` | Fragment configuration schema and options. |
-
----
+| `fragments/govcon-market-intelligence/add-as-account-relationship/index.js` | Core JavaScript logic containing DOM event bindings, modal state management, and `fetch`-based API integrations. |
+| `fragments/govcon-market-intelligence/add-as-account-relationship/index.html` | Markup template containing the modal structure (`#addAccount`) and input controls. |
+| `fragments/govcon-market-intelligence/add-as-account-relationship/index.css` | Styling definitions and UI class rules (e.g., `.account-added`). |
+| `fragments/govcon-market-intelligence/add-as-account-relationship/fragment.json` | Fragment metadata descriptor defining type and display parameters. |
+| `fragments/govcon-market-intelligence/add-as-account-relationship/configuration.json` | Configuration schema properties for runtime instantiation. |
 
 ## Component Architecture
 
-| Component / File | Props | State & Hooks | Child Components Rendered | Responsibility |
-| :--- | :--- | :--- | :--- | :--- |
-| `fragments/govcon-market-intelligence/add-as-account-relationship/index.js` | None (DOM-based) | Modal visibility states, DOM input selections | None (Vanilla JS DOM manipulation) | Manages account relationship association, validation, search queries, and persistence. |
+The fragment is structured as a single composite UI block leveraging vanilla DOM manipulation and Bootstrap modal controls.
 
----
+| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `add-as-account-relationship` | `el` (Dataset attributes including `dataset.rel`) | Modal visibility state (`window.addAccountModal`), checkbox checked states | Bootstrap modal dialog, form check inputs, save/close buttons | Manages user relationship selections, validates inputs, and triggers backend API persistence. |
 
 ## Functionality & Execution Workflows
 
+The JavaScript module (`index.js`) exposes several internal utility and event-handling functions to drive the lifecycle of the account relationship dialog.
+
 | File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `index.js` | `syncSaveButton` | None | Void | `document.querySelector` | Synchronizes the primary save button state based on selected input checkboxes. |
-| `index.js` | `initAddAccountModal` | None | Void | `document.getElementById`, `querySelectorAll`, `syncSaveButton` | Initializes the add account modal element and attaches change handlers. |
-| `index.js` | `refreshGridIcons` | `refs` | Void | `$(document).trigger`, `$` | Triggers grid icon refresh events with optional reference data. |
-| `index.js` | `markAnchorAsAdded` | `anchor` | Void | `anchor.removeAttribute`, `anchor.classList.add` | Removes inline click handlers and applies `.account-added` styling to processed anchors. |
-| `index.js` | `closeModalAndReset` | None | Void | `window.addAccountModal.hide` | Hides the active add account modal window. |
-| `index.js` | `addAsAccount` | `el` | Void | `el.classList.contains`, `el.querySelector`, `querySelectorAll`, `relationships.forEach`, `syncSaveButton`, `window.addAccountModal.show` | Prepares and opens the account modal for a selected target element. |
-| `index.js` | `saveAccountRelationship` | None (Async) | Promise&lt;Void> | `Array.from`, `document.querySelectorAll`, `toastr.warning`, `fetch`, `JSON.stringify`, `console.error`, `searchResponse.text`, `searchResponse.json` | Validates selected checkboxes, queries existing relationships, and posts new account relationships. |
-
----
+| `index.js` | `syncSaveButton` | None | `void` | `document.querySelector` | Synchronizes the primary save button state based on whether any relationship checkbox is checked. |
+| `index.js` | `initAddAccountModal` | None | `void` | `document.getElementById`, `querySelectorAll`, `syncSaveButton` | Initializes the Bootstrap modal element and attaches change listeners to checkboxes. |
+| `index.js` | `refreshGridIcons` | `refs` | `void` | `$(document).trigger`, `$` | Triggers a global grid refresh action event (`nl:refresh-action-icons`). |
+| `index.js` | `markAnchorAsAdded` | `anchor` | `void` | `anchor.removeAttribute`, `anchor.classList.add` | Removes inline click handlers from processed anchors and applies the `account-added` CSS class. |
+| `index.js` | `closeModalAndReset` | None | `void` | `window.addAccountModal.hide` | Hides the active modal instance. |
+| `index.js` | `addAsAccount` | `el` | `void` | `el.classList.contains`, `el.querySelector`, `querySelectorAll`, `relationships.forEach`, `syncSaveButton`, `window.addAccountModal.show` | Parses dataset relationships from the trigger element, populates modal options, and opens the modal. |
+| `index.js` | `saveAccountRelationship` | None (Async) | `Promise<void>` | `Array.from`, `document.querySelectorAll`, `toastr.warning`, `fetch`, `JSON.stringify`, `console.error` | Validates selected checkboxes, queries existing relationships via search endpoint, and posts new relationships. |
 
 ## API Integration, Routing & State Flow
 
+The fragment communicates directly with Liferay headless endpoints using the native `fetch` API.
+
 | Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
 | :--- | :--- | :--- | :--- |
-| `saveAccountRelationship` | POST | `/o/nl-account-relationship/v1.0/account-relationships/search` | **Request Body:** `JSON.stringify({ accountTypeReference: [payload.accountTypeReference] })`<br/>**Error Handling:** `try/catch` block logging failures via `console.error`. |
-| `saveAccountRelationship` | POST | `/o/nl-account-relationship/v1.0/account-relationships` | **Request Body:** `JSON.stringify(payload)`<br/>**Error Handling:** `try/catch` block with toast warnings and console error reporting. |
+| `saveAccountRelationship` | `POST` | `/o/nl-account-relationship/v1.0/account-relationships/search` | **Request Body:** `JSON.stringify({ accountTypeReference: [payload.accountTypeReference] })`<br/>**Error Handling:** `try/catch` block logging failures via `console.error` and reading response text. |
+| `saveAccountRelationship` | `POST` | `/o/nl-account-relationship/v1.0/account-relationships` | **Request Body:** `JSON.stringify(payload)`<br/>**Error Handling:** `try/catch` block handling network exceptions and displaying toast warnings (`toastr.warning`) if validation fails. |

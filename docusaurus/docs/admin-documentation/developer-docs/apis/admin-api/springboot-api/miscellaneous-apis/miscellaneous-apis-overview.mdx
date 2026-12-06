@@ -2,7 +2,7 @@
 id: "miscellaneous-apis-overview"
 title: "Miscellaneous APIs Overview"
 sidebar_position: 1
-description: "High-level overview of the GovCon API Miscellaneous endpoints, architecture, and configuration."
+description: "High-level overview and architecture for the Miscellaneous APIs module."
 ---
 
 | Property | Value |
@@ -15,32 +15,52 @@ description: "High-level overview of the GovCon API Miscellaneous endpoints, arc
 
 ```mermaid
 flowchart TD
-    Caller["Client Application"] -->|HTTPS Request| Gateway["GovCon API Gateway (Auth & Routing)"]
-    Gateway -->|Forward Request| Controller["Miscellaneous API Controller"]
-    Controller -->|Invoke Service| Service["GovCon Service Layer"]
-    Service -->|Query & Retrieve| Database[("GovCon Data Store")]
-    Database -->|Return Data| Service
-    Service -->|Return DTO| Controller
-    Controller -->|JSON Response| Caller
+    subgraph Client["Client Applications"]
+        Caller["API Caller"]
+    end
+
+    subgraph Gateway["GovCon Gateway"]
+        Auth["Auth & Gateway"]
+    end
+
+    subgraph ServiceLayer["GovCon API Service"]
+        Controller["Miscellaneous API Controller"]
+        Service["Business Logic Service"]
+    end
+
+    subgraph Storage["Data & External Systems"]
+        DB[("Database & External Sources")]
+    end
+
+    Caller -->|"HTTP Request"| Auth
+    Auth -->|"Validated Request"| Controller
+    Controller -->|"Invokes"| Service
+    Service -->|"Queries"| DB
+    DB -->|"Returns Data"| Service
+    Service -->|"Response DTO"| Controller
+    Controller -->|"HTTP Response"| Caller
 ```
 
 ## Configuration
 
-- **Authentication**: Required (`auth_required: true`)
-- **Base URL**: `https://nl-govcon-agency-api-qa-internal.nlproducts.net`
+- Auth: Bearer token authentication is required for all endpoints.
+- Headers: Standard `Authorization`, `Content-Type: application/json`, and `Accept: application/json` headers apply.
+- Base URL: `https://nl-govcon-agency-api-qa-internal.nlproducts.net`
 
 ## Data
 
-- **Referenced Schemas**:
-  - `SicInput`
-  - `DataList`
-  - `PscInput`
-  - `NaicsInput`
-  - `CapabilityInput`
-  - `Wrapper`
+The module references the following schemas:
+
+- `SicInput`
+- `DataList`
+- `PscInput`
+- `NaicsInput`
+- `CapabilityInput`
+- `Wrapper`
 
 ## Endpoint Method Overviews
 
-For detailed information on specific methods and requests, please refer to the following method overviews:
+For detailed endpoint documentation, please review the respective method overviews:
+
 - [GET Overview](./endpoints/get/get-overview.mdx)
 - [POST Overview](./endpoints/post/post-overview.mdx)

@@ -11,66 +11,65 @@ This page is for engineering and operations. It documents internal services, ext
 
 ## Overview & Architecture
 
-The `govcon-business-development-batch` client extension manages batch data seeding and synchronization across the GovCon business development platform. It executes sequenced batch tasks ranging from account relationships and recompetes to SAM.gov data, procurement notices, workspaces, audits, contacts, lead prospecting configurations, and partner finders.
+`govcon-business-development-batch` is a client extension configured for headless batch operations under the `govcon` domain. It defines a headless server OAuth application along with a structured assembly mapping for batch payloads spanning account relationships, recompetes, SAM.gov integration, procurement notices, workspaces, audits, contacts, lead prospecting, and partner finding.
 
 ```mermaid
 flowchart TD
-    subgraph Extension["govcon-business-development-batch Client Extension"]
-        BatchEngine["Batch Execution Engine"]
-        OAuth["Headless Server OAuth Application"]
-        Assemble["Assemble Pipeline"]
+    subgraph ClientExtension["govcon-business-development-batch Client Extension"]
+        Config["OAuth Application Headless Server"]
+        Batch["Batch Engine Assembly Mappings"]
     end
 
-    subgraph BatchPipelines["Batch Pipelines"]
-        P00["00-account-relationships"]
-        P01["01-recompetes"]
-        P02["02-sam-gov"]
-        P03["03-procurement-notices"]
-        P04["04-workspace"]
-        P05["05-audit"]
-        P06["06-contacts"]
-        P07["07-find-and-nurture"]
-        P08["08-lead-prospector-configuration"]
-        P09["09-partner-finder"]
+    subgraph BatchFiles["Assembled Batch Directories"]
+        B00["00-account-relationships"]
+        B01["01-recompetes"]
+        B02["02-sam-gov"]
+        B03["03-procurement-notices"]
+        B04["04-workspace"]
+        B05["05-audit"]
+        B06["06-contacts"]
+        B07["07-find-and-nurture"]
+        B08["08-lead-prospector-configuration"]
+        B09["09-partner-finder"]
     end
 
-    subgraph HeadlessAPIs["Headless APIs"]
-        ObjectAPI["Liferay.Headless.Admin.Object"]
-        BatchAPI["Liferay.Headless.Batch.Engine"]
-        SiteAPI["Liferay.Headless.Site"]
-        NotifAPI["Liferay.Notification.REST"]
-    end
-
-    BatchEngine --> Assemble
-    Assemble --> BatchPipelines
-    OAuth --> ObjectAPI
-    OAuth --> BatchAPI
-    OAuth --> SiteAPI
-    OAuth --> NotifAPI
+    Config -->|Authorizes| Batch
+    Batch --> B00
+    Batch --> B01
+    Batch --> B02
+    Batch --> B03
+    Batch --> B04
+    Batch --> B05
+    Batch --> B06
+    Batch --> B07
+    Batch --> B08
+    Batch --> B09
 ```
 
 ## Module Architecture & Deployment
 
-This client extension packages batch definitions under `client-extensions/govcon/govcon-business-development-batch`. It relies on headless server OAuth authentication with scoped access to object administration, batch engines, site management, and notification REST endpoints.
+This client extension packages batch tasks and headless authentication configurations. It does not include custom backend Java classes or frontend UI components, relying instead on the platform batch engine and headless REST services.
 
-| Configuration Key | Configuration Name | Type | Scopes / Details |
+### Configuration & OAuth Scope Reference
+
+| Configuration Key | Name | Type | Scopes / Details |
 | :--- | :--- | :--- | :--- |
-| `govcon-business-development-batch` | GovCon Business Development Batch | `batch` | Sequenced batch jobs execution |
+| `govcon-business-development-batch` | GovCon Business Development Batch | `batch` | Standard batch client extension deployment. |
 | `govcon-business-development-batch-oauth-application` | GovCon Business Development Batch OAuth Application | `oAuthApplicationHeadlessServer` | `Liferay.Headless.Admin.Object.everything`, `Liferay.Headless.Batch.Engine.everything`, `Liferay.Headless.Site.everything`, `Liferay.Notification.REST.everything` |
 
-## Assemble Pipeline & Batch Sources
+### Assembly Mappings
 
-The assemble configuration maps source batch directories into their corresponding runtime destinations for sequential processing.
+The following table details the source-to-destination assembly paths for batch import data packages included within the extension bundle:
 
 | Source Path (`from`) | Destination Path (`into`) | Description |
 | :--- | :--- | :--- |
-| `batch/00-account-relationships` | `batch/00-account-relationships` | Seeds account relationship structures and hierarchies |
-| `batch/01-recompetes` | `batch/01-recompetes` | Imports recompete contract tracking data |
-| `batch/02-sam-gov` | `batch/02-sam-gov` | Synchronizes SAM.gov federal contracting records |
-| `batch/03-procurement-notices` | `batch/03-procurement-notices` | Ingests active procurement notices and solicitations |
-| `batch/04-workspace` | `batch/04-workspace` | Sets up default workspace configurations and layouts |
-| `batch/05-audit` | `batch/05-audit` | Configures logging and audit trail parameters |
-| `batch/06-contacts` | `batch/06-contacts` | Imports initial stakeholder and vendor contact directories |
-| `batch/07-find-and-nurture` | `batch/07-find-and-nurture` | Implements find-and-nurture campaign data |
-| `batch/08-lead-prospector-configuration` | `batch/08-lead-prospector-configuration` | Configures lead prospector scoring and filtering rules |
-| `batch/09-partner-finder` | `batch/09-partner-finder` | Seeds partner directory and capability matrices |
+| `batch/00-account-relationships` | `batch/00-account-relationships` | Account relationship mappings and data payload assembly. |
+| `batch/01-recompetes` | `batch/01-recompetes` | Recompete contract opportunities batch ingestion source. |
+| `batch/02-sam-gov` | `batch/02-sam-gov` | SAM.gov federal contracting data batch payloads. |
+| `batch/03-procurement-notices` | `batch/03-procurement-notices` | Procurement notices import packages. |
+| `batch/04-workspace` | `batch/04-workspace` | Workspace definitions and initial setup payloads. |
+| `batch/05-audit` | `batch/05-audit` | Audit logs and compliance tracking batch imports. |
+| `batch/06-contacts` | `batch/06-contacts` | Government and contractor contact directories. |
+| `batch/07-find-and-nurture` | `batch/07-find-and-nurture` | Find and nurture campaign data batch payloads. |
+| `batch/08-lead-prospector-configuration` | `batch/08-lead-prospector-configuration` | Lead prospector engine configurations and settings. |
+| `batch/09-partner-finder` | `batch/09-partner-finder` | Partner finder directory records and taxonomies. |

@@ -1,0 +1,107 @@
+---
+id: "awards-details"
+title: "Awards-details"
+sidebar_position: 11
+description: "Documentation for Awards-details."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Module Architecture & Deployment
+
+The `awards-details` fragment is part of the `govcon-market-intelligence` collection, encapsulated under `fragments/govcon-market-intelligence/awards-details`. It delivers detailed contract award intelligence, transaction histories, funding breakdowns, and vendor relationships via an embedded client-side application bundle.
+
+```mermaid
+flowchart TD
+    subgraph Browser["Browser Runtime"]
+        UI["Awards Details Fragment (index.js)"]
+        DOM["DOM & jQuery Bindings"]
+        DT["DataTables Sub-Awards Grid"]
+    end
+
+    subgraph API["Backend Services"]
+        VendorAPI["/api/vendor/v1/detail"]
+        AgencyAPI["/api/agency/v1/detail"]
+        AwardAPI["/api/award/v1/subawards"]
+        RecompeteAPI["/o/nl-recompetes/v1.0/recompetes/existence"]
+    end
+
+    UI -->|"GET /api/vendor/v1/detail?uei="*| VendorAPI
+    UI -->|"GET /api/agency/v1/detail?org_key="*| AgencyAPI
+    UI -->|"POST /api/award/v1/subawards*| AwardAPI
+    UI -->|"POST /recompetes/existence*| RecompeteAPI
+    UI --> DOM
+    UI --> DT
+```
+
+### Folder File Inventory
+
+| File Path | Role & Responsibility |
+| :--- | :--- |
+| `fragments/govcon-market-intelligence/awards-details/configuration.json` | Fragment configuration metadata and parameter schemas. |
+| `fragments/govcon-market-intelligence/awards-details/fragment.json` | Liferay/portal fragment manifest defining dependencies and assets. |
+| `fragments/govcon-market-intelligence/awards-details/index.css` | Scoped styling for award views, navigation lists, and detail cards. |
+| `fragments/govcon-market-intelligence/awards-details/index.html` | Markup template containing view containers (`#overviewView`, `#transactions`, `#awardAmountView`, `#federalAccountsView`, `#subAwardsTable`). |
+| `fragments/govcon-market-intelligence/awards-details/index.js` | Core client script managing view switching, data fetching, and DataTable initialization. |
+
+---
+
+## Component Architecture
+
+The user interface relies on view-switching container blocks coordinated by jQuery event handlers.
+
+| Component | Props / Selectors | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `OverviewView` | `#overviewView` | Display state toggled via `showAwardOverview` | Vendor cards, agency icons, metadata lists | Primary summary of contract award attributes |
+| `TransactionHistory` | `#transactions` | Tab active class bindings | Transaction data grid | Historical record of transactions tied to the award |
+| `AwardAmount` | `#awardAmountView` | Tab active class bindings | Financial breakdown panels | Detailed financial metrics and obligation history |
+| `FederalAccounts` | `#federalAccountsView` | Lazy loaded via `loadFederalAccounts` | Account tables | Federal budgetary accounts associated with funding |
+| `SubAwardsTable` | `#subAwardsTable` | DataTables instance (`scrollY`, pagination) | HTML `<table>` rows | Paginated listing of prime award sub-recipients |
+
+---
+
+## Functionality & Execution Workflows
+
+The fragment script defines key operational functions responsible for UI view transitions and asynchronous data loading.
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `index.js` | `showAwardOverview` | none | void | Hides non-overview views, activates overview navigation links | Switches UI focus to the main award overview panel |
+| `index.js` | `showTransactionHistory` | none | void | Hides other views, displays `#transactions`, marks transaction tab active | Displays transaction history records |
+| `index.js` | `showAwardAmount` | none | void | Hides other views, displays `#awardAmountView`, updates active menu state | Renders award amount breakdown views |
+| `index.js` | `showFederalAccounts` | none | void | Hides other views, displays `#federalAccountsView`, triggers `loadFederalAccounts` | Loads and displays federal account allocations |
+| `index.js` | `showAwardSection` | `element` | void | Reads `href`, calls `showAwardOverview`, scrolls window to target offset | Smooth-scrolls to specific subsections within the overview |
+| `index.js` | `renderBusinessTypeAsync` | `codes` | void | Evaluates array/string codes, resolves business type names via `window.getBusinessTypes` | Renders vendor business type strings into `#businessTypeString` |
+| `index.js` | `createInfoIcon` | `recipientUei` | Promise (async) | Fetches vendor detail, updates vendor card elements or logs warnings | Asynchronously populates vendor detail card using UEI |
+| `index.js` | `createAgencyIcon` | `orgKey` | Promise (async) | Fetches agency detail, populates `#agencyName` with modal trigger markup | Resolves awarding agency metadata and injects info modals |
+| `index.js` | `createFundingAgencyIcon` | `orgKey` | Promise (async) | Fetches funding agency detail, populates `#fundingAgencyName` | Resolves funding office metadata and injects info modals |
+| `index.js` | `createSubAwardList` | `generatedUniqueAwardId` | Promise (async) | Destroys existing DataTable instance and re-initializes `#subAwardsTable` with server-side AJAX | Configures and populates the sub-awards data grid |
+
+---
+
+## API Integration, Routing & State Flow
+
+The fragment communicates with external backend endpoints using native `fetch` wrapped in try/catch error handling blocks.
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `createInfoIcon` | `GET` | `apiBaseUrl + "/api/vendor/v1/detail?uei=" + recipientUei` | Requests vendor profile data; catches errors and logs warnings on failure. |
+| `createAgencyIcon` | `GET` | `apiBaseUrl + "/api/agency/v1/detail?org_key=" + orgKey` | Fetches awarding agency profile; catches network/parsing errors. |
+| `createFundingAgencyIcon` | `GET` | `apiBaseUrl + "/api/agency/v1/detail?org_key=" + orgKey` | Fetches funding agency profile; catches network/parsing errors. |
+| `createSubAwardList.ajax` | `POST` | `apiBaseUrl + /api/award/v1/subawards?page=${page}&limit=${safeLength}` | Sends JSON payload `{ prime_award_piid, sort_field }`; populates DataTables server-side pagination. |
+| `loadAwardAmount` | `GET` | `url` | Fetches award amount distribution details. |
+| `loadFederalAccounts.ajax` | `GET` | `url` | Fetches federal account mapping data. |
+| `<anonymous>.checkRecompeteExistence` | `POST` | `portalURL + "/o/nl-recompetes/v1.0/recompetes/existence?p_auth=" + encodeURIComponent(authToken)` | Posts `{ generatedUniqueAwardIds, type }` to verify recompete status; error caught via `.catch()`. |
+
+---
+
+## Fragment Summary
+
+| Metric | Count |
+| :--- | :--- |
+| Fragments | 1 |
+| Folder Files | 5 |
+| Functions | 10 |
+| Api Interactions | 7 |

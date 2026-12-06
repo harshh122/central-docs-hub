@@ -11,68 +11,69 @@ This page is for engineering and operations. It documents internal services, ext
 
 ## Overview & Architecture
 
-The `grid-management` UI fragment is part of the `provisioning` collection, residing at `fragments/provisioning/grid-management`. It supplies specialized data grid rendering logic, boolean formatting, callback routines for pagination status updates, and loader state management for administrative interfaces.
+The `grid-management` fragment under the `provisioning` collection manages tabular data displays, column visibility, sorting, and filtering configurations within the platform UI. It coordinates data rendering, state updates, and UI hydration through a structured set of client-side JavaScript functions, styles, and markup.
 
 ```mermaid
 flowchart TD
-    subgraph Browser["Client Browser"]
-        GM["Grid Management Fragment\n(fragments/provisioning/grid-management/index.js)"]
-        UI["DOM & Styling\n(index.html / index.css)"]
+    subgraph Fragment["Grid Management Fragment (provisioning/grid-management)"]
+        HTML["index.html"] --> JS["index.js"]
+        CSS["index.css"] --> HTML
+        Config["configuration.json & fragment.json"] --> JS
+        
+        subgraph JSFunctions["JavaScript Functions & Callbacks"]
+            JS --> Init["initComplete"]
+            JS --> Draw["fnDrawCallback"]
+            JS --> Render["render (Columns/Boolean/Links)"]
+            JS --> AjaxHandlers["success & error"]
+        end
     end
 
-    subgraph Config["Metadata & Config"]
-        FJ["fragment.json"]
-        CJ["configuration.json"]
-    end
-
-    GM -->|reads configuration| CJ
-    GM -->|declared by| FJ
-    GM -->|manipulates DOM| UI
-    GM -->|handles callbacks| DT["DataTables Engine"]
+    Init --> Loader["DOM Loader Area Hidden"]
+    Draw --> TableInfo["Table Pagination Info Updated"]
+    Render --> BoolDisplay["boolDisplay formatting"]
+    AjaxHandlers --> Console["Console logging / Response handling"]
 ```
 
 ## Module Architecture & Deployment
 
-The component is packaged as a standard frontend fragment within the provisioning domain. Its file structure under `fragments/provisioning/grid-management` consists of markup, styling, configuration metadata, and operational JavaScript routines.
+The `grid-management` fragment resides in `fragments/provisioning/grid-management`. Its directory layout consists of five primary files governing presentation, structure, styling, and behavior.
 
-| File Path | Role / Description |
-| :--- | :--- |
-| `fragments/provisioning/grid-management/index.js` | Core JavaScript entry point containing DataTables callbacks, rendering logic, and boolean formatters. |
-| `fragments/provisioning/grid-management/index.html` | Markup template for the grid view. |
-| `fragments/provisioning/grid-management/index.css` | Stylesheet governing the layout and loader visuals. |
-| `fragments/provisioning/grid-management/fragment.json` | Fragment metadata descriptor. |
-| `fragments/provisioning/grid-management/configuration.json` | Component-level configuration settings. |
+| File Path | File Role | Description |
+| :--- | :--- | :--- |
+| `fragments/provisioning/grid-management/configuration.json` | Configuration | Defines fragment-level configuration parameters and schema mappings. |
+| `fragments/provisioning/grid-management/fragment.json` | Descriptor | Liferay/Platform fragment descriptor declaring metadata, assets, and mapping. |
+| `fragments/provisioning/grid-management/index.css` | Styling | Fragment-specific stylesheet regulating layout and component aesthetics. |
+| `fragments/provisioning/grid-management/index.html` | Markup | DOM structure hosting the grid container and table elements. |
+| `fragments/provisioning/grid-management/index.js` | Logic | JavaScript entry point managing data rendering callbacks, pagination draw handlers, and initialization. |
 
 ## Component Architecture
 
-The `grid-management` fragment operates as a single-file script module driving a dynamic table interface. Because it is structured around procedural DOM manipulation and event handlers, its internal hierarchy is maintained through callback functions and rendering hooks.
+The fragment is structured as a single self-contained UI component leveraging data tables and custom DOM manipulation routines.
 
-| Component / File | Props | State & Hooks | Child Components Rendered | Responsibility |
+| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
-| `fragments/provisioning/grid-management/index.js` | None | DataTables pagination state, loader visibility status | None (DOM-injected elements) | Formats grid column definitions, handles table draw callbacks, manages loading spinners, and processes API response states. |
+| `grid-management` | None (Fragment metadata driven via `fragment.json` and `configuration.json`) | Internal DataTables state, loader visibility (`.loader_area`), pagination counters | HTML Table elements, loading spinners, column link anchors | Renders configurable data grids with custom cell formatters, boolean transformations, pagination info displays, and initialization loaders. |
 
 ## Functionality & Execution Workflows
 
-The behavior of the `grid-management` fragment is defined by asynchronous callback handling, boolean transformations, and custom column rendering functions.
+The `index.js` script implements data display transformers, asynchronous request handlers, and lifecycle callbacks.
 
 | File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `fragments/provisioning/grid-management/index.js` | `success` | `response` | None | None | Handles successful asynchronous data fetches. |
-| `fragments/provisioning/grid-management/index.js` | `error` | `xhr`, `status`, `error` | None | `console.error`, execution flow logs error details | Handles data fetch failures and logs error notifications to the console. |
-| `fragments/provisioning/grid-management/index.js` | `boolDisplay` | `value` | `String` (`'Yes'` / `'No'`) | Evaluates `value` and returns `'Yes'` or `'No'` | Formats raw boolean indicators into readable text labels. |
-| `fragments/provisioning/grid-management/index.js` | `render` | `data`, `type`, `meta` | `String` | Returns `meta.columnObject` or `'--'` | Standard column renderer for default attribute fields. |
-| `fragments/provisioning/grid-management/index.js` | `render` | `data`, `type`, `meta` | `String` (HTML anchor) | Returns interpolated anchor tag string linking to column editing endpoints | Renders grid column labels as hyperlinks pointing to `/add-edit-column?gridColumnId={meta.id}`. |
-| `fragments/provisioning/grid-management/index.js` | `render` | `data`, `type`, `meta` | `String` | Calls `boolDisplay(meta.gridVisible)` | Formats the visibility status column using `boolDisplay`. |
-| `fragments/provisioning/grid-management/index.js` | `render` | `data`, `type`, `meta` | `String` | Calls `boolDisplay(meta.sortable)` | Formats the sortable configuration column using `boolDisplay`. |
-| `fragments/provisioning/grid-management/index.js` | `render` | `data`, `type`, `meta` | `String` | Calls `boolDisplay(meta.filterEnabled)` | Formats the filter-enabled configuration column using `boolDisplay`. |
-| `fragments/provisioning/grid-management/index.js` | `fnDrawCallback` | `oSettings` | None | `this.api`, `api.page.info`, `$('#table_info').text`, `total.toLocaleString`, `$` | Updates pagination information displays upon table draw events. |
-| `fragments/provisioning/grid-management/index.js` | `initComplete` | `settings`, `json` | None | `$('.loader_area').css`, `$`, `setTimeout` | Dismisses loading overlays and schedules post-initialization tasks once the grid settles. |
+| `fragments/provisioning/grid-management/index.js` | `success` | `response` | None / Void | None | Handles successful asynchronous data fetches. |
+| `fragments/provisioning/grid-management/index.js` | `error` | `xhr`, `status`, `error` | None / Void | `console.error` | Captures asynchronous request failures and logs error details. |
+| `fragments/provisioning/grid-management/index.js` | `boolDisplay` | `value` | `String` ('Yes' \| 'No') | None | Transforms boolean or truthy/falsy values into human-readable strings. |
+| `fragments/provisioning/grid-management/index.js` | `render` (Column Object) | `data`, `type`, `meta` | `String` | None | Renders column object properties or falls back to `--`. |
+| `fragments/provisioning/grid-management/index.js` | `render` (Column Link) | `data`, `type`, `meta` | `String` (HTML Anchor) | None | Constructs an anchor link pointing to the column edit view using `meta.id` and `meta.columnLabel`. |
+| `fragments/provisioning/grid-management/index.js` | `render` (Grid Visible) | `data`, `type`, `meta` | `String` | `boolDisplay` | Evaluates grid visibility status via `boolDisplay(meta.gridVisible)`. |
+| `fragments/provisioning/grid-management/index.js` | `render` (Sortable) | `data`, `type`, `meta` | `String` | `boolDisplay` | Evaluates column sortability via `boolDisplay(meta.sortable)`. |
+| `fragments/provisioning/grid-management/index.js` | `render` (Filter Enabled) | `data`, `type`, `meta` | `String` | `boolDisplay` | Evaluates filter status via `boolDisplay(meta.filterEnabled)`. |
+| `fragments/provisioning/grid-management/index.js` | `fnDrawCallback` | `oSettings` | None / Void | `this.api`, `api.page.info`, `$('#table_info').text`, `total.toLocaleString`, `$` | Updates pagination status text (`Showing start to end of total entries`) on table draw events. |
+| `fragments/provisioning/grid-management/index.js` | `initComplete` | `settings`, `json` | None / Void | `$('.loader_area').css`, `$`, `setTimeout` | Hides the loader overlay upon completion of table initialization. |
 
 ## API Integration, Routing & State Flow
 
-The fragment interacts with backend services through configured endpoints and client-side routing structures.
-
 | Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
 | :--- | :--- | :--- | :--- |
-| `grid-management` (Data fetch) | `GET` (Inferred via DataTables) | Internal grid data endpoints | Handles responses via `success` callback and logs failures through `error` with `console.error`. |
-| `grid-management` (Column Edit Navigation) | `GET` | `/add-edit-column?gridColumnId={meta.id}` | Navigates the operator to the column configuration view based on row metadata IDs. |
+| `error` callback in `index.js` | N/A (Async Grid Fetch) | Implicit Grid Data Endpoint | Logs fetch errors via `console.error('Error fetching grid management data:', error)` when XHR requests fail. |
+| Column link renderer | Navigation | `/add-edit-column?gridColumnId={meta.id}` | Generates hypertext links directing users to the column configuration and editing view for specific grid IDs. |

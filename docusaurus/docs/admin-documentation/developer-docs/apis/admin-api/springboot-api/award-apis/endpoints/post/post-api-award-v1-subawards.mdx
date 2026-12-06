@@ -2,7 +2,7 @@
 id: "post-api-award-v1-subawards"
 title: "POST /api/award/v1/subawards"
 sidebar_position: 2
-description: "Search subawards (PG) endpoint for the GovCon API."
+description: "Search subawards (PG) via GovCon API"
 ---
 
 Back to [Method Overview](./post-overview.mdx) | [API Overview](../../award-apis-overview.mdx)
@@ -11,43 +11,55 @@ Back to [Method Overview](./post-overview.mdx) | [API Overview](../../award-apis
 
 ### POST `/api/award/v1/subawards`
 
-Search subawards (PG)
+Search subawards (PG).
 
 | Property | Value |
 | :--- | :--- |
-| **Authentication** | Required (`true`) |
-| **Controller / Tag** | `Award APIs` |
+| **Method** | `POST` |
+| **Path** | `/api/award/v1/subawards` |
+| **Authentication** | Required (`Bearer` token) |
 
 #### Query Parameters
 
-| Parameter | Location | Type | Required | Description |
-| :--- | :--- | :--- | :--- | :--- |
-| `page` | query | `integer(int32)` | Yes | Page number |
-| `limit` | query | `integer(int32)` | Yes | Items per page |
+| Parameter | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `page` | `integer(int32)` | Yes | Page number |
+| `limit` | `integer(int32)` | Yes | Items per page |
 
-#### Request Body Schema (`SubAwardInput`)
+#### Request Body (`SubAwardInput`)
 
 ```json
 {
-  "searchCriteria": {
-    "awardId": "string"
-  }
+  "awardId": "string",
+  "subAwardNumber": "string",
+  "recipientName": "string",
+  "minAmount": 0,
+  "maxAmount": 0
 }
 ```
 
-#### Response Schema (`DataList`)
+#### Response Example (`DataList`)
 
 ```json
 {
-  "content": [
-    {
-      "subAwardId": "string",
-      "awardId": "string",
-      "amount": 0.00
-    }
-  ],
-  "page": 0,
+  "total": 1,
+  "page": 1,
   "limit": 10,
-  "total": 1
+  "items": [
+    {
+      "subAwardId": "sub-123",
+      "subAwardNumber": "SUB-001",
+      "recipientName": "Example Corp",
+      "amount": 50000.00
+    }
+  ]
 }
 ```
+
+#### Error Codes
+
+| Status Code | Description |
+| :--- | :--- |
+| `400` | Bad Request - Missing or invalid query parameters or request body format. |
+| `401` | Unauthorized - Missing or invalid authentication token. |
+| `500` | Internal Server Error - An unexpected error occurred while processing the search. |

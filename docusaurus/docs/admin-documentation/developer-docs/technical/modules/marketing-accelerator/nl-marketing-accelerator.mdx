@@ -1,0 +1,216 @@
+---
+id: "nl-marketing-accelerator"
+title: "nl-marketing-accelerator"
+sidebar_position: 4
+description: "Documentation for nl-marketing-accelerator."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Architectural Overview & Module Dependencies
+
+The `nl-marketing-accelerator` module is a Liferay backend service module (`modules/marketing-accelerator/nl-marketing-accelerator`) responsible for advanced marketing operations, page metadata management, OpenGraph configurations, friendly URL handling, and asynchronous sitemap generation with PageSpeed integration.
+
+```mermaid
+flowchart TD
+    subgraph Client["Client / API Gateway Layer"]
+        UI["Frontend Applications"]
+    end
+
+    subgraph Resources["JAX-RS Resource Layer (OSGi Components)"]
+        MAR["AnalyticsResourceImpl"]
+        CMR["CustomMetaResourceImpl"]
+        FUR["FriendlyURLResourceImpl"]
+        OGR["OpenGraphResourceImpl"]
+        PAR["PageAnalyzerResourceImpl"]
+        PMR["PageMetadataResourceImpl"]
+        SEOR["SEOResourceImpl"]
+        SR["SitemapResourceImpl"]
+        SRR["SitemapResponseResourceImpl"]
+        WCMR["WebContentManagementResourceImpl"]
+    end
+
+    subgraph Helpers["Internal Helpers & Utilities"]
+        SJH["SitemapJobHelper"]
+        SIH["SitemapImageHelper"]
+        SSW["SitemapStreamWriter"]
+        MU["MetadataUtil"]
+    end
+
+    subgraph Liferay["Liferay Kernel & Services"]
+        LLS["LayoutLocalService"]
+        LELS["LayoutSEOEntryLocalService"]
+        DDM["DDMStorageEngineManager"]
+        OE["Object Entries / Storage"]
+    end
+
+    UI --> Resources
+    MAR --> PAR
+    CMR --> LLS & DDM
+    FUR --> LLS & LELS
+    OGR --> LLS & LELS
+    PAR --> SJH & OE
+    PMR --> LLS & DDM & LELS
+    SEOR --> LLS & LELS
+    SRR --> SJH & SSW
+    WCMR --> LLS
+    SJH --> SIH & OE
+```
+
+### Module Analysis Summary
+
+| Metric | Count |
+| :--- | :--- |
+| Custom Class Count | 23 |
+| Generated Class Count | 63 |
+
+---
+
+## Class & Method Reference
+
+The following tables document all custom classes, interfaces, and records within `nl-marketing-accelerator`, including their annotations, inheritance, injected services, and method signatures.
+
+### JAX-RS Resource Implementations
+
+| Class | Package / Annotations | Relationships (Extends / Implements / Injected Dependencies) | Method | Input Parameters | Return Type | Description & Dependencies |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `AnalyticsResourceImpl` | `com.nl.marcom.page.metadata.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseAnalyticsResourceImpl`<br/>**Dependencies:** `AnalyticsResponse`, `BaseAnalyticsResourceImpl`, `AnalyticsResource` | `getAnalyticsData` | `String XAPIKey`, `String endPointUrl` | `AnalyticsResponse` | Fetches external analytics metrics using API key authentication. |
+| `CustomMetaResourceImpl` | `com.nl.marcom.page.metadata.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseCustomMetaResourceImpl`<br/>**Injected Services:** `LayoutLocalService layoutLocalService`, `LayoutSEOEntryLocalService layoutSEOEntryLocalService`, `DDMStorageEngineManager ddmStorageEngineManager`, `DDMStructureLocalService ddmStructureLocalService`, `DDMStructureVersionLocalService ddmStructureVersionLocalService`, `DDMStorageLinkLocalService ddmStorageLinkLocalService`, `CounterLocalService counterLocalService`, `UserLocalService userLocalService`, `GroupLocalService groupLocalService`, `JSONFactory _jsonFactory`, `LayoutSEOEntryService _layoutSEOEntryService`, `CompanyLocalService _companyLocalService`, `DDMStructureService _ddmStructureService`, `Portal _portal`<br/>**Dependencies:** `MetaTagUpsert`, `BaseCustomMetaResourceImpl`, `MetadataUtil`, `CustomMetaResource` | `_getDDMFormValues`<br/>`_getDDMStructurePrimaryKey`<br/>`error`<br/>`putCustomMetaTags` | `MetaTagUpsert[] customMetaTags`<br/>`long companyId`<br/>`JSONObject resp, Response.Status status, String message`<br/>`Long siteId, Long layoutId, MetaTagUpsert[] body` | `String`<br/>`long`<br/>`Response`<br/>`Response` | Manages custom meta tags persistence via DDM structures and layout SEO entries. |
+| `FriendlyURLResourceImpl` | `com.nl.marcom.page.metadata.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseFriendlyURLResourceImpl`<br/>**Injected Services:** `LayoutLocalService layoutLocalService`, `LayoutSEOEntryLocalService layoutSEOEntryLocalService`, `LayoutFriendlyURLLocalService layoutFriendlyURLLocalService`, `CounterLocalService counterLocalService`, `UserLocalService userLocalService`<br/>**Dependencies:** `FriendlyURLConfig`, `BaseFriendlyURLResourceImpl`, `MetadataUtil`, `FriendlyURLResource` | `putFriendlyURL`<br/>`validateFriendlyUrlSyntax` | `Long siteId, Long layoutId, FriendlyURLConfig body`<br/>`String url` | `Response`<br/>`String` | Updates and validates custom friendly URLs for layout entries. |
+| `OpenGraphResourceImpl` | `com.nl.marcom.page.metadata.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseOpenGraphResourceImpl`<br/>**Injected Services:** `DLAppLocalService dlAppLocalService`, `LayoutLocalService layoutLocalService`, `LayoutSEOEntryLocalService layoutSEOEntryLocalService`, `CounterLocalService counterLocalService`, `UserLocalService userLocalService`<br/>**Dependencies:** `OpenGraphConfig`, `BaseOpenGraphResourceImpl`, `MetadataUtil`, `OpenGraphResource` | `putOpenGraph` | `Long siteId, Long layoutId, OpenGraphConfig body` | `Response` | Configures OpenGraph meta properties for social sharing on layouts. |
+| `PageAnalyzerResourceImpl` | `com.nl.marcom.page.metadata.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BasePageAnalyzerResourceImpl`<br/>**Injected Services:** `FilterFactory<Predicate> _filterFactory`<br/>**Dependencies:** `Pages`, `BasePageAnalyzerResourceImpl`, `PageAnalyzerResource` | `analyzePages`<br/>`buildFileName`<br/>`checkJobStatus`<br/>`fetchFileEntryByTitle`<br/>`getAdmin`<br/>`getCachedJsonFromDocuments`<br/>`getOrCreateFolder`<br/>`getRoleByName`<br/>`processJob`<br/>`runPageSpeed`<br/>`uploadJsonFile` | `Pages pages`<br/>`String url, long siteId, String strategy`<br/>`String jobId`<br/>`long groupId, long folderId, String title`<br/>`long companyId`<br/>`long groupId, long folderId, String fileName`<br/>`long groupId, long userId`<br/>`long companyId, String roleStrId`<br/>`String jobId, List<String> urls, String strategy, List<String> categories, User adminUser, ObjectEntry oe, String pageSpeedApiKey, boolean useCache, long siteId`<br/>`String url, String strategy, List<String> anacategories, long groupId, long folderId, long userId, String apiKey, boolean useCache, long siteId`<br/>`long groupId, long userId, String externalReferenceCode, String jsonString, String strategy, long siteId, String url, long folderId` | `Response`<br/>`String`<br/>`Object`<br/>`DLFileEntry`<br/>`User`<br/>`JSONObject`<br/>`long`<br/>`Role`<br/>`void`<br/>`JSONObject`<br/>`void` | Orchestrates asynchronous PageSpeed analysis jobs, caching results in Document Library. |
+| `PageMetadataResourceImpl` | `com.nl.marcom.page.metadata.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BasePageMetadataResourceImpl`<br/>**Injected Services:** `LayoutLocalService layoutLocalService`, `LayoutService _layoutService`, `LayoutSEOEntryLocalService layoutSEOEntryLocalService`, `LayoutFriendlyURLLocalService layoutFriendlyURLLocalService`, `LayoutCopyHelper layoutCopyHelper`, `DDMStorageEngineManager ddmStorageEngineManager`, `LayoutSEOEntryService _layoutSEOEntryService`, `CompanyLocalService _companyLocalService`, `DDMStructureService _ddmStructureService`, `DDMStructureLocalService _ddmStructureLocalService`, `ClassNameLocalService _classNameLocalService`, `FriendlyURLEntryLocalService _friendlyURLEntryLocalService`, `Portal _portal`<br/>**Dependencies:** `CopyPage`, `FriendlyURLConfig`, `MetaTag`, `MetaTagUpsert`, `OpenGraphConfig`, `PageMetadataResponse`, `PropogateChanges`, `SeoConfig`, `SitemapConfig`, `BasePageMetadataResourceImpl`, `PageAnalyzerResourceImpl`, `MetadataUtil`, `PageMetadataResource` | `_getDDMStructure`<br/>`_getDDMStructurePrimaryKey`<br/>`_updateDDMStorage`<br/>`_updatePageFriendlyURLEntry`<br/>`buildCustomMetaTags`<br/>`buildFriendlyURLConfig`<br/>`buildOpenGraphConfig`<br/>`buildSeoConfig`<br/>`buildSitemapConfig`<br/>`capitalizeFirst`<br/>`copyPage`<br/>`getPageMetadata` | `Group group`<br/>`long companyId`<br/>`long companyId, long ddmStorageId, long copyDDMStorageId, long structureId, ServiceContext serviceContext, DDMFormValues ddmFormValues`<br/>`Layout layout, String urlTitle`<br/>`Layout layout`<br/>`Layout layout`<br/>`Layout layout`<br/>`Layout layout`<br/>`Layout layout`<br/>`String s`<br/>`Long siteId, CopyPage copyPage`<br/>`Long siteId, Long layoutId` | `DDMStructure`<br/>`long`<br/>`long`<br/>`void`<br/>`MetaTag[]`<br/>`FriendlyURLConfig`<br/>`OpenGraphConfig`<br/>`SeoConfig`<br/>`SitemapConfig`<br/>`String`<br/>`Response`<br/>`PageMetadataResponse` | Comprehensive page metadata aggregator, supporting cloning/copying pages with structural propagation. |
+| `SEOResourceImpl` | `com.nl.marcom.page.metadata.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseSEOResourceImpl`<br/>**Injected Services:** `LayoutLocalService layoutLocalService`, `LayoutSEOEntryLocalService layoutSEOEntryLocalService`, `CounterLocalService counterLocalService`, `UserLocalService userLocalService`<br/>**Dependencies:** `SeoConfig`, `BaseSEOResourceImpl`, `MetadataUtil`, `SEOResource` | `putSeo` | `Long siteId, Long layoutId, SeoConfig body` | `Response` | Updates layout SEO configurations (robots, canonical URLs, indexing). |
+| `SitePageResponseResourceImpl` | `com.nl.marcom.page.metadata.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseSitePageResponseResourceImpl`<br/>**Dependencies:** `SitePageRequest`, `SitePageResponse`, `BaseSitePageResponseResourceImpl`, `SitePageResponseResource` | `generatSitePage` | `SitePageRequest sitePageRequest` | `SitePageResponse` | Generates site page definitions and payloads. |
+| `SitemapByJobIdResourceImpl` | `com.nl.marcom.page.metadata.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseSitemapByJobIdResourceImpl`<br/>**Dependencies:** `SitemapDataResponse`, `SitemapJobHelper`, `BaseSitemapByJobIdResourceImpl`, `SitemapByJobIdResource` | `buildErrorResponse`<br/>`fetchSitemapJobEntry`<br/>`getSitemapByJobId`<br/>`parseFileEntryId`<br/>`readFileContent` | `String jobId, String message`<br/>`String jobId`<br/>`String jobId`<br/>`Serializable value`<br/>`DLFileEntry dlFileEntry` | `SitemapDataResponse`<br/>`ObjectEntry`<br/>`SitemapDataResponse`<br/>`long`<br/>`String` | Retrieves generated sitemap file contents and status by job ID. |
+| `SitemapJobStatusResponseResourceImpl` | `com.nl.marcom.page.metadata.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseSitemapJobStatusResponseResourceImpl`<br/>**Dependencies:** `SitemapJobStatusResponse`, `SitemapJobHelper`, `BaseSitemapJobStatusResponseResourceImpl`, `SitemapJobStatusResponseResource` | `buildNotFoundResponse`<br/>`fetchSitemapJobEntry`<br/>`getSitemapJobStatusResponse`<br/>`mapEntryToResponse` | `String jobId`<br/>`String jobId`<br/>`String jobId`<br/>`ObjectEntry entry, SitemapJobStatusResponse response` | `SitemapJobStatusResponse`<br/>`ObjectEntry`<br/>`SitemapJobStatusResponse`<br/>`SitemapJobStatusResponse` | Checks progress and status of background sitemap generation jobs. |
+| `SitemapResourceImpl` | `com.nl.marcom.page.metadata.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseSitemapResourceImpl`<br/>**Injected Services:** `LayoutLocalService layoutLocalService`, `LayoutSEOEntryLocalService layoutSEOEntryLocalService`, `CounterLocalService counterLocalService`, `UserLocalService userLocalService`<br/>**Dependencies:** `SitemapConfig`, `BaseSitemapResourceImpl`, `MetadataUtil`, `SitemapResource` | `putSitemap` | `Long siteId, Long layoutId, SitemapConfig body` | `Response` | Updates sitemap-specific SEO overrides on individual layouts. |
+| `SitemapResponseResourceImpl` | `com.nl.marcom.page.metadata.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseSitemapResponseResourceImpl`<br/>**Injected Services:** `HttpServletRequest _httpServletRequest`, `FriendlyURLSeparatorConfigurationManager _friendlyURLSeparatorConfigurationManager`, `ConfigurationProvider _configurationProvider`, `ConfigurationAdmin _configurationAdmin`, `NLGovConAPIGatewayHelperUtil _nlGovConAPIGatewayHelperUtil`<br/>**Dependencies:** `SitemapRequest`, `SitemapResponse`, `DynamicSitemapEntityConfiguration`, `SitemapConfiguration`, `ScopeIdInfo`, `SitemapConfig`, `SitemapImageHelper`, `SitemapJobHelper`, `BaseSitemapResponseResourceImpl`, `SitemapResponseResource`, `nl.govcon.api.helper.NLGovConAPIGatewayHelperUtil` | `generateSitemapAsync`<br/>`getCommerceProductSeparator`<br/>`getCompressPartFiles`<br/>`getSitemapUrlLimit`<br/>`getStringEntityConfigMap`<br/>`gzipBytes`<br/>`postSitemapGenerate`<br/>`serializeDocumentToBytes` | `long companyId, long userId, long siteId, SitemapRequest sitemapRequest, String jobId, String portalURL`<br/>`long companyId`<br/>`long siteId`<br/>`long siteId`<br/>`long siteId`<br/>`byte[] data`<br/>`SitemapRequest sitemapRequest`<br/>`Document doc` | `void`<br/>`String`<br/>`boolean`<br/>`int`<br/>`Map<String,EntityConfig>`<br/>`byte[]`<br/>`SitemapResponse`<br/>`byte[]` | Handles sitemap generation requests, async execution, compression, and API gateway integrations. |
+| `WebContentManagementResourceImpl` | `com.nl.marcom.page.metadata.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseWebContentManagementResourceImpl`<br/>**Injected Services:** `JournalArticleLocalService _journalArticleLocalService`, `FriendlyURLEntryLocalService _friendlyURLEntryLocalService`, `ClassNameLocalService _classNameLocalService`<br/>**Dependencies:** `CopyWebContent`, `BaseWebContentManagementResourceImpl`, `WebContentManagementResource` | `_getUniqueUrlTitle`<br/>`_updateFriendlyURLEntry`<br/>`copyWebContent` | `long groupId, String articleId, String urlTitle`<br/>`JournalArticle article, String urlTitle`<br/>`Long siteId, CopyWebContent copyWebContent` | `String`<br/>`void`<br/>`Response` | Manages web content duplication and custom friendly URL entries for articles. |
+
+### Configurations & Filters
+
+| Class | Package / Annotations | Relationships (Extends / Implements / Injected Dependencies) | Method | Input Parameters | Return Type | Description & Dependencies |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `DynamicSitemapEntityConfiguration` | `com.nl.marcom.page.metadata.internal.configuration`<br/>`@ExtendedObjectClassDefinition`, `@Meta.OCD` | **Dependencies:** None | `apiEndpoint`<br/>`enabled`<br/>`entityType`<br/>`idField`<br/>`label`<br/>`limit`<br/>`pageSize`<br/>`path`<br/>`payload` | None | `String`<br/>`boolean`<br/>`String`<br/>`String`<br/>`String`<br/>`int`<br/>`int`<br/>`String`<br/>`String` | OSGi configuration interface defining dynamic sitemap entity mappings and endpoints. |
+| `SitemapConfiguration` | `com.nl.marcom.page.metadata.internal.configuration`<br/>`@ExtendedObjectClassDefinition`, `@Meta.OCD` | **Dependencies:** None | `compressPartFiles`<br/>`sitemapDocumentFolderId`<br/>`sitemapUrlLimit` | None | `boolean`<br/>`long`<br/>`int` | OSGi configuration interface for sitemap folder storage, limits, and compression. |
+| `SitemapXmlFilter` | `com.nl.marcom.page.metadata.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseFilter`<br/>**Injected Services:** `Portal _portal`, `VirtualHostLocalService _virtualHostLocalService`, `CompanyLocalService _companyLocalService`, `LayoutSetLocalService _layoutSetLocalService`, `GroupLocalService _groupLocalService`, `UserLocalService _userLocalService`, `DLAppService _dlAppService`, `ConfigurationProvider _configurationProvider`<br/>**Dependencies:** `SitemapConfiguration` | `getLog`<br/>`handleXmlFolderRouting`<br/>`processFilter` | None<br/>`HttpServletRequest request, HttpServletResponse response, long siteGroupId, String requestURI`<br/>`HttpServletRequest request, HttpServletResponse response, FilterChain filterChain` | `Log`<br/>`void`<br/>`void` | Servlet filter intercepting XML sitemap requests and serving cached files from Document Library. |
+
+### Security & Utilities
+
+| Class | Package / Annotations | Relationships (Extends / Implements / Injected Dependencies) | Method | Input Parameters | Return Type | Description & Dependencies |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `LiberalPermissionChecker` | `com.nl.marcom.page.metadata.internal.security.permission` | **Implements:** `PermissionChecker`<br/>**Constructors:** `User user`<br/>**Dependencies:** None | `clone`<br/>`getCompanyId`<br/>`getGuestUserRoleIds`<br/>`getOwnerResourceBlockIds`<br/>`getOwnerRoleId`<br/>`getPermissionChecksMap`<br/>`getResourceBlockIds`<br/>`getRoleIds`<br/>`getUser`<br/>`getUserBag`<br/>`getUserId`<br/>`hasOwnerPermission` | None<br/>None<br/>None<br/>`long companyId, long groupId, String name, String actionId`<br/>None<br/>None<br/>`long companyId, long groupId, long userId, String name, String actionId`<br/>`long userId, long groupId`<br/>None<br/>None<br/>None<br/>`long companyId, String name, long primKey, long ownerId, String actionId` | `PermissionChecker`<br/>`long`<br/>`long[]`<br/>`List<Long>`<br/>`long`<br/>`Map<Object,Object>`<br/>`List<Long>`<br/>`long[]`<br/>`User`<br/>`UserBag`<br/>`long`<br/>`boolean` | Permissive permission checker implementation for batch operations and background jobs. |
+| `MetadataUtil` | `com.nl.marcom.page.metadata.internal.util` | **Dependencies:** None | `error`<br/>`ok`<br/>`resolveLayout`<br/>`siteLocales`<br/>`toLangIdMap`<br/>`toLocaleMap`<br/>`toLocaleMapStrict`<br/>`validateCanonical`<br/>`validateLocaleMaps`<br/>`validateLocales` | `Response.Status status, String message, JSONObject details`<br/>`String message, JSONObject data`<br/>`long siteId, long layoutId, LayoutLocalService layoutLocalService`<br/>`long groupId`<br/>`Map<Locale,String> in`<br/>`Map<String,String> langMap`<br/>`Map<String,String> in`<br/>`boolean enabled, Map<String,String> canonicalURLMap`<br/>`Set<String> siteLangIds, Map.Entry<String,Map<String,String>> maps`<br/>`long groupId, Map<String,String> maps` | `Response`<br/>`Response`<br/>`Layout`<br/>`Set<Locale>`<br/>`Map<String,String>`<br/>`Map<Locale,String>`<br/>`Map<Locale,String>`<br/>`List<String>`<br/>`String`<br/>`List<String>` | Utility methods for layout resolution, locale mappings, canonical validation, and standard REST responses. |
+
+### Helpers & Records
+
+| Class | Package / Annotations | Relationships (Extends / Implements / Injected Dependencies) | Method | Input Parameters | Return Type | Description & Dependencies |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `ScopeIdInfo` | `com.nl.marcom.page.metadata.internal.helper` | **Constructors:** `String artifactId, String languageId`<br/>**Dependencies:** None | `getArtifactId`<br/>`getLanguageId`<br/>`toString` | None | `String`<br/>`String`<br/>`String` | Encapsulates artifact ID and language ID scoping information. |
+| `SitemapConfig` | `com.nl.marcom.page.metadata.internal.helper` | **Dependencies:** None | `defaults` | None | `SitemapConfig` | Record holding default sitemap configuration settings. |
+| `SitemapImageHelper` | `com.nl.marcom.page.metadata.internal.helper` | **Dependencies:** None | `fetchBlogImages`<br/>`fetchCDNImages`<br/>`fetchKBArticleImages`<br/>`fetchPageImages`<br/>`fetchSubdomainImages`<br/>`fetchWebContentImages`<br/>`fixUrl`<br/>`getGroupKBArticles`<br/>`getKBArticles`<br/>`parseJsonImageToUrl` | `BlogsEntry blog`<br/>`List<String> allImages, String cdnDomain`<br/>`KBArticle kb, String portalURL`<br/>`String portalURL, Layout layout`<br/>`List<String> allImages, String mainDomain`<br/>`JournalArticle article, String portalURL`<br/>`String src, String portalURL`<br/>`long groupId, int status, int start, int end, OrderByComparator<KBArticle> orderByComparator`<br/>`long[] resourcePrimKeys, int status, OrderByComparator<KBArticle> orderByComparator`<br/>`String json, String portalURL` | `List<String>`<br/>`List<String>`<br/>`List<String>`<br/>`List<String>`<br/>`List<String>`<br/>`List<String>`<br/>`String`<br/>`List<KBArticle>`<br/>`List<KBArticle>`<br/>`String` | Extracts, filters, and normalizes image URLs across blogs, knowledge base articles, web content, and layouts for sitemap image tags. |
+| `SitemapJobHelper` | `com.nl.marcom.page.metadata.internal.helper` | **Dependencies:** `SitemapRequest`, `ScopeIdInfo`, `SitemapConfig`, `nl.govcon.api.helper.NLGovConAPIGatewayHelperUtil` | `_appendImageElements`<br/>`_fetchDisallowedPaths`<br/>`addEntitiesFromApi`<br/>`addMetaTagToSitemap`<br/>`addPageUrlToSitemap`<br/>`addSimpleUrlToSitemap`<br/>`addTextElement`<br/>`containsType`<br/>`countTotalAssetLibraryFiles`<br/>`createSitemapJobEntry`<br/>`executePostRequest`<br/>`fetchProductImages` | `Document doc, Element urlEl, List<String> extractedImages, SitemapConfig config, String portalURL, String cdnDomain`<br/>`String origin`<br/>`SitemapDocumentHolder holder, StringBuilder htmlBuilder, String portalURL, SitemapConfig config, AtomicInteger processed, AtomicInteger added, AtomicInteger totalUrls, EntityConfig e, SitemapSeoConfig seoConfig, int baselineTotal, int baselineProcessed, int baselineAdded, long companyId, long userId, long jobEntryId, String jobId, SitemapRequest sitemapRequest, String progressMessage, String progressStatus`<br/>`Document doc, Element urlset, String url, ObjectEntry metaTagEntry, String title, StringBuilder htmlBuilder, Date modifiedDate, SitemapConfig config, List<String> extractedImages, String portalURL, String cdnDomain`<br/>`Document doc, Element urlset, StringBuilder htmlBuilder, String title, String url, Date modifiedDate, Layout layout, SitemapConfig config, List<String> extractedImages, String portalURL, String cdnDomain`<br/>`Document doc, Element urlset, StringBuilder htmlBuilder, String title, String url, SitemapConfig config, SitemapSeoConfig seoConfig`<br/>`Document doc, Element parent, String name, String text`<br/>`String[] types, String target`<br/>`long groupId, long folderId`<br/>`long companyId, long userId, long siteId, String jobId, String scopeId, String jobStatus, String message`<br/>`String url, String jsonBody`<br/>`CPDefinition product, String portalURL` | `void`<br/>`List<String>`<br/>`void`<br/>`boolean`<br/>`boolean`<br/>`void`<br/>`void`<br/>`boolean`<br/>`int`<br/>`ObjectEntry`<br/>`JsonNode`<br/>`List<String>` | Helper orchestrating XML document construction, entity fetching, job entry persistence, and image element embedding. |
+| `SitemapStreamWriter` | `com.nl.marcom.page.metadata.internal.helper` | **Constructors:** `String jobId, boolean includeImages`<br/>**Dependencies:** None | `addImages`<br/>`addSimpleElement`<br/>`addUrl`<br/>`closeQuietly`<br/>`endDocument`<br/>`getFile`<br/>`startDocument` | `List<String> images, String portalURL`<br/>`String name, String value`<br/>`String loc, Date lastmod` | `void`<br/>`void`<br/>`void`<br/>`void`<br/>`void`<br/>`File`<br/>`void` | Streaming XML writer for generating large sitemaps efficiently to temporary files. |
+
+---
+
+## Module Configurations & Embedded Frontend
+
+### Configuration Files
+
+| File Path | File Type | Environment | References |
+| :--- | :--- | :--- | :--- |
+| `modules/marketing-accelerator/nl-marketing-accelerator/nl-marketing-accelerator-impl/gradle.properties` | `PROPERTIES` | `COMMON` | - |
+| `modules/marketing-accelerator/nl-marketing-accelerator/nl-marketing-accelerator-impl/rest-config.yaml` | `YAML` | `COMMON` | - |
+| `modules/marketing-accelerator/nl-marketing-accelerator/nl-marketing-accelerator-impl/rest-openapi.yaml` | `YAML` | `COMMON` | `include` (`{ type: boolean }`) |
+| `modules/marketing-accelerator/nl-marketing-accelerator/nl-marketing-accelerator-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/analytics.properties` | `PROPERTIES` | `COMMON` | - |
+| `modules/marketing-accelerator/nl-marketing-accelerator/nl-marketing-accelerator-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/custom-meta.properties` | `PROPERTIES` | `COMMON` | - |
+| `modules/marketing-accelerator/nl-marketing-accelerator/nl-marketing-accelerator-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/friendly-url.properties` | `PROPERTIES` | `COMMON` | - |
+| `modules/marketing-accelerator/nl-marketing-accelerator/nl-marketing-accelerator-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/open-graph.properties` | `PROPERTIES` | `COMMON` | - |
+| `modules/marketing-accelerator/nl-marketing-accelerator/nl-marketing-accelerator-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/openapi.properties` | `PROPERTIES` | `COMMON` | - |
+| `modules/marketing-accelerator/nl-marketing-accelerator/nl-marketing-accelerator-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/page-analyzer.properties` | `PROPERTIES` | `COMMON` | - |
+| `modules/marketing-accelerator/nl-marketing-accelerator/nl-marketing-accelerator-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/page-metadata.properties` | `PROPERTIES` | `COMMON` | - |
+| `modules/marketing-accelerator/nl-marketing-accelerator/nl-marketing-accelerator-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/seo.properties` | `PROPERTIES` | `COMMON` | - |
+| `modules/marketing-accelerator/nl-marketing-accelerator/nl-marketing-accelerator-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/site-page-response.properties` | `PROPERTIES` | `COMMON` | - |
+| `modules/marketing-accelerator/nl-marketing-accelerator/nl-marketing-accelerator-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/sitemap-by-job-id.properties` | `PROPERTIES` | `COMMON` | - |
+| `modules/marketing-accelerator/nl-marketing-accelerator/nl-marketing-accelerator-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/sitemap-job-status-response.properties` | `PROPERTIES` | `COMMON` | - |
+| `modules/marketing-accelerator/nl-marketing-accelerator/nl-marketing-accelerator-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/sitemap-response.properties` | `PROPERTIES` | `COMMON` | - |
+
+### API Contracts & DTO Models
+
+**API Contracts**
+
+  \{props.apiContracts ? props.apiContracts.map((contract, i) => - \{contract\}
+) : (
+    &lt;>
+      - AnalyticsResource
+
+      - CustomMetaResource
+
+      - FriendlyURLResource
+
+      - OpenGraphResource
+
+      - PageAnalyzerResource
+
+      - PageMetadataResource
+
+      - SEOResource
+
+      - SitePageResponseResource
+
+      - SitemapByJobIdResource
+
+      - SitemapJobStatusResponseResource
+
+      - SitemapResource
+
+      - SitemapResponseResource
+
+      - WebContentManagementResource
+
+    &lt;/>
+  )\}
+
+**DTO Models**
+
+  - AnalyticsResponse
+
+  - CopyPage
+
+  - CopyWebContent
+
+  - ErrorResponse
+
+  - FriendlyURLConfig
+
+  - MetaTag
+
+  - MetaTagUpsert
+
+  - OpenGraphConfig
+
+  - PageMetadataResponse
+
+  - Pages
+
+  - PropogateChanges
+
+  - SeoConfig
+
+  - SitePageRequest
+
+  - SitePageResponse
+
+  - SitemapConfig
+
+  - SitemapDataResponse
+
+  - SitemapJobStatusResponse
+
+  - SitemapRequest
+
+  - SitemapResponse

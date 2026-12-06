@@ -1,0 +1,108 @@
+---
+id: "govcon-recompetes"
+title: "govcon-recompetes"
+sidebar_position: 23
+description: "Documentation for govcon-recompetes."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Module Architecture & Deployment
+
+The `govcon-recompetes` client extension (`client-extensions/govcon/govcon-recompetes`) is a standalone React application packaged as a custom web component. It mounts onto custom HTML elements within portal views, providing dynamic filtering, search scopes, and card/grid visualizations for government contracting recompete opportunities.
+
+```mermaid
+flowchart TD
+    subgraph Portal["Portal (Web Platform)"]
+        CE["govcon-recompetes (Custom Element)"]
+    end
+
+    subgraph Extension["govcon-recompetes Client Extension"]
+        IDX["src/index.jsx (Web Component Entry)"] --> APP["src/App.jsx"]
+        APP --> REC["src/pages/Recompetes.jsx"]
+        REC --> SB["FilterSidebar"]
+        REC --> GT["SearchToolbar"]
+        REC --> GR["RecompeteGrid"]
+        GR --> CD["RecompeteCard"]
+        SB --> CHK["Checkbox & Nested Groups"]
+    end
+
+    Portal -->|Mounts| IDX
+    style Portal fill:#f9f,stroke:#333,stroke-width:2px
+    style Extension fill:#bbf,stroke:#333,stroke-width:2px
+```
+
+### Build & Assemble Configuration
+
+The build pipeline leverages Vite with `@vitejs/plugin-react` to compile the application into a bundle. Post-build assembly maps output assets from `.vite` directly into the static distribution directory.
+
+| Configuration Property | Value | Description |
+| :--- | :--- | :--- |
+| **Extension Key** | `govcon-recompetes` | Unique identifier in the portal registry. |
+| **Extension Name** | `GovCon Recompetes Client Extension` | Human-readable module title. |
+| **Type** | `customElement` | Runtime registration type. |
+| **Friendly URL Mapping** | `recompetes` | Route segment associated with the extension. |
+| **HTML Element Name** | `govcon-recompetes` | Custom DOM tag name registered via `src/index.jsx`. |
+| **Use ESM** | `true` | Enables ECMAScript Modules for dynamic script loading. |
+| **Assemble Rule** | `from: .vite`, `into: static` | Output mapping for static asset generation. |
+
+### External Dependencies
+
+The extension relies on the following build plugins and runtime libraries specified in `package.json`:
+
+* `@eslint/js`
+* `@vitejs/plugin-react`
+* `eslint`
+* `eslint-plugin-react-hooks`
+* `eslint-plugin-react-refresh`
+* `globals`
+* `react`
+* `react-dom`
+* `vite`
+
+---
+
+## Component Architecture
+
+The UI hierarchy is structured around a central page (`Recompetes.jsx`) that manages application state, filtering, and toolbar controls while delegating presentation to specialized child components.
+
+| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| **App** | None | None | `Recompetes` | Root React wrapper component. |
+| **Checkbox** | `checked`, `className`, `id`, `label`, `onChange` | None | None | Renders individual form checkboxes with labels. |
+| **FilterSection** | `bodyClassName`, `children`, `isOpen`, `onToggle`, `sectionId`, `title` | None | None | Collapsible container wrapper for sidebar filter categories. |
+| **FilterSidebar** | `allSectionsOpen`, `checkboxes`, `onClearFilters`, `onRestoreDefault`, `onToggleCheckbox`, `onToggleExpandAll`, `onToggleSection`, `openSections` | None | `Checkbox`, `FilterSection`, `NestedCheckboxGroup` | Sidebar panel containing all filter criteria and expansion controls. |
+| **NestedCheckboxGroup** | `checkboxes`, `group`, `index`, `onToggle` | None | `Checkbox` | Renders hierarchically nested checkbox groups. |
+| **RecompeteCard** | `recompete` | None | None | Presentation card displaying individual recompete details. |
+| **RecompeteGrid** | `recompetes` | None | `RecompeteCard` | Responsive grid container mapping recompete data items to cards. |
+| **SearchToolbar** | `keyword`, `onApplyKeyword`, `onExport`, `onKeywordChange`, `onScopeChange`, `onViewModeChange`, `scopeMenuOpen`, `searchScope`, `setScopeMenuOpen`, `viewMode` | None | None | Toolbar providing keyword input, search scope selectors, and view mode toggles. |
+| **Recompetes** | None | `searchScope`, `scopeMenuOpen`, `keyword`, `appliedKeyword`, `viewMode`, `openSections`, `checkboxes` (`useState`, `useMemo`) | `RecompeteGrid`, `SearchToolbar` | Primary page container managing filter state, search logic, and layout coordination. |
+
+---
+
+## Functionality & Execution Workflows
+
+The extension executes client-side workflows for lifecycle management, filter mutations, and state restoration.
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **src/index.jsx** | `connectedCallback` | None | Void (DOM Mount) | `createRoot`, `this.root.render` <br/>`this.root = createRoot(this)` → `this.root.render(<JSX>)` | Lifecycle method initializing the React root inside the custom HTML element. |
+| **src/index.jsx** | `disconnectedCallback` | None | Void (DOM Unmount) | `this.root?.unmount` <br/>`this.root?.unmount()` | Cleanup method unmounting the React tree when removed from the DOM. |
+| **src/pages/Recompetes.jsx** | `Recompetes` | None | JSX Element | `useMemo` <br/>`allSectionIds = useMemo(...)` <br/>`filteredRecompetes = useMemo(...)` | Main page component encapsulating application hooks, memoized filters, and layout rendering. |
+| **src/pages/Recompetes.jsx** | `toggleSection` | `sectionId` | Void (State Update) | `setState(openSections) <- <fn Recompetes.toggleSection.<callback@52:21>>` | Toggles the collapsed/expanded state of a specific sidebar filter section. |
+| **src/pages/Recompetes.jsx** | `toggleExpandAll` | None | Void (State Update) | `setState(openSections) <- allSectionsOpen ? new Set() : new Set(allSectionIds)` | Expands or collapses all filter sections simultaneously. |
+| **src/pages/Recompetes.jsx** | `toggleCheckbox` | `id` | Void (State Update) | `setState(checkboxes) <- <fn Recompetes.toggleCheckbox.<callback@68:19>>` | Toggles the checked status of an individual filter option. |
+| **src/pages/Recompetes.jsx** | `handleClearFilters` | None | Void (State Update) | `buildDefaultCheckboxState`, `setState(checkboxes) <- buildDefaultCheckboxState()` | Resets all filter checkboxes back to default unchecked states. |
+| **src/pages/Recompetes.jsx** | `handleRestoreDefault` | None | Void (State Update) | `buildDefaultCheckboxState`, multiple `setState` updates | Resets filters, open sections, search keywords, scopes, and view modes to initial defaults. |
+| **src/pages/Recompetes.jsx** | `applyKeywordSearch` | None | Void (State Update) | `keyword.trim`, `setState(appliedKeyword) <- keyword.trim()` | Commits current keyword input to the applied keyword search filter. |
+| **src/utils/filterState.js** | `buildDefaultCheckboxState` | None | Object (State Map) | `FILTER_SECTIONS.forEach`, `return state` | Generates initial default checkbox state map from configuration definitions. |
+| **src/utils/filterState.js** | `getAllSectionIds` | None | Array of Strings | `FILTER_SECTIONS.map`, `return FILTER_SECTIONS.map(...)` | Extracts identifiers for all configured filter sections. |
+| **vite.config.js** | `assetFileNames` | `assetInfo` | String | `return 'index.css'`, `return '[name][extname]'` | Custom Vite rollup asset naming function for bundle output organization. |
+
+---
+
+## API Integration, Routing & State Flow
+
+The `govcon-recompetes` extension operates entirely client-side using mock constants (`MOCK_RECOMPETES`, `FILTER_SECTIONS`, `SEARCH_SCOPES`) and local React state hooks. It does not perform direct backend REST or GraphQL API calls within its component tree, relying instead on local data transformations managed by `useMemo` hooks inside `Recompetes.jsx`. Routing is managed natively via the portal extension host framework mapping the `recompetes` friendly URL to the `govcon-recompetes` custom element.

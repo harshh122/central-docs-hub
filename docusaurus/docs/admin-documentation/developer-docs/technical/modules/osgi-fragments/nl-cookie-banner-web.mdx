@@ -2,52 +2,51 @@
 id: "nl-cookie-banner-web"
 title: "nl-cookie-banner-web"
 sidebar_position: 2
-description: "Documentation for nl-cookie-banner-web."
+description: "Internal engineering reference for the nl-cookie-banner-web OSGi fragment module."
 ---
 
 :::warning[INTERNAL]
 This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
 :::
 
+# nl-cookie-banner-web
+
 ## Module Architecture & Dependencies
 
-`nl-cookie-banner-web` is an OSGi fragment module located at `modules/osgi-fragments/nl-cookie-banner-web` that provides localization properties and localized resource bundle loading capabilities to extend web-tier runtime behavior.
+The `nl-cookie-banner-web` module is an OSGi fragment located under `modules/osgi-fragments/nl-cookie-banner-web`. It extends the core localization and web resource loading capabilities of the platform by providing custom localized resource bundles for the cookie banner interface.
 
 ```mermaid
 flowchart TD
-    subgraph OSGiFragments["OSGi Fragments Layer"]
-        CBW["nl-cookie-banner-web"]
-        RBL["CookieWebResourceBundleLoader.java"]
-        PROP["Language.properties"]
+    subgraph OSGi["OSGi Runtime Container"]
+        Host["Host Bundle / Target Web Module"]
+        Fragment["nl-cookie-banner-web (OSGi Fragment)"]
+        Loader["CookieWebResourceBundleLoader"]
+        
+        Fragment -->|"attaches to"| Host
+        Loader -->|"implements"| ResourceBundleLoader["ResourceBundleLoader"]
+        Loader -->|"injects & delegates to"| Target["ResourceBundleLoader _targetResourceBundleLoader"]
     end
-
-    subgraph Runtime["Runtime Container"]
-        TRBL["Target ResourceBundleLoader"]
-    end
-
-    CBW --> RBL
-    CBW --> PROP
-    RBL -.->|"implements / delegates to"| TRBL
-    RBL -->|"loads"| PROP
 ```
 
 ### Analysis Summary
 
-| Metric | Count |
+| Metric | Value |
 | :--- | :--- |
 | Custom Class Count | 1 |
 | Generated Class Count | 0 |
 
+---
+
 ## Class & Method Reference
+
+The module contains a single custom Java component responsible for resource bundle loading lifecycle management within the OSGi container.
 
 | Class | Package / Annotations | Relationships (Extends / Implements / Injected Dependencies) | Method | Input Parameters | Return Type | Description & Dependencies |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `CookieWebResourceBundleLoader` | `nl.cookie.banner.web`<br />`@Component` | **Implements:** `ResourceBundleLoader`<br />**Injected Dependencies:** `ResourceBundleLoader _targetResourceBundleLoader` | `loadResourceBundle` | `Locale locale` | `ResourceBundle` | Loads localized resource bundles for the cookie banner component by delegating to the target resource bundle loader with the provided locale. |
+| `CookieWebResourceBundleLoader` | `nl.cookie.banner.web`<br />`@Component` | **Implements:** `ResourceBundleLoader`<br />**Injected Dependencies:** `ResourceBundleLoader _targetResourceBundleLoader` | `loadResourceBundle` | `Locale locale` | `ResourceBundle` | Intercepts resource bundle loading requests for the cookie banner web interface, delegating to the target resource bundle loader using the provided `Locale`. |
+
+---
 
 ## Module Configurations & Embedded Frontend
 
-The module contains configuration and property resources for managing localized UI string keys.
-
-| File Path | File Type | Environment | Keys / Configuration Entries |
-| :--- | :--- | :--- | :--- |
-| `modules/osgi-fragments/nl-cookie-banner-web/src/main/resources/content/Language.properties` | `PROPERTIES` | `COMMON` | `accept-all`, `confirm`, `cookies-title[CONSENT_TYPE_FUNCTIONAL]`, `cookies-title[CONSENT_TYPE_NECESSARY]`, `cookies-title[CONSENT_TYPE_PERFORMANCE]`, `cookies-title[CONSENT_TYPE_PERSONALIZATION]`, `customize`, `decline-all`, `reject-all`, `save-preferences` |
+This OSGi fragment operates primarily as a resource extension package. It does not introduce additional standalone backend database entities or custom frontend JavaScript applications beyond its Java-based resource bundle loading extension.

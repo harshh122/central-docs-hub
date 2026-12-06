@@ -11,74 +11,66 @@ This page is for engineering and operations. It documents internal services, ext
 
 ## Module Architecture & Deployment
 
-The `contract-vehicles` fragment belongs to the `govcon-market-intelligence` collection within the frontend architecture. It packages modular UI components and client-side scripts to render market intelligence data, handle contract vehicle filtering, manage grid columns through Liferay REST services, and interact with external agency hierarchy APIs.
+The `contract-vehicles` fragment is part of the `govcon-market-intelligence` collection, engineered as a dynamic UI component for government contracting market analysis. It integrates directly with Liferay portal APIs, external backend grid configuration services, and agency hierarchy endpoints.
 
 ```mermaid
 flowchart TD
-    subgraph UI["Fragment Layer (contract-vehicles)"]
-        UI_JS["fragments/govcon-market-intelligence/contract-vehicles/index.js"]
-        UI_HTML["fragments/govcon-market-intelligence/contract-vehicles/index.html"]
-        UI_CSS["fragments/govcon-market-intelligence/contract-vehicles/index.css"]
+    subgraph Browser["Client Browser"]
+        CV["contract-vehicles (index.js)"]
     end
 
-    subgraph Config["Fragment Metadata & Settings"]
-        CFG_F["fragment.json"]
-        CFG_C["configuration.json"]
+    subgraph Liferay["Liferay Portal Runtime"]
+        RS["nl-govcon-grid-rest-service"]
     end
 
-    subgraph Liferay["Liferay Platform & REST Services"]
-        SVC_GRID["/o/nl-govcon-grid-rest-service/v1.0/fetchGridColumnsConfiguration"]
-        SVC_FILTER["/o/nl-govcon-grid-rest-service/v1.0/fetchRecommendedFilters"]
+    subgraph External["Backend Services"]
+        AG["Agency Hierarchy API (/api/agency/v1)"]
     end
 
-    subgraph External["External APIs"]
-        API_AGENCY["/api/agency/v1/hierarchy"]
-    end
-
-    UI_JS -->|jQuery / fetch| SVC_GRID
-    UI_JS -->|fetch| SVC_FILTER
-    UI_JS -->|fetch| API_AGENCY
-    UI_HTML -.- UI_JS
-    UI_CSS -.- UI_HTML
-    CFG_F -.- UI
-    CFG_C -.- UI
+    CV -- "POST /fetchRecommendedFilters" --> RS
+    CV -- "POST /fetchGridColumnsConfiguration" --> RS
+    CV -- "POST /api/agency/v1/hierarchy" --> AG
 ```
 
-### Folder File Inventory
+### File Roles & Configuration Assets
 
-| File Path / Name | Role & Responsibility |
+| File Name | Role & Responsibility |
 | :--- | :--- |
-| `configuration.json` | Defines configurable properties and settings exposed to the Liferay fragment editor. |
-| `fragment.json` | Metadata descriptor defining fragment identification, type, and resource bindings. |
-| `index.css` | Scoped stylesheet providing styling rules for the contract vehicles grid and filter components. |
-| `index.html` | Markup template containing container elements, loader areas, and filter input structures. |
-| `index.js` | Core client-side execution script handling DOM initialization, URL parsing, and REST interactions. |
+| `index.js` | Core client-side execution logic, DOM initialization, event binding, and asynchronous REST interactions. |
+| `index.html` | Markup template containing container elements, filter inputs, and layout wrappers. |
+| `index.css` | Styling rules, layout structure, and loader animations (`loader_area`, skeleton overlays). |
+| `fragment.json` | Liferay fragment metadata descriptor defining type, name, and resource mappings. |
+| `configuration.json` | Fragment configuration definitions and customizable schema properties. |
+
+---
 
 ## Component Architecture
 
 | Component | Props | State & Hooks | Child Components Rendered | Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
-| `contract-vehicles` (Fragment Index) | None (DOM/Liferay context) | jQuery selectors, URL state parameters, loader display states | Grid elements, filter inputs, associated entities tables | Manages contract vehicle search parameters, initializes grid columns, and communicates with Liferay REST endpoints. |
+| `contract-vehicles` (index.js) | `recipientName`, `uei` | DOM selectors (`#cvFilterValue1`, `#includeChildAgencies`), URL parameters, loader state | Subsidiary tables, filter panels, grid containers | Manages contract vehicle filtering, dynamic grid column loading, and agency hierarchy association. |
+
+---
 
 ## Functionality & Execution Workflows
 
 | File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `index.js` | `encodePathSegment` | `value` | Encoded string | `encodeURIComponent(value)` with regex replacements for `(` and `)` | Sanitizes and encodes path segments for safe transmission in URLs or parameters. |
-| `index.js` | `openAssociatedEntities` | `el` | `void` | `populateSubsidiariesTable(el, true)`, `document.getElementById("associated-entities-tab")`, `tab.click()` | Triggers subsidiary population logic and programmatically switches the active view to the associated entities tab. |
-| `index.js` | `initializeContractVehiclesSection` | `recipientName`, `uei` | `void` | URL parsing via `.split()` and `.replace()`, jQuery UI bindings (`#cvFilterValue1`, `#includeChildAgencies`, `.cvAddRecompetes`), themeDisplay CDN lookup | Parses current URL tokens to extract contract vehicle keys, sets initial filter values, and binds event listeners for interactions. |
-| `index.js` | `success` (Grid Columns Callback) | `response` | `void` | `loadCVGridColumns()` | Handles successful responses by triggering grid column loading routines. |
-| `index.js` | `error` (General AJAX) | `xhr`, `status`, `error` | `void` | `console.error("Error:", error)` | Logs standard AJAX failures to the browser console. |
-| `index.js` | `complete` (AJAX Completion) | None | `void` | `$(".loader_area").css("display", "none")`, `hideSkeletonOverlay("")` | Dismisses loading spinners and overlay skeletons upon completion of asynchronous operations. |
-| `index.js` | `loadCVGridColumns` | None | `void` | `$.ajax()`, `JSON.stringify()` | Dispatches a POST request to retrieve grid configuration schemas from Liferay services. |
-| `index.js` | `success` (Load Columns Success) | `response` | `void` | `prepareCVColumns()`, `prepareInitialFilters()`, `requestAnimationFrame()` | Processes retrieved column configurations, initializes filter sets, and schedules paint updates. |
-| `index.js` | `error` (Headless API Error) | `xhr`, `status`, `error` | `void` | `console.error("Error fetching data from Liferay Headless API:", error)` | Logs Liferay Headless API retrieval errors. |
-| `index.js` | `prepareInitialFilters` | None | `void` | `cvloadFilter()`, URL segment decoding, `$("#cvFilterValue1").val()`, `cvAddFilter()` | Extracts vehicle IDs from query parameters, populates filter inputs, and applies initial filter states to the grid view. |
+| `index.js` | `encodePathSegment` | `value` | `string` | `encodeURIComponent(value).replace(...)` | Sanitizes and URL-encodes path segments, replacing parentheses with safe escape sequences. |
+| `index.js` | `openAssociatedEntities` | `el` | `void` | `populateSubsidiariesTable`, `document.getElementById`, `tab.click` | Triggers subsidiary table population and programmatically activates the associated entities tab. |
+| `index.js` | `initializeContractVehiclesSection` | `recipientName`, `uei` | `void` | URL parsing, `$.val`, `$.on`, `themeDisplay.getCDNBaseURL()` | Parses current URL for contract vehicle keys, binds UI event listeners, and sets up filter defaults. |
+| `index.js` | `success` (Grid Columns) | `response` | `void` | `loadCVGridColumns()` | Handles successful REST responses during grid initialization. |
+| `index.js` | `error` (API) | `xhr`, `status`, `error` | `void` | `console.error` | Logs error data when backend Liferay or REST calls fail. |
+| `index.js` | `complete` | None | `void` | `$(".loader_area").css`, `hideSkeletonOverlay` | Cleans up UI loading states and removes skeleton screen overlays upon request completion. |
+| `index.js` | `loadCVGridColumns` | None | `void` | `$.ajax`, `JSON.stringify` | Executes an AJAX POST request to fetch grid column configurations from the Liferay REST layer. |
+| `index.js` | `prepareInitialFilters` | None | `void` | `cvloadFilter`, `cvAddFilter`, URL parsing | Evaluates filters and initializes default query parameters for the contract vehicle grid. |
+
+---
 
 ## API Integration, Routing & State Flow
 
 | Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
 | :--- | :--- | :--- | :--- |
-| `fetch` API Interaction | `POST` | `${window.location.origin}/o/nl-govcon-grid-rest-service/v1.0/fetchRecommendedFilters?p_auth=${Liferay.authToken}` | **Request Body:** `JSON.stringify({ gridName: "ContractVehicle" })`<br/>**Error Handling:** `.catch()` block. |
-| `initializeContractVehiclesSection` Callback | `POST` | `${apiBaseUrl}/api/agency/v1/hierarchy?page=0&limit=10&org_key=${baseOrgKey}` | **Request Body:** `{}`<br/>**Error Handling:** `.catch()` block. |
-| `loadCVGridColumns` | `POST` | `/o/nl-govcon-grid-rest-service/v1.0/fetchGridColumnsConfiguration` | **Request:** AJAX POST with Liferay authentication.<br/>**Error Handling:** `error` callback logging to `console.error`. |
+| `contract-vehicles` | POST | `${window.location.origin}/o/nl-govcon-grid-rest-service/v1.0/fetchRecommendedFilters?p_auth=${Liferay.authToken}` | **Body:** `JSON.stringify({ gridName: "ContractVehicle" })`<br/>**Handling:** `fetch` with `.catch()` error handling. |
+| `initializeContractVehiclesSection` | POST | `${apiBaseUrl}/api/agency/v1/hierarchy?page=0&limit=10&org_key=${baseOrgKey}` | **Body:** `{}`<br/>**Handling:** `fetch` with `.catch()` error handling. |
+| `loadCVGridColumns` | POST | `${portalUrl}/o/nl-govcon-grid-rest-service/v1.0/fetchGridColumnsConfiguration` | **Body:** JSON configuration payload.<br/>**Handling:** jQuery AJAX success/error callbacks. |

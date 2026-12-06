@@ -1,0 +1,109 @@
+---
+id: "govcon-email-sender"
+title: "govcon-email-sender"
+sidebar_position: 12
+description: "Documentation for govcon-email-sender."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Overview & Architecture
+
+The `govcon-email-sender` client extension is a React-based custom element (`govcon-email-sender`) designed for Liferay DXP portal environments. It packages rich text editing via CKEditor integration, email chip input management, attachment handling with size and count validations, and REST communication with portal backend services.
+
+```mermaid
+flowchart TD
+  subgraph Client["Browser Custom Element"]
+    CE["govcon-email-sender (Custom Element)"] --> App["App.jsx"]
+    App --> ES["EmailSender.jsx"]
+    ES --> ECI["EmailChipsInput.jsx"]
+    ES --> RTE["RichTextEditor.jsx"]
+    ES --> AP["AttachmentPicker.jsx"]
+    RTE --> CKE["ckeditor.js"]
+    AP --> UT["email.js"]
+    ECI --> UT
+    ES --> SRV["emailService.js"]
+    ES --> TST["toast.js"]
+  end
+  subgraph Backend["Portal Backend"]
+    SRV --> BE["/email-settings & /emails APIs"]
+  end
+
+  classDef component fill:#e1f5fe,stroke:#01579b,stroke-width:2px;
+  classDef utility fill:#f3e5f5,stroke:#4a148c,stroke-width:2px;
+  class CE,App,ES,ECI,RTE,AP component;
+  class CKE,UT,SRV,TST utility;
+```
+
+## Module Architecture & Deployment
+
+The `govcon-email-sender` extension is declared via `client-extension.yaml` and packaged using custom element specifications. It utilizes ECMAScript Modules (ESM) and builds static assets into the portal's static asset pipeline via `assemble` configurations.
+
+### Configuration Parameters
+
+| Property | Value | Description |
+| :--- | :--- | :--- |
+| **Key** | `govcon-email-sender` | Unique identifier for the client extension configuration. |
+| **Name** | `Email Sender` | Display name for the extension within the platform. |
+| **Type** | `customElement` | Runtime integration type. |
+| **Friendly URL Mapping** | `email-sender` | URL path mapping for resource loading. |
+| **HTML Element Name** | `govcon-email-sender` | Custom HTML tag registered on the window/DOM. |
+| **Use ESM** | `true` | Indicates ECMAScript Module bundling format. |
+| **Assemble Rule** | `build/static` $\rightarrow$ `static` | Copy rule during build assembly. |
+
+---
+
+## Component Architecture
+
+The frontend component hierarchy encapsulates email composition logic, rich text integration, recipient chip inputs, and file attachment management.
+
+| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| **App** | None | None | `EmailSender` | Root entry wrapper rendering the primary email composition container. |
+| **EmailSender** | None | `settings`, `settingsError`, `values`, `attachments`, `visibleOptionalFields`, `resetCount`, `notice`, `sending`<br/>*Hooks:* `useEffect`, `useState` | `AttachmentPicker`, `EmailChipsInput`, `Field`, `RichTextEditor` | Main controller managing form state, recipient validations, settings fetching, and email submission workflow. |
+| **AttachmentPicker** | `files`, `maxFiles`, `maxTotalSize`, `onChange` | `rejectedFileNames`<br/>*Hooks:* `useRef`, `useState` | `FileTypeIcon` | Handles file drop/input selections, computes aggregate sizes, enforces file limits, and displays file type icons. |
+| **FileTypeIcon** | `fileName` | Derived: `extension` | None | Renders appropriate file extension icon representations based on file names. |
+| **EmailChipsInput** | `autoFocus`, `id`, `onChange`, `placeholder`, `value` | `draft`<br/>*Hooks:* `useRef`, `useState` | None | Manages dynamic email chip insertion, comma separation, validation triggers, and chip deletion. |
+| **RichTextEditor** | `label`, `onChange`, `placeholder`, `value` | `loadAttempt`, `status`<br/>*Hooks:* `useEffect`, `useRef`, `useState` | None | Initializes and binds external CKEditor instances with error recovery and retry states. |
+| **Field** | `actions`, `children`, `htmlFor`, `label` | None | None | Layout wrapper component providing labels and action slots for form inputs. |
+
+---
+
+## Functionality & Execution Workflows
+
+Important functions across utility modules, services, and build configurations coordinate validation, asset loading, and server communication.
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `craco.config.js` | `configure` | `webpackConfig` | `webpackConfig` | `webpackConfig.module.rules.find`, `oneOfRules.forEach` | Customizes Webpack build rules for CRACO bundling. |
+| `src/index.js` | `getPortalURL` | None | `String` | None | Returns default local portal base URL. |
+| `src/index.js` | `connectedCallback` | None | `Void` | `createRoot`, `this.root.render`, `console.error` | Custom element lifecycle hook mounting the React application to the DOM root. |
+| `src/index.js` | `disconnectedCallback` | None | `Void` | `this.root?.unmount` | Custom element lifecycle hook unmounting the React root on removal. |
+| `src/service/emailService.js` | `parseJson` | `text` | `Object \| null` | `JSON.parse` | Safely parses JSON response text. |
+| `src/service/emailService.js` | `request` | `path`, `options = {}` | `Object` (JSON data) | `ThemeDisplay?.getSiteGroupId`, `Util.fetch`, `response.text`, `parseJson` | Executes authenticated portal API requests with error handling. |
+| `src/service/emailService.js` | `fetchEmailSettings` | None | `Promise` | `request` | Fetches email configuration settings (`/email-settings`). |
+| `src/service/emailService.js` | `sendEmail` | `{attachments, bcc, body, cc, subject, to}` | `Promise` | `formData.append`, `JSON.stringify`, `attachments.forEach`, `request` | Constructs multipart form data and posts email payloads (`/emails`). |
+| `src/utils/ckeditor.js` | `getBasePath` | None | `String` | `window.Liferay?.ThemeDisplay?.getPortalURL` | Resolves base URL path for CKEditor assets. |
+| `src/utils/ckeditor.js` | `loadStyle` | `href` | `Void` | `document.querySelector`, `document.createElement`, `document.head.appendChild` | Dynamically injects stylesheet links into document head. |
+| `src/utils/ckeditor.js` | `loadScript` | `src` | `Promise` | `new Promise` | Asynchronously loads external JavaScript scripts. |
+| `src/utils/ckeditor.js` | `loadCKEditor` | None | `Promise` | `Promise.resolve`, `getBasePath`, `CKEDITOR_STYLES.forEach`, `CKEDITOR_SCRIPTS.reduce` | Orchestrates loading of CKEditor styles and script dependencies. |
+| `src/utils/email.js` | `isValidEmail` | `email` | `Boolean` | `EMAIL_PATTERN.test` | Validates email address format against regular expression pattern. |
+| `src/utils/email.js` | `getPlainText` | `html` | `String` | `new DOMParser().parseFromString` | Strips HTML tags to extract plain text content. |
+| `src/utils/email.js` | `formatFileSize` | `bytes` | `String` | `Number`, `size.toFixed`, `Math.round` | Formats byte sizes into human-readable units (KB, MB, GB). |
+| `src/utils/email.js` | `getFileExtension` | `fileName` | `String` | `fileName.lastIndexOf`, `fileName.slice` | Extracts lowercased file extension from a file name. |
+| `src/utils/email.js` | `getFileKey` | `file` | `String` | None | Generates a unique composite key for file tracking based on name, size, and modification timestamp. |
+| `src/utils/toast.js` | `getToastContainer` | None | `HTMLElement` | `document.getElementById`, `document.createElement`, `document.body.appendChild` | Retrieves or creates the DOM container element for toast notifications. |
+| `src/utils/toast.js` | `openToast` | `message`, `type` | `Boolean` | `liferayOpenToast`, `getToastContainer` | Triggers Liferay portal toast notifications. |
+
+---
+
+## API Integration, Routing & State Flow
+
+The application communicates with backend endpoints through `emailService.js`, relying on Liferay's portal context (`ThemeDisplay`).
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `fetchEmailSettings` | `GET` | `${API_BASE_PATH}/{siteId}/email-settings` | **Request:** Accepts site group ID from `ThemeDisplay`.<br/>**Response:** JSON object containing email configuration and permissions.<br/>**Errors:** Throws portal availability errors or API error messages. |
+| `sendEmail` | `POST` | `${API_BASE_PATH}/{siteId}/emails` | **Request:** Multipart `FormData` containing stringified email metadata (`to`, `cc`, `bcc`, `subject`, `body`) and attached binary files.<br/>**Response:** JSON success confirmation.<br/>**Errors:** Extracts error titles/messages from response bodies or HTTP status codes. |

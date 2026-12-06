@@ -9,71 +9,53 @@ description: "Documentation for Cards."
 This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
 :::
 
-## Overview & Architecture
+## Module Architecture & Deployment
 
-The `Cards` fragment provides structured UI card generation and templating logic for the GovCon Market Intelligence platform. Located under `fragments/govcon-market-intelligence/cards`, this component handles the rendering of SAM.gov-related card templates, date formatting, financial amount scaling, and agency modal triggers.
+The `cards` fragment is part of the `govcon-market-intelligence` collection, providing UI templating, formatting utilities, and skeleton loaders for government contracting market intelligence displays. It is structured as a component-type fragment utilizing native JavaScript templates, HTML structures, and CSS styling.
+
+### Fragment File Structure & Roles
+
+| File | Role & Description |
+| :--- | :--- |
+| `fragments/govcon-market-intelligence/cards/index.js` | Main entry point containing UI template generation (`SAMGovCardTemplate`), date/amount formatting utilities, and skeleton loaders. |
+| `fragments/govcon-market-intelligence/cards/index.html` | HTML layout template and markup structure for the card component. |
+| `fragments/govcon-market-intelligence/cards/index.css` | Stylesheet defining the visual presentation and layout rules for the cards. |
+| `fragments/govcon-market-intelligence/cards/configuration.json` | Configuration metadata for fragment options and properties. |
+| `fragments/govcon-market-intelligence/cards/fragment.json` | Fragment registration descriptor defining type and asset mappings. |
 
 ```mermaid
 flowchart TD
-    subgraph Fragment["govcon-market-intelligence/cards"]
-        IndexJS["index.js (Logic & Templates)"]
-        IndexHTML["index.html (Markup Structure)"]
-        IndexCSS["index.css (Styling)"]
-        Config["configuration.json & fragment.json"]
+    subgraph Fragment["govcon-market-intelligence / cards"]
+        IndexJS["index.js (Template & Utilities)"]
+        IndexHTML["index.html (Markup)"]
+        IndexCSS["index.css (Styles)"]
+        Config["configuration.json"]
+        Descriptor["fragment.json"]
     end
 
-    subgraph Functions["Core Fragment Functions"]
-        SAMCard["SAMGovCardTemplate"]
-        FmtDate["formatDate"]
-        FmtAmt["formatAwardAmount"]
-        AgencyIcon["createAgencyDetailsIcon"]
-        Skeleton["getCardSkeleton"]
-    end
-
-    IndexJS --> SAMCard
-    IndexJS --> FmtDate
-    IndexJS --> FmtAmt
-    IndexJS --> AgencyIcon
-    IndexJS --> Skeleton
+    Descriptor --> IndexJS
     Config --> IndexJS
+    IndexHTML --> IndexJS
+    IndexCSS --> IndexJS
 ```
 
-### Folder File Inventory
+## Component Architecture
 
-| File Path / Name | Role / Responsibility |
-| :--- | :--- |
-| `fragments/govcon-market-intelligence/cards/index.js` | Main execution entry point containing card templating, date/currency formatters, and skeleton generators. |
-| `fragments/govcon-market-intelligence/cards/index.html` | HTML layout and structural template wrapper for the card components. |
-| `fragments/govcon-market-intelligence/cards/index.css` | Stylesheet governing the presentation, layout, and responsiveness of the card items. |
-| `fragments/govcon-market-intelligence/cards/fragment.json` | Fragment metadata descriptor defining type, assets, and integration hooks. |
-| `fragments/govcon-market-intelligence/cards/configuration.json` | Runtime configuration settings and properties for the cards fragment. |
+The cards fragment operates primarily through utility-driven template functions that render dynamic HTML strings for client consumption.
 
----
-
-## Component Architecture & Deployment
-
-The `Cards` fragment operates as a standalone UI component module within the `govcon-market-intelligence` collection. It relies on standard template literal generation in JavaScript combined with static HTML scaffolding and CSS scoping.
-
-| Component / Entry Point | Descriptor File | Build / Assemble Role | External Dependencies |
-| :--- | :--- | :--- | :--- |
-| `cards` | `fragments/govcon-market-intelligence/cards/fragment.json` | Packages index assets, styles, and markup into the fragment registry | None (Vanilla JavaScript DOM manipulation helpers) |
-
----
+| Component / Entry | Props | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `SAMGovCardTemplate` | `data`, `meta`, `existingPipelines`, `pageUrlSolicitation`, `pageUrlAgency` | None (Stateless template generator) | Agency details icons, formatted dates, award amount indicators | Generates the HTML card structure for SAM.gov solicitation data, incorporating agency metadata and calculated deadlines. |
+| `getCardSkeleton` | `count = 6` | None (Stateless loader) | Skeleton HTML blocks | Generates loading placeholder markup while card data is being fetched. |
 
 ## Functionality & Execution Workflows
 
-The `cards/index.js` file exposes utility functions and templating methods designed to transform raw solicitation and agency dataset records into structured HTML strings.
+The table below details all functions implemented within `fragments/govcon-market-intelligence/cards/index.js`, including their parameters, internal calls, and execution flows.
 
 | File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `fragments/govcon-market-intelligence/cards/index.js` | `SAMGovCardTemplate` | `data`, `meta`, `existingPipelines`, `pageUrlSolicitation`, `pageUrlAgency` | `string` (HTML markup) | `createAgencyDetailsIcon`, `filter`, `join`, `formatDate`, `Math.floor`, `formatAwardAmount` | Builds the primary SAM.gov solicitation card template injecting agency icons, formatted dates, and geographic metadata. |
-| `fragments/govcon-market-intelligence/cards/index.js` | `formatDate` | `dateValue` | `string` | `new Date(dateValue).toLocaleDateString` | Converts raw date strings into localized short date strings (`en-US`, month and day). |
-| `fragments/govcon-market-intelligence/cards/index.js` | `formatAwardAmount` | `amount` | `string` | `isNaN`, `Number`, `toFixed` | Scales raw numerical values into formatted currency strings with suffixes (`B`, `M`, `K`) or returns `--` for invalid inputs. |
-| `fragments/govcon-market-intelligence/cards/index.js` | `createAgencyDetailsIcon` | `orgKey`, `title` | `string` (HTML markup) | None | Generates an interactive agency details info icon with an embedded `populateAgencyModal` onclick handler. |
-| `fragments/govcon-market-intelligence/cards/index.js` | `getCardSkeleton` | `count = 6` | `string` (HTML markup) | None | Generates placeholder loading skeleton HTML strings based on the requested item count. |
-
----
-
-## API Integration, Routing & State Flow
-
-The cards fragment does not initiate direct fetch calls or maintain internal network routers. Instead, it acts as a pure presentation layer that accepts data payloads via `SAMGovCardTemplate` and dispatches browser interactions via inline event attributes (such as modal trigger hooks). State presentation is handled reactively by formatting input fields (`formatDate`, `formatAwardAmount`) prior to DOM insertion.
+| `fragments/govcon-market-intelligence/cards/index.js` | `SAMGovCardTemplate` | `data`, `meta`, `existingPipelines`, `pageUrlSolicitation`, `pageUrlAgency` | HTML String | Calls `createAgencyDetailsIcon`, `filter`, `join`, `formatDate`, `Math.floor`, `formatAwardAmount`. <br/>`agency = createAgencyDetailsIcon(data.departmentOrgKey, data.department)`<br/>`subTier = createAgencyDetailsIcon(data.subtierOrgKey,data.subTier)`<br/>`endDate = formatDate(data.responseDeadline)`<br/>`postedDate = formatDate(data.postedDate)`<br/>`responseDeadline = formatDate(data.responseDeadline)`<br/>`diffDays = Math.floor( diffMs / (1000 * 60 * 60 * 24) )` | Constructs the primary UI card template populated with solicitation record attributes. |
+| `fragments/govcon-market-intelligence/cards/index.js` | `formatDate` | `dateValue` | Formatted Date String | Calls `new Date(dateValue).toLocaleDateString`. <br/>`return new Date(dateValue).toLocaleDateString("en-US", { month: "short", day: "numeric"` | Parses and formats raw date strings into standard short month/day representations. |
+| `fragments/govcon-market-intelligence/cards/index.js` | `formatAwardAmount` | `amount` | Formatted Currency String (`--`, `$X.XB`, `$XM`, `$XK`, `$X`) | Calls `isNaN`, `Number`, `toFixed`. <br/>`num = Number(amount)`<br/>Handles Billions, Millions, Thousands, and raw values. | Converts raw numeric award amounts into compact human-readable currency strings. |
+| `fragments/govcon-market-intelligence/cards/index.js` | `createAgencyDetailsIcon` | `orgKey`, `title` | HTML String with Modal Trigger | `return \` &lt;i class="web-info-circle infoIconModal" onclick="populateAgencyModal(this, tr\` | Generates an interactive agency info icon with a modal click handler. |
+| `fragments/govcon-market-intelligence/cards/index.js` | `getCardSkeleton` | `count = 6` | HTML String (Skeleton Loader) | `return skeletonHtml` | Returns placeholder skeleton markup configured for the specified count. |

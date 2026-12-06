@@ -1,0 +1,139 @@
+---
+id: "nl-marketing-accelerator-frontend"
+title: "nl-marketing-accelerator-frontend"
+sidebar_position: 3
+description: "Documentation for nl-marketing-accelerator-frontend."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Architectural Overview & Deployment Pipeline
+
+`nl-marketing-accelerator-frontend` is a Liferay client extension packaged as a custom element (`nl-marketing-accelerator`). It initializes via a custom web component mounting React 18 onto the DOM, integrated with `@tanstack/react-query`, Liferay headless SDKs, and Clay UI components.
+
+```mermaid
+flowchart TD
+    subgraph Portal["Liferay Platform (Web Container)"]
+        CE["Custom Element Container\n(<nl-marketing-accelerator>)"]
+    end
+
+    subgraph FE["nl-marketing-accelerator-frontend"]
+        CI["src/client.js\n(ClientInitializer)"]
+        IDX["src/index.js\n(Web Component Root)"]
+        APP["src/App.jsx\n(Main Layout & Tabs)"]
+        CTX["src/context/AppStateContext.js\n(AppProvider & TanStack Query)"]
+    end
+
+    subgraph API["External & Headless Services"]
+        HS["Liferay Headless APIs\n(Sites, Content, Metadata)"]
+        PS["PageSpeed & GovCon Services"]
+    end
+
+    CE -->|mounts| IDX
+    IDX -->|createsRoot & renders| CI
+    CI -->|wraps with QueryClient| APP
+    APP -->|uses| CTX
+    CTX -->|fetches data| HS
+    CTX -->|queries| PS
+```
+
+### Module Architecture & Summary Metrics
+
+| Summary Metric | Count |
+| :--- | :--- |
+| Component | 53 |
+| Hook | 3 |
+| Context | 1 |
+| Api | 2 |
+
+---
+
+## Component Architecture & Hierarchy
+
+The extension is structured around modular React components that manage navigation, administrative tabs, metadata configuration, and analytics views.
+
+| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `App` | none | `activeTab`, `expand`, `loading` (`useState`), `useAppState`, `useCallback`, `useEffect` | `AdministrationTab`, `Alert`, `AnalyticsTab`, `Button`, `FriendlyURLMapperTab`, `Header`, `HomeTab`, `LLMTab`, `Loader`, `MetaDataConfigurator`, `Sidebar`, `SiteMapManagerTab`, `URLAnalyzerTab` | Root application layout, tab router switcher, and shell integration. |
+| `ClientInitializer` | `children` | `isLoading`, `error` (`useState`), `useEffect` | `Loader` | Handles client initialization state and renders children once loaded. |
+| `CircularProgressBar` | `color`, `label`, `radius`, `value` | none (Derived: `normalizedRadius`, `circumference`, `percent`, `strokeDashoffset`) | none | Renders SVG circular progress indicators. |
+| `ContentTypeTabs` | `hideDynamicTabs`, `hideTabs` | `useAppState`, `useEffect` | `Alert`, `Icon`, `Tabs`, `Tabs.Item` | Manages content type selection and filtering via tabs. |
+| `Header` | `expand`, `setActiveTab`, `setExpand`, `title` | `useAppState`, `useMemo`, `useCallback` | `Button`, `Button.Group`, `ButtonWithIcon`, `DropDown`, `DropDown.Item`, `DropDown.ItemList` | Top navigation bar with workspace context selectors and scope switching. |
+| `IframeWithLoader` | `src` | `loading` (`useState`), `useEffect` | `Loader` | Embeds external tools/iframes with an overlay loader. |
+| `Sidebar` | `activeTab`, `expand`, `setActiveTab` | `useAppState` | `Icon`, `TooltipProvider`, `VerticalNav`, `VerticalNav.Item` | Collapsible sidebar navigation for switching between accelerator modules. |
+
+---
+
+## Functionality & Execution Workflows
+
+Important execution workflows across key core and utility files:
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `craco.config.js` | `configure` | `webpackConfig` | `webpackConfig` | `webpackConfig.module.rules.find`, `oneOfRules.forEach` | Customizes Webpack build configuration via Craco. |
+| `src/App.jsx` | `App` | none | JSX Element | `useCallback`, `useAppState`, `useEffect`, `document.querySelector`, `getArtifact` | Main container component managing view tabs and layout toggles. |
+| `src/App.jsx` | `getInitialTab` | none | string | `getTabFromQuery` | Determines initial active tab from URL search parameters. |
+| `src/App.jsx` | `onClick` | `e` | void | `importAllResources`, `verifyAllResources` | Triggers resource import and validation workflow. |
+| `src/App.jsx` | `getTabFromQuery` | none | string | `params.get` | Parses query string to resolve active tab name. |
+| `src/client.js` | `ClientInitializer` | `{children}` | JSX Element | `useEffect` | Initializes client context and error boundaries. |
+| `src/components/CircularProgressBar.jsx` | `CircularProgressBar` | `{color, label, radius = 40, value}` | JSX Element | `Math.max`, `Math.min` | Computes percentage bounds and renders progress circle. |
+| `src/components/ContentTypeTabs.jsx` | `ContentTypeTabs` | `{hideDynamicTabs, hideTabs}` | JSX Element | `useAppState`, `CONTENT_TYPES.filter`, `sortBy`, `React.useEffect`, `sortedVisibleTypes.findIndex`, `sortedVisibleTypes.map` | Filters and sorts visible content types for active views. |
+| `src/components/ContentTypeTabs.jsx` | `handleActiveChange` | `index` | void | `setSelectedType` | Updates active content type selection state. |
+| `src/components/Header.jsx` | `Header` | `{expand, setActiveTab, setExpand, title}` | JSX Element | `useAppState`, `useMemo`, `contentScopes?.find`, `items?.find`, `languages?.find`, `useCallback`, `getPageName`, `items?.map` | Renders header with breadcrumbs, dropdowns, and context selectors. |
+| `src/components/Header.jsx` | `isValidOption` | `option` | boolean | `Boolean`, `getArtifacts` | Validates whether a context option contains accessible artifacts. |
+| `src/components/Header.jsx` | `updateMetadata` | `e, key, value` | void | `e.stopPropagation`, `setMetadataConfig` | Updates metadata configuration state on user interaction. |
+| `src/components/Header.jsx` | `handleArtifactChange` | `e, value` | void | `e.stopPropagation`, `getArtifacts`, `setMetadataConfig` | Handles artifact selection changes within header dropdowns. |
+| `src/components/IframeWithLoader.jsx` | `IframeWithLoader` | `{src}` | JSX Element | `useEffect`, `classNames` | Manages iframe lifecycle and loading state. |
+| `src/components/IframeWithLoader.jsx` | `handleIframeLoad` | none | void | `setState(loading)` | Sets iframe loading state to false upon load event. |
+| `src/components/Sidebar.jsx` | `Sidebar` | `{activeTab, expand, setActiveTab}` | JSX Element | `useAppState`, `TABS.map`, `classNames` | Renders vertical navigation items with icons and tooltips. |
+| `src/components/Sidebar.jsx` | `handleTabClick` | `tab` | void | `setActiveTab`, `window.scrollTo` | Updates active tab and scrolls window smoothly to top. |
+| `src/components/Sidebar.jsx` | `renderTabLabel` | `tab` | JSX / string | `require`, `getArtifact` | Renders sidebar tab labels with collapse support. |
+| `src/context/AppStateContext.js` | `select` | `data` | array | none | Extracts item array from API response envelope. |
+| `src/context/AppStateContext.js` | `selectOne` | `data` | object / null | none | Extracts single item data from API response envelope. |
+| `src/context/AppStateContext.js` | `getSEOValue` | `value = {}` | object | `Object.keys(value).forEach`, `Object.keys` | Normalizes and iterates over localized SEO values. |
+| `src/context/AppStateContext.js` | `useCustomQuery` | `options` | QueryObserverResult | `useQuery` | Wrapper around `@tanstack/react-query` with standard stale times and focus settings. |
+| `src/context/AppStateContext.js` | `AppProvider` | `{children}` | JSX Element | `selectedLanguage?.id?.replace`, `useCustomQuery`, `useEffect`, `useMemo`, `useCallback` | Context provider managing global application state, sites, and metadata configurations. |
+| `src/hooks/useResource.jsx` | `useResource` | `{disablePagination = false, enabled = true, onFetch, pageSize = 10, sort}` | QueryObserverResult | `useAppState`, `useMemo`, `useCustomQuery`, `useEffect` | Custom hook for fetching paginated resources based on active content type. |
+| `src/index.js` | `getCompanyId` | none | number | none | Returns hardcoded Liferay company ID. |
+| `src/index.js` | `getPortalURL` | none | string | none | Returns portal base URL. |
+| `src/index.js` | `getSiteGroupId` | none | number | none | Returns default site group ID. |
+| `src/index.js` | `connectedCallback` | none | Promise | `waitForAccessToken`, `createRoot`, `this.root.render`, `console.error` | Web component lifecycle callback mounting React root upon access token resolution. |
+| `src/index.js` | `disconnectedCallback` | none | void | `this.root.unmount` | Web component lifecycle callback unmounting React root. |
+| `src/index.js` | `waitForAccessToken` | `timeout = 10000, interval = 100` | Promise | `new Promise` | Polls for Liferay access token availability. |
+| `src/reportWebVitals.js` | `reportWebVitals` | `onPerfEntry` | void | `import('web-vitals').then`, `import` | Measures core web vitals if performance entry callback is provided. |
+| `src/schemas/article.js` | `transform` | `formData` | object | none | Transforms form data into Article schema format. |
+| `src/schemas/breadcrumb.js` | `transform` | `formData` | object | `Array.isArray`, `formData.items.filter`, `map` | Transforms form data into BreadcrumbList schema structure. |
+| `src/schemas/event.js` | `transform` | `formData` | object | none | Transforms form data into Event schema format. |
+| `src/schemas/faq.js` | `transform` | `formData` | object | `Array.isArray`, `formData.questions.filter`, `map` | Transforms form data into FAQPage schema structure. |
+| `src/schemas/howto.js` | `transform` | `formData` | object | `formData.supply.split`, `map`, `filter`, `step.map` | Transforms form data into HowTo schema structure with steps and supplies. |
+| `src/schemas/jobPosting.js` | `transform` | `formData` | object | `formData.applicantLocationRequirements.split` | Transforms form data into JobPosting schema. |
+| `src/schemas/localBusiness.js` | `transform` | `formData` | object | `formData.servesCuisine.split` | Transforms form data into LocalBusiness schema. |
+| `src/schemas/organization.js` | `transform` | `formData` | object | `formData.sameAs.split`, `map`, `filter` | Transforms form data into Organization schema. |
+
+---
+
+## API Integration & Endpoints
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `client-extensions/marketing-accelerator/nl-marketing-accelerator-frontend/src/services/GovConService.js#customFetch` | `GET` | `newURL` | Fetches custom GovCon resource data using query parameters and handles response transformation. |
+| `client-extensions/marketing-accelerator/nl-marketing-accelerator-frontend/src/services/PageSpeedService.js#fetchPageSpeedInsights` | `GET` | `urlWithKey` | Fetches Google PageSpeed Insights data for performance auditing. |
+
+---
+
+## Configuration & Assembly Specifications
+
+### Client Extension Configurations
+
+| Key | Name | Type | Friendly URL Mapping | HTML Element Name | Use ESM |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `nl-marketing-accelerator-custom-element` | Marketing Accelerator | `customElement` | `nl-marketing-accelerator` | `nl-marketing-accelerator` | `true` |
+
+### Build Assembly Rules
+
+| From Directory | Into Directory |
+| :--- | :--- |
+| `build/static` | `static` |
+| `src/assets` | `static/assets` |

@@ -1,0 +1,88 @@
+---
+id: "solicitation-detail-page"
+title: "Solicitation Detail Page"
+sidebar_position: 60
+description: "Documentation for Solicitation Detail Page."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Architectural Overview
+
+The `solicitation-detail-page` fragment is part of the `govcon-market-intelligence` collection within the portal frontend architecture. It renders detailed views for government contracting solicitations, orchestrating DOM state transitions (`showSkeleton`, `showRealContent`, `showError`, `showSolicitationNotFound`), data formatting routines (`formatToUSDateTime`, `formatTimeToAction`, `formatAwardAmount`, `getProcurementLabel`, `toTitleCase`), and table sorting utilities (`sortTableByDate`). It communicates with backend services via explicit REST endpoints (`/o/nl-sam-gov/v1.0/solicitations/existence`).
+
+```mermaid
+flowchart TD
+    subgraph Client["Frontend Client (Browser)"]
+        UI["Solicitation Detail Page UI (index.html / index.js)"]
+        DOM["DOM State Managers (Skeleton / Content / Error)"]
+        Formatters["Data Formatters & Sorters"]
+    end
+
+    subgraph Backend["Backend Services"]
+        API["SAM.gov Solicitations API (/o/nl-sam-gov/v1.0/solicitations/existence)"]
+    end
+
+    UI -->|"checkSamGovExistence (POST)"| API
+    UI --> DOM
+    UI --> Formatters
+```
+
+### Folder Files Inventory
+
+| File Path | Role & Responsibility |
+| :--- | :--- |
+| `fragments/govcon-market-intelligence/solicitation-detail-page/configuration.json` | Fragment configuration settings and runtime options. |
+| `fragments/govcon-market-intelligence/solicitation-detail-page/fragment.json` | Fragment metadata descriptor defining entry points and assets. |
+| `fragments/govcon-market-intelligence/solicitation-detail-page/index.css` | Styling definitions specific to the solicitation detail view. |
+| `fragments/govcon-market-intelligence/solicitation-detail-page/index.html` | Markup structure containing DOM containers (`#pageSkeleton`, `#realContent`, `#pageError`, `#mainAPIError`, `#pageSkeleton`). |
+| `fragments/govcon-market-intelligence/solicitation-detail-page/index.js` | Core client-side execution script handling API calls, state toggling, date/currency formatting, and table sorting. |
+
+---
+
+## Module Architecture & Deployment
+
+The fragment is self-contained within `fragments/govcon-market-intelligence/solicitation-detail-page` and relies on direct DOM manipulation combined with standard `fetch` API requests. It initializes view states immediately upon load and binds UI interactions to asynchronous backend validation calls.
+
+---
+
+## Component Architecture
+
+Since this fragment operates as a vanilla JavaScript client fragment rather than a React/Vue component tree, its architecture is structured around HTML container elements and DOM manipulation routines managed by `index.js`.
+
+| Component / Container | Props / Inputs | State & Hooks | Child Elements Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `#pageSkeleton` | None | Toggled via `showSkeleton()` | Loading placeholders | Renders loading feedback during asynchronous data fetching. |
+| `#realContent` | Solicitation Record Data | Toggled via `showRealContent()` | Detail attributes, tables, metadata | Displays the core solicitation records and associated tables. |
+| `#pageError` / `#mainAPIError` | Error Response | Toggled via `showError()` / `showSolicitationNotFound()` | Error message banners | Displays error feedback when API calls fail or records are missing. |
+
+---
+
+## Functionality & Execution Workflows
+
+The following table details the client-side functions defined in `fragments/govcon-market-intelligence/solicitation-detail-page/index.js`.
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `fragments/govcon-market-intelligence/solicitation-detail-page/index.js` | `formatToUSDateTime` | `dateString` | `string` | `/^\d{4}-\d{2}-\d{2}$/.test`, `date.toLocaleString` | Parses and formats raw date strings into localized US date/time formats, returning `--` on invalid input. |
+| `fragments/govcon-market-intelligence/solicitation-detail-page/index.js` | `formatTimeToAction` | `postedDate`, `responseDeadline` | `string` | `Number.isFinite`, `Math.floor` | Computes durations between posting dates and response deadlines, rendering months or days remaining. |
+| `fragments/govcon-market-intelligence/solicitation-detail-page/index.js` | `formatAwardAmount` | `amount` | `string` | `Number`, `Number.isFinite`, `toFixed` | Formats raw monetary values into abbreviated financial strings (`$X.XB`, `$XM`, `$XK`), or `--` if invalid. |
+| `fragments/govcon-market-intelligence/solicitation-detail-page/index.js` | `showSkeleton` | None | `void` | `$("#pageSkeleton").show`, `$("#realContent").hide`, `$("#pageError").hide` | Displays the loading skeleton container and hides content and error areas. |
+| `fragments/govcon-market-intelligence/solicitation-detail-page/index.js` | `showRealContent` | None | `void` | `$("#pageSkeleton").hide`, `$("#pageError").hide`, `$("#realContent").show` | Displays the main content container and hides loading skeletons and errors. |
+| `fragments/govcon-market-intelligence/solicitation-detail-page/index.js` | `showError` | None | `void` | `$("#pageSkeleton").hide`, `$("#realContent").hide`, `$("#pageError").show` | Displays the error container and hides content and loading skeletons. |
+| `fragments/govcon-market-intelligence/solicitation-detail-page/index.js` | `toTitleCase` | `str` | `string` | `str.charAt(0).toUpperCase`, `str.charAt`, `str.slice` | Converts input strings into title case format. |
+| `fragments/govcon-market-intelligence/solicitation-detail-page/index.js` | `getProcurementLabel` | `type` | `string` | `toTitleCase` | Maps internal procurement type codes to human-readable labels using `typeMap` or title case fallback. |
+| `fragments/govcon-market-intelligence/solicitation-detail-page/index.js` | `showSolicitationNotFound` | None | `void` | `($(".detail_page_area").hide)`, `$("#mainAPIError").show` | Hides active detail page areas and reveals the API error/not found notification. |
+| `fragments/govcon-market-intelligence/solicitation-detail-page/index.js` | `sortTableByDate` | `tbodyId`, `colIndex`, `desc = true` | `void` | `document.getElementById`, `Array.from`, `tbody.querySelectorAll`, `rows.sort`, `rows.forEach` | Reorders table rows by target column date indices in ascending or descending order. |
+
+---
+
+## API Integration, Routing & State Flow
+
+The fragment communicates with backend APIs using the browser's `fetch` API.
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `<anonymous>.checkSamGovExistence` | `POST` | `portalURL + "/o/nl-sam-gov/v1.0/solicitations/existence?p_auth=" + encodeURIComponent(authToken)` | **Request Body:** `JSON.stringify({ solicitationIds: [solicitationId] })`<br />**Error Handling:** Captured via `.catch()` blocks. |

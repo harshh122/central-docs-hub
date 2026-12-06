@@ -11,72 +11,58 @@ This page is for engineering and operations. It documents internal services, ext
 
 ## Overview & Architecture
 
-The `AddUpdateGridColumn` fragment is a UI component part of the `govcon-market-intelligence` collection, engineered for managing and updating grid column properties. It interacts with DOM elements using jQuery to dynamically bind data, configure visibility, sortability, filterability, multi-select, and external behavior for grid columns based on asynchronous responses.
+The `AddUpdateGridColumn` fragment (`fragments/govcon-market-intelligence/addupdategridcolumn`) provides UI interaction logic and DOM binding capabilities for configuring grid columns within the GovCon Market Intelligence platform. It coordinates asynchronous data responses with jQuery DOM manipulations to update form inputs, visibility toggles, and grid state properties.
 
 ```mermaid
 flowchart TD
-    subgraph Fragment["AddUpdateGridColumn Fragment"]
-        UI["index.html & index.js"] -->|jQuery Bindings| DOM["DOM Elements (#grid, #label, #name, etc.)"]
-        JS["index.js"] -->|Success Handler| SC["Update Column Object & Properties"]
-        JS["index.js"] -->|Error Handler| EC["Console Logging"]
-    end
-    
-    subgraph Config["Fragment Configuration"]
-        CFG["configuration.json"] -->|Metadata| FRAG["fragment.json"]
-    end
+  subgraph Fragment["AddUpdateGridColumn Fragment"]
+    IndexJS["fragments/govcon-market-intelligence/addupdategridcolumn/index.js"]
+    IndexHTML["fragments/govcon-market-intelligence/addupdategridcolumn/index.html"]
+    IndexCSS["fragments/govcon-market-intelligence/addupdategridcolumn/index.css"]
+    ConfigJson["configuration.json & fragment.json"]
+  end
+
+  subgraph DOM["DOM & Client Grid"]
+    GridElement["#grid Element"]
+    LabelElement["#label Element"]
+    NameElement["#name Element"]
+    Toggles["#gridVisible, #sortable, #filterable, #multiSelect, #external"]
+  end
+
+  IndexJS -->|updates value & triggers change| GridElement
+  IndexJS -->|sets column label| LabelElement
+  IndexJS -->|sets column name| NameElement
+  IndexJS -->|toggles properties| Toggles
+  ConfigJson -->|defines metadata & properties| IndexJS
 ```
-
-### Fragment Summary
-
-| Metric / Key | Value |
-| :--- | :--- |
-| Fragment Name | `addupdategridcolumn` |
-| Collection | `govcon-market-intelligence` |
-| Fragment Type | `component` |
-| Fragment Path | `fragments/govcon-market-intelligence/addupdategridcolumn` |
-
----
 
 ## Module Architecture & Deployment
 
-This fragment relies on standard frontend asset files located within its collection directory. The entry point is `index.js`, which manages DOM manipulations and event handling for the fragment interface.
+The fragment package is self-contained within the `govcon-market-intelligence` collection. It relies on standard frontend asset descriptors and DOM selectors to bind response payloads to user interface elements.
 
-| File Path | Role & Description |
+| File Path / Asset | Role & Responsibility |
 | :--- | :--- |
-| `fragments/govcon-market-intelligence/addupdategridcolumn/index.js` | JavaScript entry point implementing response handling, DOM updates, and error logging. |
-| `fragments/govcon-market-intelligence/addupdategridcolumn/index.html` | Markup template containing the structural DOM elements for the grid column form. |
-| `fragments/govcon-market-intelligence/addupdategridcolumn/index.css` | Styling definitions specific to the grid column update UI. |
-| `fragments/govcon-market-intelligence/addupdategridcolumn/configuration.json` | Configuration parameters governing fragment runtime behavior. |
-| `fragments/govcon-market-intelligence/addupdategridcolumn/fragment.json` | Descriptor file defining fragment metadata and resource mappings. |
-
----
+| `fragments/govcon-market-intelligence/addupdategridcolumn/configuration.json` | Fragment configuration schema and field definitions. |
+| `fragments/govcon-market-intelligence/addupdategridcolumn/fragment.json` | Fragment metadata, HTML/CSS/JS mapping, and assembly attributes. |
+| `fragments/govcon-market-intelligence/addupdategridcolumn/index.css` | Scoped styling definitions for the grid column configuration interface. |
+| `fragments/govcon-market-intelligence/addupdategridcolumn/index.html` | Markup structure housing form controls, inputs, and toggles. |
+| `fragments/govcon-market-intelligence/addupdategridcolumn/index.js` | Execution entry point containing success and error handlers for data binding. |
 
 ## Component Architecture
 
-The fragment acts as a singular interactive form component driven by client-side scripting.
-
 | Component | Props | State & Hooks | Child Components Rendered | Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
-| `AddUpdateGridColumn` | None (DOM-driven) | Local DOM state via jQuery selectors | None | Manages grid column configuration inputs (label, name, visibility, sortable, filterable, multiSelect, external). |
-
----
+| `AddUpdateGridColumn` | N/A (DOM/jQuery driven) | DOM state via jQuery element values and property toggles | None | Binds server response objects to grid configuration inputs and checkboxes. |
 
 ## Functionality & Execution Workflows
 
-The logic within `index.js` centers around asynchronous callback functions (`success` and `error`) designed to process server payloads and update the UI accordingly.
-
 | File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `fragments/govcon-market-intelligence/addupdategridcolumn/index.js` | `success` | `response` | Void / DOM update | `$(\"#grid\").val(response.columnObject).trigger(\"change\")`, `$(\"#label\").val(response.columnLabel)`, `$(\"#name\").val(response.columnName)`, `$(\"#gridVisible\").prop()`, `$(\"#sortable\").prop()` | Processes the successful server response, populates form fields, and updates grid column states. |
-| `fragments/govcon-market-intelligence/addupdategridcolumn/index.js` | `error` | `xhr, status, error` | Void / Error log | `console.error(\"Error:\", error)` | Catches request failures and logs error details to the console. |
-
----
+| `fragments/govcon-market-intelligence/addupdategridcolumn/index.js` | `success` | `response` | Void (Side effects on DOM) | `$("#grid").val(response.columnObject).trigger("change")`, `$("#label").val(response.columnLabel)`, `$("#name").val(response.columnName)`, `$("#gridVisible").prop("checked", ...)`, `$("#sortable").prop("checked", ...)` | Handles successful responses by synchronizing column objects, labels, names, and visibility/sortability toggles with the DOM. |
+| `fragments/govcon-market-intelligence/addupdategridcolumn/index.js` | `error` | `xhr`, `status`, `error` | Void (Console log output) | `console.error("Error:", error)` | Captures and logs asynchronous communication or binding failures. |
 
 ## API Integration, Routing & State Flow
 
-The component handles data mutations directly through response callback injection, synchronizing state with standard DOM input elements.
-
-| Owner / Function | HTTP Method / Event | Endpoint / Target | Request / Response & Error Handling |
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
 | :--- | :--- | :--- | :--- |
-| `success(response)` | Asynchronous Callback | DOM Selectors (`#grid`, `#label`, `#name`, `#gridVisible`, `#sortable`, `#filterable`, `#multiSelect`, `#external`) | Extracts `columnObject`, `columnLabel`, and `columnName` from `response`, updating element properties and triggering change events. |
-| `error(xhr, status, error)` | Asynchronous Error Callback | Console Logging | Captures communication exceptions and writes diagnostic data using `console.error`. |
+| `success` (Callback) | N/A (Handler) | Internal DOM / Async Response | Consumes `response.columnObject`, `response.columnLabel`, and `response.columnName` to update DOM values; catches errors via standard `error` callback logging to `console.error`. |

@@ -2,7 +2,7 @@
 id: "govcon-provisioning-object-batch"
 title: "govcon-provisioning-object-batch"
 sidebar_position: 22
-description: "Detailed architecture and configuration reference for the govcon-provisioning-object-batch client extension."
+description: "Documentation for govcon-provisioning-object-batch."
 ---
 
 :::warning[INTERNAL]
@@ -11,47 +11,61 @@ This page is for engineering and operations. It documents internal services, ext
 
 ## Module Architecture & Deployment
 
-The `govcon-provisioning-object-batch` client extension manages automated batch provisioning tasks and headless OAuth server credentials within the GovCon ecosystem. It integrates batch definitions with headless server authentication scopes to execute remote object creation and site management tasks.
+The `govcon-provisioning-object-batch` client extension provides batch provisioning capabilities and headless server OAuth authorization configurations within the `govcon` domain. It integrates batch definitions with secure headless scopes to execute automated data synchronization and object provisioning tasks.
 
 ```mermaid
 flowchart TD
     subgraph ClientExtension["govcon-provisioning-object-batch"]
-        BatchCfg["GovCon Provisioning Objects Batch (batch)"]
-        OAuthCfg["GovCon Batch OAuth Application (oAuthApplicationHeadlessServer)"]
+        BatchCfg["govcon-provisioning-objects-batch (Batch Type)"]
+        OAuthCfg["govcon-provisioning-batch-oauth-application (OAuth Headless Server)"]
     end
-
-    subgraph Assembly["Build & Assembly Pipeline"]
-        Source["batch/client-provisioning"]
-        Target["batch/client-provisioning"]
-    end
-
-    subgraph Platform["Liferay Platform APIs"]
-        ObjAPI["Headless Admin Object API"]
-        BatchAPI["Headless Batch Engine API"]
+    
+    subgraph Platform["Liferay Platform"]
+        BatchEngine["Batch Engine"]
+        ObjectAPI["Headless Admin Object API"]
         SiteAPI["Headless Site API"]
     end
 
-    Source --> Target
-    BatchCfg --> Target
-    OAuthCfg --> OAuthAppAuthentication
-    OAuthAppAuthentication --> ObjAPI
-    OAuthAppAuthentication --> BatchAPI
-    OAuthAppAuthentication --> SiteAPI
+    BatchCfg -->|Executes sync| BatchEngine
+    OAuthCfg -->|Grants scopes| ObjectAPI
+    OAuthCfg -->|Grants scopes| SiteAPI
 ```
 
-### Build & Assembly Configuration
+### Build & Assembly Manifest
 
-| Source Path | Target Destination | Extension Type | Description |
-| :--- | :--- | :--- | :--- |
-| `batch/client-provisioning` | `batch/client-provisioning` | `batch` | Copies and assembles batch provisioning payload sources into the runtime deployment archive. |
+| Source Path (`from`) | Target Destination (`into`) | Extension Name |
+| :--- | :--- | :--- |
+| `batch/client-provisioning` | `batch/client-provisioning` | `govcon-provisioning-object-batch` |
 
 ---
 
-## Component Architecture & Configurations
+## Component Architecture
 
-The extension defines two primary configurations controlling batch data operations and headless application security permissions.
+This client extension operates as a configuration-driven backend integration package rather than a frontend component tree. The operational components are mapped entirely through declarative batch jobs and headless server permissions.
 
-| Configuration Key | Name | Type | Scopes / Properties | Responsibility |
-| :--- | :--- | :--- | :--- | :--- |
-| `govcon-provisioning-objects-batch` | GovCon Provisioning Objects Batch | `batch` | N/A (Batch Definition) | Defines bulk data provisioning jobs for GovCon objects. |
-| `govcon-provisioning-batch-oauth-application` | GovCon Batch OAuth Application | `oAuthApplicationHeadlessServer` | `Liferay.Headless.Admin.Object.everything`, `Liferay.Headless.Batch.Engine.everything`, `Liferay.Headless.Site.everything` | Provides headless server authentication credentials and required permission scopes for automated execution. |
+| Component / Configuration | Type | Responsibility |
+| :--- | :--- | :--- |
+| `GovCon Provisioning Objects Batch` | `batch` | Defines the batch configuration entry point pointing to `batch/client-provisioning`. |
+| `GovCon Batch OAuth Application` | `oAuthApplicationHeadlessServer` | Provisions headless server OAuth credentials with administrative scopes for object and site management. |
+
+---
+
+## Functionality & Execution Workflows
+
+Execution workflows are managed by the Liferay Batch Engine using the payload definitions located in the assembled batch directory.
+
+| File / Source Path | Function / Target | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `batch/client-provisioning` | Batch Execution | Object Provisioning Data | Batch Job Status | Batch Engine &rarr; Object API | Processes bulk object creation and updates via the batch engine pipeline. |
+
+---
+
+## API Integration, Routing & State Flow
+
+The client extension secures interactions via headless OAuth scopes mapped directly to administrative endpoints.
+
+| Owner / Configuration Key | HTTP Method / Scope Type | Endpoint / Scope | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `govcon-provisioning-batch-oauth-application` | OAuth Scope | `Liferay.Headless.Admin.Object.everything` | Grants full administrative access to headless object definitions. |
+| `govcon-provisioning-batch-oauth-application` | OAuth Scope | `Liferay.Headless.Batch.Engine.everything` | Grants execution privileges to the batch processing engine. |
+| `govcon-provisioning-batch-oauth-application` | OAuth Scope | `Liferay.Headless.Site.everything` | Grants administrative access to site management endpoints. |

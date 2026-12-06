@@ -1,0 +1,85 @@
+---
+id: "govcon-objects-batch"
+title: "govcon-objects-batch"
+sidebar_position: 18
+description: "Documentation for govcon-objects-batch."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Module Architecture & Deployment
+
+The `govcon-objects-batch` client extension manages automated batch import operations for GovCon objects, requests, utilities, picklists, and grid definitions. It acts as an integration orchestration layer leveraging headless batch engines and OAuth headless server configurations.
+
+### Summary Metrics
+
+| Summary Metric | Value |
+| :--- | :--- |
+
+```mermaid
+flowchart TD
+    subgraph ClientExtension["govcon-objects-batch Client Extension"]
+        Config["Configurations: Batch & OAuth"]
+        Assemble["Asset Assembly: batch/*"]
+    end
+
+    subgraph BatchEngine["Liferay Batch Engine"]
+        Requests["govcon-requests"]
+        Utilities["govcon-utilities"]
+        Picklists["picklists"]
+        Grid["govcon-grid"]
+    end
+
+    subgraph OAuthServer["OAuth Headless Server"]
+        Scopes["Liferay Admin Object / Batch / Site Scopes"]
+    end
+
+    Config -->|"authenticates via"| OAuthServer
+    Assemble -->|"deploys definitions to"| BatchEngine
+```
+
+### Module Configuration & Assembly References
+
+The extension coordinates multiple batch payloads and secures execution using an OAuth headless server application configuration.
+
+| Configuration Key | Name | Type | Scopes / Details |
+| :--- | :--- | :--- | :--- |
+| `govcon-requests-objects-batch` | GovCon Requests Objects Batch | batch | Batch data payload configuration |
+| `govcon-batch-oauth-application` | GovCon Batch OAuth Application | oAuthApplicationHeadlessServer | `Liferay.Headless.Admin.Object.everything`, `Liferay.Headless.Batch.Engine.everything`, `Liferay.Headless.Site.everything` |
+
+| Source Directory (`from`) | Target Assembly (`into`) |
+| :--- | :--- |
+| `batch/govcon-requests` | `batch/govcon-requests` |
+| `batch/govcon-utilities` | `batch/govcon-utilities` |
+| `batch/picklists` | `batch/picklists` |
+| `batch/govcon-grid` | `batch/govcon-grid` |
+
+## Component Architecture
+
+As a headless batch client extension, this module does not render UI components directly. It provides structured data assets and synchronization configurations assembled into the runtime container.
+
+| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `govcon-objects-batch` | None (Headless Extension) | None | None | Packages and assembles batch datasets and OAuth server client permissions for automated deployment. |
+
+## Functionality & Execution Workflows
+
+Execution workflows are managed declaratively via batch JSON/CSV assets and headless server registration.
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `batch/govcon-requests` | Batch Import | JSON Payload / CSV Data | HTTP Batch Status | Headless Batch Engine API | Ingests and processes GovCon request records. |
+| `batch/govcon-utilities` | Batch Import | JSON Payload / CSV Data | HTTP Batch Status | Headless Batch Engine API | Ingests utility configuration definitions. |
+| `batch/picklists` | Batch Import | JSON Payload / CSV Data | HTTP Batch Status | Headless Batch Engine API | Imports system picklist values. |
+| `batch/govcon-grid` | Batch Import | JSON Payload / CSV Data | HTTP Batch Status | Headless Batch Engine API | Imports grid view definitions and layouts. |
+
+## API Integration, Routing & State Flow
+
+The extension relies on secure OAuth headless communication channels to interact with backend object and batch endpoints.
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `govcon-requests-objects-batch` | POST | `/o/batch/v1.0/...` | Accepts multipart/JSON batch payloads. Returns job status tracking IDs; logs validation errors to the batch execution queue. |
+| `govcon-batch-oauth-application` | POST | `/o/oauth2/token` | Authenticates service requests using scoped credentials (`Liferay.Headless.Admin.Object.everything`, `Liferay.Headless.Batch.Engine.everything`, `Liferay.Headless.Site.everything`). |

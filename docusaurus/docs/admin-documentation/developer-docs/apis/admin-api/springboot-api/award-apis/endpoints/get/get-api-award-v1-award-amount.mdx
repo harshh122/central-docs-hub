@@ -2,63 +2,52 @@
 id: "get-api-award-v1-award-amount"
 title: "GET /api/award/v1/award-amount"
 sidebar_position: 14
-description: "Retrieve federal account balances for a specific award by generated unique award ID."
+description: "Retrieve federal account balances for a specific award."
 ---
 
 Back to [Method Overview](./get-overview.mdx) | [API Overview](../../award-apis-overview.mdx)
 
-| Property | Value |
-| :--- | :--- |
-| Deployed as | QA Internal Gateway |
-| Endpoints | 1 |
-| Base path | `https://nl-govcon-agency-api-qa-internal.nlproducts.net` |
-
 ## Endpoints
 
-### GET /api/award/v1/award-amount
+### GET `/api/award/v1/award-amount`
 
-Retrieve federal account balances for a specific award using its unique identifier.
+Get federal account balances
 
-- **Summary**: Get federal account balances
-- **Controller/Tag**: `Award APIs`
-- **Authentication**: Required
+| Property | Value |
+| :--- | :--- |
+| **Authentication** | Required |
+| **Response Schema** | `Wrapper` |
 
-#### Parameters
+#### Query Parameters
 
-| Name | Location | Type | Required | Description |
-| :--- | :--- | :--- | :--- | :--- |
-| `generated_unique_award_id` | query | string | Yes | Type (e.g., Generated Unique Award Id) |
+| Parameter | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `generated_unique_award_id` | `string` | Yes | Type (e.g., Generated Unique Award Id) |
 
-#### Response
+#### Example Request
 
-- **Schema**: `Wrapper`
+```http
+GET https://nl-govcon-agency-api-qa-internal.nlproducts.net/api/award/v1/award-amount?generated_unique_award_id=AWARD-12345 HTTP/1.1
+Host: nl-govcon-agency-api-qa-internal.nlproducts.net
+Authorization: Bearer <token>
+```
+
+#### Example Response
 
 ```json
 {
-  "status": "success",
   "code": 200,
-  "message": "Federal account balances retrieved successfully.",
+  "status": "success",
+  "message": "Award amount retrieved successfully.",
   "data": {
-    "generated_unique_award_id": "CONT_AWD_123456_9876_XYZ_2023",
-    "total_award_amount": 1500000.00,
-    "obligated_amount": 1200000.00,
-    "outlayed_amount": 800000.00,
-    "federal_accounts": [
-      {
-        "account_title": "Operations and Maintenance, Defense",
-        "federal_account_code": "097-0100",
-        "allocated_amount": 1000000.00
-      }
-    ]
+    "generated_unique_award_id": "AWARD-12345",
+    "federal_account_balance": 150000.00,
+    "obligation_amount": 200000.00,
+    "outlay_amount": 50000.00
   }
 }
 ```
 
-#### Error Codes
-
-| Status Code | Description |
-| :--- | :--- |
-| `400 Bad Request` | Missing or invalid `generated_unique_award_id` query parameter. |
-| `401 Unauthorized` | Authentication token is missing or expired. |
-| `404 Not Found` | No award found matching the provided identifier. |
-| `500 Internal Server Error` | An unexpected error occurred while fetching federal account balances. |
+:::note[Error Handling]
+If the `generated_unique_award_id` is missing or invalid, the API returns a `400 Bad Request` status code with an appropriate error message.
+:::

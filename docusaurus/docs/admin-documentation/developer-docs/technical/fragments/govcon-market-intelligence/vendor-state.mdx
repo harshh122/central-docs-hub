@@ -1,0 +1,87 @@
+---
+id: "vendor-state"
+title: "Vendor State"
+sidebar_position: 71
+description: "Documentation for Vendor State."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Module Architecture & Deployment
+
+The `vendor-state` fragment is part of the `govcon-market-intelligence` collection, providing interactive geographic map visualization and data tables for government contracting vendor analysis by U.S. state. The fragment initializes via entry points defined in its folder structure, utilizing DOM manipulation libraries, Leaflet mapping APIs, and external GeoJSON boundaries.
+
+```mermaid
+flowchart TD
+  subgraph Fragment["vendor-state Fragment"]
+    IndexJS["index.js (Logic & State)"]
+    IndexHTML["index.html (UI Template)"]
+    IndexCSS["index.css (Styles)"]
+    Config["configuration.json / fragment.json"]
+    
+    Config --> IndexJS
+    IndexHTML --> IndexJS
+    IndexCSS --> IndexHTML
+  end
+
+  subgraph ExternalAPIs["External Services"]
+    OSM["OpenStreetMap Tiles"]
+    GeoJSON["PublicaMundi US States GeoJSON"]
+  end
+
+  IndexJS -->|fetches boundary data| GeoJSON
+  IndexJS -->|loads tile layers| OSM
+```
+
+### Folder Files & Roles
+
+| File | Role / Responsibility |
+| :--- | :--- |
+| `configuration.json` | Fragment configuration schema and runtime settings. |
+| `fragment.json` | Liferay/Platform fragment metadata descriptor. |
+| `index.css` | Styling rules for the vendor state layout, data grids, and map containers. |
+| `index.html` | Markup template containing container elements for the map and data grids. |
+| `index.js` | Core execution script handling Leaflet mapping, GeoJSON rendering, table column definitions, and currency formatting. |
+
+---
+
+## Component Architecture
+
+The user interface relies on modular JavaScript functions combined with jQuery selectors and Leaflet map instances to render the state-level vendor intelligence views.
+
+| Component / Function Group | Props / Parameters | State & Hooks | Child Elements Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `drawUSStateMap` | `mapDivId`, `results` | Leaflet map instance (`maps[mapDivId]`) | DOM element containers, Leaflet tile layers, GeoJSON state boundaries | Renders an interactive U.S. state map and binds data results to geographic polygons. |
+| `initializeVendorStateTableContent` | `tableId`, `type` | Table grid state | DataTables / Grid columns | Orchestrates the loading of grid columns for specific table identifiers. |
+| `vendorSelectSearchCriteria` | `criteria` | DOM element state (`.vendor-state-btn-toggel`) | Button text elements | Updates search criteria toggle button labels. |
+
+---
+
+## Functionality & Execution Workflows
+
+The following table documents the functions defined in `fragments/govcon-market-intelligence/vendor-state/index.js`, detailing their parameters, internal calls, and execution flow.
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `fragments/govcon-market-intelligence/vendor-state/index.js` | `vendorStateResolveKeywordMatchType` | `label` | String (`starts_with`, `ends_with`, `exact`, `contains`) | `label.includes` | Resolves keyword matching rules based on input label structures. |
+| `fragments/govcon-market-intelligence/vendor-state/index.js` | `vendorSelectSearchCriteria` | `criteria` | jQuery object / text update | `$(".vendor-state-btn-toggel").text`, `$` | Sets the search criteria toggle text in the UI. |
+| `fragments/govcon-market-intelligence/vendor-state/index.js` | `formatMoney` | `value` | Formatted currency string | `new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD'}).format` | Formats numeric monetary values into USD currency strings. |
+| `fragments/govcon-market-intelligence/vendor-state/index.js` | `initializeVendorStateTableContent` | `tableId`, `type` | Void / Grid initialization | `loadVendorStateGridColumns` | Initializes content grids for vendor state tables. |
+| `fragments/govcon-market-intelligence/vendor-state/index.js` | `drawUSStateMap` | `mapDivId`, `results` | Void / Map instance | `$("#" + mapDivId).html`, `$`, `maps[mapDivId].remove`, `results.forEach`, `L.map(mapDivId).setView`, `L.tileLayer`, `fetch` | Renders the Leaflet map, clears previous instances, and overlays U.S. state boundaries with result data. |
+| `fragments/govcon-market-intelligence/vendor-state/index.js` | `createBaseColumn` | `item`, `extraConfig = {}` | Object (Column configuration) | None | Generates base column definitions for data tables with label tooltips. |
+| `fragments/govcon-market-intelligence/vendor-state/index.js` | `updateDisplayColumns` | `item` | Void | None | Updates active display columns configuration. |
+| `fragments/govcon-market-intelligence/vendor-state/index.js` | `getColumnConfig` | `item`, `tableType` | Object | `updateDisplayColumns`, `createBaseColumn` | Retrieves column configurations for specific table types. |
+| `fragments/govcon-market-intelligence/vendor-state/index.js` | `render` | `data` | Formatted string | `formatMoney`, `window.convertToUSDFormat` | Renders currency data using global formatters if available, falling back to local formatting. |
+| `fragments/govcon-market-intelligence/vendor-state/index.js` | `render` | `data`, `type`, `row` | HTML string | None | Renders interactive count links with embedded row codes and table types. |
+
+---
+
+## API Integration, Routing & State Flow
+
+The fragment interacts with external mapping data endpoints to construct geographic visualizations.
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `drawUSStateMap` | `GET` | `https://raw.githubusercontent.com/PublicaMundi/MappingAPI/master/data/geojson/us-states.json` | Fetches geographic boundary polygons for U.S. states to plot vendor distribution data. Response is parsed as JSON and mapped against result metrics. |

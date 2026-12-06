@@ -1,0 +1,122 @@
+---
+id: "govcon-user-management"
+title: "govcon-user-management"
+sidebar_position: 27
+description: "Documentation for govcon-user-management."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Architectural Overview & System Flow
+
+The `govcon-user-management` module is a React-based client extension packaged as a custom web element (`govcon-user-management`). It operates within the portal architecture to provide enterprise user administration, license seat tracking, role management, invitation lifecycles, and billing contract inquiries. 
+
+```mermaid
+flowchart TD
+  subgraph ClientExtension["Client Extension: govcon-user-management"]
+    Index["src/index.tsx (Web Component Entry)"] --> Page["src/elements/user-management/UserManagementPage.tsx"]
+    Page --> List["UserManagement.tsx (List & Actions)"]
+    Page --> Details["UserManagementDetails.tsx (Profile & Billing)"]
+    Page --> Edit["user-information-edit.tsx (Form & Upgrade)"]
+    List --> InviteModal["InviteUserModal.tsx"]
+    Edit --> UpgradeModal["UpgradeAccountStatusModal.tsx"]
+    List --> Service["UserManagementService.ts"]
+    Details --> Service
+    Edit --> Service
+    Utils["apiLoader.ts & govconFormEnhancements.ts"]
+  end
+
+  subgraph Backend["Liferay & Backend Services"]
+    Service --> LiferayAPI["Liferay Headless & Custom Endpoints"]
+  end
+
+  Service --> LiferayAPI
+```
+
+## Module Architecture & Deployment
+
+The extension compiles using Vite with React plugins, assembling output assets into static distributions defined in `client-extension.yaml`.
+
+| Configuration Key | Name | Type | Friendly URL Mapping | HTML Element Name | ESM Support |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `govcon-user-management` | User Management | `customElement` | `govcon-user-management` | `govcon-user-management` | `true` |
+
+### External Dependencies & Libraries
+
+- **UI & Components:** `@clayui/button`, `@clayui/drop-down`, `@package/ui`
+- **Data Fetching & State:** `@tanstack/react-query`, `react`, `react-dom`
+- **Build & Tooling:** `vite`, `@vitejs/plugin-react`, `eslint`, `typescript-eslint`, `globals`
+
+---
+
+## Component Architecture
+
+The user interface is broken down into structured React components handling modal workflows, lists, pagination, and detail views.
+
+| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `InviteUserModal` | `availableSeats`, `remainingAdmins`, `maxAdmins`, `onClose`, `onSubmit`, `overageEligible` | `emailText`, `grantAdmin`, `adminAccess`, `authorized`, `submitting`, `error`, `previewSuccess` <br/>*(Hooks: `useState`, `useMemo`)* | None | Handles bulk email invitations, admin allocation, and seat capacity checks. |
+| `UpgradeAccountStatusModal` | `open`, `hasSavedCard`, `useDifferentPaymentMethod`, `onClose`, `onUseDifferentPaymentMethod`, `onPayAndUpgrade` | None <br/>*(Hooks: `useEffect`)* | None | Prompts users for account upgrades and payment method selections. |
+| `UserManagement` | `onAddUser`, `onEditUser`, `onViewUser` | `canManageUsers`, `canInviteUsers`, `showInviteUserModal`, `users`, `isLoading`, `error`, `userCapacity`, `capacityLoading`, `capacityError`, `sortField` <br/>*(Hooks: `useState`, `useEffect`, `useMemo`, `useRef`)* | `ClayDropDown`, `ClayDropDown.Item`, `ClayDropDown.ItemList`, `InviteUserModal`, `NoResult` | Main table view displaying users, filter options, sorting, and action dropdowns. |
+| `UserManagementDetails` | `user`, `onGoBack`, `onEditUser`, `companyInfo` | `userDetails`, `invitedByFromList`, `seatBilling`, `loading`, `error`, `showEditNameModal`, `editFirstName`, `editLastName`, `savingName`, `firstNameError` <br/>*(Hooks: `useState`, `useEffect`)* | `BillingRow`, `DetailField` | Detailed view of an individual user profile, role auditing, and billing consumption. |
+| `UserManagementPage` | None | `userManagementView`, `selectedUser`, `loadingMyProfile`, `myProfileError` <br/>*(Hooks: `useState`, `useEffect`)* | `EditUserInformation`, `UserManagement`, `UserManagementDetails` | Root view router switching between list, detail, and edit screens. |
+| `EditUserInformation` | `mode`, `user`, `onGoBack` | `showUpgradeModal`, `savingUser`, `useDifferentPaymentMethod` <br/>*(Hooks: `useState`, `useEffect`, `useRef`)* | `ClayButton`, `ReactFormViewer`, `UpgradeAccountStatusModal` | Form wrapper for creating or updating user attributes. |
+| `NoResult` | None | None | None | Renders empty state placeholders for tables. |
+| `DetailField` | `label`, `value`, `helperText` | None | None | Presentation row for metadata fields. |
+| `BillingRow` | `label`, `value` | None | None | Presentation row for financial/seat allocation metrics. |
+
+---
+
+## Functionality & Execution Workflows
+
+Important custom helper functions, event handlers, and lifecycle hooks across the codebase.
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `InviteUserModal.tsx` | `InviteUserModal` | `{availableSeats, remainingAdmins, maxAdmins, onClose, onSubmit, overageEligible = true}: Props` | JSX Element | `useMemo`, `Math.max`, `emails.every`, `emails.map` | Computes seat deficits and renders the invitation modal. |
+| `InviteUserModal.tsx` | `handleEmailChange` | `value: string` | `void` | `value.split(/[\\s,]+/).filter`, `value.split` | Parses whitespace and comma-separated invitation email inputs. |
+| `InviteUserModal.tsx` | `handleSubmit` | None (Async) | `Promise<void>` | `onSubmit`, `onClose` | Triggers invitation submissions and manages loading states. |
+| `UserManagement.tsx` | `mapApiUserToUserRow` | `item: any` | `UserRow` | `String(...)`, `[firstName, lastName].filter(...)` | Maps raw API user records into structured table rows. |
+| `UserManagement.tsx` | `UserManagement` | `{onAddUser, onEditUser, onViewUser}: Props` | JSX Element | `Number`, `ThemeDisplay.getUserId`, `useMemo` | Core container initialising user datasets and filters. |
+| `UserManagement.tsx` | `handleSort` | `field: SortField` | `void` | None | Updates sort parameters and resets table pagination. |
+| `UserManagement.tsx` | `handleResendInvite` | `user: UserRow` (Async) | `Promise<void>` | `resendUserInvitation`, `refreshUserManagementUsers` | Resends invite tokens to pending user records. |
+| `UserManagement.tsx` | `handleConfirmRevokeInvite` | `user: UserRow` (Async) | `Promise<void>` | `revokeUserInvitation`, `refreshUserManagementUsers` | Revokes pending invitations upon confirmation. |
+| `UserManagementDetails.tsx` | `formatUserDate` | `value: string`, `includeTime = false` | `string` | `Date.getTime`, `Date.toLocaleString` | Formats ISO timestamps into readable date strings. |
+| `UserManagementDetails.tsx` | `UserManagementDetails` | `{user, onGoBack, onEditUser, companyInfo}: Props` | JSX Element | `useEffect`, role and capacity loaders | Loads user metadata, roles, and administrative capacity. |
+| `UserManagementDetails.tsx` | `handleSaveEditName` | None (Async) | `Promise<void>` | `updateUserManagementUserName`, `getUserManagementUserDetails` | Validates and saves updated first/last names. |
+| `UserManagementDetails.tsx` | `handleConfirmUserAction` | None (Async) | `Promise<void>` | `handleRevokeInvitation`, `getCompanyUserCapacity` | Executes administrative lifecycle updates (deactivate, reactivate). |
+| `UserManagementPage.tsx` | `goToList` | None | `void` | `url.searchParams.delete`, `window.history.replaceState` | Resets view state back to the user list. |
+| `user-information-edit.tsx` | `setInputValue` | `input: HTMLInputElement`, `value: string` | `void` | `Object.getOwnPropertyDescriptor`, `input.dispatchEvent` | Sets form inputs and dispatches native browser events. |
+| `user-information-edit.tsx` | `handleCreateUser` | `data: any` (Async) | `Promise<void>` | Email validation, Liferay toast notifications | Validates new user parameters before submission. |
+| `user-information-edit.tsx` | `handleFormClick` | `event: React.MouseEvent<HTMLDivElement>` | `void` | `event.nativeEvent.composedPath`, `path.find` | Intercepts form button clicks for custom modal triggers. |
+| `index.tsx` | `prepareRuntimeConfiguration` | None | `Promise<void>` | `waitForAccessToken` | Resolves runtime configuration and authentication tokens. |
+| `index.tsx` | `connectedCallback` | None | `void` | `createRoot`, `this.root.render` | Web component mount lifecycle method. |
+| `index.tsx` | `disconnectedCallback` | None | `void` | `this.root?.unmount` | Web component unmount lifecycle method. |
+| `UserManagementService.ts` | `liferayGet` | `url: string` (Async) | `Promise<Response>` | `getLiferayAuthToken`, `fetch` | Executes authenticated GET requests with Liferay credentials. |
+| `UserManagementService.ts` | `parseResponse` | `response: Response` (Async) | `Promise<any>` | `response.text`, `JSON.parse` | Parses fetch responses safely as JSON items. |
+| `UserManagementService.ts` | `getUserManagementUsers` | `page: number`, `pageSize: number` (Async) | `Promise<any>` | `liferayGet`, `parseResponse` | Fetches paginated user lists. |
+| `UserManagementService.ts` | `updateUserManagementUserRoles` | `userId: number \| string`, `roles: string[]`, `companyId: string` (Async) | `Promise<any>` | `fetch` (PUT) | Updates permission roles for a given user. |
+| `apiLoader.ts` | `installApiLoader` | None | `void` | `window.fetch.bind`, `document.addEventListener` | Intercepts global fetches to display loading indicators. |
+| `apiLoader.ts` | `fetch` | `args: Parameters<typeof window.fetch>` (Async) | `Promise<Response>` | `beginRequest`, `originalFetch`, `endRequest` | Wrapped global fetch injecting api loader hooks. |
+| `govconFormEnhancements.ts` | `installGovconSelect2` | None | `void` | `enhanceAllSelects`, `observer.observe` | Enhances native select elements with Select2 dropdown behaviors. |
+| `vite.config.ts` | `assetFileNames` | `assetInfo` | `string` | None | Standardises Vite build output asset naming conventions. |
+
+---
+
+## API Integration, Routing & State Flow
+
+All API interactions are consolidated inside `UserManagementService.ts` and leverage Liferay's session token headers.
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `liferayGet` | `GET` | `url` | Standard authenticated JSON fetch using Liferay auth token. |
+| `updateUserManagementUserName` | `PATCH` | `endpoint` | Sends JSON payload `{ firstName, lastName }` with error text extraction. |
+| `updateUserManagementUserRoles` | `PUT` | `endpoint` | Sends JSON payload `{ roles }` to update member access. |
+| `deactivateUserManagementUser` | `POST` | `endpoint` | Posts deactivation action for target user ID. |
+| `reactivateUserManagementUser` | `POST` | `endpoint` | Posts reactivation action for target user ID. |
+| `createUserManagementUser` | `POST` | `endpoint` | Submits creation payload returning parsed JSON or `null` on `204`. |
+| `submitUserInvitations` | `POST` | `endpoint` | Posts bulk email invitation payload. |
+| `resendUserInvitation` | `POST` | `endpoint` | Triggers invitation email dispatch. |
+| `revokeUserInvitation` | `POST` | `endpoint` | Revokes pending invitation tokens. |

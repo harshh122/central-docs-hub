@@ -1,0 +1,212 @@
+---
+id: "govcon-clause-library"
+title: "govcon-clause-library"
+sidebar_position: 5
+description: "Documentation for govcon-clause-library."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Architectural Overview & System Interactions
+
+The `govcon-clause-library` client extension provides custom web components for the GovCon platform, rendering data grids, comparison matrices, detail views, and wage determination lookups. Built as a React-based Liferay Client Extension (`client-extensions/govcon/govcon-clause-library`), it interfaces with headless Liferay APIs and internal backend data grids via TanStack React Query and custom fetch services.
+
+```mermaid
+flowchart TD
+  subgraph ClientExtension["GovCon Clause Library (Client Extension)"]
+    App["App.jsx / ClauseLibrary"] --> GridHeader["GridHeader.jsx"]
+    App --> GridTabs["GridTabs.jsx"]
+    App --> KeywordTab["KeywordTab.jsx"]
+    App --> FilterTab["FilterTab.jsx"]
+    App --> ClientSelector["ClientSelector.jsx"]
+    App --> DataTable["DataTable / index.jsx"]
+    DataTable --> Row["DataTable/Row.jsx"]
+    DataTable --> ColRenderers["DataTable/columnRenderers.jsx"]
+    DataTable --> ExportDropdown["ExportDropdown.jsx"]
+    DataTable --> Modals["AppliedFiltersModal / EditRelationshipsModal / ConfirmModal"]
+  end
+
+  subgraph ServicesAndAPIs["Backend Services & Headless APIs"]
+    ClientExtension -->|GET /o/nl-data-headless/v1.0/grid-definitions/${gridKey}| GridConfigService["gridConfigService.js"]
+    ClientExtension -->|GET customer profiles| ClientProfiles["GovConService.js / index.js"]
+    ClientExtension -->|POST export payload| ExportAPI["Export Endpoint"]
+  end
+```
+
+## Module Architecture & Deployment
+
+The `govcon-clause-library` extension package is structured around a modular React architecture governed by a `client-extension.yaml` configuration and built using a customized Webpack/CRACO pipeline (`craco.config.js`).
+
+| Summary Metric | Value |
+| :--- | :--- |
+| File Count | 41 |
+| Component Count | 25 |
+| Hook Count | 6 |
+| API Integration Count | 4 |
+
+### External Dependencies
+
+- `@package/eslint-plugin`
+- `@package/ui`
+- `@tanstack/react-query`
+- `classnames`
+- `clayui-core`
+- `date-fns`
+- `dompurify`
+- `lodash`
+- `prop-types`
+- `react`
+- `react-diff-viewer`
+- `react-dom`
+- `react-select2-wrapper`
+
+### Custom Element Configurations
+
+| Key | Name | Type | HTML Element Name | Friendly URL Mapping | ESM Enabled |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `govcon-grid` | Govcon Grid | `customElement` | `govcon-grid` | `govcon-grid` | `true` |
+| `clause-library-details` | Clause Library Details | `customElement` | `clause-library-details` | `clause-library-details` | `true` |
+| `clause-library-StateName` | Clause Library Compare | `customElement` | `clause-library-compare` | `clause-library-compare` | `true` |
+| `wage-determination-details` | Wage Determination Details | `customElement` | `wage-determination-details` | `wage-determination-details` | `true` |
+
+### Assemble Configuration
+
+| From | Into |
+| :--- | :--- |
+| `build/static` | `static` |
+| `src/assets` | `static/assets` |
+
+---
+
+## Component Architecture
+
+The frontend component hierarchy bridges user input with data fetching hooks, custom filters, and modal workflows.
+
+| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `ClauseLibrary` | `name`, `noHeader`, `clientSelection` | `activeTab`, `activeGridKey`, `selectedClient` (useState); `useQuery`, `useMemo`, `useCallback`, `useKeywordSearch`, `useFilters` | `ClientSelector`, `DataTable`, `FilterTab`, `GridHeader`, `GridTabs`, `KeywordTab` | Main application container handling grid selection, client profiling, and tab state. |
+| `AppliedFilters` | `appliedFilters`, `search`, `searchType` | None | `Fragment` | Renders active filter pill badges. |
+| `AppliedFiltersModal` | `exportId`, `filterJson`, `onClose`, `open` | None | `JsonViewer` | Displays raw JSON representations of applied export filters. |
+| `Autocomplete` | `column`, `defaultItems`, `disabledId`, `onItemsChange`, `value` | `items`, `isSelecting`, `inputValue` (useState); `useDebouncedValue`, `useAutocompleteQuery` | `ClayAutocomplete`, `ClayAutocomplete.Item`, `MultiSelect` | Provides debounced autocomplete suggestions for filter selection. |
+| `ClientSelector` | `onChange`, `selectedClient` | `isOpen`, `searchText` (useState); `useQuery` | `Icon` | Dropdown selector for filtering client profiles. |
+| `ConfirmModal` | `children`, `confirmDisabled`, `confirmLabel`, `errorMessage`, `id`, `modalClassName`, `onClose`, `onConfirm`, `onConfirmed`, `open`, `pendingLabel`, `successMessage`, `title` | `pending` (useState) | None | Generic confirmation modal handling asynchronous action dispatch. |
+| `ExpandedRow` | `columns`, `item`, `name` | None | `ShowMoreText` | Renders secondary detailed information for an expanded table row. |
+| `Row` | `busyContacts`, `columns`, `contactConfig`, `peopleConfig`, `existenceMap`, `expandable`, `idx`, `isExpanded`, `item`, `name`, `onAddContact`, `onRemoveContact`, `onRowClick`, `onToggle` | `getColumnAlign` (useCallback) | `ExpandedRow` | Renders individual table rows and manages expansion toggles. |
+| `DataTable` | `allFields`, `appliedFilters`, `columns`, `filter`, `name`, `onFetch`, `onRowClick`, `resource`, `search`, `searchType` | `activePage`, `pageInput`, `pageSize`, `state`, `expandedRows`, `columnFilters`, `debouncedColumnFilters`, `sort`, `initialLoad`, `showSkeleton` (useState); `useModalState`, `useResource` | `AppliedFilters`, `AppliedFiltersModal`, `ConfirmModal`, `EditRelationshipsModal`, `NoResult`, `PaginationWithBasicItems`, `Row` | Core data grid component with sorting, pagination, column resizing, and modal orchestration. |
+| `EditRelationshipsModal` | `onClose`, `onSaved`, `open`, `options`, `record` | `selected` (useState); `useMemo`, `useEffect` | `ConfirmModal` | Modal interface for modifying entity relationships. |
+| `ExportDropdown` | `collectFilters`, `dataTableRef`, `filter`, `gridKey`, `resource`, `search`, `searchType` | `selectedFormat`, `startRange`, `endRange` (useState) | None | Manages data export workflows across various formats (CSV, Excel). |
+| `FilterTab` | `columnsMap`, `filters`, `getAvailableColumns`, `handleAddFilter`, `handleApplyFilter`, `handleClearFilter`, `handleFilterChange`, `handleRemoveFilter`, `handleResetFilter`, `maxReached`, `setValues`, `values` | None | `Autocomplete`, `MonthYearRange`, `MultiSelect`, `Select2` | Interface for adding, modifying, and applying advanced table filters. |
+| `GridHeader` | `activeGridTab`, `activeTab`, `dataTableRef`, `effectiveResource`, `filter`, `gridTabs`, `onActiveTabChange`, `onGridTabChange`, `search`, `searchType`, `showTabs` | None | `ExportDropdown`, `GridTabs`, `KeywordFilterTabs` | Header bar combining grid tabs, keyword navigation, and export actions. |
+| `GridTabs` | `activeTab`, `className`, `onChange`, `tabs` | None | None | Horizontal tab navigation for switching between sub-grids. |
+| `JsonViewer` | `data`, `emptyMessage` | None | `JsonNode` | Renders parsed JSON data or raw text with collapsible nodes. |
+| `JsonNode` | `depth`, `name`, `value` | `open` (useState) | `JsonNode` | Recursive node renderer for `JsonViewer`. |
+| `KeywordFilterTabs` | `activeTab`, `onChange` | None | None | Tab selector for keyword search types. |
+| `KeywordTab` | `filterOptions`, `handleKeywordSearch`, `placeholder` | `keyword`, `keywordType` (useState) | None | Search input form for keyword-based filtering. |
+| `MonthYearInput` | `disabled`, `isOpen`, `onChange`, `setIsOpen`, `value` | `selectedDate` (useState) | `MonthYearPicker` | Input field triggering the month/year selection popup. |
+| `MonthYearPicker` | `onApply`, `onCancel`, `value` | `selectedMonth`, `selectedYear`, `startYear` (useState) | None | Calendar picker interface limited to months and years. |
+| `MonthYearRange` | `items`, `onChange`, `value` | `selectedRange`, `dateRange` (useState) | `DateField`, `Input.Group`, `Input.GroupItem`, `Input.GroupText`, `Provider`, `Select`, `Select.Option` | Range selector utilizing month/year pickers. |
+| `NoResult` | None | None | None | Empty state placeholder component. |
+| `NotFound` | None | None | None | 404/Not Found placeholder component. |
+| `ShowMoreText` | `anchorClass`, `children`, `className`, `expandByClick`, `expanded`, `html`, `keepNewLines`, `less`, `lines`, `more`, `onClick`, `onTruncate`, `truncatedEndingComponent`, `width` | `expanded`, `truncated`, `contentHeight` (useState) | `Button`, `Icon`, `Truncate` | Text truncation component with expand/collapse toggle. |
+| `Truncate` | `children`, `ellipsis`, `lines`, `onTruncate`, `width` | `expanded` (useState) | None | Low-level text clamping utility. |
+
+---
+
+## Functionality & Execution Workflows
+
+Important helper functions, hooks, and utility methods across the module codebase.
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `craco.config.js` | `configure` | `webpackConfig` | Modified Webpack configuration | `webpackConfig.module.rules.find`, `oneOfRules.forEach` | Configures Webpack rules via CRACO. |
+| `src/App.jsx` | `ClauseLibrary` | `{name, noHeader, clientSelection}` | JSX.Element | `useRef`, `useQuery`, `useMemo`, `useCallback`, `useKeywordSearch`, `useFilters`, `classNames` | Main entry point component wrapping the clause library application. |
+| `src/App.jsx` | `queryFn` | None | Promise | `fetchColumns` | React Query fetch function for grid column definitions. |
+| `src/App.jsx` | `switchToPrimaryGridTab` | None | void | Sets state `activeGridKey` | Resets view to primary grid tab. |
+| `src/components/AppliedFilters.jsx` | `AppliedFilters` | `{appliedFilters, search, searchType}` | JSX.Element | `filterOptions.find`, `appliedFilters.map` | Renders active filter chips. |
+| `src/components/AppliedFiltersModal.jsx` | `AppliedFiltersModal` | `{exportId, filterJson, onClose, open}` | JSX.Element | Returns `null` or modal content | Modal wrapping `JsonViewer` for filter payloads. |
+| `src/components/Autocomplete.jsx` | `Autocomplete` | `{column, defaultItems, disabledId, onItemsChange, value}` | JSX.Element | `useEffect`, `useDebouncedValue`, `useAutocompleteQuery`, `useMemo`, `useCallback` | Autocomplete search field with debouncing. |
+| `src/components/Autocomplete.jsx` | `handleMultiSelectChange` | `nextItems` | void | `onItemsChange` | Updates multi-select items. |
+| `src/components/Autocomplete.jsx` | `handleSelect` | `item` | void | `onItemsChange`, sets state | Selects an autocomplete suggestion. |
+| `src/components/Autocomplete.jsx` | `handleInputChange` | `value` | void | Sets state | Handles text input changes. |
+| `src/components/Autocomplete.jsx` | `mapResultsToItems` | `results = []`, `column`, `disabledId` | Array | `results.filter`, `results.map` | Maps API results to selectable items. |
+| `src/components/Autocomplete.jsx` | `getDisplayValue` | `value` | String | `String` | Formats item display value. |
+| `src/components/Autocomplete.jsx` | `normalizeInitialValue` | `value`, `multiSelect` | Array \| String | `Array.isArray` | Normalizes initial values based on selection mode. |
+| `src/components/Autocomplete.jsx` | `useDebouncedValue` | `value`, `delay` | Any | `useMemo`, `useEffect` | Custom hook providing debounced values. |
+| `src/components/ClientSelector.jsx` | `getClientName` | `client` | String | None | Resolves customer profile display name. |
+| `src/components/ClientSelector.jsx` | `ClientSelector` | `{onChange, selectedClient}` | JSX.Element | `useQuery`, `useEffect`, `useMemo`, `getClientName` | Client selection dropdown widget. |
+| `src/components/ClientSelector.jsx` | `handleSelect` | `client` | void | `onChange`, sets state | Selects a client profile. |
+| `src/components/ClientSelector.jsx` | `handleClear` | `event` | void | `event.stopPropagation`, `onChange` | Clears client selection. |
+| `src/components/ConfirmModal.jsx` | `ConfirmModal` | `{children, confirmDisabled, ...}` | JSX.Element | None | Confirmation dialog base wrapper. |
+| `src/components/ConfirmModal.jsx` | `handleConfirm` | None | Promise\&lt;void\> | `onConfirm`, `showToast`, `onConfirmed`, `onClose`, `console.error` | Executes confirmed asynchronous action and displays toast notifications. |
+| `src/components/DataTable/Row.jsx` | `ExpandedRow` | `{columns, item, name}` | JSX.Element | `getGroupedLocations`, `sanitize` | Renders expanded row details. |
+| `src/components/DataTable/Row.jsx` | `Row` | `{column, item, ...}` | JSX.Element | `useCallback`, `columns.map` | Renders table row cells. |
+| `src/components/DataTable/Row.jsx` | `getColumnAlign` | `col` | Object | None | Determines cell alignment styling. |
+| `src/components/DataTable/columnRenderers.jsx` | `resolvePicklistLabel` | `value`, `labelMap = {}` | String | `String` | Resolves picklist option labels. |
+| `src/components/DataTable/columnRenderers.jsx` | `getColumnValues` | `item`, `column` | Array | `get`, `Array.isArray`, `raw.filter` | Extracts column values from item objects. |
+| `src/components/DataTable/columnRenderers.jsx` | `getFileExtension` | `fileName` | String | `fileName.split`, `parts.pop` | Extracts file extension from name string. |
+| `src/components/DataTable/columnRenderers.jsx` | `status` | `item` | JSX.Element | `classNames` | Renders status column badge. |
+| `src/components/DataTable/columnRenderers.jsx` | `badge` | `item`, `column` | JSX.Element | `getColumnValues`, `sanitizeTemplate` | Renders badge column elements. |
+| `src/components/DataTable/columnRenderers.jsx` | `default` | `item`, `column` | String \| JSX.Element | `getColumnValues`, `get`, `Array.isArray` | Default fallback column value renderer. |
+| `src/components/DataTable/columnRenderers.jsx` | `publishedDate` | `item`, `column` | String | `formatDate`, `get` | Formats published date columns. |
+| `src/components/DataTable/columnRenderers.jsx` | `stateName` | `item`, `column`, `onToggle`, `isExpanded` | JSX.Element | `getGroupedLocations` | Renders state/location column values. |
+| `src/components/DataTable/columnRenderers.jsx` | `currency` | `value` | String | `formatCurrency` | Formats currency values. |
+| `src/components/DataTable/columnRenderers.jsx` | `date` | `value` | String | `formatDate` | Formats date values. |
+| `src/components/DataTable/columnRenderers.jsx` | `datetime` | `value` | String | `formatDateTime` | Formats datetime values. |
+| `src/components/DataTable/columnRenderers.jsx` | `fileName` | `fileName` | String | `getFileExtension` | Formats file name columns. |
+| `src/components/DataTable/index.jsx` | `Table` | `{allFields, columns, resource, ...}`, `ref` | JSX.Element | `useMemo`, `useModalState`, `useResource`, `customFetch` | Core data table implementation. |
+| `src/components/DataTable/index.jsx` | `getColumnWidth` | `col` | Number | None | Retrieves column width from state or configuration. |
+| `src/components/DataTable/index.jsx` | `handleColumnResizeStart` | `event`, `columnName` | void | `event.preventDefault`, `document.addEventListener` | Initiates column resizing interaction. |
+| `src/components/DataTable/index.jsx` | `onMouseMove` | `moveEvent` | void | `Math.max`, `Math.round` | Updates column width during resize drag. |
+| `src/components/DataTable/index.jsx` | `onMouseUp` | None | void | `document.removeEventListener` | Concludes column resize drag. |
+| `src/components/DataTable/index.jsx` | `queryFn` | None | Promise | `customFetch`, `onFetch` | Fetches data table records. |
+| `src/components/DataTable/index.jsx` | `handleAddContact` | `contactId` | Promise\&lt;void\> | `addContact`, `showToast`, `queryClient.invalidateQueries` | Adds contact association. |
+| `src/components/DataTable/index.jsx` | `handleRemoveContact` | `id` | Promise\&lt;void\> | `removeContact`, `showToast`, `resource.refetch` | Removes contact association. |
+| `src/components/DataTable/index.jsx` | `toggleExpandedRow` | `e`, `rowId` | void | `e.preventDefault`, sets state | Toggles row expansion. |
+| `src/components/DataTable/index.jsx` | `handleSortChange` | `column` | void | `goToPage`, sets state | Handles table sorting changes. |
+| `src/components/DataTable/index.jsx` | `handleColumnFilterChange` | `columnName`, `value` | void | `goToPage`, sets state | Handles individual column filter changes. |
+| `src/components/EditRelationshipsModal.jsx` | `EditRelationshipsModal` | `{onClose, onSaved, open, options, record}` | JSX.Element | `useMemo`, `useEffect` | Modal for editing entity relationships. |
+| `src/components/EditRelationshipsModal.jsx` | `toggleValue` | `value` | void | Sets state | Toggles relationship option selection. |
+| `src/components/EditRelationshipsModal.jsx` | `handleSave` | None | Promise\&lt;boolean\> | `showToast`, `saveAccountRelationships`, `onSaved` | Saves modified account relationships. |
+| `src/components/ExportDropdown.jsx` | `_showToast` | `message`, `type` | void | `Liferay.Util.openToast` | Displays Liferay toast notification. |
+| `src/components/ExportDropdown.jsx` | `ExportDropdown` | `{collectFilters, dataTableRef, ...}` | JSX.Element | `useEffect`, `useRef` | Export format dropdown component. |
+| `src/components/ExportDropdown.jsx` | `exportData` | `payload` | Promise\&lt;void\> | `fetch`, `JSON.stringify`, `_showToast` | Executes data export request via POST. |
+| `src/components/ExportDropdown.jsx` | `handleStartExport` | None | void | `exportData` | Initiates export payload collection and submission. |
+| `src/components/FilterTab.jsx` | `FilterTab` | `{columnsMap, filters, ...}` | JSX.Element | `filters.map` | Advanced filtering configuration tab. |
+| `src/components/GridHeader.jsx` | `GridHeader` | `{activeGridTab, activeTab, ...}` | JSX.Element | `window.themeDisplay.isSignedIn` | Grid header bar container. |
+| `src/components/GridTabs.jsx` | `GridTabs` | `{activeTab, className, onChange, tabs}` | JSX.Element | `tabs.map`, `classNames` | Grid tab navigation bar. |
+| `src/components/JsonViewer.jsx` | `getPrimitiveClass` | `value` | String | None | Returns CSS class for primitive JSON types. |
+| `src/components/JsonViewer.jsx` | `JsonNode` | `{depth, name, value}` | JSX.Element | `JSON.parse`, `Object.entries` | Recursive JSON tree node. |
+| `src/components/JsonViewer.jsx` | `isEmptyData` | `value` | Boolean | `Object.keys`, `Array.isArray` | Checks if data object/array is empty. |
+| `src/components/JsonViewer.jsx` | `JsonViewer` | `{data, emptyMessage}` | JSX.Element | `JSON.parse`, `isEmptyData` | JSON viewing component. |
+| `src/components/KeywordFilterTabs.jsx` | `KeywordFilterTabs` | `{activeTab, onChange}` | JSX.Element | None | Keyword filter tab selector. |
+| `src/components/KeywordTab.jsx` | `KeywordTab` | `{filterOptions, handleKeywordSearch, placeholder}` | JSX.Element | `filterOptions.map` | Keyword search form tab. |
+| `src/components/KeywordTab.jsx` | `submitSearch` | None | void | `handleKeywordSearch` | Submits keyword search query. |
+| `src/components/MonthYearPicker.jsx` | `MonthYearInput` | `{disabled, isOpen, onChange, ...}` | JSX.Element | `useEffect`, `format` | Month/year input field. |
+| `src/components/MonthYearPicker.jsx` | `MonthYearPicker` | `{onApply, onCancel, value}` | JSX.Element | `useMemo`, `MONTHS.map` | Month/year selection popup picker. |
+| `src/components/MonthYearRange.jsx` | `DateField` | `{disabled, label, onChange, value}` | JSX.Element | `useEffect` | Date field wrapper with picker trigger. |
+| `src/components/MonthYearRange.jsx` | `MonthYearRange` | `{items, onChange, value}` | JSX.Element | `useEffect`, `items.map` | Month/year range picker component. |
+| `src/components/MonthYearRange.jsx` | `handleRangeChange` | `event` | void | `getDateRange`, sets state | Updates selected date range. |
+| `src/components/NoResult.jsx` | `NoResult` | None | JSX.Element | None | Empty results placeholder. |
+| `src/components/NotFound.jsx` | `NotFound` | None | JSX.Element | None | 404 placeholder. |
+| `src/components/ShowMoreText.jsx` | `ShowMoreText` | `{anchorClass, children, ...}` | JSX.Element | `renderContent`, `useCallback` | Expandable text clamping component. |
+| `src/components/ShowMoreText` | `handleTruncate` | `isTruncated` | void | `onTruncate` | Handles text truncation state change. |
+| `src/components/ShowMoreText.jsx` | `toggleLines` | `event` | void | `onClick`, sets state | Toggles text expansion lines. |
+| `src/components/ShowMoreText.jsx` | `renderContent` | None | JSX.Element \| String | `children.split` | Renders clamped or full text content. |
+| `src/components/Truncate.jsx` | `Truncate` | `{children, ellipsis, lines, ...}` | JSX.Element | `useEffect`, `classNames` | Truncation utility wrapper. |
+| `src/constants/index.js` | `createFilter` | `filter`, `value` | Object | `Date.now`, `Math.random` | Factory function for creating filter objects. |
+| `src/constants/index.js` | `sortRelationshipsByDisplayOrder` | `values = []` | Array | `[...values].sort` | Sorts relationship items by display order. |
+
+---
+
+## API Integration & State Flow
+
+The application interfaces with Liferay headless endpoints and custom backend services using `fetch` wrappers and TanStack React Query.
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `ExportDropdown.exportData` | `POST` | `url` | Submits export payload as JSON; catches JSON parse errors and throws formatted Error messages. |
+| `GovConService.customFetch` | `GET` | `newURL` | Fetches custom service resources via GET with custom error handling. |
+| `gridConfigService.fetchColumns` | `GET` | `${baseUrl}/o/nl-data-headless/v1.0/grid-definitions/${gridKey}` | Fetches grid definition columns for a given grid key. |
+| `index.customFetch` | `method` | `fetchUrl` | Generic custom fetch wrapper supporting configurable request methods. |

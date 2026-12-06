@@ -2,53 +2,64 @@
 id: "get-api-misc-v1-naics-hierarchy"
 title: "GET /api/misc/v1/naics/hierarchy"
 sidebar_position: 5
-description: "Retrieve the full NAICS hierarchy (ancestors) and immediate children for a given NAICS code."
+description: "Returns the full hierarchy (ancestors) for a given NAICS code, along with the immediate children."
 ---
 
 Back to [Method Overview](./get-overview.mdx) | [API Overview](../../miscellaneous-apis-overview.mdx)
 
-## `GET /api/misc/v1/naics/hierarchy`
+| Property | Value |
+| :--- | :--- |
+| Deployed as | GovCon API |
+| Endpoints | 1 |
+| Base path | `https://nl-govcon-agency-api-qa-internal.nlproducts.net` |
+
+## Endpoints
+
+### GET `/api/misc/v1/naics/hierarchy`
 
 Returns the full hierarchy (ancestors) for a given NAICS code, along with the immediate children.
 
-- **Base Path**: `https://nl-govcon-agency-api-qa-internal.nlproducts.net`
-- **API Group**: Miscellaneous APIs
-- **Authentication**: Required (`auth_required: true`)
+#### Authentication
+`Bearer Token` (Required)
 
-### Parameters
+#### Parameters
 
 | Name | Location | Type | Required | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `naicsCode` | `query` | `string` | Yes | NAICS code for which to fetch hierarchy. |
-| `page` | `query` | `integer(int32)` | No | Page number for paginated results. |
-| `limit` | `query` | `integer(int32)` | No | Maximum number of items to return per page. |
+| `naicsCode` | query | string | **Yes** | NAICS code for which to fetch hierarchy |
+| `page` | query | integer(int32) | No | Page number for pagination |
+| `limit` | query | integer(int32) | No | Number of items per page |
 
-### Request Body
+#### Response
 
-This `GET` endpoint does not accept a request body.
-
-### Response
-
-- **Schema**: `DataList`
+- **Schema:** `DataList`
 
 ```json
 {
+  "success": true,
   "data": [
     {
       "naicsCode": "54",
       "title": "Professional, Scientific, and Technical Services",
-      "level": "Sector"
+      "level": "sector",
+      "children": [
+        {
+          "naicsCode": "5415",
+          "title": "Computer Systems Design and Related Services",
+          "level": "industry_group"
+        }
+      ]
     }
   ],
-  "page": 1,
-  "limit": 20,
-  "total": 1
+  "pagination": {
+    "page": 1,
+    "limit": 10,
+    "total": 1
+  }
 }
 ```
 
-### Error Codes
+#### Error Codes
 
-| Status Code | Description |
-| :--- | :--- |
-| `400` | Missing or invalid NAICS code |
-| `500` | Internal server error |
+- `400: Missing or invalid NAICS code`
+- `500: Internal server error`

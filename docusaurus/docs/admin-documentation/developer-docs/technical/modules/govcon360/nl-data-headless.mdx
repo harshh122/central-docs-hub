@@ -2,129 +2,129 @@
 id: "nl-data-headless"
 title: "nl-data-headless"
 sidebar_position: 3
-description: "Internal engineering reference for nl-data-headless module, classes, and configurations."
+description: "Engineering reference for the nl-data-headless module architecture, REST resource implementations, utility services, and configuration schemas."
 ---
 
 :::warning[INTERNAL]
 This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
 :::
 
-## Module Architecture & Dependencies
+## Architectural Overview & Module Dependencies
 
-The `nl-data-headless` module (`modules/govcon360/nl-data-headless`) is a Liferay headless REST module providing robust data services, grid metadata definitions, filter management, and sharing capabilities for the GovCon360 platform. It integrates closely with Liferay's Object framework, leveraging core local services and custom utility classes to expose strongly-typed DTO models (`CreateFilterRequestBody`, `DataSourceConfig`, `GridDefinitionResponse`, etc.) across JAX-RS endpoints.
+The `nl-data-headless` module (`modules/govcon360/nl-data-headless`) is a Liferay Headless REST service provider within the GovCon360 platform ecosystem. It provides robust capabilities for grid metadata configuration, dynamic filtering, saved filter management, and secure filter sharing across accounts and users.
 
 ```mermaid
 flowchart TD
-    subgraph Portal["GovCon360 Platform"]
-        Client["Frontend Client / UI"]
+    subgraph Client["Client / Frontend Layer"]
+        UI["Grid UI Components"]
     end
 
-    subgraph HeadlessModule["nl-data-headless Module"]
-        subgraph Resources["REST Resource Impls"]
-            FiltersRes["FiltersResourceImpl"]
-            GridMetaRes["GridMetadataResourceImpl"]
-            SavedFilterRes["SavedFilterResourceImpl"]
-            SharedFilterRes["SharedFilterResourceImpl"]
+    subgraph Headless["nl-data-headless Module"]
+        subgraph Resources["REST Resources"]
+            FR["FiltersResourceImpl"]
+            GMR["GridMetadataResourceImpl"]
+            SFR["SavedFilterResourceImpl"]
+            ShFR["SharedFilterResourceImpl"]
         end
 
         subgraph Utils["Internal Utilities"]
-            FilterShareUtil["FilterShareUtil"]
-            GridJsonUtil["GridJsonUtil"]
-            GridOverrideUtil["GridOverrideUtil"]
+            FSU["FilterShareUtil"]
+            GJU["GridJsonUtil"]
+            GOU["GridOverrideUtil"]
         end
 
         subgraph Security["Security & Permissions"]
-            LiberalPerm["LiberalPermissionChecker"]
+            LPC["LiberalPermissionChecker"]
         end
     end
 
-    subgraph LiferayCore["Liferay Core Services"]
-        ObjLocal["ObjectEntryLocalService"]
-        ObjDefLocal["ObjectDefinitionLocalService"]
-        AccountUtils["AccountUtils"]
+    subgraph Liferay["Liferay Platform Services"]
+        ODLS["ObjectDefinitionLocalService"]
+        OELS["ObjectEntryLocalService"]
+        OFLS["ObjectFieldLocalServiceuls"]
+        AE["Account Services"]
+        Notif["Notification Services"]
     end
 
-    Client -->|HTTP REST| FiltersRes
-    Client -->|HTTP REST| GridMetaRes
-    Client -->|HTTP REST| SavedFilterRes
-    Client -->|HTTP REST| SharedFilterRes
+    UI -->|HTTP / REST API| FR
+    UI -->|HTTP / REST API| GMR
+    UI -->|HTTP / REST API| SFR
+    UI -->|HTTP / REST API| ShFR
 
-    FiltersRes --> FilterShareUtil
-    SavedFilterRes --> GridOverrideUtil
-    GridMetaRes --> GridJsonUtil
-    GridOverrideUtil --> GridJsonUtil
+    FR --> LPC
+    GMR --> LPC
+    SFR --> LPC
+    ShFR --> LPC
 
-    FiltersRes --> ObjLocal
-    GridMetaRes --> ObjDefLocal
-    SavedFilterRes --> AccountUtils
-    SharedFilterRes --> LiberalPerm
+    FR --> OELS
+    FR --> ODLS
+    GMR --> OELS
+    SFR --> OELS
+    ShFR --> AE
+    ShFR --> Notif
+
+    GOU --> GJU
+    SFR --> GOU
+    GMR --> GOU
 ```
 
-### Analysis Summary
+### Module Summary
 
-| Key | Value |
+| Metric | Count |
 | :--- | :--- |
 | Custom Class Count | 9 |
 | Generated Class Count | 53 |
 
 ---
 
-## Class & Method Reference
+## API Contracts & DTO Models
 
-The module contains 9 custom implementation classes located under `modules/govcon360/nl-data-headless/nl-data-headless-impl/src/main/java/nl/govcon/headless/data/internal/`. Below is the complete catalog of classes, their annotations, package paths, injected dependencies, and method signatures.
+The module defines primary REST API contracts (`apiContracts`) and supporting Data Transfer Objects (`dtoModels`) to structure request payloads and responses.
 
-| Class | Package / Annotations | Relationships (Extends / Implements / Injected Dependencies) | Method | Input Parameters | Return Type | Description & Dependencies |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **FiltersResourceImpl** | `nl.govcon.headless.data.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseFiltersResourceImpl`<br/>**Injected:** `ObjectEntryManagerRegistry`, `ObjectDefinitionLocalService`, `ObjectEntryLocalService`, `ObjectFieldLocalService`, `UserLocalService`, `AccountUtils`, `HttpServletRequest` | `_buildDynamicTable`<br/>`_buildPicklistOption`<br/>`_buildSharedFilterItemFromOlsEntries`<br/>`_columnEq`<br/>`_getBoolean`<br/>`_getDate`<br/>`_getDouble`<br/>`_getFieldMap`<br/>`_getLong`<br/>`_getSharedUserInfos`<br/>`_getString`<br/>`_queryFilterShareIdsByActiveAndSavedFilterId` | `ObjectDefinition objectDefinition`<br/>`Map<String,Object> props, String key`<br/>`Long savedFilterId, com.liferay.object.model.ObjectEntry shareOE, Map<String,Object> shareProps, Map<String,?> role, com.liferay.object.model.ObjectEntry savedFilterOE, Map<String,Object> savedFilterProps`<br/>`DynamicObjectDefinitionTable dynamicTable, ObjectField objectField, String value`<br/>`Map<String,Object> props, String key`<br/>`Map<String,Object> props, String key`<br/>`Map<String,Object> props, String key`<br/>`ObjectDefinition objectDefinition`<br/>`Map<String,Object> props, String key`<br/>`long companyId, long savedFilterId, DefaultDTOConverterContext dtoConverterContext`<br/>`Map<String,Object> props, String key`<br/>`ObjectDefinition filterShareDef, long savedFilterId` | `DynamicObjectDefinitionTable`<br/>`PicklistOption`<br/>`SharedFilterItem`<br/>`Predicate`<br/>`Boolean`<br/>`Date`<br/>`Double`<br/>`Map<String,ObjectField>`<br/>`Long`<br/>`SharedUserInfo[]`<br/>`String`<br/>`List<Long>` | REST resource implementation managing filter retrieval, building dynamic tables, and processing shared filter mappings. Depends on DTOs and `FilterShareUtil`. |
-| **GridMetadataResourceImpl** | `nl.govcon.headless.data.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseGridMetadataResourceImpl`<br/>**Injected:** `LocalObjectEntryQuery`, `ObjectEntryLocalService`, `ObjectDefinitionLocalService`, `AccountUtils` | `_applyGuestOverrides`<br/>`_applyUserPreferences`<br/>`_buildDataSourceConfig`<br/>`_buildDisplayConfiguration`<br/>`_buildExportConfiguration`<br/>`_buildExternalSourceConfiguration`<br/>`_buildFilterConfiguration`<br/>`_buildGridType`<br/>`_buildPaginationConfig`<br/>`_buildPersonalizationConfiguration`<br/>`_buildPicklistOption`<br/>`_buildPicklistOption` | `GridDefinitionResponse response`<br/>`GridDefinitionResponse response, long companyId, String gridKey`<br/>`Map<String,Object> props`<br/>`Map<String,Object> props`<br/>`Map<String,Object> props, PicklistOption displayFormat`<br/>`Map<String,Object> props`<br/>`Map<String,Object> props`<br/>`Map<String,Object> props`<br/>`Map<String,Object> props`<br/>`Map<String,Object> props`<br/>`Map<String,Object> props, String key`<br/>`Map<String,Object> props, String key, String defaultKey, String defaultName` | `void`<br/>`void`<br/>`DataSourceConfig`<br/>`DisplayConfiguration`<br/>`ExportConfiguration`<br/>`ExternalSourceConfig`<br/>`FilterConfiguration`<br/>`String`<br/>`PaginationConfig`<br/>`PersonalizationConfiguration`<br/>`PicklistOption`<br/>`PicklistOption` | Provides grid metadata definitions, configuration mapping, and user preference overrides. Depends on Liferay object services and `GridJsonUtil`. |
-| **SavedFilterResourceImpl** | `nl.govcon.headless.data.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseSavedFilterResourceImpl`<br/>**Injected:** `LocalObjectEntryQuery`, `ObjectDefinitionLocalService`, `ObjectEntryLocalService`, `ObjectFieldLocalService`, `AccountUtils` | `_buildDynamicTable`<br/>`_buildPicklistOption`<br/>`_buildSavedFilterResponse`<br/>`_columnEq`<br/>`_errorResponse`<br/>`_getBoolean`<br/>`_getFieldMap`<br/>`_getString`<br/>`_gridKeyExists`<br/>`_requireOwnedFilter`<br/>`_serviceContext`<br/>`_toFilterDefinitionJson` | `ObjectDefinition objectDefinition`<br/>`Map<String,Object> props, String key`<br/>`long companyId, DTOConverterContext dtoConverterContext, com.liferay.object.rest.dto.v1_0.ObjectEntry entry, ObjectDefinition savedFilterDef`<br/>`DynamicObjectDefinitionTable dynamicTable, ObjectField objectField, String value`<br/>`String message`<br/>`Map<String,Object> props, String key`<br/>`ObjectDefinition objectDefinition`<br/>`Map<String,Object> props, String key`<br/>`ObjectDefinition gridTableDef, String gridKey`<br/>`long companyId, long userId, Long savedFilterId, DTOConverterContext dtoConverterContext`<br/>`none`<br/>`Map<String,?> value` | `DynamicObjectDefinitionTable`<br/>`PicklistOption`<br/>`SavedFilterItem`<br/>`Predicate`<br/>`Response`<br/>`Boolean`<br/>`Map<String,ObjectField>`<br/>`String`<br/>`boolean`<br/>`ObjectEntry`<br/>`ServiceContext`<br/>`String` | Handles creation, updates, and validation of saved filters for users and accounts. Integrates with `LocalObjectEntryQuery` and `GridOverrideConstants`. |
-| **SharedFilterResourceImpl** | `nl.govcon.headless.data.internal.resource.v1_0`<br/>`@Component` | **Extends:** `BaseSharedFilterResourceImpl`<br/>**Injected:** `LocalObjectEntryQuery`, `ObjectDefinitionLocalService`, `ObjectEntryLocalService`, `AccountEntryLocalService`, `AccountEntryUserRelLocalService`, `UserLocalService`, `AccountUtils`, `EmailNotificationService`, `UserNotificationService` | `_buildFilterURL`<br/>`_buildShareParameters`<br/>`_buildErrorResponse` (omitted/helper)<br/>`_getLong`<br/>`_getString`<br/>`_isShareRecipient`<br/>`_prop`<br/>`_requireOwnedFilter`<br/>`_requireUnsharePermission`<br/>`_requireWriter`<br/>`_resolveUsersBulk`<br/>`_sendShareEmail` | `none`<br/>`Map<String,Object> savedFilterProperties, User recipient`<br/>`Map<String,Object> props, String key`<br/>`Map<String,Object> props, String key`<br/>`Map<String,Object> shareProperties, long userId`<br/>`String key`<br/>`long companyId, long userId, Long savedFilterId, DTOConverterContext dtoConverterContext`<br/>`long companyId, long userId, long sharerUserId, Map<String,Object> shareProperties, DTOConverterContext dtoConverterContext`<br/>`long companyId, long userId`<br/>`long companyId, java.util.Set<Long> userIds`<br/>`long companyId, Long savedFilterId, Map<String,Object> savedFilterProperties, User recipient` | `String`<br/>`Map<String,Object>`<br/>`Long`<br/>`String`<br/>`boolean`<br/>`String`<br/>`ObjectEntry`<br/>`void`<br/>`void`<br/>`Map<Long,User>`<br/>`void` | Manages sharing saved filters with other users, permission validation, email and user notifications. Depends on notification and account services. |
-| **FilterShareUtil** | `nl.govcon.headless.data.internal.util` | **Constructors:** Default<br/>**Injected:** None | `_getLong`<br/>`_toMap`<br/>`buildRoleMap`<br/>`buildSharedUserInfo`<br/>`buildSharedUserInfo`<br/>`extractPicklistKey`<br/>`getUserPortraitURL` | `Map<String,Object> props, String key`<br/>`String value`<br/>`String roleValue`<br/>`ObjectEntry shareEntry, User sharedUser`<br/>`com.liferay.object.model.ObjectEntry shareEntry, User sharedUser`<br/>`Object value`<br/>`User user` | `Long`<br/>`Map<String,Object>`<br/>`Map<String,String>`<br/>`SharedUserInfo`<br/>`SharedUserInfo`<br/>`String`<br/>`String` | Utility helper for processing filter share entries, role maps, user portraits, and picklist keys. |
-| **GridJsonUtil** | `nl.govcon.headless.data.internal.util` | **Constructors:** Default<br/>**Injected:** None | `_deepMergeJsonObject`<br/>`_getString`<br/>`getPicklistKey`<br/>`mergeJson`<br/>`parseJsonArray`<br/>`parseJsonLongMap`<br/>`parseJsonMap` | `JSONObject target, JSONObject source`<br/>`Map<String,Object> props, String key`<br/>`Map<String,Object> props, String key`<br/>`Map<String,Object> props, String propKey, JSONObject defaultJson`<br/>`Map<String,Object> props, String key`<br/>`Map<String,Object> props, String key`<br/>`Map<String,Object> props, String key` | `void`<br/>`String`<br/>`String`<br/>`String`<br/>`String[]`<br/>`Map<String,Long>`<br/>`Map<String,String>` | JSON parsing and deep-merge utility supporting grid metadata configuration handling. |
-| **GridOverrideConstants** | `nl.govcon.headless.data.internal.util` | **Constructors:** Default<br/>**Injected:** None | *(Constant definitions only; no methods)* | — | — | Holds constant definitions for grid configuration overrides. |
-| **GridOverrideUtil** | `nl.govcon.headless.data.internal.util` | **Constructors:** Default<br/>**Injected:** None | `_escapeFilterValue`<br/>`_getLong`<br/>`_getString`<br/>`_overrideArray`<br/>`_overrideLong`<br/>`_overrideMap`<br/>`_overrideString`<br/>`applyColumnOverrides`<br/>`applyPreferenceForOwner`<br/>`applyTableOverrides`<br/>`mergePreferenceInto` | `String value`<br/>`Map<String,Object> props, String key`<br/>`Map<String,Object> props, String key`<br/>`String[] current, String[] override`<br/>`Long current, Long override`<br/>`Map<String,String> current, Map<String,String> override`<br/>`String current, String override`<br/>`GridColumnDefinition[] columns, Map<String,Object> prefProps`<br/>`GridColumnDefinition[] columns, GridTableDefinition table, LocalObjectEntryQuery localQuery, ObjectDefinition objectDefinition, DTOConverterContext dtoConverterContext, long companyId, String gridKey, String ownerType, String ownerId`<br/>`GridTableDefinition table, Map<String,Object> prefProps`<br/>`GridPreferenceOverride target, LocalObjectEntryQuery localQuery, ObjectDefinition objectDefinition, DTOConverterContext dtoConverterContext, long companyId, String gridKey, String ownerType, String ownerId` | `String`<br/>`Long`<br/>`String`<br/>`String[]`<br/>`Long`<br/>`Map<String,String>`<br/>`String`<br/>`GridColumnDefinition[]`<br/>`GridColumnDefinition[]`<br/>`void`<br/>`void` | Applies table and column-level preferences, merges user/owner grid overrides, and escapes filter parameters. |
-| **LiberalPermissionChecker** | `nl.govcon.headless.data.internal.security.permission` | **Implements:** `PermissionChecker`<br/>**Constructors:** `(User user)` | `clone`<br/>`getCompanyId`<br/>`getGuestUserRoleIds`<br/>`getOwnerResourceBlockIds`<br/>`getOwnerRoleId`<br/>`getPermissionChecksMap`<br/>`getResourceBlockIds`<br/>`getRoleIds`<br/>`getUser`<br/>`getUserBag`<br/>`getUserId`<br/>`hasOwnerPermission` | `none`<br/>`none`<br/>`none`<br/>`long companyId, long groupId, String name, String actionId`<br/>`none`<br/>`none`<br/>`long companyId, long groupId, long userId, String name, String actionId`<br/>`long userId, long groupId`<br/>`none`<br/>`none`<br/>`none`<br/>`long companyId, String name, long primKey, long ownerId, String actionId` | `PermissionChecker`<br/>`long`<br/>`long[]`<br/>`List<Long>`<br/>`long`<br/>`Map<Object,Object>`<br/>`List<Long>`<br/>`long[]`<br/>`User`<br/>`UserBag`<br/>`long`<br/>`boolean` | Custom permission checker implementation bypassing restrictive checks where required by headless data endpoints. |
+### API Contracts
+- `FiltersResource`
+- `GridMetadataResource`
+- `SavedFilterResource`
+- `SharedFilterResource`
+
+### DTO Models
+- `CreateFilterRequestBody`, `CreateFilterResponse`
+- `DataSourceConfig`, `DefaultSort`, `DisplayConfiguration`, `ExportConfiguration`, `ExportFormatConfig`, `ExternalSourceConfig`
+- `Filter`, `FilterConfiguration`, `FiltersResponse`
+- `GridColumnDefinition`, `GridDefinitionResponse`, `GridPreferenceOverride`, `GridSummary`, `GridTableDefinition`
+- `PaginationConfig`, `PersonalizationConfiguration`, `PicklistOption`, `RecommendedFilterItem`
+- `SavedFilterItem`, `SearchConfig`, `SecurityConfiguration`, `Share`, `ShareEntry`
 
 ---
 
-## Module Configurations & Embedded Frontend
+## Class & Method Reference
 
-The module includes REST configuration files, OpenAPI specifications, and OSGi property files defining endpoint mappings and application bindings.
+### Custom Classes
 
-### Configuration Files Inventory
+| Class | Package / Annotations | Relationships (Extends / Implements / Injected Dependencies) | Method | Input Parameters | Return Type | Description & Dependencies |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **FiltersResourceImpl** | `nl.govcon.headless.data.internal.resource.v1_0`<br /><br />`@Component` | **Extends:** `BaseFiltersResourceImpl`<br /><br />**Injected:** `ObjectEntryManagerRegistry`, `ObjectDefinitionLocalService`, `ObjectEntryLocalService`, `ObjectFieldLocalService`, `UserLocalService`, `AccountUtils`, `HttpServletRequest` | `_buildDynamicTable`<br />`_buildPicklistOption`<br />`_buildSharedFilterItemFromOlsEntries`<br />`_columnEq`<br />`_getBoolean`<br />`_getDate`<br />`_getDouble`<br />`_getFieldMap`<br />`_getLong`<br />`_getSharedUserInfos`<br />`_getString`<br />`_queryFilterShareIdsByActiveAndSavedFilterId` | `ObjectDefinition objectDefinition`<br />`Map<String,Object> props, String key`<br />`Long savedFilterId, ObjectEntry shareOE, Map<String,Object> shareProps, Map<String,?> role, ObjectEntry savedFilterOE, Map<String,Object> savedFilterProps`<br />`DynamicObjectDefinitionTable dynamicTable, ObjectField objectField, String value`<br />`Map<String,Object> props, String key`<br />`Map<String,Object> props, String key`<br />`Map<String,Object> props, String key`<br />`ObjectDefinition objectDefinition`<br />`Map<String,Object> props, String key`<br />`long companyId, long savedFilterId, DefaultDTOConverterContext dtoConverterContext`<br />`Map<String,Object> props, String key`<br />`ObjectDefinition filterShareDef, long savedFilterId` | `DynamicObjectDefinitionTable`<br />`PicklistOption`<br />`SharedFilterItem`<br />`Predicate`<br />`Boolean`<br />`Date`<br />`Double`<br />`Map<String,ObjectField>`<br />`Long`<br />`SharedUserInfo[]`<br />`String`<br />`List<Long>` | Implements filter retrieval and management endpoints. Depends on Liferay Object services and account utilities. |
+| **GridMetadataResourceImpl** | `nl.govcon.headless.data.internal.resource.v1_0`<br /><br />`@Component` | **Extends:** `BaseGridMetadataResourceImpl`<br /><br />**Injected:** `LocalObjectEntryQuery`, `ObjectEntryLocalService`, `ObjectDefinitionLocalService`, `AccountUtils` | `_applyGuestOverrides`<br />`_applyUserPreferences`<br />`_buildDataSourceConfig`<br />`_buildDisplayConfiguration`<br />`_buildExportConfiguration`<br />`_buildExternalSourceConfiguration`<br />`_buildFilterConfiguration`<br />`_buildGridType`<br />`_buildPaginationConfig`<br />`_buildPersonalizationConfiguration`<br />`_buildPicklistOption`<br />`_buildPicklistOption` | `GridDefinitionResponse response`<br />`GridDefinitionResponse response, long companyId, String gridKey`<br />`Map<String,Object> props`<br />`Map<String,Object> props`<br />`Map<String,Object> props, PicklistOption displayFormat`<br />`Map<String,Object> props`<br />`Map<String,Object> props`<br />`Map<String,Object> props`<br />`Map<String,Object> props`<br />`Map<String,Object> props`<br />`Map<String,Object> props, String key`<br />`Map<String,Object> props, String key, String defaultKey, String defaultName` | `void`<br />`void`<br />`DataSourceConfig`<br />`DisplayConfiguration`<br />`ExportConfiguration`<br />`ExternalSourceConfig`<br />`FilterConfiguration`<br />`String`<br />`PaginationConfig`<br />`PersonalizationConfiguration`<br />`PicklistOption`<br />`PicklistOption` | Serves grid metadata definitions, columns, and layout configurations with guest and user preference overrides. |
+| **SavedFilterResourceImpl** | `nl.govcon.headless.data.internal.resource.v1_0`<br /><br />`@Component` | **Extends:** `BaseSavedFilterResourceImpl`<br /><br />**Injected:** `LocalObjectEntryQuery`, `ObjectDefinitionLocalService`, `ObjectEntryLocalService`, `ObjectFieldLocalService`, `AccountUtils` | `_buildDynamicTable`<br />`_buildPicklistOption`<br />`_buildSavedFilterResponse`<br />`_columnEq`<br />`_errorResponse`<br />`_getBoolean`<br />`_getFieldMap`<br />`_getString`<br />`_gridKeyExists`<br />`_requireOwnedFilter`<br />`_serviceContext`<br />`_toFilterDefinitionJson` | `ObjectDefinition objectDefinition`<br />`Map<String,Object> props, String key`<br />`long companyId, DTOConverterContext dtoConverterContext, ObjectEntry entry, ObjectDefinition savedFilterDef`<br />`DynamicObjectDefinitionTable dynamicTable, ObjectField objectField, String value`<br />`String message`<br />`Map<String,Object> props, String key`<br />`ObjectDefinition objectDefinition`<br />`Map<String,Object> props, String key`<br />`ObjectDefinition gridTableDef, String gridKey`<br />`long companyId, long userId, Long savedFilterId, DTOConverterContext dtoConverterContext`<br />*(none)*<br />`Map<String,?> value` | `DynamicObjectDefinitionTable`<br />`PicklistOption`<br />`SavedFilterItem`<br />`Predicate`<br />`Response`<br />`Boolean`<br />`Map<String,ObjectField>`<br />`String`<br />`boolean`<br />`ObjectEntry`<br />`ServiceContext`<br />`String` | Manages user-saved grid filters, supporting creation, validation, and ownership checks. |
+| **SharedFilterResourceImpl** | `nl.govcon.headless.data.internal.resource.v1_0`<br /><br />`@Component` | **Extends:** `BaseSharedFilterResourceImpl`<br /><br />**Injected:** `LocalObjectEntryQuery`, `ObjectDefinitionLocalService`, `ObjectEntryLocalService`, `AccountEntryLocalService`, `AccountEntryUserRelLocalService`, `UserLocalService`, `AccountUtils`, `EmailNotificationService`, `UserNotificationService` | `_buildFilterURL`<br />`_buildShareParameters`<br />`_errorResponse`<br />`_getLong`<br />`_getString`<br />`_isShareRecipient`<br />`_prop`<br />`_requireOwnedFilter`<br />`_requireUnsharePermission`<br />`_requireWriter`<br />`_resolveUsersBulk`<br />`_sendShareEmail` | *(none)*<br />`Map<String,Object> savedFilterProperties, User recipient`<br />`String message`<br />`Map<String,Object> props, String key`<br />`Map<String,Object> props, String key`<br />`Map<String,Object> shareProperties, long userId`<br />`String key`<br />`long companyId, long userId, Long savedFilterId, DTOConverterContext dtoConverterContext`<br />`long companyId, long userId, long sharerUserId, Map<String,Object> shareProperties, DTOConverterContext dtoConverterContext`<br />`long companyId, long userId`<br />`long companyId, java.util.Set<Long> userIds`<br />`long companyId, Long savedFilterId, Map<String,Object> savedFilterProperties, User recipient` | `String`<br />`Map<String,Object>`<br />`Response`<br />`Long`<br />`String`<br />`boolean`<br />`String`<br />`ObjectEntry`<br />`void`<br />`void`<br />`Map<Long,User>`<br />`void` | Handles sharing and unsharing saved filters across accounts and users, including email and in-app notifications. |
+| **FilterShareUtil** | `nl.govcon.headless.data.internal.util` | *(Utility class)* | `_getLong`<br />`_toMap`<br />`buildRoleMap`<br />`buildSharedUserInfo`<br />`buildSharedUserInfo`<br />`extractPicklistKey`<br />`getUserPortraitURL` | `Map<String,Object> props, String key`<br />`String value`<br />`String roleValue`<br />`ObjectEntry shareEntry, User sharedUser`<br />`com.liferay.object.model.ObjectEntry shareEntry, User sharedUser`<br />`Object value`<br />`User user` | `Long`<br />`Map<String,Object>`<br />`Map<String,String>`<br />`SharedUserInfo`<br />`SharedUserInfo`<br />`String`<br />`String` | Helper utility for mapping share entries, roles, and user portrait URLs. |
+| **GridJsonUtil** | `nl.govcon.headless.data.internal.util` | *(Utility class)* | `_deepMergeJsonObject`<br />`_getString`<br />`getPicklistKey`<br />`mergeJson`<br />`parseJsonArray`<br />`parseJsonLongMap`<br />`parseJsonMap` | `JSONObject target, JSONObject source`<br />`Map<String,Object> props, String key`<br />`Map<String,Object> props, String key`<br />`Map<String,Object> props, String propKey, JSONObject defaultJson`<br />`Map<String,Object> props, String key`<br />`Map<String,Object> props, String key`<br />`Map<String,Object> props, String key` | `void`<br />`String`<br />`String`<br />`String`<br />`String[]`<br />`Map<String,Long>`<br />`Map<String,String>` | Utility for parsing and deep-merging JSON metadata properties. |
+| **GridOverrideConstants** | `nl.govcon.headless.data.internal.util` | *(Constants class)* | *(None)* | *(None)* | *(None)* | Defines constant keys used in grid overrides and preferences. |
+| **GridOverrideUtil** | `nl.govcon.headless.data.internal.util` | *(Utility class)* | `_escapeFilterValue`<br />`_getLong`<br />`_getString`<br />`_overrideArray`<br />`_overrideLong`<br />`_overrideMap`<br />`_overrideString`<br />`applyColumnOverrides`<br />`applyPreferenceForOwner`<br />`applyTableOverrides`<br />`mergePreferenceInto` | `String value`<br />`Map<String,Object> props, String key`<br />`Map<String,Object> props, String key`<br />`String[] current, String[] override`<br />`Long current, Long override`<br />`Map<String,String> current, Map<String,String> override`<br />`String current, String override`<br />`GridColumnDefinition[] columns, Map<String,Object> prefProps`<br />`GridColumnDefinition[] columns, GridTableDefinition table, LocalObjectEntryQuery localQuery, ObjectDefinition objectDefinition, DTOConverterContext dtoConverterContext, long companyId, String gridKey, String ownerType, String ownerId`<br />`GridTableDefinition table, Map<String,Object> prefProps`<br />`GridPreferenceOverride target, LocalObjectEntryQuery localQuery, ObjectDefinition objectDefinition, DTOConverterContext dtoConverterContext, long companyId, String gridKey, String ownerType, String ownerId` | `String`<br />`Long`<br />`String`<br />`String[]`<br />`Long`<br />`Map<String,String>`<br />`String`<br />`GridColumnDefinition[]`<br />`GridColumnDefinition[]`<br />`void`<br />`void` | Utility methods for merging column and table preferences over default grid definitions. |
+| **LiberalPermissionChecker** | `nl.govcon.headless.data.internal.security.permission` | **Implements:** `PermissionChecker`<br /><br />**Constructors:** `LiberalPermissionChecker(User user)` | `clone`<br />`getCompanyId`<br />`getGuestUserRoleIds`<br />`getOwnerResourceBlockIds`<br />`getOwnerRoleId`<br />`getPermissionChecksMap`<br />`getResourceBlockIds`<br />`getRoleIds`<br />`getUser`<br />`getUserBag`<br />`getUserId`<br />`hasOwnerPermission` | *(none)*<br />*(none)*<br />*(none)*<br />`long companyId, long groupId, String name, String actionId`<br />*(none)*<br />*(none)*<br />`long companyId, long groupId, long userId, String name, String actionId`<br />`long userId, long groupId`<br />*(none)*<br />*(none)*<br />*(none)*<br />`long companyId, String name, long primKey, long ownerId, String actionId` | `PermissionChecker`<br />`long`<br />`long[]`<br />`List<Long>`<br />`long`<br />`Map<Object,Object>`<br />`List<Long>`<br />`long[]`<br />`User`<br />`UserBag`<br />`long`<br />`boolean` | Custom permission checker enforcing liberal evaluation rules for headless operations. |
 
-| File Path | File Type | Environment | Key Configuration Keys |
-| :--- | :--- | :--- | :--- |
-| `modules/govcon360/nl-data-headless/nl-data-headless-impl/rest-config.yaml` | YAML | COMMON | `apiDir`, `apiPackagePath`, `application`, `application.baseURI`, `application.className`, `application.name`, `author` |
-| `modules/govcon360/nl-data-headless/nl-data-headless-impl/rest-openapi.yaml` | YAML | COMMON | `info`, `info.license`, `info.license.name`, `info.license.url`, `info.title`, `info.description`, `info.version`, `openapi`, `paths`, `paths./grid-definitions/{gridKey}` |
-| `modules/govcon360/nl-data-headless/nl-data-headless-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/filters.properties` | PROPERTIES | COMMON | `api.version`, `osgi.jaxrs.application.select`, `osgi.jaxrs.resource` |
-| `modules/govcon360/nl-data-headless/nl-data-headless-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/grid-metadata.properties` | PROPERTIES | COMMON | `api.version`, `osgi.jaxrs.application.select`, `osgi.jaxrs.resource` |
-| `modules/govcon360/nl-data-headless/nl-data-headless-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/openapi.properties` | PROPERTIES | COMMON | `api.version`, `openapi.resource`, `openapi.resource.path`, `osgi.jaxrs.application.select`, `osgi.jaxrs.resource` |
-| `modules/govcon360/nl-data-headless/nl-data-headless-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/saved-filter.properties` | PROPERTIES | COMMON | `api.version`, `osgi.jaxrs.application.select`, `osgi.jaxrs.resource` |
-| `modules/govcon360/nl-data-headless/nl-data-headless-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/shared-filter.properties` | PROPERTIES | COMMON | `api.version`, `osgi.jaxrs.application.select`, `osgi.jaxrs.resource` |
+---
 
-### API Contracts & DTO Models
+## Module Configurations & Properties
 
-**API Contracts**
+The module includes the following configuration files and OSGi properties definitions:
 
-  \{props.apiContracts ? props.apiContracts.map((contract) => - \{contract\}
-) : [
-    "FiltersResource",
-    "GridMetadataResource",
-    "SavedFilterResource",
-    "SharedFilterResource"
-  ].map((contract) => - \{contract\}
-)\}
-
-**DTO Models**
-
-  \{props.dtoModels ? props.dtoModels.map((dto) => - \{dto\}
-) : [
-    "CreateFilterRequestBody", "CreateFilterResponse", "DataSourceConfig", "DefaultSort",
-    "DisplayConfiguration", "ExportConfiguration", "ExportFormatConfig", "ExternalSourceConfig",
-    "Filter", "FilterConfiguration", "FiltersResponse", "GridColumnDefinition",
-    "GridDefinitionResponse", "GridPreferenceOverride", "GridSummary", "GridTableDefinition",
-    "PaginationConfig", "PersonalizationConfiguration", "PicklistOption", "RecommendedFilterItem",
-    "SavedFilterItem", "SearchConfig", "SecurityConfiguration", "Share", "ShareEntry"
-  ].map((dto) => - \{dto\}
-)\}
+| File Path | File Type | Environment |
+| :--- | :--- | :--- |
+| `modules/govcon360/nl-data-headless/nl-data-headless-impl/rest-config.yaml` | YAML | COMMON |
+| `modules/govcon360/nl-data-headless/nl-data-headless-impl/rest-openapi.yaml` | YAML | COMMON |
+| `modules/govcon360/nl-data-headless/nl-data-headless-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/filters.properties` | PROPERTIES | COMMON |
+| `modules/govcon360/nl-data-headless/nl-data-headless-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/grid-metadata.properties` | PROPERTIES | COMMON |
+| `modules/govcon360/nl-data-headless/nl-data-headless-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/openapi.properties` | PROPERTIES | COMMON |
+| `modules/govcon360/nl-data-headless/nl-data-headless-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/saved-filter.properties` | PROPERTIES | COMMON |
+| `modules/govcon360/nl-data-headless/nl-data-headless-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/shared-filter.properties` | PROPERTIES | COMMON |

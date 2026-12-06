@@ -11,75 +11,70 @@ This page is for engineering and operations. It documents internal services, ext
 
 ## Module Architecture & Deployment
 
-The `agency-vendors` fragment is part of the `govcon-market-intelligence` collection, engineered to render vendor-specific intelligence data, metrics, and partnership options within the Liferay portal platform. It integrates custom client-side UI rendering with backend REST services and Liferay Commerce headless services.
+The `agency-vendors` UI component is structured as a modular frontend fragment within the `govcon-market-intelligence` collection. It combines HTML templates, stylesheets, and client-side JavaScript execution logic to present vendor-related intelligence and facilitate partnership actions against backend REST services.
 
 ```mermaid
 flowchart TD
-    subgraph Portal["Liferay Portal Client Environment"]
-        AV["agency-vendors (index.js)"]
-        FHTML["index.html Structure"]
-        FCSS["index.css Styles"]
-    end
+  subgraph Portal["Liferay Portal Platform"]
+    Fragment["agency-vendors Fragment (index.js / index.html)"]
+  end
 
-    subgraph Backend["Liferay Backend Services"]
-        RS["nl-govcon-grid-rest-service v1.0"]
-        CS["headless-commerce-admin-account v1.0"]
-    end
+  subgraph BackendServices["Backend Services"]
+    GridRest["nl-govcon-grid-rest-service v1.0"]
+    CommerceAdmin["headless-commerce-admin-account v1.0"]
+  end
 
-    AV -->|"POST /fetchRecommendedFilters"| RS
-    AV -->|"POST /o/headless-commerce-admin-account/.../accounts"| CS
-    AV -->|"DELETE /o/headless-commerce-admin-account/.../accounts/{id}"| CS
-    FHTML -.-> AV
-    FCSS -.-> AV
+  Fragment -- "POST /fetchRecommendedFilters" --> GridRest
+  Fragment -- "POST /accounts" --> CommerceAdmin
+  Fragment -- "DELETE /accounts/{accountId}" --> CommerceAdmin
 ```
 
-### File Inventory & Roles
+### File Roles & Folder Layout
 
-| File Path | Role & Responsibility |
-| :--- | :--- |
-| `fragments/govcon-market-intelligence/agency-vendors/index.js` | Core JavaScript logic, template handling, data escaping, and API interaction routines. |
-| `fragments/govcon-market-intelligence/agency-vendors/index.html` | Markup template structure for the vendor intelligence view. |
-| `fragments/govcon-market-intelligence/agency-vendors/index.css` | Component-specific styling rules. |
-| `fragments/govcon-market-intelligence/agency-vendors/configuration.json` | Fragment configuration schema and editable properties. |
-| `fragments/govcon-market-intelligence/agency-vendors/fragment.json` | Fragment metadata descriptor for Liferay deployment. |
+The fragment package located at `fragments/govcon-market-intelligence/agency-vendors` contains the following structural components:
+- `configuration.json`: Defines configurable fields and schema properties for the fragment instance.
+- `fragment.json`: Liferay fragment metadata descriptor identifying fragment keys, name, and resource mappings.
+- `index.css`: Stylesheet scoped specifically to the agency vendors visual components.
+- `index.html`: Markup layout template containing placeholder elements for vendor grids and modals.
+- `index.js`: Client-side runtime script handling data bindings, rendering callbacks, and API calls.
 
 ---
 
 ## Component Architecture
 
-The fragment is structured as a single composite frontend component that manages data rendering, template compilation, and asynchronous REST actions.
+The `agency-vendors` frontend fragment relies on procedural template generation and DOM manipulation routines rather than a traditional component framework.
 
-| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
+| Component / File | Props | State & Hooks | Child Components Rendered | Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
-| `agency-vendors` | `m` (model object), `meta` (metadata) | Local DOM state, template bindings | Info Icons, Copy Cells, Table Rows | Renders vendor records, UEI codes, award counts, and financial obligations with formatting. |
+| `fragments/govcon-market-intelligence/agency-vendors/index.js` | None (Runtime parameters `m`, `meta`, `str`, `template`) | DOM-driven local state via Liferay authentication context (`Liferay.authToken`) | Custom info icon spans, copy cell widgets, and dynamic table rows | Executes data formatting, string escaping, template interpolation, and vendor grid interactions |
 
 ---
 
 ## Functionality & Execution Workflows
 
-The following table details the client-side functions implemented in `fragments/govcon-market-intelligence/agency-vendors/index.js`:
+The JavaScript implementation exposes several utility and rendering functions to format vendor data, sanitize strings, and construct interactive elements within the market intelligence grid.
 
 | File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `fragments/govcon-market-intelligence/agency-vendors/index.js` | `vendorHasValue` | `v` | Boolean | `return v !== "" && v !== undefined && v !== null` | Validates that a property is populated. |
-| `fragments/govcon-market-intelligence/agency-vendors/index.js` | `vendorEscapeAttr` | `str` | String | `String(str).replace(...)` | Escapes special characters for safe attribute injection. |
-| `fragments/govcon-market-intelligence/agency-vendors/index.js` | `vendorPopulateTemplate` | `template`, `item` | String | `template.replace(...)` | Interpolates data into string templates. |
-| `fragments/govcon-market-intelligence/agency-vendors/index.js` | `vendorResolveKeywordMatchType` | `label` | String | `label.includes(...)` | Resolves keyword matching rules (`starts_with`, `ends_with`, `exact`, `contains`). |
-| `fragments/govcon-market-intelligence/agency-vendors/index.js` | `buildVendorInfoIcon` | `meta` | HTML String | Filter / Join location fields, return modal trigger span | Constructs the HTML structure for the vendor information icon with modal triggers. |
-| `fragments/govcon-market-intelligence/agency-vendors/index.js` | `buildParentVendorIcon` | `meta` | HTML String | Filter / Join location fields, return modal trigger span | Constructs the HTML structure for the parent vendor information icon. |
-| `fragments/govcon-market-intelligence/agency-vendors/index.js` | `render` (Recipient Name) | `m` | String / HTML | `vendorHasValue`, `buildVendorInfoIcon`, `renderCopyCell` | Renders recipient name column with copy functionality and auxiliary info icons. |
-| `fragments/govcon-market-intelligence/agency-vendors/index.js` | `render` (Recipient UEI) | `m` | String | `vendorHasValue` | Renders the recipient UEI or fallback placeholder `--`. |
-| `fragments/govcon-market-intelligence/agency-vendors/index.js` | `render` (Award Count) | `m` | String / Number | `vendorHasValue` | Renders the total award count or fallback placeholder `--`. |
-| `fragments/govcon-market-intelligence/agency-vendors/index.js` | `render` (Total Obligation) | `m` | String | `vendorHasValue`, `convertToUSDFormat` | Renders formatted USD total obligations or fallback placeholder `--`. |
+| `fragments/govcon-market-intelligence/agency-vendors/index.js` | `vendorHasValue` | `v` | Boolean | Checks `v !== "" && v !== undefined && v !== null` | Validates whether a given value is populated. |
+| `fragments/govcon-market-intelligence/agency-vendors/index.js` | `vendorEscapeAttr` | `str` | String | String replacement operations on `&`, `"`, and `'` | Sanitizes attribute strings to prevent HTML injection. |
+| `fragments/govcon-market-intelligence/agency-vendors/index.js` | `vendorPopulateTemplate` | `template`, `item` | String | `template.replace` | Populates template placeholders with corresponding item values. |
+| `fragments/govcon-market-intelligence/agency-vendors/index.js` | `vendorResolveKeywordMatchType` | `label` | String (`starts_with`, `ends_with`, `exact`, `contains`) | `label.includes` | Resolves keyword matching rules based on filter label strings. |
+| `fragments/govcon-market-intelligence/agency-vendors/index.js` | `buildVendorInfoIcon` | `meta` | HTML String | Filters address metadata and constructs info icon HTML with modal callbacks | Builds a subsidiary info modal trigger icon using vendor address lines. |
+| `fragments/govcon-market-intelligence/agency-vendors/index.js` | `buildParentVendorIcon` | `meta` | HTML String | Filters parent address metadata and constructs info icon HTML | Builds a parent vendor info modal trigger icon using address attributes. |
+| `fragments/govcon-market-intelligence/agency-vendors/index.js` | `render` (Vendor Name) | `m` | HTML String / Text | `vendorHasValue`, `buildVendorInfoIcon`, `renderCopyCell` | Renders the vendor name cell, including info icon and copy utilities. |
+| `fragments/govcon-market-intelligence/agency-vendors/index.js` | `render` (Vendor UEI) | `m` | String | `vendorHasValue` | Renders vendor Unique Entity Identifier (UEI) or fallback placeholder `--`. |
+| `fragments/govcon-market-intelligence/agency-vendors/index.js` | `render` (Award Count) | `m` | String / Number | `vendorHasValue` | Renders total award count or fallback placeholder `--`. |
+| `fragments/govcon-market-intelligence/agency-vendors/index.js` | `render` (Total Obligation) | `m` | String | `vendorHasValue`, `convertToUSDFormat` | Formats total obligation currency values to USD format or fallback `--`. |
 
 ---
 
 ## API Integration, Routing & State Flow
 
-The fragment communicates with custom grid recommendation services and Liferay Commerce administrative endpoints.
+The fragment interacts directly with Liferay headless and custom REST services via the browser `fetch` API, securing requests using `Liferay.authToken`.
 
 | Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
 | :--- | :--- | :--- | :--- |
-| `vendorFetchRecommendedFilters` | POST | `${window.location.origin}/o/nl-govcon-grid-rest-service/v1.0/fetchRecommendedFilters?p_auth=${Liferay.authToken}` | Body: `JSON.stringify({ gridName: "Vendor" })`<br/>Client: `fetch`<br/>Error Handling: `.catch(...)` |
-| `vendorAddPartner` | POST | `${window.location.origin}/o/headless-commerce-admin-account/v1.0/accounts?p_auth=${Liferay.authToken}` | Body: `JSON.stringify(requestData)`<br/>Client: `fetch`<br/>Error Handling: `.catch(...)` |
-| `vendorRemovePartner.<callback@853:80>` | DELETE | `${window.location.origin}/o/headless-commerce-admin-account/v1.0/accounts/${accountId}?p_auth=${Liferay.authToken}` | Client: `fetch`<br/>Error Handling: `try/catch` |
+| `vendorFetchRecommendedFilters` | POST | `${window.location.origin}/o/nl-govcon-grid-rest-service/v1.0/fetchRecommendedFilters?p_auth=${Liferay.authToken}` | Body: `JSON.stringify({ gridName: "Vendor" })`<br/>Error handling: `.catch(...)` |
+| `vendorAddPartner` | POST | `${window.location.origin}/o/headless-commerce-admin-account/v1.0/accounts?p_auth=${Liferay.authToken}` | Body: `JSON.stringify(requestData)`<br/>Error handling: `.catch(...)` |
+| `vendorRemovePartner.<callback@853:80>` | DELETE | `${window.location.origin}/o/headless-commerce-admin-account/v1.0/accounts/${accountId}?p_auth=${Liferay.authToken}` | Error handling: `try/catch` block |

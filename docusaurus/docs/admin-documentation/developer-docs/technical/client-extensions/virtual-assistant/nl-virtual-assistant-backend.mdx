@@ -2,60 +2,87 @@
 id: "nl-virtual-assistant-backend"
 title: "nl-virtual-assistant-backend"
 sidebar_position: 2
-description: "Detailed architecture and configuration reference for the nl-virtual-assistant-backend client extension."
+description: "Detailed architecture, component hierarchy, and integration reference for nl-virtual-assistant-backend."
 ---
 
 :::warning[INTERNAL]
 This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
 :::
 
-# nl-virtual-assistant-backend
-
 ## Module Architecture & Deployment
 
-The `nl-virtual-assistant-backend` extension operates as a server-side client extension configured to interface with the platform via dedicated OAuth scopes. It establishes secure service-to-service and user-agent communication channels, enabling natural language processing workflows to access object definitions, messaging threads, catalog items, and search indices without manual administrative overrides.
+The `nl-virtual-assistant-backend` client extension provides backend integration and OAuth capabilities for the natural language virtual assistant domain. It defines specific user agent OAuth scopes required to interact with custom objects, user administration, search experiences, and headless commerce endpoints.
 
 ```mermaid
 flowchart TD
-    subgraph Extension["Client Extension: nl-virtual-assistant-backend"]
+    subgraph ClientExtension["Client Extension: nl-virtual-assistant-backend"]
         OAuthConfig["OAuth Application User Agent Config"]
     end
 
-    subgraph Platform["Platform Headless & Object APIs"]
-        Delivery["Headless Delivery & Commerce"]
-        Objects["Object REST APIs (Avatar, Model, Question, Setting, Message, Thread)"]
-        Search["Search & Experiences APIs"]
+    subgraph LiferayPlatform["Liferay Platform Services"]
+        ObjectREST["Object Admin REST & Headless Delivery"]
+        SearchREST["Search Experiences & Portal Search REST"]
+        CommerceREST["Headless Commerce Admin & Delivery"]
     end
 
-    OAuthConfig -->|Authenticates & Authorizes| Objects
-    OAuthConfig -->|Authorizes Headless Calls| Delivery
-    OAuthConfig -->|Executes Search Queries| Search
+    OAuthConfig -->|Authenticates & Authorizes| ObjectREST
+    OAuthConfig -->|Authorizes Queries| SearchREST
+    OAuthConfig -->|Authorizes Operations| CommerceREST
 ```
+
+### Build & Configuration Metadata
+
+| Property | Value |
+| :--- | :--- |
+| **Extension Name** | `nl-virtual-assistant-backend` |
+| **Extension Path** | `client-extensions/virtual-assistant/nl-virtual-assistant-backend` |
+| **Domain** | `virtual-assistant` |
+| **Category** | `client-extensions-detail` |
+
+---
 
 ## Component Architecture
 
-Since `nl-virtual-assistant-backend` is strictly an OAuth user-agent configuration extension, it does not package runtime UI components or custom Java backend modules. Its architecture is defined entirely by its authorization scopes and integration endpoints.
+Since this extension targets backend integration through client extension definitions, its architectural footprint consists entirely of OAuth application user agent configurations and associated permission scopes rather than UI component hierarchies or internal functions.
 
-| Component / Configuration | Type | Target System | Responsibility |
+| Component / Configuration | Scope Type | Target Services & APIs | Responsibility |
 | :--- | :--- | :--- | :--- |
-| `nl-virtual-assistant-oauth-application-user-agent` | `oAuthApplicationUserAgent` | Platform Headless & Object Layers | Grants scoped administrative and delivery permissions for virtual assistant interactions. |
+| Virtual Assistant OAuth Application User Agent | `oAuthApplicationUserAgent` | Custom objects (`c_avatar`, `c_model`, `c_question`, `c_setting`, `c_message`, `c_thread`, `c_scope`, `c_permission`, `c_accesslog`), Headless Delivery, Search REST, and Commerce APIs | Grants administrative and delivery-level access across virtual assistant data structures, headless delivery channels, search REST endpoints, and commerce catalogs. |
+
+---
 
 ## Functionality & Execution Workflows
 
-Execution workflows governed by this backend extension rely on OAuth token exchange using the pre-configured permission scopes. 
+No custom frontend execution functions, hooks, or internal backend classes were detected in this extension package. Execution relies entirely on declarative client extension configurations processed by the platform container.
 
-| File / Context | Function / Workflow | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| File / Artifact | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| OAuth User Agent | Token Generation & Scoped Request Execution | Client Credentials / User Agent Context | Bearer Token with assigned scopes | Platform OAuth Provider $\rightarrow$ Headless APIs | Authorizes automated requests against object entries, messaging threads, and search indices. |
+| `Client Extension Config` | `n/a` | `n/a` | `n/a` | `n/a` | No local execution functions or code hooks detected; purely declarative configuration. |
+
+---
 
 ## API Integration, Routing & State Flow
 
-The extension secures interactions across several functional domains via explicit OAuth scopes. The table below outlines the integrated functional areas and their associated permission boundaries.
+The integration relies on pre-configured OAuth scopes defined within the client extension descriptor. These scopes authorize headless requests across multiple Liferay subsystems.
 
-| Owner / Function | HTTP Method | Endpoint Group | Request / Response & Error Handling |
-| :--- | :--- | :--- | :--- |
-| Avatar & Model Domain | `GET`, `POST`, `PUT`, `DELETE` | `/o/c/avatars`, `/o/c/models` | Secured via `c_avatar.everything` and `c_model.everything`. Returns JSON object payloads. |
-| Messaging & Threading | `GET`, `POST`, `PUT`, `DELETE` | `/o/c/messages`, `/o/c/threads`, `/o/c/questions` | Secured via `c_message.everything`, `c_thread.everything`, and `c_question.everything`. |
-| Settings & Access Logs | `GET`, `POST`, `PUT` | `/o/c/settings`, `/o/c/accesslogs` | Secured via `c_setting.everything`, `c_scope.everything`, `c_permission.everything`, and `c_accesslog.everything`. |
-| Headless Delivery & Commerce | `GET`, `POST` | `/o/headless-delivery/*`, `/o/headless-commerce/*` | Secured via Liferay Headless Delivery, Commerce Admin/Catalog, and Order scopes. |
-| Search & Experiences | `GET`, `POST` | `/o/search-experiences/*`, `/o/portal-search/*` | Secured via Search Experiences REST and Portal Search REST scopes. |
+### OAuth Scopes Reference
+
+| Scope Key | Subsystem / Domain | Permission Level |
+| :--- | :--- | :--- |
+| `c_avatar.everything` | Virtual Assistant Objects | Full Access |
+| `c_model.everything` | Virtual Assistant Objects | Full Access |
+| `c_question.everything` | Virtual Assistant Objects | Full Access |
+| `c_setting.everything` | Virtual Assistant Objects | Full Access |
+| `c_message.everything` | Virtual Assistant Objects | Full Access |
+| `c_thread.everything` | Virtual Assistant Objects | Full Access |
+| `c_scope.everything` | Virtual Assistant Objects | Full Access |
+| `c_permission.everything` | Virtual Assistant Objects | Full Access |
+| `c_accesslog.everything` | Virtual Assistant Objects | Full Access |
+| `Liferay.Object.Admin.REST.everything` | Object Administration | Full Access |
+| `Liferay.Headless.Admin.User.everything` | User Administration | Full Access |
+| `Liferay.Headless.Delivery.everything` | Headless Delivery | Full Access |
+| `Liferay.Headless.Commerce.Admin.Catalog.everything` | Commerce Admin | Full Access |
+| `Liferay.Headless.Commerce.Delivery.Catalog.everything` | Commerce Delivery Catalog | Full Access |
+| `Liferay.Search.Experiences.REST.everything` | Search Experiences REST | Full Access |
+| `Liferay.Portal.Search.REST.everything` | Portal Search REST | Full Access |
+| `Liferay.Headless.Commerce.Delivery.Order.everything` | Commerce Delivery Order | Full Access |

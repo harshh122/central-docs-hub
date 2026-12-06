@@ -1,0 +1,85 @@
+---
+id: "awards"
+title: "Agency"
+sidebar_position: 10
+description: "Documentation for Agency."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Module Architecture & Deployment
+
+The `awards` fragment belongs to the `govcon-market-intelligence` collection and is structured as a client-side component rendered within the platform's UI framework. It manages dynamic filtering, search criteria selection, and account management operations through direct REST API interactions.
+
+### File Roles & Folder Structure
+
+The fragment package located at `fragments/govcon-market-intelligence/awards` contains the following structural configuration and implementation files:
+
+| File Name | Role & Responsibility |
+| :--- | :--- |
+| `configuration.json` | Defines configurable properties and field mappings for the fragment instance. |
+| `fragment.json` | Metadata descriptor specifying the fragment type, name, and resource entry points. |
+| `index.css` | Stylesheet containing scoped layout rules and component presentation styles. |
+| `index.html` | Markup template defining the DOM structure, filter containers, and view tables. |
+| `index.js` | Main client-side script containing event handlers, DataTables integrations, and API call routines. |
+
+```mermaid
+flowchart TD
+    subgraph Browser["Client Browser (Fragment Execution)"]
+        UI["index.html & index.css"]
+        JS["index.js (Client Controller)"]
+        DT["DataTables Integration"]
+    end
+
+    subgraph Platform["Liferay Platform Services"]
+        GridSvc["Grid REST Service (/o/nl-govcon-grid-rest-service)"]
+        AccountSvc["Commerce Admin Account API (/o/headless-commerce-admin-account)"]
+    end
+
+    UI --> JS
+    JS --> DT
+    JS -->|POST fetchRecommendedFilters| GridSvc
+    JS -->|POST /accounts & DELETE| AccountSvc
+```
+
+---
+
+## Component Architecture
+
+The fragment operates as a single-file Vanilla JavaScript and DOM controller component interacting with a server-backed data grid.
+
+| Component / Entry Point | Props / Inputs | State & Hooks | Child Elements / DOM Nodes | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `govcon-market-intelligence/awards` | Config attributes via `configuration.json` | DOM state, DataTables instance (`listViewTable`), Filter rows | `#agency-filter-container-rows`, `#appliedFilters`, `listViewTable` | Renders the awards data grid, manages search parameters, and processes account mutations. |
+
+---
+
+Functionality & Execution Workflows
+
+The `index.js` script implements core utilities for string sanitization, criteria selection, filter management, and grid reloads.
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `fragments/govcon-market-intelligence/awards/index.js` | `escapeAttr` | `str` | Sanitized String | `String(str).replace(...)` | Escapes special characters to prevent HTML/XSS injection in rendered templates. |
+| `fragments/govcon-market-intelligence/awards/index.js` | `deleteAccount` | `accountId` | Promise / void | `window.confirmBeforeRemoval` | Prompts user confirmation before executing a deletion request against the account service. |
+| `fragments/govcon-market-intelligence/awards/index.js` | `addAsAccount` | `element` | Promise / void | `fetch`, `JSON.stringify`, `parseInt` | Collects element context and sends a POST request to create a commerce admin account. |
+| `fragments/govcon-market-intelligence/awards/index.js` | `filterResults` | None | void | `listViewTable.ajax.reload` | Triggers a data reload on the active DataTables view using current filter criteria. |
+| `fragments/govcon-market-intelligence/awards/index.js` | `resetResults` | None | void | `listViewTable.ajax.reload` | Resets active search parameters and reloads the data grid. |
+| `fragments/govcon-market-intelligence/awards/index.js` | `clearFilters` | None | void | `document.getElementById`, `container.querySelectorAll`, `addFilter`, `rows.forEach` | Clears all dynamic filter rows from the container and resets filter state. |
+| `fragments/govcon-market-intelligence/awards/index.js` | `getRequestKeyName` | `field` | String | `return map[field]` | Maps internal field identifiers to corresponding request payload keys. |
+| `fragments/govcon-market-intelligence/awards/index.js` | `selectSearchCriteria` | `criteria` | void | `$(\".agency-btn-toggel\").text`, `$` | Updates the search criteria toggle button label with the selected option. |
+| `fragments/govcon-market-intelligence/awards/index.js` | `showFilter` | None | void | `$(\"#appliedFilters\").empty`, `document.createElement`, `wrapper.appendChild` | Renders active filter pills dynamically inside the applied filters container. |
+
+---
+
+## API Integration, Routing & State Flow
+
+The fragment communicates with backend REST services using the native `fetch` API combined with platform authentication parameters.
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `fetchRecommendedFilters` | POST | `${window.location.origin}/o/nl-govcon-grid-rest-service/v1.0/fetchRecommendedFilters?p_auth=${Liferay.authToken}` | Sends `JSON.stringify({ gridName: "Agency" })`; errors handled via `.catch()` block. |
+| `deleteAccount.<callback>` | DELETE | `url` | Executes removal based on user confirmation; errors handled via `try/catch`. |
+| `addAsAccount` | POST | `${window.location.origin}/o/headless-commerce-admin-account/v1.0/accounts?p_auth=${Liferay.authToken}` | Sends `JSON.stringify(requestData)` to provision an account; errors handled via `.catch()` block. |

@@ -9,111 +9,105 @@ description: "Documentation for govcon-manageFilterList."
 This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
 :::
 
-## Architectural Overview & System Flow
+## Module Architecture & Deployment
 
-The `govcon-manageFilterList` module is a React-based Liferay custom element client extension packaged under `client-extensions/govcon/govcon-manageFilterList`. It provides comprehensive filter management capabilities, allowing users to view, edit, sort, page, and share filter configurations across grid layouts.
+The `govcon-manageFilterList` client extension is a custom element built using React, Vite, and TanStack Query, designed to run within the Liferay portal platform. It is packaged under the `client-extensions/govcon/govcon-manageFilterList` directory and structured as a self-contained frontend micro-application that registers a custom web component (`govcon-managefilterlist`).
 
 ```mermaid
 flowchart TD
-  subgraph ClientExtension ["govcon-manageFilterList Client Extension"]
-    Index["src/index.tsx (Custom Element)"] --> App["src/App.tsx"]
-    App --> MainComp["ManageFilterList Component"]
-    MainComp --> DataTable["ManageFilterListDataTable"]
-    DataTable --> SavedList["SavedFilterList"]
-    DataTable --> Editor["FilterEditor"]
-    DataTable --> ShareModal["SharePeopleModal"]
+  subgraph Client["Client Extension (govcon-manageFilterList)"]
+    Index["src/index.tsx (Web Component Entry)"] --> App["src/App.tsx (Root App)"]
+    App --> Main["src/elements/manageFilterList/manage-flter-list.tsx"]
+    Main --> DT["ManageFilterListDataTable"]
+    DT --> List["SavedFilterList"]
+    DT --> Editor["FilterEditor"]
+    DT --> Share["SharePeopleModal"]
     Editor --> Row["FilterRow"]
     Row --> Select["ValueSelect2"]
-    ShareModal --> Avatar["SharedUserAvatar"]
-    ShareModal --> UserSelect["SiteUserSelect2"]
-    ShareModal --> Viewer["ViewerDropdown"]
   end
-
-  subgraph LiferayBackend ["Liferay Backend / Portal"]
-    API["Liferay REST Endpoints"]
-    Auth["Liferay AuthToken & Session"]
+  subgraph Liferay["Liferay Platform"]
+    Main -->|liferayFetch / GET| API["Liferay Backend / REST Endpoints"]
   end
-
-  MainComp -.->|"liferayFetch (GET / POST)"| API
-  Index -.->|"window.Liferay.authToken"| Auth
 ```
 
----
+### Module Configuration & Assembly
 
-## Module Architecture & Deployment
-
-The extension relies on Vite for bundling, packing output files into the `static` directory through the `.vite` assembly target. It is defined as a custom element with the tag name `govcon-managefilterlist`.
-
-| Parameter / Metric | Value / Detail |
+| Attribute | Value |
 | :--- | :--- |
 | **Extension Name** | `govcon-manageFilterList` |
 | **Extension Path** | `client-extensions/govcon/govcon-manageFilterList` |
-| **Category** | `client-extensions-detail` |
-| **Domain** | `govcon` |
 | **HTML Element Name** | `govcon-managefilterlist` |
 | **Friendly URL Mapping** | `manageFilterList` |
-| **Module File Count** | 8 files (`component`: 3, `api`: 1) |
-| **Build Assembly** | From `.vite` into `static` |
+| **Type** | `customElement` |
+| **ESM Enabled** | `true` |
+| **Build Assembly** | Copy from `.vite` into `static` |
+| **Root Evidence Files** | `client-extension.yaml`, `package.json` |
+
+### External Dependencies
+
+The extension consumes the following external packages and tooling plugins:
+- `@eslint/js`, `eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`, `typescript-eslint`, `globals`
+- `@tanstack/react-query`
+- `@vitejs/plugin-react`, `vite`
+- `react`, `react-dom`
+- `path`, `url`
 
 ---
 
 ## Component Architecture
 
-The user interface is organized into a modular component tree managing states such as pagination, sorting, active filters, and sharing dialogs.
+The frontend is structured around a central management component (`ManageFilterList`) which renders a data table (`ManageFilterListDataTable`) managing saved filter states, list views, editor panels, and sharing modals.
 
 | Component | Props | State & Hooks | Child Components Rendered | Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
-| **App** | None | None | `ManageFilterList` | Top-level application container wrapper. |
-| **SaveFilterModal** | `open`, `filterName`, `gridKey`, `users`, `onFilterNameChange`, `onSave`, `onClose` | None | None | Dialog modal prompting for a saved filter name and target grid key. |
-| **ValueSelect2** | `row`, `field`, `staticParameters`, `onChange` | Derived: `multiple`, `external`, `initialValues`, `selectedValues` | None | Field value selection control supporting single/multiple modes and external sources. |
-| **SharedUserAvatar** | `user` | State: `error` (bool)<br/>Derived: `hasKnownBrokenThumbnail` | None | Renders user avatars with fallback handling for broken thumbnails. |
-| **SavedFilterList** | `filters`, `loading`, `error`, `sortDescending`, `setSortDescending`, `currentPage`, `setCurrentPage`, `pageSize`, `setPageSize`, `onEdit`, `onAddPeople`, `onDelete` | Derived: `sortedFilters`, `totalPages`, `safePage`, `visible`, `start`, `end` | `SharedUserAvatar` | Paginated and sortable table listing all saved filters with management actions. |
-| **FilterRow** | `row`, `index`, `fields`, `onChange`, `onAdd`, `onRemove`, `staticParameters` | Derived: `field`, `range`, `currentRange` | `ValueSelect2` | Represents an individual filter criterion row within the filter builder. |
-| **ViewerDropdown** | `person`, `openId`, `onToggle`, `onRemove` | Derived: `isOpen`, `id` | None | Dropdown component for managing shared access permissions per user. |
-| **SiteUserSelect2** | `users`, `onSelect`, `dropdownParentSelector` | None | None | Select dropdown for searching and selecting site users. |
-| **SharePeopleModal** | `filter`, `selectedPeople`, `availablePeople`, `onClose`, `onSave` | State: `draftPeople`, `saving`, `error`, `addPeopleOpen`, `openViewerId`, `modalHost`<br/>Derived: `draftUserIds`, `selectablePeople`, `currentUserName` | `SharedUserAvatar`, `SiteUserSelect2`, `ViewerDropdown` | Modal dialog for sharing filters with other site users and managing permissions. |
-| **FilterEditor** | `filter`, `onBack`, `onSaved` | State: `gridKey`, `gridName`, `fields`, `staticParameters`, `rows`, `name`, `saving`, `loading`, `editorError`, `people`<br/>Derived: `owner` | `FilterRow`, `SharedUserAvatar`, `SiteUserSelect2`, `ViewerDropdown` | Interface for creating or editing complex filter criteria definitions. |
-| **ManageFilterListDataTable** | None | State: `filters`, `loading`, `error`, `sortDescending`, `currentPage`, `pageSize`, `editingFilter`, `shareFilter`, `sharePeople`, `shareAvailablePeople` | `FilterEditor`, `SavedFilterList`, `SharePeopleModal` | Main orchestration container coordinating between table listings, editors, and sharing modals. |
-| **ManageFilterList** | None | None | `ManageFilterListDataTable` | Custom element wrapper mounting the filter management data table. |
+| **App** | None | None | `ManageFilterList` | Root application entry wrapper. |
+| **SaveFilterModal** | `open`, `filterName`, `gridKey`, `users`, `onFilterNameChange`, `onSave`, `onClose` | None | None | Modal dialog for saving new filter configurations. |
+| **ValueSelect2** | `row`, `field`, `staticParameters`, `onChange` | Derived: `multiple`, `external`, `initialValues`, `selectedValues` | None | Field value selection component. |
+| **SharedUserAvatar** | `user` | State: `error` (bool)<br/>Derived: `hasKnownBrokenThumbnail` | None | Renders user avatars with fallback handling for broken images. |
+| **SavedFilterList** | `filters`, `loading`, `error`, `sortDescending`, `setSortDescending`, `currentPage`, `setCurrentPage`, `pageSize`, `setPageSize`, `onEdit`, `onAddPeople`, `onDelete` | Derived: `sortedFilters`, `totalPages`, `safePage`, `visible`, `start`, `end` | `SharedUserAvatar` | Paginated and sortable list view of saved user filters. |
+| **FilterRow** | `row`, `index`, `fields`, `onChange`, `onAdd`, `onRemove`, `staticParameters` | Derived: `field`, `range`, `currentRange` | `ValueSelect2` | Individual filter condition row editor. |
+| **ViewerDropdown** | `person`, `openId`, `onToggle`, `onRemove` | Derived: `isOpen`, `id` | None | Dropdown menu for managing filter viewers/permissions. |
+| **SiteUserSelect2** | `users`, `onSelect`, `dropdownParentSelector` | None | None | Select component for adding site users to filters. |
+| **SharePeopleModal** | `filter`, `selectedPeople`, `availablePeople`, `onClose`, `onSave` | State: `draftPeople`, `saving`, `error`, `addPeopleOpen`, `openViewerId`, `modalHost`<br/>Derived: `draftUserIds`, `selectablePeople`, `currentUserName` | `SharedUserAvatar`, `SiteUserSelect2`, `ViewerDropdown` | Modal interface for sharing filters with specific users and managing access permissions. |
+| **FilterEditor** | `filter`, `onBack`, `onSaved` | State: `gridKey`, `gridName`, `fields`, `staticParameters`, `rows`, `name`, `saving`, `loading`, `editorError`, `people`<br/>Derived: `owner` | `FilterRow`, `SharedUserAvatar`, `SiteUserSelect2`, `ViewerDropdown` | Comprehensive filter editing workspace. |
+| **ManageFilterListDataTable** | None | State: `filters`, `loading`, `error`, `sortDescending`, `currentPage`, `pageSize`, `editingFilter`, `shareFilter`, `sharePeople`, `shareAvailablePeople` | `FilterEditor`, `SavedFilterList`, `SharePeopleModal` | Main orchestrator component managing state and view switches (list vs. editor). |
+| **ManageFilterList** | None | None | `ManageFilterListDataTable` | Top-level custom element component container. |
 
 ---
 
 ## Functionality & Execution Workflows
 
-Core utility functions handle authentication token retrieval, API communication, date formatting, and grid field normalization.
+The extension implements utility functions for Liferay authentication token retrieval, HTTP fetching, payload extraction, and filter definition building.
 
 | File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `manage-flter-list.tsx` | `getLiferayAuthToken` | None | `string` | `window.Liferay.authToken` | Retrieves Liferay portal auth token from window context. |
-| `manage-flter-list.tsx` | `getBearerToken` | None | `string` | `document.getElementById`, `hiddenToken?.value?.trim` | Extracts bearer token from hidden DOM elements. |
-| `manage-flter-list.tsx` | `liferayFetch` | `url: string`, `init: RequestInit = {}` | `Promise<T>` | `getLiferayAuthToken`, `fetch`, `response.text()` | Asynchronous wrapper around `fetch` including Liferay credentials and auth headers. |
-| `manage-flter-list.tsx` | `extractFilters` | `payload: FiltersResponse \| SavedFilter[]` | `SavedFilter[]` | `Array.isArray` | Extracts filter array from diverse payload structures. |
-| `manage-flter-list.tsx` | `formatDate` | `value: string` | `string` | `Number.isNaN`, `date.getTime`, `Intl.DateTimeFormat` | Formats ISO date strings into localized short representations. |
-| `manage-flter-list.tsx` | `getFilterType` | `filter: SavedFilter` | `string` | `filter.gridTableKey?.name?.replace` | Resolves filter search type or grid table key name. |
-| `manage-flter-list.tsx` | `getNestedValue` | `source: any`, `path: string` | `any` | `path.split('.').reduce` | Traverses nested object properties via dot-notation path. |
-| `manage-flter-list.tsx` | `normalizeMetaKey` | `value: unknown`, `fallback = ''` | `string` | None | Normalizes metadata keys with a safe fallback. |
-| `manage-flter-list.tsx` | `getOperators` | `field: GridField` | `any` | `normalizeMetaKey`, `toLowerCase` | Determines applicable filter operators based on storage type and display format. |
-| `manage-flter-list.tsx` | `isRangeField` | `field: GridField` | `boolean` | `normalizeMetaKey`, `includes` | Checks if a grid field supports numeric or date range operations. |
-| `manage-flter-list.tsx` | `isExternalField` | `field: GridField` | `boolean` | `Boolean` | Checks if a grid field fetches options from an external source. |
-| `manage-flter-list.tsx` | `buildGridFields` | `data: GridDefinitionResponse` | `GridField[]` | `filter` | Filters and builds grid column definitions. |
-| `index.tsx` | `connectedCallback` | None | Void | `createRoot`, `this.root.render` | Custom element lifecycle callback mounting the React root. |
-| `index.tsx` | `disconnectedCallback` | None | Void | `this.root?.unmount` | Custom element lifecycle callback unmounting the React root. |
-| `vite.config.ts` | `assetFileNames` | `assetInfo` | `string` | None | Vite rollup output configuration naming assets consistently. |
+| `src/App.tsx` | `App` | None | JSX Element | Renders `ManageFilterList` | Main App component entry point. |
+| `src/elements/manageFilterList/components/SaveFilterModal/SaveFilterModal.tsx` | `SaveFilterModal` | `{open, filterName, gridKey, users, onFilterNameChange, onSave, onClose}: SaveFilterModalProps` | JSX Element / `null` | `users.map` | Renders the save filter dialog. |
+| `src/elements/manageFilterList/manage-flter-list.tsx` | `getLiferayAuthToken` | None | `string` | Reads `window.Liferay?.authToken` | Retrieves Liferay portal CSRF / auth token from the global window object. |
+| `src/elements/manageFilterList/manage-flter-list.tsx` | `getBearerToken` | None | `string` | `document.getElementById`, `hiddenToken?.value?.trim` | Retrieves bearer token from a hidden DOM element. |
+| `src/elements/manageFilterList/manage-flter-list.tsx` | `liferayFetch` | `url: string`, `init: RequestInit = {}` | `Promise<T>` | `getLiferayAuthToken`, `fetch`, `response.text()`, `JSON.parse` | Authenticated fetch wrapper injecting Liferay credentials and handling error responses. |
+| `src/elements/manageFilterList/manage-flter-list.tsx` | `extractFilters` | `payload: FiltersResponse \| SavedFilter[]` | `SavedFilter[]` | `Array.isArray` | Extracts filter array from varying API response payload structures. |
+| `src/elements/manageFilterList/manage-flter-list.tsx` | `formatDate` | `value: string` | `string` | `Number.isNaN`, `date.getTime`, `Intl.DateTimeFormat` | Formats ISO date strings into readable localized date formats. |
+| `src/elements/manageFilterList/manage-flter-list.tsx` | `getFilterType` | `filter: SavedFilter` | `string` | `filter.gridTableKey?.name?.replace` | Resolves filter type or search type display name. |
+| `src/elements/manageFilterList/manage-flter-list.tsx` | `getNestedValue` | `source: any`, `path: string` | `any` | `path.split`, `Array.prototype.reduce` | Navigates nested object properties using dot-notation paths. |
+| `src/elements/manageFilterList/manage-flter-list.tsx` | `normalizeMetaKey` | `value: unknown`, `fallback = ''` | `string` | Type checking | Normalizes metadata keys with a safe fallback value. |
+| `src/elements/manageFilterList/manage-flter-list.tsx` | `getOperators` | `field: GridField` | Array | `normalizeMetaKey`, `toLowerCase` | Determines valid filter operators based on field storage type and display format. |
+| `src/elements/manageFilterList/manage-flter-list.tsx` | `isRangeField` | `field: GridField` | `boolean` | `normalizeMetaKey`, `includes` | Checks if a grid field supports range filtering. |
+| `src/elements/manageFilterList/manage-flter-list.tsx` | `isExternalField` | `field: GridField` | `boolean` | `Boolean` | Checks if a field utilizes an external data source. |
+| `src/elements/manageFilterList/manage-flter-list.tsx` | `buildGridFields` | `data: GridDefinitionResponse` | `GridField[]` | `Array.prototype.filter` | Builds and filters valid column definitions from grid definition responses. |
+| `src/index.tsx` | `connectedCallback` | None | void | `createRoot`, `this.root.render` | Web component lifecycle callback mounting the React root. |
+| `src/index.tsx` | `disconnectedCallback` | None | void | `this.root?.unmount` | Web component lifecycle callback unmounting the React root. |
+| `vite.config.ts` | `assetFileNames` | `assetInfo` | `string` | Conditional string return (`index.css` or `[name][extname]`) | Vite build configuration hook for asset naming output. |
 
 ---
 
 ## API Integration, Routing & State Flow
 
-The extension communicates with backend services via authenticated HTTP requests using the `liferayFetch` utility.
-
 | Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
 | :--- | :--- | :--- | :--- |
-| `liferayFetch` (`manage-flter-list.tsx`) | `GET` | `url` (dynamic) | Sends requests with credentials and Liferay auth headers. Catches response text and throws formatted `Error` objects on non-2xx status codes. |
+| `liferayFetch` | `GET` | `url` | Sends authenticated requests with `credentials: 'include'` and Liferay auth headers. Parses JSON responses and throws detailed errors containing HTTP status and response text upon failure. |
 
----
-
-## Module Configurations
-
-| Configuration Key | Type | Friendly URL Mapping | HTML Element Name | Use ESM |
-| :--- | :--- | :--- | :--- | :--- |
-| `manageFilterList` | `customElement` | `manageFilterList` | `govcon-managefilterlist` | `true` |
+### Hooks & State Management
+- **React Hooks Used**: `useCallback`, `useEffect`, `useMemo`, `useRef`, `useState`
+- **Query Management**: `@tanstack/react-query` integrated for client-side data fetching and caching.
+- **Custom Element Integration**: Registered via custom element definition in `src/index.tsx`, managing React lifecycle mounts and unmounts inside standard DOM custom elements.

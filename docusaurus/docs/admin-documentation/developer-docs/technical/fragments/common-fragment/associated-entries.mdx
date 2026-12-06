@@ -2,66 +2,71 @@
 id: "associated-entries"
 title: "Associated entries"
 sidebar_position: 2
-description: "Detailed architecture and component reference for the associated-entries fragment within the common-fragment collection."
+description: "Detailed architecture and component reference for the Associated entries fragment."
 ---
 
 :::warning[INTERNAL]
 This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
 :::
 
-## Associated Entries Fragment Architecture & Deployment
+## Associated entries Fragment Architecture & Deployment
 
-The `associated-entries` fragment is part of the `common-fragment` collection, located under `fragments/common-fragment/associated-entries`. It provides encapsulated UI behavior, DOM manipulation logic, and asynchronous data fetching capabilities for rendering and managing associated entries within the platform's layout engine.
+The `associated-entries` fragment is housed within the `common-fragment` collection at `fragments/common-fragment/associated-entries`. It operates as a structured UI fragment with explicit configuration assets, styling, structure, and execution logic.
 
-### Fragment File Roles & Deployment Structure
+```mermaid
+flowchart TD
+    subgraph Fragment["Associated Entries Fragment"]
+        FConfig["configuration.json"] --> FIndex["index.js"]
+        FDesc["fragment.json"] --> FIndex
+        FCSS["index.css"] --> FHtml["index.html"]
+        FHtml --> FIndex
+    end
 
-The fragment package is defined by the following constituent files in `fragments/common-fragment/associated-entries`:
+    subgraph Backend["API Layer"]
+        API["POST endpoint"]
+    end
 
-| File Path / Name | Role & Responsibility |
+    FIndex -->|"fetch API (requestBody1)"| API
+```
+
+### File Roles and Directory Assets
+
+The fragment folder contains the following core files:
+
+| File Path | Role & Responsibility |
 | :--- | :--- |
-| `configuration.json` | Defines configurable properties, schema bindings, and customizable options exposed to page builders. |
-| `fragment.json` | Metadata descriptor specifying the fragment key, html/css/js entry points, and resource mappings. |
-| `index.css` | Scoped stylesheets governing the visual presentation of the fragment. |
-| `index.html` | Markup structure defining the DOM layout of the fragment. |
-| `index.js` | Primary execution script containing DOM manipulation workflows, modal state handlers, and API integration hooks. |
+| `fragments/common-fragment/associated-entries/configuration.json` | Fragment configuration properties and settings schema. |
+| `fragments/common-fragment/associated-entries/fragment.json` | Fragment metadata, deployment descriptors, and definition properties. |
+| `fragments/common-fragment/associated-entries/index.css` | Local styling rules scoped to the fragment DOM elements. |
+| `fragments/common-fragment/associated-entries/index.html` | Markup structure defining the template layout. |
+| `fragments/common-fragment/associated-entries/index.js` | Main client-side execution script handling DOM interactions and asynchronous operations. |
 
 ---
 
 ## Component Architecture
 
-```mermaid
-flowchart TD
-  subgraph Fragment["Associated Entries Fragment"]
-    HTML["index.html (DOM Structure)"] --> CSS["index.css (Styling)"]
-    HTML --> JS["index.js (Behavior & State)"]
-    JS --> Modals["hideAllModals() Workflow"]
-    JS --> API["fetch API (POST /url)"]
-  end
-  API --> Backend["Backend Services"]
-```
+The `associated-entries` fragment is structured around a single JavaScript entry file managing modal states and backend communication.
 
-The fragment is structured around a self-contained DOM markup template styled via local CSS and driven by event handlers and lifecycle hooks defined in `index.js`.
-
-| Component / Entry | Props / Configuration | State & Hooks | Child Elements / DOM Targets | Responsibility |
+| Component / File | Props | State & Hooks | Child Components Rendered | Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
-| `associated-entries` | Defined in `configuration.json` and `fragment.json` | DOM event bindings, modal state management | `$(".modal")`, `$(".modal-backdrop")`, `$("body")`, tables | Renders associated entries layout, manages modal cleanup, and populates subsidiary data via asynchronous calls. |
+| `fragments/common-fragment/associated-entries/index.js` | None | Local DOM state via jQuery selectors | None | Manages modal UI cleanup and subsidiary data population via POST requests. |
 
 ---
 
 ## Functionality & Execution Workflows
 
-The execution logic relies on jQuery-based DOM traversals and native browser `fetch` capabilities.
+The primary logic embedded within `index.js` revolves around DOM cleanup utilities and event callbacks.
 
 | File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `fragments/common-fragment/associated-entries/index.js` | `hideAllModals` | None | Void | `$(\".modal\").each`, `$`, `$(\"body\").removeClass`, `$(\".modal-backdrop\").remove` | Iterates over all active modals, removes the `modal-open` class from the body, and destroys backdrop elements to reset UI state. |
+| `fragments/common-fragment/associated-entries/index.js` | `hideAllModals` | None | Void / DOM mutation | `$(\".modal\").each`, `$(\"body\").removeClass`, `$(\".modal-backdrop\").remove` | Iterates over active modals, removes backdrop elements, and strips modal-open classes from the body. |
 
 ---
 
 ## API Integration, Routing & State Flow
 
-The fragment communicates with backend endpoints through asynchronous POST requests initialized during table population workflows.
+The fragment communicates asynchronously with backend endpoints through native `fetch` wrappers during callback execution phases.
 
 | Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
 | :--- | :--- | :--- | :--- |
-| `<callback@1:12>.populateSubsidiariesTable.<callback@130:36>` | `POST` | `url` | Sends `JSON.stringify(requestBody1)` payload via `fetch` client; errors are handled via `.catch()` blocks. |
+| `<callback@1:12>.populateSubsidiariesTable.<callback@130:36>` | POST | `url` | Sends `JSON.stringify(requestBody1)` via `fetch` with error management handled via `catch` blocks. |

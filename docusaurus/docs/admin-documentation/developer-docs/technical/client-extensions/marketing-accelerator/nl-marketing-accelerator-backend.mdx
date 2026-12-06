@@ -9,83 +9,39 @@ description: "Detailed architecture and client extension reference for nl-market
 This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
 :::
 
-## Architectural Overview & Flow
+## Overview & Architectural Context
 
-The `nl-marketing-accelerator-backend` client extension is a backend integration package deployed within the marketing-accelerator domain. It establishes OAuth-based service authentication and provisions specific granular scopes across headless delivery, object admin, and commerce administration APIs.
+The `nl-marketing-accelerator-backend` client extension provides server-side integrations, OAuth security definitions, and headless/object scope mappings for the marketing-accelerator domain. 
 
 ```mermaid
 flowchart TD
-    subgraph ClientExt["nl-marketing-accelerator-backend"]
-        OAuthConfig["OAuth Application User Agent"]
+    subgraph Extension["nl-marketing-accelerator-backend Client Extension"]
+        Config["OAuth Application User Agent Configuration"]
+    end
+    
+    subgraph Liferay["Liferay Platform Core"]
+        ObjectREST["Object Admin REST APIs"]
+        Delivery["Headless Delivery & Commerce APIs"]
+        AdminUser["Headless Admin User APIs"]
     end
 
-    subgraph APIs["Liferay Headless & Object APIs"]
-        ObjectAdmin["Object Admin REST"]
-        HeadlessDelivery["Headless Delivery & Commerce"]
-        MetadataSvc["Metadata & Sitemap Configs"]
-    end
-
-    OAuthConfig -->|Authenticates against| ObjectAdmin
-    OAuthConfig -->|Authorizes| HeadlessDelivery
-    OAuthConfig -->|Grants access to| MetadataSvc
+    Config -->|Requests Scopes| ObjectREST
+    Config -->|Requests Scopes| Delivery
+    Config -->|Requests Scopes| AdminUser
 ```
 
 ## Module Architecture & Deployment
 
-This client extension packages backend authentication configurations rather than compiled OSGi bundles or React components. It interacts directly with the portal runtime via OAuth 2.0 user-agent tokens.
+This extension establishes security boundaries and granular scope allocations for backend service communication across Liferay headless endpoints and custom object definitions.
 
-| Extension Name | Extension Path | Domain | Category |
+| Extension Name | Domain | Extension Path | Configuration Type |
 | :--- | :--- | :--- | :--- |
-| `nl-marketing-accelerator-backend` | `client-extensions/marketing-accelerator/nl-marketing-accelerator-backend` | `marketing-accelerator` | `client-extensions-detail` |
+| `nl-marketing-accelerator-backend` | `marketing-accelerator` | `client-extensions/marketing-accelerator/nl-marketing-accelerator-backend` | `oAuthApplicationUserAgent` |
 
-## Component Architecture
+## OAuth Configurations & Security Scopes
 
-Since this is an OAuth configuration-only client extension, there are no runtime UI components or internal JavaScript hooks. The component structure maps directly to security scopes and service access permissions.
+The extension defines an OAuth application user agent configuration granting explicit scope access to system objects, layouts, metadata configs, and commerce catalogs.
 
-| Component / Configuration | Type | Responsibility |
-| :--- | :--- | :--- |
-| `nl-marketing-accelerator-oauth-application-user-agent` | `oAuthApplicationUserAgent` | Defines headless and object API authorization scopes for automated backend processing. |
-
-## Functionality & Execution Workflows
-
-No explicit Java classes, frontend hooks, or compiled execution workflows are contained directly within this repository folder. Execution relies entirely on token exchange flows managed by the Liferay OAuth2 runtime using the declared scopes.
-
-| File / Context | Function / Workflow | Input Parameters | Return Type / Output | Calls / Flow | Description |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `client-extension.yaml` (Implicit) | OAuth Token Generation | Client ID / Secret | Access Token | Liferay OAuth2 Provider | Generates scoped user-agent access tokens for background daemon operations. |
-
-## API Integration, Routing & State Flow
-
-The extension secures access to several object definitions and headless endpoints via pre-configured scopes.
-
-| Owner / Configuration Key | HTTP Method | Endpoint | Request / Response & Error Handling |
+| Configuration Key | Name | Type | Assigned Scopes |
 | :--- | :--- | :--- | :--- |
-| `nl-marketing-accelerator-oauth-application-user-agent` | `POST` | `/o/oauth2/token` | Requests bearer tokens using configured scopes; returns JSON payload with `access_token` and `expires_in`. |
-
-### Granted API Scopes Reference
-
-**Admin & Objects**
-
-  - `Liferay.Object.Admin.REST.everything`
-
-  - `c_custommetatag.everything`
-
-  - `c_layoutconfig.everything`
-
-  - `c_metadataconfig.everything`
-
-  - `c_metatag.everything`
-
-  - `c_sitemapconfig.everything`
-
-  - `c_sitemapjob.everything`
-
-  - `Liferay.Headless.Admin.User.everything`
-
-**Delivery & Commerce**
-
-  - `Liferay.Headless.Delivery.everything`
-
-  - `Liferay.Headless.Commerce.Admin.Catalog.everything.read`
-
-  - `Liferay.Headless.Commerce.Delivery.Catalog.everything.read`
+| `nl-marketing-accelerator-oauth-application-user-agent` | Marketing Accelerator OAuth Application User Agent | `oAuthApplicationUserAgent` | • `Liferay.Object.Admin.REST.everything`<br/>• `c_custommetatag.everything`<br/>• `c_layoutconfig.everything`<br/>• `c_metadataconfig.everything`<br/>• `c_metatag.everything`<br/>• `c_sitemapconfig.everything`<br/>• `c_sitemapjob.everything`<br/>• `Liferay.Headless.Admin.User.everything`<br/>• `Liferay.Headless.Delivery.everything`<br/>• `Liferay.Headless.Commerce.Admin.Catalog.everything.read`<br/>• `Liferay.Headless.Commerce.Delivery.Catalog.everything.read` |

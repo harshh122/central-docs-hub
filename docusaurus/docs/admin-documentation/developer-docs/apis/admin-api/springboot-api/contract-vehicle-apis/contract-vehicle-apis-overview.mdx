@@ -2,57 +2,57 @@
 id: "contract-vehicle-apis-overview"
 title: "Contract Vehicle APIs Overview"
 sidebar_position: 1
-description: "Overview and architectural details for the Contract Vehicle APIs."
+description: "Overview and configuration reference for the GovCon Contract Vehicle APIs."
 ---
 
 | Property | Value |
 | :--- | :--- |
-| Deployed as | `GovCon API` |
-| Endpoints | `11` |
+| Deployed as | GovCon API |
+| Endpoints | 11 |
 | Base path | `https://nl-govcon-agency-api-qa-internal.nlproducts.net` |
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    subgraph Client["Caller / Client"]
-        C["API Consumer"]
+    subgraph Caller["API Client / Consumer"]
+        A[Client Application]
     end
 
-    subgraph Gateway["Gateway & Security"]
-        GW["API Gateway / Auth Engine"]
+    subgraph Gateway["API Gateway & Auth"]
+        B["GovCon API Gateway"]
+        C["Auth Validation"]
     end
 
-    subgraph Controller["Contract Vehicle Module"]
-        CTRL["Contract Controller"]
+    subgraph Service["Contract Vehicle Service"]
+        D["Controller Layer"]
+        E["Business Logic & Mapping"]
     end
 
-    subgraph Database["Data Layer"]
-        DB[("Contract Database")]
+    subgraph Storage["Database & External"]
+        F[("Contract Database")]
     end
 
-    C -->|"HTTP Request (Bearer Token)"| GW
-    GW -->|"Authenticates & Forwards"| CTRL
-    CTRL -->|"Queries"| DB
-    DB -->|"Returns Data"| CTRL
-    CTRL -->|"HTTP Response"| C
+    A -->|"HTTPS Request"| B
+    B --> C
+    C -->|"Authenticated"| D
+    D --> E
+    E -->|"Queries"| F
+    F -->|"Returns Data"| E
+    E -->|"Response DTO"| D
+    D -->|"JSON Response"| A
 ```
 
 ## Configuration
 
+- **Authentication**: `auth_required: true` (Requires valid API credentials or bearer token in request headers).
 - **Base URL**: `https://nl-govcon-agency-api-qa-internal.nlproducts.net`
-- **Authentication**: Required (`auth_required: true`)
-- **Headers**: Standard authorization headers including bearer tokens are required for all requests.
 
 ## Data
 
-- **Schemas Referenced**:
-  - `DataList`
-  - `IDVGroupInput`
-  - `ContractVehicleInput`
-  - `Wrapper`
+- **Schemas Referenced**: `DataList`, `IDVGroupInput`, `ContractVehicleInput`, `Wrapper`
 
-## Method Overviews
+## Endpoint Method Overviews
 
 - [GET Overview](./endpoints/get/get-overview.mdx)
 - [POST Overview](./endpoints/post/post-overview.mdx)

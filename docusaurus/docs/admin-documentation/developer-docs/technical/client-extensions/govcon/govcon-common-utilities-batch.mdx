@@ -2,7 +2,7 @@
 id: "govcon-common-utilities-batch"
 title: "govcon-common-utilities-batch"
 sidebar_position: 7
-description: "Detailed architecture and execution reference for the govcon-common-utilities-batch client extension."
+description: "Detailed architecture and deployment configuration reference for the govcon-common-utilities-batch client extension."
 ---
 
 :::warning[INTERNAL]
@@ -11,63 +11,73 @@ This page is for engineering and operations. It documents internal services, ext
 
 ## Module Architecture & Deployment
 
-The `govcon-common-utilities-batch` client extension manages automated batch import pipelines, definitions, and headless server interactions for the GovCon platform. This extension packages data definitions and bulk data payloads (`batch/00-glossary`, `batch/01-terminology`, `batch/02-form`) to bootstrap structural system references upon deployment.
+The `govcon-common-utilities-batch` client extension handles automated batch processing and data synchronization workflows within the GovCon platform. It interacts directly with the Liferay Headless Batch Engine and core administrative services using a headless server OAuth application context.
 
 ```mermaid
 flowchart TD
-    subgraph ClientExtension["govcon-common-utilities-batch"]
-        BE["Batch Engine Definition"]
-        OA["OAuth Application Headless Server"]
-        AS["Assemble Pipelines"]
-        
-        AS -->|Loads Datasets| BE
-        OA -->|Grants Scopes| BE
+    subgraph ClientExtension["govcon-common-utilities-batch Client Extension"]
+        BatchSvc["Batch Processing Service"]
+        OAuthSvc["OAuth Application Headless Server"]
     end
 
-    subgraph TargetSystem["Liferay Headless Engine"]
-        HE["Headless Batch Engine API"]
-        BE -->|Executes Bulk Import| HE
+    subgraph BatchFiles["Assemble Source Paths"]
+        Glossary0["00-glossary"]
+        Terminology01["01-terminology"]
+        Form02["02-form"]
     end
+
+    subgraph Platform["Liferay Platform & Headless APIs"]
+        BatchEngine["Liferay.Headless.Batch.Engine"]
+        AdminObject["Liferay.Headless.Admin.Object"]
+        SiteSvc["Liferay.Headless.Site"]
+    end
+
+    BatchFiles --> BatchSvc
+    OAuthSvc -->|Authenticates requests| BatchEngine
+    OAuthSvc -->|Authenticates requests| AdminObject
+    OAuthSvc -->|Authenticates requests| SiteSvc
+    BatchSvc -->|Executes batch jobs| BatchEngine
 ```
 
-### Build & Assemble Configuration
+### Deployment and Assembly Configuration
 
-| Source Path (`from`) | Target Destination (`into`) | Role & Payload Description |
+The extension bundles pre-defined batch processing data files into target assembly paths during the build and deployment lifecycle.
+
+| Source Path (`from`) | Target Assembly Path (`into`) | Description & Data Domain |
 | :--- | :--- | :--- |
-| `batch/00-glossary` | `batch/00-glossary` | Contains domain-specific glossary data and structural object definitions for batch engine ingestion. |
-| `batch/01-terminology` | `batch/01-terminology` | Provides standard terminology mappings and vocabulary terms required across GovCon modules. |
-| `batch/02-form` | `batch/02-form` | Supplies form definitions and metadata schemas ingested by the headless engine during initialization. |
+| `batch/00-glossary` | `batch/00-glossary` | Initializes batch data for glossary definitions. |
+| `batch/01-terminology` | `batch/01-terminology` | Processes terminology vocabulary and taxonomy mappings. |
+| `batch/02-form` | `batch/02-form` | Executes batch import/export operations for form definitions. |
 
 ---
 
 ## Component Architecture
 
-As a batch-type client extension, `govcon-common-utilities-batch` does not expose interactive web UI components or React client extension entry points. Its architecture relies completely on asynchronous headless batch jobs and configuration descriptors.
+Since `govcon-common-utilities-batch` operates as a headless batch client extension rather than a UI-driven frontend module, it does not render visual components. Its execution structure consists of configuration modules and headless integration definitions.
 
-| Component / Entry Point | Props | State & Hooks | Child Components Rendered | Responsibility |
-| :--- | :--- | :--- | :--- | :--- |
-| `govcon-common-utilities-batch` | None (Batch Service) | None | None | Registers batch definition definitions and data pipelines within the platform container. |
-| `govcon-common-utilities-batch-oauth-application` | None (OAuth Config) | None | None | Provisions headless server OAuth tokens and permissions for automated system access. |
+| Component / Configuration | Type | Responsibility |
+| :--- | :--- | :--- |
+| `govcon-common-utilities-batch` | `batch` | Defines the batch configuration entry point and orchestrates data file assembly for automated jobs. |
+| `govcon-common-utilities-batch-oauth-application` | `oAuthApplicationHeadlessServer` | Provisions headless server OAuth credentials and security scopes for API authentication. |
 
 ---
 
 ## Functionality & Execution Workflows
 
-Execution workflows are governed by pre-configured batch pipelines and authenticated via headless server scopes.
+Because this extension contains no custom JavaScript, TypeScript, or React functions, direct execution workflows are handled entirely via Liferay's core batch engine using the assembled data files.
 
-| File / Module | Function / Task | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| File / Module | Function / Action | Input Parameters | Return Type / Output | Calls / Flow | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `batch/00-glossary` | Glossary Data Ingestion | Dataset payload files | Batch Job ID / Status | `Batch Engine -> Liferay Object API` | Imports system glossary terms via automated batch execution. |
-| `batch/01-terminology` | Terminology Ingestion | Terminology records | Batch Job ID / Status | `Batch Engine -> Liferay Object API` | Imports enterprise terminology definitions. |
-| `batch/02-form` | Form Schema Ingestion | Form definition JSON | Batch Job ID / Status | `Batch Engine -> Headless Site API` | Ingests baseline form structures and field configurations. |
+| `batch/00-glossary` | Batch Import | Glossary JSON/CSV payload | `BatchEngine` job status | `BatchEngine` API | Imports glossary terms into the object data store. |
+| `batch/01-terminology` | Batch Import | Terminology definitions | `BatchEngine` job status | `BatchEngine` API | Populates system taxonomies and terminology maps. |
+| `batch/02-form` | Batch Import | Form configuration schema | `BatchEngine` job status | `BatchEngine` API | Registers and updates system form definitions in bulk. |
 
 ---
 
 ## API Integration, Routing & State Flow
 
-The extension communicates with platform APIs using an automated OAuth 2.0 headless server flow restricted to explicit administrative scopes.
+Authentication and API consumption are governed by pre-configured OAuth scopes assigned to the headless server application. No dynamic routing or frontend state stores are present in this extension.
 
-| Owner / Configuration Key | HTTP Method | Endpoint | Request / Response & Error Handling |
+| Owner / Configuration Key | HTTP Method / Protocol | Target Endpoint / Domain | Request / Response & Scope Authorization |
 | :--- | :--- | :--- | :--- |
-| `govcon-common-utilities-batch-oauth-application` | `POST` | `/o/oauth2/token` | Exchanges client credentials for access tokens using scopes: `Liferay.Headless.Admin.Object.everything`, `Liferay.Headless.Batch.Engine.everything`, and `Liferay.Headless.Site.everything`. Errors halt batch initialization and log authentication failures. |
-| `govcon-common-utilities-batch` | `POST` | `/o/headless-batch-engine/v1.0/...` | Submits bulk JSON/CSV datasets for asynchronous processing. Returns tracking references for monitoring execution status. |
+| `govcon-common-utilities-batch-oauth-application` | OAuth2 Bearer Token | `/o/headless-batch-engine/*` <br/> `/o/headless-admin-object/*` <br/> `/o/headless-site/*` | Authorizes headless requests using scopes: <br/>• `Liferay.Headless.Admin.Object.everything` <br/>• `Liferay.Headless.Batch.Engine.everything` <br/>• `Liferay.Headless.Site.everything` |

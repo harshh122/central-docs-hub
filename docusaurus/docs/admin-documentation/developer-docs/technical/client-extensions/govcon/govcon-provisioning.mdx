@@ -1,0 +1,136 @@
+---
+id: "govcon-provisioning"
+title: "govcon-provisioning"
+sidebar_position: 21
+description: "Documentation for govcon-provisioning."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Architectural Overview & Module Architecture
+
+The `govcon-provisioning` client extension is a custom element frontend module built with React, Vite, and Clay UI components. It packages inside the portal platform under `client-extensions/govcon/govcon-provisioning`, exposing a custom element (`govcon-provisioning`) mapped via `provisioning`.
+
+```mermaid
+flowchart TD
+  subgraph Portal["Portal (Web Platform)"]
+    CE["govcon-provisioning (Custom Element)"]
+    DOM["DOM Root (index.tsx)"]
+    App["App Root Component (App.tsx)"]
+    CE --> DOM --> App
+  end
+
+  subgraph Views["Provisioning Views & Modules"]
+    App --> CLH["Client List Header (client-list-header.tsx)"]
+    App --> CLT["Client List Table (client-list-table.tsx)"]
+    App --> ANC["Add New Client (add-new-client.tsx)"]
+    App --> CDP["Client Details Page (client-details-page.tsx)"]
+  end
+
+  subgraph TabsGroup["Client Details Tabs"]
+    CDP --> GIT["General Information Tab"]
+    CDP --> PT["Products Tab"]
+    CDP --> UT["Users Tab"]
+    CDP --> AOT["Azure OIDC Tab"]
+    CDP --> ST["SAML General Tab"]
+    CDP --> IDP["Identity Provider Connections Tab"]
+  end
+
+  subgraph Services["Services & Networking"]
+    ANC --> PS["ProvisioningService.ts"]
+    CLT --> PS
+    PS --> GCS["GovConService.ts (customFetch)"]
+    GCS --> API["Backend REST APIs"]
+  end
+```
+
+### Module Architecture & Deployment
+
+| Attribute | Detail |
+| :--- | :--- |
+| **Extension Name** | `govcon-provisioning` |
+| **Extension Path** | `client-extensions/govcon/govcon-provisioning` |
+| **Domain** | `govcon` |
+| **Element Type** | Custom Element (`customElement`) |
+| **HTML Element Name** | `govcon-provisioning` |
+| **Friendly URL Mapping** | `provisioning` |
+| **Build Assemble Step** | Copies `.vite` output into `static` |
+| **Root Evidence Files** | `client-extension.yaml`, `package.json` |
+
+---
+
+## Component Hierarchy & Architecture
+
+The frontend implementation relies on React 18, React Query, and Clay UI components. The table below outlines the component inventory, props, state hooks, and child components rendered.
+
+| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| **`App`** | `domainSuffix` | `activeTab` (`useState`), `page` (`useState`) | `AddNewClient`, `ClientDetailsPage`, `ClientListHeader`, `ClientListTable` | Main router managing navigation between client lists, details view, and client creation. |
+| **`AddNewClient`** | `onBack`, `clientData`, `domainSuffix` | `currentStepIndex`, `highestCompletedStepIndex`, `formData`, `touchedFields`, `isSaving`, `saveError`, `isSbaLoading`, `isAssignmentUsersLoading`, `isInitialDropdownsLoading`, `sbaError` (`useState`, `useEffect`, `useMemo`, `useRef`) | `ClayButton`, `ClayForm`, `ClayIcon`, `ClayInput`, `ClayLayout`, `ClaySelectWithOption`, `SearchableDropdown` | Multi-step wizard for provisioning and registering new client accounts with SBA and profile lookup validation. |
+| **`ClientDetailsPage`** | `onBack` | `activeTab`, `hasUnsavedIdpChanges`, `hasUnsavedAzureOidcChanges`, `pendingTab`, `showUnsavedChangesModal`, `unsavedFormName`, `generalMode`, `confirmAction`, `toastMessage` (`useState`) | `AzureOidcTab`, `ClayButton`, `ClayIcon`, `ConfirmationModal`, `GeneralInformationTab`, `IdentityProviderConnectionsTab`, `ProductsTab`, `SamlGeneralTab`, `UsersTab` | Container view for managing specific client records across multiple configuration and metadata tabs. |
+| **`ClientListHeader`** | `activeTab`, `setActiveTab`, `onAddNewClient` | None | `ClayButton`, `ClayIcon` | Header controls for switching client segment tabs (B2B/B2C) and triggering creation flows. |
+| **`ClientListTable`** | `accountType` | `requestInterceptorReady`, `isClientListLoading`, `clientActionModal`, `isActionProcessing`, `tableRefreshKey` (`useState`, `useEffect`, `useRef`) | `ClientDataTable`, `QueryClientProvider` | Table container embedding TanStack Query provider and managing data mutation states. |
+| **`ConfirmationModal`** | `action`, `itemName`, `itemType`, `onClose`, `onConfirm` | None (`useModal`) | `ClayButton`, `ClayModal` | Standardized modal dialog for destructive actions (delete, deactivate). |
+| **`GeneralInformationTab`** | `client`, `mode`, `onModeChange`, `onSuccess` | `openSections` (`useState`) | `ClientHistoryTable`, `EditClientForm`, `GeneralInformationView`, `ClayIcon` | Renders client overview, historical audit logs, and edit forms. |
+| **`EditClientForm`** | `client`, `openSections`, `renderAccordionHeader`, `onCancel`, `onSave` | `connectsToCrm`, `crmPlatform`, `crmSessionType`, `deliveryContacts`, `customerSuccessContacts` (`useState`) | `ClayButton`, `ClayForm`, `ClayInput`, `ClaySelect`, `FormRow`, `RadioOption`, `RepeatableField` | Form interface for editing CRM mappings, delivery points, and contacts. |
+| **`IdentityProviderConnectionsTab`** | `onSuccess`, `onDirtyChange` | `providers`, `showAddForm`, `isDirty`, `name`, `entityId`, `enabled`, `clockSkew`, `forceAuthn`, `unknownUsersAreStrangers`, `metadataType` (`useState`) | `ClayButton`, `ClayIcon` | Configures SAML / IdP metadata, attributes, and user matching parameters. |
+| **`ProductsTab`** | `onSuccess` | `products`, `editingProduct`, `productToDelete`, `openSections` (`useState`) | `ConfirmationModal`, `EditProductForm`, `ProductTable`, `ClayIcon` | Manages software licenses and assigned product subscriptions. |
+| **`AzureOidcTab`** | `onSuccess`, `onDirtyChange` | `form`, `showClientSecret`, `isDirty` (`useState`) | `ClayButton`, `ClayIcon`, `OidcInputField`, `OidcRepeatableField`, `OidcTextareaField` | Azure OIDC configuration parameters and endpoint overrides. |
+| **`SamlGeneralTab`** | `onSuccess` | `form` (`useState`) | `ClayButton` | Global SAML settings and endpoint configurations. |
+| **`UsersTab`** | `onSuccess` | `users`, `filter`, `searchValue`, `editingUser`, `userToDelete`, `openSections` (`useMemo`, `useState`) | `ConfirmationModal`, `EditUserForm`, `FilterRadio`, `UserTable`, `ClayButton`, `ClayIcon` | Client user roster management, searching, role filtering, and credential actions. |
+
+---
+
+## Functionality & Execution Workflows
+
+Important helper functions, utilities, and validation handlers across the frontend application:
+
+| File | Function | Input Parameters | Return Type / Output | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `src/elements/provisioning/add-new-client.tsx` | `mapClientResponseToFormData` | `response: ClientResponse` | `Record<string, string>` | Transforms raw API client responses into flat form state structures for wizard pre-population. |
+| `src/elements/provisioning/add-new-client.tsx` | `sanitizeSubDomain` | `value: string` | `string` | Cleans user input to conform to valid subdomain URL formatting rules. |
+| `src/elements/provisioning/add-new-client.tsx` | `isValidEmail` | `value: string` | `boolean` | Validates email string against standard RFC-compliant regex patterns. |
+| `src/elements/provisioning/add-new-client.tsx` | `isValidUei` | `value: string` | `boolean` | Validates Unique Entity Identifier (UEI) alphanumeric constraints (1-15 chars). |
+| `src/elements/provisioning/add-new-client.tsx` | `isValidZipCode` | `value: string`, `country: string` | `boolean` | Validates postal codes based on country-specific requirements (US, international). |
+| `src/elements/provisioning/client-details/products/edit-product-form.tsx` | `convertDisplayDateToInputDate` | `value: string` | `string` | Converts display date strings (`MM/DD/YYYY`) to HTML input date format (`YYYY-MM-DD`). |
+| `src/elements/provisioning/client-list-table.tsx` | `addCustomerPOCToResponse` | `response: Response` | `Promise<Response>` | Intercepts fetch responses to inject customer POC records into client lists. |
+| `src/elements/provisioning/client-list-table.tsx` | `updateClientProfileUrl` | `inputUrl: string`, `accountType: ClientType` | `string` | Appends account type query string parameter to client profile endpoints. |
+| `src/services/GovConService.ts` | `isExternalRequest` | `url = ''`, `useGovconHostname = false` | `boolean` | Determines if an API request targets an external domain or requires base routing. |
+| `src/services/GovConService.ts` | `resolveUrl` | `url = ''`, `useGovconHostname = false` | `string` | Resolves relative paths against `window.apiBaseUrl` configurations. |
+| `src/services/GovConService.ts` | `withQuery` | `url: string`, `parameters: Record<string, QueryValue>` | `string` | Appends query parameter dictionaries to target request URLs. |
+| `src/services/GovConService.ts` | `customFetch` | `CustomFetchParameters` object | `Promise<T>` | Core wrapper executing `window.fetch` or `window.Liferay.Util.fetch` with automatic authentication headers (`window.getAccessToken`). |
+| `src/index.tsx` | `connectedCallback` | None | `void` | Web component lifecycle hook that mounts the React app root via React DOM `createRoot`. |
+| `src/index.tsx` | `disconnectedCallback` | None | `void` | Web component lifecycle hook that unmounts the React root on removal. |
+
+---
+
+## API Integration, Routing & State Flow
+
+The `govcon-provisioning` module interfaces with backend services through `GovConService.ts` and `ProvisioningService.ts`. It utilizes request interceptors and token injections for authenticated operations.
+
+| Owner / Function | HTTP Method | Endpoint / Action | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| **`GovConService.customFetch`** | `GET` / `POST` / `PUT` / `DELETE` | Dynamic (resolved via `window.apiBaseUrl`) | Injects bearer tokens via `window.getAccessToken()`. Catches pre-response errors and logs faults to `console.error`. |
+| **`ClientDataTable.handleConfirmClientAction`** | `DELETE` / `PUT` | Client deletion / Status toggle endpoints | Executes mutations (`deleteClient`, `updateClientStatus`), triggers Liferay toast notifications, and invalidates query caches using `tableRefreshKey`. |
+| **`AddNewClient` wizard** | `GET` / `POST` | SBA entity details, NAICS, SIC, Country, and Revenue dropdown options | Fetches lookup datasets asynchronously during step initialization and handles validation error states (`sbaError`, `saveError`). |
+| **`IdentityProviderConnectionsTab`** | `POST` / `PUT` | Identity Provider metadata and SAML attributes | Validates required fields (`name`, `entityId`), maintains dirty form states (`onDirtyChange`), and manages attribute mapping rows. |
+| **`AzureOidcTab`** | `POST` / `PUT` | Azure OIDC Discovery & Scopes configuration | Tracks form dirty flags, manages repeatable endpoints/claims, and triggers success notifications on submission. |
+
+---
+
+## Configuration & External Dependencies
+
+### External Dependencies (`package.json`)
+- **UI & Components:** `@clayui/autocomplete`, `@clayui/button`, `@clayui/form`, `@clayui/icon`, `@clayui/layout`, `@clayui/modal`, `react`, `react-dom`
+- **State & Data:** `@tanstack/react-query`
+- **Build & Linting:** `@eslint/js`, `@vitejs/plugin-react`, `eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`, `globals`, `path`, `typescript-eslint`, `url`, `vite`
+
+### Module Configurations
+- **Key:** `provisioning`
+- **Name:** Provisioning
+- **Type:** `customElement`
+- **Friendly URL Mapping:** `provisioning`
+- **HTML Element Name:** `govcon-provisioning`
+- **Use ESM:** `true`

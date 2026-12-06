@@ -1,0 +1,124 @@
+---
+id: "govcon-sso-setup"
+title: "govcon-sso-setup"
+sidebar_position: 25
+description: "Documentation for govcon-sso-setup."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Architectural Overview & Execution Flow
+
+The `govcon-sso-setup` client extension provides a custom element (`govcon-sso-setup`) built with React and Vite. It serves as an administrative interface within the portal for configuring Single Sign-On (SSO) settings and managing OpenID Connect (OIDC) and SAML identity providers through integration with backend endpoints via Liferay's API framework.
+
+```mermaid
+flowchart TD
+    subgraph ClientExtension["Client Extension (govcon-sso-setup)"]
+        Index["src/index.tsx"] --> SSOSetup["src/elements/sso-setup/SSOSetup.tsx"]
+        Index --> ApiLoader["src/utils/apiLoader.ts"]
+        SSOSetup --> KeycloakService["src/services/KeycloakSSOService.ts"]
+        KeycloakService --> ApiHelper["src/services/ApiHelperService.ts"]
+    end
+
+    subgraph Portal["Liferay Portal Environment"]
+        ApiHelper --> |"HTTP Fetch (GET/POST/PUT/DELETE)"| LiferayBackend["Liferay Backend / SSO Endpoints"]
+    end
+```
+
+## Module Architecture & Deployment
+
+The extension is defined by `client-extension.yaml` and packaged as an ECMAScript Module (ESM) custom element. Vite handles bundling, directing output assets into static locations during the build phase.
+
+| Configuration Key | Name | Type | Friendly URL Mapping | HTML Element Name | Use ESM |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `govcon-sso-setup` | SSO Setup | `customElement` | `govcon-sso-setup` | `govcon-sso-setup` | `true` |
+
+### External Dependencies
+
+The extension relies on the following build-time and runtime libraries:
+- `@eslint/js`, `eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`, `typescript-eslint`
+- `@vitejs/plugin-react`, `vite`
+- `globals`, `path`, `url`
+- `react`, `react-dom`
+
+---
+
+## Component Architecture
+
+The primary UI layer is contained within `SSOSetup.tsx`, incorporating several internal functional components and sub-elements to render icons, controls, and interactive states.
+
+| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `SSOSetup` | None | `useEffect`, `useState` | `ToggleSwitch`, Icons (`InfoIcon`, `BackIcon`, `UserIcon`, `FileIcon`, `CopyIcon`, `EyeIcon`, `UploadIcon`, `CheckIcon`, `PingIcon`, `ChevronIcon`, `SelectChevron`) | Main administrative view for SSO settings, OIDC/SAML provider management, and connection testing. |
+| `EyeIcon` | `hidden` | None | None | Renders an eye icon reflecting visibility states. |
+| `ChevronIcon` | `expanded` | None | None | Renders an indicator arrow reflecting expansion states. |
+| `ToggleSwitch` | `checked`, `onChange`, `size`, `status`, `id` | Derived: `isSmall`, `trackWidth`, `trackHeight`, `knobSize` | None | Reusable toggle input component for boolean configuration flags. |
+| `InfoIcon`, `BackIcon`, `UserIcon`, `FileIcon`, `CopyIcon`, `UploadIcon`, `CheckIcon`, `PingIcon`, `SelectChevron` | None | None | None | Static SVG iconography elements. |
+
+---
+
+## Functionality & Execution Workflows
+
+### Core Application & Lifecycle Functions (`src/index.tsx`)
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `src/index.tsx` | `prepareRuntimeConfiguration` | None | `Promise<void>` | `Promise.resolve`, `waitForAccessToken` | Resolves runtime dependencies and Liferay authentication tokens before mounting. |
+| `src/index.tsx` | `connectedCallback` | None | `void` | `prepareRuntimeConfiguration`, `createRoot`, `this.root.render` | Custom element lifecycle hook executing initialization and mounting the React root. |
+| `src/index.tsx` | `disconnectedCallback` | None | `void` | `this.root?.unmount` | Custom element lifecycle hook unmounting the React tree on removal. |
+| `src/index.tsx` | `waitForAccessToken` | `timeout = 10000`, `interval = 100` | `Promise<void>` | `new Promise` | Polls for the availability of Liferay access tokens. |
+
+### API Helper Service (`src/services/ApiHelperService.ts`)
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `src/services/ApiHelperService.ts` | `getLiferayAuthToken` | None | `string` | `window.Liferay?.authToken` | Retrieves the Liferay portal authentication token from the global window object. |
+| `src/services/ApiHelperService.ts` | `liferayGet` | `url: string` | `Promise<Response>` | `getLiferayAuthToken`, `fetch` | Executes an authenticated HTTP GET request including credentials. |
+| `src/services/ApiHelperService.ts` | `liferayPost` | `url: string`, `data: any` | `Promise<Response>` | `getLiferayAuthToken`, `fetch`, `JSON.stringify` | Executes an authenticated HTTP POST request with JSON payload. |
+| `src/services/ApiHelperService.ts` | `liferayPut` | `url: string`, `data: any` | `Promise<Response>` | `getLiferayAuthToken`, `fetch`, `JSON.stringify` | Executes an authenticated HTTP PUT request with JSON payload. |
+| `src/services/ApiHelperService.ts` | `liferayDelete` | `url: string` | `Promise<Response>` | `getLiferayAuthToken`, `fetch` | Executes an authenticated HTTP DELETE request. |
+| `src/services/ApiHelperService.ts` | `parseResponse` | `response: Response` | `Promise<any>` | `response.text`, `JSON.parse` | Parses fetch responses, validating JSON structure and throwing on invalid formats. |
+
+### Keycloak SSO Service (`src/services/KeycloakSSOService.ts`)
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `src/services/KeycloakSSOService.ts` | `getIdentityProviderRedirectUri` | `alias: string` | `Promise<any>` | `liferayGet`, `parseResponse` | Fetches the redirect URI for a specific identity provider alias. |
+| `src/services/KeycloakSSOService.ts` | `saveOidcIdentityProvider` | `data: OidcIdentityProviderPayload` | `Promise<any>` | `liferayPost`, `parseResponse` | Persists configuration for an OIDC identity provider. |
+| `src/services/KeycloakSSOService.ts` | `saveSamlIdentityProvider` | `data: SamlIdentityProviderPayload` | `Promise<any>` | `liferayPost`, `parseResponse` | Persists configuration for a SAML identity provider. |
+| `src/services/KeycloakSSOService.ts` | `getIdentityProviders` | None | `Promise<SsoIdentityProvidersResponse>` | `liferayGet`, `parseResponse` | Retrieves all configured identity providers. |
+| `src/services/KeycloakSSOService.ts` | `testIdentityProvider` | `alias: string` | `Promise<SsoConnectionTestResponse>` | `liferayPost`, `parseResponse` | Triggers a connection test for the given provider alias. |
+| `src/services/KeycloakSSOService.ts` | `deleteIdentityProvider` | `alias: string` | `Promise<any>` | `liferayDelete`, `parseResponse` | Deletes an identity provider by alias. |
+| `src/services/KeycloakSSOService.ts` | `saveSsoSettings` | `data: SsoSettingsPayload` | `Promise<SsoSettingsPayload>` | `liferayPut`, `parseResponse` | Updates global SSO settings. |
+| `src/services/KeycloakSSOService.ts` | `getSsoConfiguration` | None | `Promise<SsoConfigurationResponse>` | `liferayGet`, `parseResponse` | Loads current global SSO configuration parameters. |
+
+### API Loader Utility (`src/utils/apiLoader.ts`)
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `src/utils/apiLoader.ts` | `ensureStyles` | None | `void` | `document.createElement`, `document.head.appendChild` | Injects global loading indicator style definitions into the document head. |
+| `src/utils/apiLoader.ts` | `getState` | None | `ApiLoaderState` | Accesses host window state | Retrieves active request state from the host global object. |
+| `src/utils/apiLoader.ts` | `getLoader` | None | `HTMLDivElement` | `ensureStyles`, `document.createElement` | Creates or retrieves the global loading overlay element. |
+| `src/utils/apiLoader.ts` | `setVisible` | `visible: boolean` | `void` | `getLoader`, `loader.classList.toggle` | Toggles the visibility state and accessibility attributes of the loader overlay. |
+| `src/utils/apiLoader.ts` | `beginRequest` | None | `void` | `setVisible` | Increments active requests and triggers the loader display. |
+| `src/utils/apiLoader.ts` | `endRequest` | None | `void` | `getState`, `Math.max`, `setVisible` | Decrements active request count and hides the loader when idle. |
+| `src/utils/apiLoader.ts` | `beginApiLoader` | None | `void` | `beginRequest` | Public entry point to manually initiate the API loading state. |
+| `src/utils/apiLoader.ts` | `endApiLoader` | None | `void` | `endRequest` | Public entry point to manually clear the API loading state. |
+| `src/utils/apiLoader.ts` | `installApiLoader` | None | `void` | `window.fetch`, `document.addEventListener` | Monkey-patches `window.fetch` to automatically display loading indicators during network requests and blocks UI interactions. |
+| `src/utils/apiLoader.ts` | `fetch` | `args: Parameters<typeof window.fetch>` | `Promise<Response>` | `beginRequest`, `originalFetch`, `endRequest` | Wrapped fetch implementation managing loader life cycle around requests. |
+| `src/utils/apiLoader.ts` | `blockWhileLoading` | `event: Event` | `void` | `event.preventDefault`, `event.stopPropagation` | Event listener interceptor blocking pointer interactions during active loading states. |
+
+---
+
+## API Integration, Routing & State Flow
+
+All API interactions flow through `ApiHelperService.ts`, which injects Liferay authentication headers and uses the native `fetch` API against backend endpoints.
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `liferayGet` | `GET` | `url` | Sends request with `Accept: application/json` and credentials included. Parses or throws upon error status. |
+| `liferayPost` | `POST` | `url` | Sends request with serialized JSON body (`JSON.stringify(data)`), content type header, and credentials. |
+| `liferayPut` | `PUT` | `url` | Sends update request with serialized JSON body and credentials included. |
+| `liferayDelete` | `DELETE` | `url` | Sends removal request with credentials included. |

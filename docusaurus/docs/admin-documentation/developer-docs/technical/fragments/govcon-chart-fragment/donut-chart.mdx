@@ -9,62 +9,50 @@ description: "Documentation for donut chart."
 This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
 :::
 
-## Architectural Overview & Fragment Pipeline
+## Module Architecture & Deployment
 
-The `donut-chart` fragment is encapsulated within the `govcon-chart-fragment` collection (`fragments/govcon-chart-fragment/donut-chart`). It renders interactive D3.js donut visualisations with dynamic tooltips and currency formatting, configured through dedicated metadata and styling descriptors.
+The `donut-chart` component resides within the Govcon Chart Fragment collection (`fragments/govcon-chart-fragment/donut-chart`), delivering data-driven visualizations using D3.js. The module bundle consists of core layout, styling, and rendering scripts configured via JSON manifests.
 
 ```mermaid
 flowchart TD
-  subgraph Fragment["govcon-chart-fragment / donut-chart"]
-    CFG["configuration.json"] --> DESC["fragment.json"]
-    DESC --> IDX["index.js"]
-    HTML["index.html"] --> IDX
-    CSS["index.css"] --> IDX
-    IDX --> D3["D3.js Rendering Engine"]
-    IDX --> Tooltip["Tooltip DOM Manager"]
-  end
-
-  subgraph Execution["Runtime Workflow"]
-    Data["Raw API Data"] --> Load["loadPieChart()"]
-    Load --> Format["formatUSD()"]
-    Load --> TooltipMgr["initTooltip() / showTooltip() / hideTooltip()"]
-  end
+    subgraph Fragment["govcon-chart-fragment/donut-chart"]
+        CFG["configuration.json"] --> IDX["index.js"]
+        FRO["fragment.json"] --> IDX
+        CSS["index.css"] --> IDX
+        HTML["index.html"] --> IDX
+        IDX --> |"loadPieChart"| D3["D3.js Visualization Engine"]
+        IDX --> |"initTooltip / showTooltip"| TIP["DOM Tooltip Manager"]
+    end
 ```
 
-## Module Architecture & Deployment
+### File Roles & Configuration Assets
 
-The component is structured around standard frontend fragment packaging, using explicit configuration and styling files to mount D3 visualizations directly into target DOM nodes.
-
-| File Path | Role & Responsibility |
-| :--- | :--- |
-| `fragments/govcon-chart-fragment/donut-chart/index.js` | Main entry point containing chart rendering logic, data transformation, D3 arc calculations, and tooltip management. |
-| `fragments/govcon-chart-fragment/donut-chart/index.html` | Markup template container for mounting the chart wrapper and elements. |
-| `fragments/govcon-chart-fragment/donut-chart/index.css` | Stylesheet defining layout rules, wrapper positioning, and visual styling for the donut chart. |
-| `fragments/govcon-chart-fragment/donut-chart/configuration.json` | Fragment configuration schema and editable properties definition. |
-| `fragments/govcon-chart-fragment/donut-chart/fragment.json` | Core fragment descriptor outlining metadata, dependencies, and resource bindings. |
+| File | Type | Responsibility |
+| :--- | :--- | :--- |
+| `fragments/govcon-chart-fragment/donut-chart/index.js` | JavaScript Entry | Implements D3.js donut chart rendering, tooltip lifecycles, and currency formatting. |
+| `fragments/govcon-chart-fragment/donut-chart/index.css` | Stylesheet | Defines layout styling, container sizing, and tooltip transitions. |
+| `fragments/govcon-chart-fragment/donut-chart/index.html` | Markup | Template structure hosting the chart container and root elements. |
+| `fragments/govcon-chart-fragment/donut-chart/fragment.json` | Manifest | Fragment registration descriptor for the platform container. |
+| `fragments/govcon-chart-fragment/donut-chart/configuration.json` | Configuration | Defines parameter defaults and editable runtime properties. |
 
 ## Component Architecture
 
-The `donut-chart` fragment operates as a standalone JavaScript component rendered via DOM manipulation and D3 bindings.
-
 | Component | Props | State & Hooks | Child Components Rendered | Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
-| `donut-chart` | `chartId`, `rawData`, `tooltipId` | Local tooltip timer state (`hideTimer`) | Dynamic `div` wrapper, SVG arcs, Tooltip overlay | Mounts D3 donut visualisations, calculates arc paths, manages mouse events, and renders localized tooltips. |
+| `donut-chart` | `chartId`, `rawData`, `tooltipId` | DOM-based timer handles (`hideTimer`), local D3 selections | `.chart-wrapper`, dynamic tooltips | Renders SVG arcs, handles data transformation, and manages interactive hover states via tooltips. |
 
 ## Functionality & Execution Workflows
 
-The execution logic relies on D3 selection and math utilities alongside jQuery-based DOM manipulation for tooltips.
-
 | File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `fragments/govcon-chart-fragment/donut-chart/index.js` | `loadPieChart` | `chartId`, `rawData = api`, `tooltipId` | Void (DOM update) | `initTooltip`, `rawData.results.map`, `d3.sum`, `Math.min`, `d3.select`, `root.html`, `root .append` | Initialises the tooltip framework, transforms raw API data, computes totals, and renders the D3 donut chart container and SVG arcs. |
-| `fragments/govcon-chart-fragment/donut-chart/index.js` | `initTooltip` | `tooltipId` | jQuery element object | `$`, `$("body").append`, `$(`#$\{tooltipId\}`).css` | Injects the tooltip DOM element into the document body and applies initial hidden positioning and styling. |
-| `fragments/govcon-chart-fragment/donut-chart/index.js` | `formatUSD` | `v` | Formatted Currency String | `new Intl.NumberFormat(...)` | Formats numeric values into USD currency strings with maximum fraction digits. |
-| `fragments/govcon-chart-fragment/donut-chart/index.js` | `showTooltip` | `event`, `d`, `total`, `tooltipId`, `keyMap` | Void (DOM update) | `clearTimeout`, `$(`#$\{tooltipId\}`).html`, `formatUSD`, `...toFixed`, `$` | Clears hide timers, computes percentage share, formats values, and updates tooltip content and position near the cursor. |
-| `fragments/govcon-chart-fragment/donut-chart/index.js` | `hideTooltip` | `tooltipId` | Timer identifier | `setTimeout` | Initiates a delayed timeout to hide the active tooltip element. |
+| `fragments/govcon-chart-fragment/donut-chart/index.js` | `loadPieChart` | `chartId`, `rawData = api`, `tooltipId` | Void (DOM mutation) | `initTooltip`, `rawData.results.map`, `d3.sum`, `Math.min`, `d3.select`, `root.html`, `root.append` | Initializes tooltips, transforms raw input records, computes sum metrics, and constructs the D3 donut chart container. |
+| `fragments/govcon-chart-fragment/donut-chart/index.js` | `initTooltip` | `tooltipId` | jQuery Element Object | `$`, `$("body").append`, `$(`#$\{tooltipId\}`).css` | Appends a hidden tooltip container div to the document body and sets initial absolute positioning and styling. |
+| `fragments/govcon-chart-fragment/donut-chart/index.js` | `formatUSD` | `v` | Formatted String | `new Intl.NumberFormat(...)` | Formats numeric values into USD currency strings with maximum fraction constraints. |
+| `fragments/govcon-chart-fragment/donut-chart/index.js` | `showTooltip` | `event`, `d`, `total`, `tooltipId`, `keyMap` | Void (DOM mutation) | `clearTimeout`, `$(`#$\{tooltipId\}`).html`, `formatUSD`, `toFixed` | Clears hiding timers, computes percentage share against the total, and populates tooltip HTML content on mouseover. |
+| `fragments/govcon-chart-fragment/donut-chart/index.js` | `hideTooltip` | `tooltipId` | Timer ID | `setTimeout` | Schedules a delayed timeout to hide the active tooltip element. |
 
 ## API Integration, Routing & State Flow
 
 | Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
 | :--- | :--- | :--- | :--- |
-| `loadPieChart` | External / Prop-driven | N/A (consumes `rawData = api`) | Consumes raw JSON payload structures containing results arrays mapped to D3 arc data nodes. |
+| `loadPieChart` | Internal / Prop-driven | N/A (Consumes `rawData` object) | Processes array structures passed directly from API payloads (`rawData.results`); calculates percentage proportions and formats financial metrics without direct fetch interception. |

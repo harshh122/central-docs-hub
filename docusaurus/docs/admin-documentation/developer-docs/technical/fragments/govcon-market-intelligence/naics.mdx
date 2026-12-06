@@ -11,50 +11,59 @@ This page is for engineering and operations. It documents internal services, ext
 
 ## Module Architecture & Deployment
 
-The `naics` fragment under the `govcon-market-intelligence` collection encapsulates UI components, styles, and client-side execution logic for NAICS code selection and data table rendering. The module resolves dynamically via frontend fragment loading mechanisms.
+The `Naics` fragment is part of the `govcon-market-intelligence` collection, residing at `fragments/govcon-market-intelligence/naics`. It operates as a front-end component providing user interface elements, state toggling, and data table integration for NAICS code market intelligence searches.
 
 ```mermaid
 flowchart TD
-    subgraph Fragment["Naics Fragment (`govcon-market-intelligence/naics`)"]
-        FJS["index.js\n(DOM Manipulation & State)"]
-        FHTML["index.html\n(Markup Template)"]
-        FCSS["index.css\n(Fragment Styling)"]
-        FCONF["configuration.json\n(Fragment Configuration)"]
-        FDESC["fragment.json\n(Fragment Descriptor)"]
+    subgraph NaicsFragment["Naics Fragment (govcon-market-intelligence/naics)"]
+        FIndex["index.js"]
+        FHtml["index.html"]
+        FCss["index.css"]
+        FConfig["configuration.json"]
+        FDesc["fragment.json"]
     end
 
-    FCONF --> FJS
-    FDESC --> FJS
-    FHTML --> FJS
-    FCSS --> FHTML
+    subgraph ExternalDeps["External & Runtime Dependencies"]
+        JQuery["jQuery ($)"]
+        DataTables["DataTables (listViewTable)"]
+    end
+
+    FIndex --> JQuery
+    FIndex --> DataTables
+    FHtml --> FCss
+    FDesc --> FConfig
 ```
 
 ### File Roles & Configuration
 
-| File Path | Role | Key Configurations / Characteristics |
-| :--- | :--- | :--- |
-| `fragments/govcon-market-intelligence/naics/index.js` | Client-side Execution Logic | Contains DOM event handling, criteria selection, and DataTables lifecycle updates. |
-| `fragments/govcon-market-intelligence/naics/index.html` | Markup Template | Structure for the NAICS interface, loader element, and result grids. |
-| `fragments/govcon-market-intelligence/naics/index.css` | Styling | Fragment-scoped styling rules and layout definitions. |
-| `fragments/govcon-market-intelligence/naics/configuration.json` | Configuration | Fragment operational configurations. |
-| `fragments/govcon-market-intelligence/naics/fragment.json` | Descriptor | Metadata descriptor defining fragment type and assets. |
+| File Path | Role & Responsibility |
+| :--- | :--- |
+| `fragments/govcon-market-intelligence/naics/index.js` | Main client-side script handling criteria selection and results table state resets. |
+| `fragments/govcon-market-intelligence/naics/index.html` | Markup template containing toggle buttons, loader area, and the target list view table. |
+| `fragments/govcon-market-intelligence/naics/index.css` | Styling definitions specific to the Naics UI component. |
+| `fragments/govcon-market-intelligence/naics/configuration.json` | Fragment configuration properties and default parameters. |
+| `fragments/govcon-market-intelligence/naics/fragment.json` | Fragment metadata, resource mappings, and structural declaration. |
 
 ---
 
 ## Component Architecture
 
-| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
+The component layout and hierarchy for the Naics fragment integrate DOM element manipulation with data table rendering.
+
+| Component / File | Props | State & Hooks | Child Components Rendered | Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
-| `naics` (index.html / index.js) | None (Fragment-scoped) | Internal jQuery DOM states, DataTables state | Loader area, Toggle buttons, Data tables | Renders NAICS search selections and manages data table refreshes. |
+| `index.js` / `index.html` | None | DOM state, Loader display state, `listViewTable` state | Toggle buttons, Loader area, Data table view | Handles user selection of search criteria and resets table rows using jQuery and DataTables. |
 
 ---
 
 ## Functionality & Execution Workflows
 
+The following table documents the functions defined in the fragment execution logic, detailing their parameters, outputs, and internal calls.
+
 | File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `fragments/govcon-market-intelligence/naics/index.js` | `selectSearchCriteria` | `criteria` | Unspecified (DOM update) | `$(".naics-btn-toggel").text`, `$` <br/>Flow: `$(".naics-btn-toggel").text(criteria)` | Updates the toggle button text to reflect the chosen search criteria. |
-| `fragments/govcon-market-intelligence/naics/index.js` | `resetResults` | None | Unspecified (Table / UI reset) | `$(".loader_area").css`, `$`, `listViewTable.clear`, `listViewTable.rows.add`, `listViewTable.draw` <br/>Flow: `$(".loader_area").css("display", "block")`, `listViewTable.clear()`, `listViewTable.rows.add(naicsData)`, `listViewTable.draw()` | Displays the loading indicator, clears existing data table rows, injects fresh NAICS data, and redraws the table view. |
+| `fragments/govcon-market-intelligence/naics/index.js` | `selectSearchCriteria` | `criteria` | Unspecified | `$(\".naics-btn-toggel\").text`, `$` <br/>Flow: `$(\".naics-btn-toggel\").text(criteria)` | Updates the toggle button text to reflect the currently selected search criteria. |
+| `fragments/govcon-market-intelligence/naics/index.js` | `resetResults` | None | Unspecified | `$(\".loader_area\").css`, `$`, `listViewTable.clear`, `listViewTable.rows.add`, `listViewTable.draw` <br/>Flow: `$(\".loader_area\").css(\"display\", \"block\")`, `listViewTable.clear()`, `listViewTable.rows.add(naicsData)`, `listViewTable.draw()` | Displays the loader overlay, clears existing rows in `listViewTable`, injects new `naicsData`, and redraws the table. |
 
 ---
 
@@ -62,4 +71,4 @@ flowchart TD
 
 | Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
 | :--- | :--- | :--- | :--- |
-| `resetResults` / `selectSearchCriteria` | Local DOM / Client-side | N/A (Internal State & DataTables manipulation) | Operates on local client datasets (`naicsData`) via jQuery and DataTables API. |
+| `resetResults` / `selectSearchCriteria` | DOM / Client-side | Local UI DOM / DataTables | Client-side state modification via jQuery and DataTables runtime APIs; no direct HTTP endpoints invoked inside the documented functions. |

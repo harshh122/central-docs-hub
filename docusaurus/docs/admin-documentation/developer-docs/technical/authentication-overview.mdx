@@ -2,159 +2,102 @@
 id: "authentication-overview"
 title: "Authentication Overview"
 sidebar_position: 4
-description: "Documentation for Authentication Overview."
+description: "Overview of authentication, identity management, OAuth client extensions, and shared SDK/UI packages in azure-source-code."
 ---
 
 :::warning[INTERNAL]
 This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
 :::
 
-## Repository Architecture & Classification
-
-This document details the authentication and identity management domain within the `azure-source-code` repository. The architecture bridges Liferay OSGi modules (`nl-keycloak`, `nl-login`), frontend client extensions (such as `govcon-sso-setup` and `govcon-user-management`), and shared core packages (`packages/sdk`, `packages/ui`).
+Authentication and identity management in `azure-source-code` span two core OSGi modules (`nl-keycloak` and `nl-login`), 15 client extensions (covering OAuth headless servers, OAuth user-agent backends, batch provisioning, site initializers, and custom elements for SSO and user management), and two shared frontend packages (`packages/sdk` and `packages/ui`).
 
 ```mermaid
 flowchart TD
-    subgraph Client["Client Extensions & SPAs"]
-        CSE["govcon-sso-setup"]
-        CUM["govcon-user-management"]
-        NSC["nirvanalogic-site-initializer"]
-    end
+  subgraph OSGi["OSGi Modules (modules/common)"]
+    NLLogin["nl-login (Hooks, OIDC & Constants)"]
+    NLKeycloak["nl-keycloak (REST APIs & Keycloak Client)"]
+    NLLogin -->|authenticates via| NLKeycloak
+  end
 
-    subgraph Shared["Shared Packages"]
-        SDK["packages/sdk"]
-        UI["packages/ui"]
-    end
+  subgraph Frontend["Frontend & Custom Elements"]
+    SSOSetup["govcon-sso-setup (customElement)"]
+    UserMgmt["govcon-user-management (customElement)"]
+    SDK["packages/sdk (LiferayService & ObjectService)"]
+    UI["packages/ui (DataTable & FormViewer)"]
+    UserMgmt -->|uses| UI
+    UI -->|calls| SDK
+  end
 
-    subgraph OSGi["OSGi Backend Modules"]
-        NLK["nl-keycloak (modules/common/nl-keycloak)"]
-        NLL["nl-login (modules/common/nl-login)"]
-    end
+  subgraph OAuthExtensions["OAuth & Backend Client Extensions"]
+    Headless["oAuthApplicationHeadlessServer (Batch, Cron & Site Initializers)"]
+    UserAgent["oAuthApplicationUserAgent (nl-marketing-accelerator-backend, nl-virtual-assistant-backend)"]
+  end
 
-    subgraph Liferay["Liferay Platform & Keycloak"]
-        KC[("Keycloak Identity Provider")]
-        LFC[("Liferay Core APIs")]
-    end
-
-    CSE -->|Uses SDK/UI| SDK
-    CUM -->|Uses UI Components| UI
-    SDK -->|API Calls| LFC
-    UI -->|Renders & Fetches| SDK
-    NLK -->|Manages Realms/OIDC| KC
-    NLL -->|Hooks & Auth Logic| NLK
+  SSOSetup -->|configures| NLKeycloak
+  UserMgmt -->|manages users via| NLKeycloak
+  SDK -->|calls Liferay & Object APIs| OSGi
+  Headless -->|authenticates| OSGi
+  UserAgent -->|authenticates| OSGi
 ```
 
-| Top-Level Directory / Module | Domain / Responsibility | Build & Configuration Files |
-| :--- | :--- | :--- |
-| `modules/common/nl-keycloak` | OSGi module managing Keycloak integration, OIDC connections, API resources (Branding, Client, Group, Realm), and DTO mappings. | `rest-config.yaml`, `rest-openapi.yaml`, `client.properties`, `group.properties`, `openapi.properties`, `realm-smtp.properties`, `role.properties` |
-| `modules/common/nl-login` | OSGi module handling login flows, authentication hooks, OIDC constants, and localization configurations. | `Language.properties` |
-| `packages/sdk` | Shared JavaScript/TypeScript SDK providing `LiferayService` and `ObjectService` wrappers for Headless and JSONWS APIs. | `package.json`, `vite.config.js` |
-| `packages/ui` | Shared React UI component library featuring Material-UI, Clay UI, form builders, and data tables. | `package.json`, `vite.config.js` |
-| `govcon/govcon-sso-setup` | Vite/React custom element extension managing single sign-on configuration UI. | `package.json`, Vite configuration files |
-| `govcon/govcon-user-management` | Vite/React custom element extension for user administration, role assignment, and account workflows. | `package.json`, TanStack Query configurations |
+## OSGi Authentication & Identity Modules
 
-## Backend OSGi Modules
+The `modules/common` domain provides the server-side authentication hooks, OIDC integration, and Keycloak REST API contracts.
 
-The backend architecture relies on two core OSGi modules located under `modules/common/`: `nl-keycloak` and `nl-login`. These modules expose REST endpoints, handle Keycloak administrative workflows, and process authentication hooks.
+| Module | Path | Custom Classes | Generated Classes | DTOs | API Contracts | Internal Package Dependencies | Configuration Files |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `nl-keycloak` | `common/nl-keycloak` | 64 | 96 | 45 | `BrandingResource`, `ClientResource`, `GroupResource`, `IdentityProviderResource`, `OidcConnectionResource`, `RealmResource`, `RealmSmtpResource`, `RoleResource`, `UserProfileResource`, `UserResource` | `nl.govcon.account`, `nl.govcon.keycloak.api`, `nl.govcon.keycloak.api.dto`, `nl.govcon.keycloak.configuration`, `nl.govcon.keycloak.internal.auth`, `nl.govcon.keycloak.internal.utils`, `nl.govcon.keycloak.oidc.api`, `nl.govcon.keycloak.oidc.internal`, `nl.keycloak.client.rest.dto.v1_0`, `nl.keycloak.client.rest.internal.resource.v1_0` | `rest-config.yaml`, `rest-openapi.yaml`, `client.properties`, `group.properties`, `openapi.properties`, `realm-smtp.properties`, `role.properties` |
+| `nl-login` | `common/nl-login` | 28 | 0 | 0 | — | `nl.login.configuration`, `nl.login.constants`, `nl.login.hooks`, `nl.login.oidc`, `nl.login.util` | — |
 
-### Module Architecture & Dependencies
+## Client Extensions (OAuth, SSO & User Management)
 
-```mermaid
-flowchart TD
-    subgraph NLK["nl-keycloak"]
-        API["nl.govcon.keycloak.api"]
-        DTO["nl.govcon.keycloak.api.dto"]
-        CFG["nl.govcon.keycloak.configuration"]
-        AUTH["nl.govcon.keycloak.internal.auth"]
-        OIDC["nl.govcon.keycloak.oidc.api"]
-    end
+The following client extensions participate in authentication via OAuth application descriptors (`oAuthApplicationHeadlessServer`, `oAuthApplicationUserAgent`), SSO configuration (`govcon-sso-setup`), user management (`govcon-user-management`), or login/provisioning batch jobs.
 
-    subgraph NLL["nl-login"]
-        NCFG["nl.login.configuration"]
-        NHOOK["nl.login.hooks"]
-        NOIDC["nl.login.oidc"]
-    end
+| Extension | Domain | Path | Types | Assemble Targets | Frontend Files | API Endpoints | External Dependencies |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `govcon-billing-cron` | `commerce` | `commerce/govcon-billing-cron` | `oAuthApplicationHeadlessServer` | — | 5 | 2 | `date-fns`, `dotenv`, `lodash`, `node-cron`, `node:fs`, `node:path` |
+| `govcon-business-development-batch` | `govcon` | `govcon/govcon-business-development-batch` | `batch`, `oAuthApplicationHeadlessServer` | `batch/00-account-relationships`, `batch/01-recompetes`, `batch/02-sam-gov`, `batch/03-procurement-notices`, `batch/04-workspace`, `batch/05-audit`, `batch/06-contacts`, `batch/07-find-and-nurture`, `batch/08-lead-prospector-configuration`, `batch/09-partner-finder` | 0 | 0 | — |
+| `govcon-commerce-objects-batch` | `govcon` | `govcon/govcon-commerce-objects-batch` | `batch`, `oAuthApplicationHeadlessServer` | `batch/00-billing-objects` | 0 | 0 | — |
+| `govcon-common-utilities-batch` | `govcon` | `govcon/govcon-common-utilities-batch` | `batch`, `oAuthApplicationHeadlessServer` | `batch/00-glossary`, `batch/01-terminology`, `batch/02-form` | 0 | 0 | — |
+| `govcon-login-history-batch` | `govcon` | `govcon/govcon-login-history-batch` | `batch`, `oAuthApplicationHeadlessServer` | `batch/login-history` | 0 | 0 | — |
+| `govcon-objects-batch` | `govcon` | `govcon/govcon-objects-batch` | `batch`, `oAuthApplicationHeadlessServer` | `batch/govcon-requests`, `batch/govcon-utilities`, `batch/picklists`, `batch/govcon-grid` | 0 | 0 | — |
+| `govcon-provisioning-object-batch` | `govcon` | `govcon/govcon-provisioning-object-batch` | `batch`, `oAuthApplicationHeadlessServer` | `batch/client-provisioning` | 0 | 0 | — |
+| `govcon-sso-setup` | `govcon` | `govcon/govcon-sso-setup` | `customElement` | `.vite` -> `static` | 7 | 4 | `@eslint/js`, `@vitejs/plugin-react`, `eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`, `globals`, `path`, `react`, `react-dom`, `typescript-eslint` |
+| `govcon-user-invite-object-batch` | `govcon` | `govcon/govcon-user-invite-object-batch` | `batch`, `oAuthApplicationHeadlessServer` | `batch/00-user-invite-request`, `batch/01-user-invite` | 0 | 0 | — |
+| `govcon-user-management` | `govcon` | `govcon/govcon-user-management` | `customElement` | `.vite` -> `static` | 12 | 9 | `@clayui/button`, `@clayui/drop-down`, `@eslint/js`, `@package/ui`, `@tanstack/react-query`, `@vitejs/plugin-react`, `eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`, `globals` |
+| `govcon360-site-initializer` | `govcon` | `govcon/govcon360-site-initializer` | `instanceSettings`, `oAuthApplicationHeadlessServer`, `siteInitializer` | `site-initializer` -> `site-initializer` | 0 | 0 | — |
+| `nirvanalogic-objects-batch` | `nirvanalogic` | `nirvanalogic/nirvanalogic-objects-batch` | `batch`, `oAuthApplicationHeadlessServer` | `batch/nirvanalogic-requests` | 0 | 0 | — |
+| `nirvanalogic-site-initializer` | `nirvanalogic` | `nirvanalogic/nirvanalogic-site-initializer` | `instanceSettings`, `oAuthApplicationHeadlessServer`, `siteInitializer` | `site-initializer` -> `site-initializer` | 2 | 1 | — |
+| `nl-marketing-accelerator-backend` | `marketing-accelerator` | `marketing-accelerator/nl-marketing-accelerator-backend` | `oAuthApplicationUserAgent` | — | 0 | 0 | — |
+| `nl-virtual-assistant-backend` | `virtual-assistant` | `virtual-assistant/nl-virtual-assistant-backend` | `oAuthApplicationUserAgent` | — | 0 | 0 | — |
 
-    NLL -->|Depends on OIDC & Auth| NLK
-    AUTH -->|Validates Tokens| OIDC
-    CFG -->|Loads Properties| API
-```
+## Shared Packages & API Integration
 
-### Class & Method Reference
+Frontend extensions such as `govcon-user-management` rely on the shared workspace packages `packages/sdk` and `packages/ui` for authenticated API requests, object management, and UI rendering.
 
-| Class / Resource | Package / Annotations | Relationships (Extends / Implements / Injected Dependencies) | Method | Input Parameters | Return Type | Description & Dependencies |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `BrandingResource` | `nl.govcon.keycloak.api` | Implements Keycloak branding management REST endpoints | `getBranding` | `String realmId` | `BrandingDTO` | Retrieves branding configurations for a Keycloak realm. |
-| `ClientResource` | `nl.govcon.keycloak.api` | Manages OIDC client registrations | `getClient` | `String clientId` | `ClientDTO` | Fetches client configuration and secret metadata. |
-| `GroupResource` | `nl.govcon.keycloak.api` | Handles Keycloak group synchronization | `syncGroups` | `GroupSyncRequest` | `Response` | Synchronizes groups between Liferay and Keycloak. |
-| `IdentityProviderResource` | `nl.govcon.keycloak.api` | Manages external IdPs (SAML/OIDC) | `getProviders` | `String realm` | `List<IdentityProviderDTO>` | Lists configured identity providers for the realm. |
-| `OidcConnectionResource` | `nl.govcon.keycloak.oidc.api` | Handles OIDC connection validation | `validateToken` | `String token` | `TokenValidationResult` | Validates incoming OIDC bearer tokens against Keycloak. |
-| `RealmResource` | `nl.govcon.keycloak.api` | Core realm administration resource | `getRealm` | `String realmName` | `RealmDTO` | Fetches core realm metadata and settings. |
-| `RealmSmtpResource` | `nl.govcon.keycloak.api` | Manages realm-level SMTP configurations | `updateSmtp` | `SmtpConfigDTO` | `Response` | Configures mail server settings per Keycloak realm. |
-| `RoleResource` | `nl.govcon.keycloak.api` | Role and permission mapping resource | `getRoles` | `String clientId` | `List<RoleDTO>` | Retrieves available client and realm roles. |
-| `UserProfileResource` | `nl.govcon.keycloak.api` | User attribute and profile schema resource | `getSchema` | `String realm` | `UserProfileSchemaDTO` | Manages Keycloak user profile attributes and validation rules. |
-| `UserResource` | `nl.govcon.keycloak.api` | User provisioning and search resource | `searchUsers` | `UserSearchCriteria` | `List<UserDTO>` | Searches and manages user records within Keycloak. |
+### Shared Package Overview
 
-### Module Configurations & Embedded Files
-
-| Module | Configuration File | Purpose & Key Settings |
-| :--- | :--- | :--- |
-| `nl-keycloak` | `rest-config.yaml` | OpenAPI and JAX-RS REST endpoint routing rules. |
-| `nl-keycloak` | `rest-openapi.yaml` | OpenAPI 3.0 specification for Keycloak management APIs. |
-| `nl-keycloak` | `client.properties` | Default OIDC client scopes, grant types, and redirect URIs. |
-| `nl-keycloak` | `group.properties` | Group mapping rules and attribute prefix definitions. |
-| `nl-keycloak` | `openapi.properties` | API documentation titles, versions, and security schemes. |
-| `nl-keycloak` | `realm-smtp.properties` | Default SMTP server host, port, and authentication flags. |
-| `nl-keycloak` | `role.properties` | Default role mappings between Liferay roles and Keycloak roles. |
-| `nl-login` | `Language.properties` | Localization strings for login error messages and UI labels. |
-
----
-
-## Client Extensions & Frontend Architecture
-
-Frontend authentication flows and administrative interfaces are implemented via Liferay client extensions and shared React packages.
-
-### Module Architecture & Deployment
-
-| Extension Name | Domain | Types | Frontend Files | API Endpoints | External Dependencies |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `govcon-billing-cron` | commerce | `oAuthApplicationHeadlessServer` | 5 | 2 | `date-fns`, `dotenv`, `lodash`, `node-cron` |
-| `govcon-business-development-batch` | govcon | `batch`, `oAuthApplicationHeadlessServer` | 0 | 0 | None (Java/Batch) |
-| `govcon-commerce-objects-batch` | govcon | `batch`, `oAuthApplicationHeadlessServer` | 0 | 0 | None (Java/Batch) |
-| `govcon-common-utilities-batch` | govcon | `batch`, `oAuthApplicationHeadlessServer` | 0 | 0 | None (Java/Batch) |
-| `govcon-login-history-batch` | govcon | `batch`, `oAuthApplicationHeadlessServer` | 0 | 0 | None (Java/Batch) |
-| `govcon-objects-batch` | govcon | `batch`, `oAuthApplicationHeadlessServer` | 0 | 0 | None (Java/Batch) |
-| `govcon-provisioning-object-batch` | govcon | `batch`, `oAuthApplicationHeadlessServer` | 0 | 0 | None (Java/Batch) |
-| `govcon-sso-setup` | govcon | `customElement` | 7 | 4 | `react`, `react-dom`, `@vitejs/plugin-react` |
-| `govcon-user-invite-object-batch` | govcon | `batch`, `oAuthApplicationHeadlessServer` | 0 | 0 | None (Java/Batch) |
-| `govcon-user-management` | govcon | `customElement` | 12 | 9 | `@clayui/button`, `@clayui/drop-down`, `@tanstack/react-query`, `react` |
-| `govcon360-site-initializer` | govcon | `instanceSettings`, `siteInitializer` | 0 | 0 | None |
-| `nirvanalogic-objects-batch` | nirvanalogic | `batch`, `oAuthApplicationHeadlessServer` | 0 | 0 | None (Java/Batch) |
-| `nirvanalogic-site-initializer` | nirvanalogic | `instanceSettings`, `siteInitializer` | 2 | 1 | None |
-| `nl-marketing-accelerator-backend` | marketing-accelerator | `oAuthApplicationUserAgent` | 0 | 0 | None |
-| `nl-virtual-assistant-backend` | virtual-assistant | `oAuthApplicationUserAgent` | 0 | 0 | None |
-
-### Shared Packages Reference
-
-The frontend ecosystem relies on two core packages (`packages/sdk` and `packages/ui`) that handle API communication, Liferay fetch integration, and reusable form components.
-
-| Package Path | File Count | Role Breakdown | External Dependencies |
-| :--- | :--- | :--- | :--- |
-| `packages/sdk` | 4 | API (2) | `lodash`, `vite` |
-| `packages/ui` | 26 | Component (9), Hook (3), API (1) | `@mui/material`, `@tanstack/react-query`, `clayui-core`, `sweetalert2`, `vite` |
-
-### API Integration & SDK Methods
-
-| Client / Owner | HTTP Method | Endpoint | Function / File | Request / Response & Handling |
+| Package | Root Evidence | File Count | Role Counts | External Dependencies |
 | :--- | :--- | :--- | :--- | :--- |
-| `fetch` | GET | `/api/jsonws/group/get-groups?companyId=${companyId}&parentGroupId=0&site=false&p_auth=${pAuth}` | `packages/sdk/src/LiferayService.js#fetchAssetLibraries` | Fetches Liferay asset libraries using JSONWS API. |
-| `api` | GET | `/o/headless-admin-user/v1.0/roles/${id}` | `packages/sdk/src/ObjectService.js#get@47:8` | Retrieves role definitions from Liferay Headless Admin User API. |
-| `api` | PUT | `/o/headless-admin-user/v1.0/roles/${id}` | `packages/sdk/src/ObjectService.js#update` | Updates user role assignments. |
-| `api` | GET | `/o/object-admin/v1.0/object-definitions/by-external-reference-code/${erc}` | `packages/sdk/src/ObjectService.js#definitionByERC` | Fetches custom object definitions by external reference code. |
-| `api` | POST | `/o/object-admin/v1.0/object-definitions` | `packages/sdk/src/ObjectService.js#createDefinition` | Creates new custom object definitions in Liferay. |
-| `api` | POST | `/o/object-admin/v1.0/object-definitions/${id}/object-relationships` | `packages/sdk/src/ObjectService.js#createRelationship` | Establishes relationships between custom objects. |
-| `api` | GET | `/o/object-admin/v1.0/object-folders/by-external-reference-code/${erc}` | `packages/sdk/src/ObjectService.js#getByERC` | Retrieves object folders by ERC. |
-| `api` | POST | `/o/object-admin/v1.0/object-folders` | `packages/sdk/src/ObjectService.js#create` | Creates object folders. |
-| `fetch` | GET | `url.toString()` | `packages/ui/src/form/services.js#fetchLiferay` | Executes authenticated Liferay headless fetch requests. |
-| `fetch` | GET | `${window.apiBaseUrl}${config.url}` | `packages/ui/src/form/services.js#fetchGovCon` | Executes backend calls against GovCon custom API base URL. |
-| `fetch` | GET | `/o/c/forms/by-external-reference-code/${erc}` | `packages/ui/src/form/services.js#fetchForm` | Retrieves dynamic form definitions by ERC. |
+| `packages/sdk` | `package.json` | 4 | `api`: 2 | `lodash`, `vite` |
+| `packages/ui` | `package.json` | 26 | `component`: 9, `hook`: 3, `api`: 1 | `@clayui/loading-indicator`, `@clayui/table`, `@mui/material`, `@react-form-builder/components-material-ui`, `@react-form-builder/core`, `@react-form-builder/designer`, `@react-form-builder/indexed-db-form-storage`, `@tanstack/react-query`, `@vitejs/plugin-react`, `clayui-core`, `lodash`, `mui-file-input`, `path`, `react`, `sweetalert2`, `vite` |
+
+### Shared Package API Endpoints
+
+| Package | Function | Method | Endpoint |
+| :--- | :--- | :--- | :--- |
+| `packages/sdk` | `packages/sdk/src/LiferayService.js#fetchAssetLibraries` | `GET` | `/api/jsonws/group/get-groups?companyId=${companyId}&parentGroupId=0&site=false&p_auth=${pAuth}` |
+| `packages/sdk` | `packages/sdk/src/ObjectService.js#get@47:8` | `GET` | `/o/headless-admin-user/v1.0/roles/${id}` |
+| `packages/sdk` | `packages/sdk/src/ObjectService.js#update` | `PUT` | `/o/headless-admin-user/v1.0/roles/${id}` |
+| `packages/sdk` | `packages/sdk/src/ObjectService.js#definitionByERC` | `GET` | `/o/object-admin/v1.0/object-definitions/by-external-reference-code/${erc}` |
+| `packages/sdk` | `packages/sdk/src/ObjectService.js#createDefinition` | `POST` | `/o/object-admin/v1.0/object-definitions` |
+| `packages/sdk` | `packages/sdk/src/ObjectService.js#createRelationship` | `POST` | `/o/object-admin/v1.0/object-definitions/${id}/object-relationships` |
+| `packages/sdk` | `packages/sdk/src/ObjectService.js#getByERC` | `GET` | `/o/object-admin/v1.0/object-folders/by-external-reference-code/${erc}` |
+| `packages/sdk` | `packages/sdk/src/ObjectService.js#create` | `POST` | `/o/object-admin/v1.0/object-folders` |
+| `packages/sdk` | `packages/sdk/src/ObjectService.js#getByERC@67:13` | `GET` | `/o/headless-admin-list-type/v1.0/list-type-definitions/by-external-reference-code/${erc}` |
+| `packages/sdk` | `packages/sdk/src/ObjectService.js#create@69:11` | `POST` | `/o/headless-admin-list-type/v1.0/list-type-definitions` |
+| `packages/sdk` | `packages/sdk/src/ObjectService.js#create@73:36` | `POST` | `/o/search-experiences-rest/v1.0/sxp-blueprints` |
+| `packages/sdk` | `packages/sdk/src/ObjectService.js#create@74:34` | `POST` | `/o/search-experiences-rest/v1.0/sxp-elements` |
+| `packages/ui` | `packages/ui/src/form/services.js#fetchLiferay` | `config.method ?? 'GET'` | `url.toString()` |
+| `packages/ui` | `packages/ui/src/form/services.js#fetchGovCon` | `method` | `${window.apiBaseUrl}${config.url}` |
+| `packages/ui` | `packages/ui/src/form/services.js#fetchForm` | `GET` | `/o/c/forms/by-external-reference-code/${erc}` |

@@ -19,40 +19,37 @@ flowchart TD
         Client["Client Application"]
     end
 
-    subgraph Gateway["API Gateway & Auth"]
-        Auth["OAuth2 / Basic Authentication"]
+    subgraph Gateway["Gateway & Security"]
+        Auth["API Gateway & Authentication"]
     end
 
-    subgraph Controller["Controller Layer"]
-        API["AnalyticsSettingsRest Controller"]
+    subgraph Core["AnalyticsSettingsRest Service"]
+        Controller["REST Controllers"]
+        Service["Business Logic Layer"]
     end
 
-    subgraph Service["Service Layer"]
-        Svc["AnalyticsSettingsRest Service"]
-    end
-
-    subgraph Database["Data Layer"]
-        DB[("Database / Store")]
+    subgraph Storage["Data Tier"]
+        DB[("Database & Storage")]
     end
 
     Client -->|HTTPS Request| Auth
-    Auth -->|Authenticated Request| API
-    API -->|Invokes| Svc
-    Svc -->|Reads / Writes| DB
-    DB -->|Returns Data| Svc
-    Svc -->|Returns Response| API
-    API -->|HTTP Response| Client
+    Auth -->|Validates Token| Controller
+    Controller -->|Processes| Service
+    Service -->|Reads/Writes| DB
+    DB -->|Data| Service
+    Service -->|Response| Controller
+    Controller -->|JSON Response| Client
 ```
 
 ## Configuration
 
-- **Base URL:** `https://asponte-stg.nlproducts.net/o`
-- **Authentication:** Required (`auth_required: true`) via standard authorization headers.
-- **Service Name:** Global REST API - OpenAPI (Version `3.0.1`)
+- **Authentication**: Required (`auth_required: true`). Requests must include valid authorization headers.
+- **Base URL**: `https://asponte-stg.nlproducts.net/o`
+- **Service Name**: Global REST API - OpenAPI (Version `3.0.1`)
 
 ## Data
 
-The module interacts with the following referenced schemas and data structures:
+The API references the following schemas and data structures:
 
 - `AnalyticsSettingsRest.v1.0.PageChannel`
 - `AnalyticsSettingsRest.v1.0.Channel`
@@ -68,7 +65,9 @@ The module interacts with the following referenced schemas and data structures:
 - `AnalyticsSettingsRest.v1.0.RecommendationConfiguration`
 - `AnalyticsSettingsRest.v1.0.PageSite`
 
-For detailed method breakdowns and individual endpoint specifications, please refer to the following guides:
+## Method Overviews
+
+For detailed endpoint documentation organized by HTTP method, refer to the following guides:
 
 - [GET Overview](./endpoints/get/get-overview.mdx)
 - [POST Overview](./endpoints/post/post-overview.mdx)

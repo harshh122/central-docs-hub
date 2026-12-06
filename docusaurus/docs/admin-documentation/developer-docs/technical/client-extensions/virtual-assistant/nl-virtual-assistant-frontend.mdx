@@ -2,7 +2,7 @@
 id: "nl-virtual-assistant-frontend"
 title: "nl-virtual-assistant-frontend"
 sidebar_position: 3
-description: "Internal engineering reference for the nl-virtual-assistant-frontend client extension module."
+description: "Engineering reference for the nl-virtual-assistant-frontend client extension including module architecture, UI components, and workflows."
 ---
 
 :::warning[INTERNAL]
@@ -11,33 +11,47 @@ This page is for engineering and operations. It documents internal services, ext
 
 ## Module Architecture & Deployment
 
-The `nl-virtual-assistant-frontend` client extension is a React-based web interface deployed within the Liferay platform ecosystem. It provides administrative management screens (`Manager`) as well as interactive chat client experiences (`Chat` widget and standalone views) leveraging `@package/sdk` and `@tanstack/react-query`.
+The `nl-virtual-assistant-frontend` client extension is a React-based frontend module that integrates conversational AI capabilities and administrative management tooling directly into the portal platform. It is packaged as an ECMAScript Module (ESM) bundle and exposes multiple custom elements along with a global JavaScript registration.
 
 ```mermaid
 flowchart TD
-    subgraph Portal["Liferay Portal Platform"]
-        UI["Custom Elements & Global JS"] --> App["App.js / ManagerWrapper"]
+    subgraph Portal["Portal Platform"]
+        CE["Client Extension Entry Points"]
+        BE["Backend AI Services & Object APIs"]
     end
 
-    subgraph State["Context Providers"]
-        App --> AP["AppProvider (AppStateContext)"]
-        App --> MP["ManagerProvider (ManagerContext)"]
+    subgraph Extension["nl-virtual-assistant-frontend"]
+        IDX["src/index.js"] --> APP["src/App.js"]
+        APP --> ASC["src/context/AppStateContext.js"]
+        APP --> MGR["src/context/ManagerContext.js"]
+        APP --> WID["src/pages/chat/Widget.js"]
+        APP --> CHAT["src/pages/chat/Chat.js"]
+        APP --> MNGR["src/pages/manager/Manager.js"]
     end
 
-    subgraph Pages["Application Pages"]
-        AP --> Widget["Widget / Chat Page"]
-        MP --> Manager["Manager Admin Page"]
-    end
-
-    subgraph Services["SDK & External Services"]
-        Widget --> ChatSvc["ChatService / SpeechService"]
-        Manager --> SDK["@package/sdk Object Definitions"]
-    end
-
-    Portal --> State
-    State --> Pages
-    Pages --> Services
+    CE --> IDX
+    CHAT --> BE
+    WID --> BE
+    MNGR --> BE
 ```
+
+### Module Summary
+
+| Summary Metric | Value |
+| :--- | :--- |
+| Total Modules | 1 |
+| Total Frontend Files | 20 |
+| Total Configurations | 3 |
+| Total External Dependencies | 12 |
+| Total Relationships | 35 |
+
+### Configurations & Deployment Targets
+
+| Configuration Key | Name | Type | Target Element / Mapping | Module Type |
+| :--- | :--- | :--- | :--- | :--- |
+| `nl-virtual-assistant-global-js` | Virtual Assistant | `globalJS` | N/A | ESM (`useESM: true`) |
+| `nl-virtual-assistant-manager` | Virtual Assistant Manager | `customElement` | `nl-virtual-assistant-manager` | ESM (`useESM: true`) |
+| `nl-virtual-assistant-element` | Virtual Assistant | `customElement` | `nl-virtual-assistant` | ESM (`useESM: true`) |
 
 ### External Dependencies
 
@@ -58,87 +72,102 @@ flowchart TD
 
 ## Component Architecture
 
-| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
+The extension is structured around React Context providers, dedicated chat workflows, and administrative management screens.
+
+| Component / File | Props | State & Hooks | Child Components Rendered | Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
-| `App` | `assistant`, `manager` | None | `AppProvider`, `Chat`, `QueryClientProvider`, `StrictMode` | Root application entrypoint wrapping chat and manager views. |
-| `ManagerWrapper` | None | None | `Manager`, `ManagerProvider`, `QueryClientProvider`, `StrictMode` | Wraps the Manager dashboard interface with global context providers. |
-| `AppProvider` | `children` | `selectedThreadId`, `selectedAvatar` | `AppStateContext.Provider` | Manages global chat state, thread filtering, and React Query caching. |
-| `ManagerProvider` | `children` | `selectedSite`, `selectedThreadId`, `selectedAvatar` | `AppStateContext.Provider` | Provides administrative context, user sessions, site hierarchies, and model definitions. |
-| `Chat` | `assistant` | `avatars`, `messages`, `selectedQuestions`, `input`, `isLoading`, `voiceMode`, `isListening`, `streamingText` | `AiTopHead`, `ChatUI`, `ChatWidget`, `Provider`, `ThreadSidebar` | Core interactive chat workflow implementation. |
-| `AiTopHead` | `betaLabel`, `selectedAvatar`, `settings` | `inputValue`, `visible` | `Icon` | Top header component displaying status, version tags, and settings context. |
-| `AvatarDropdown` | `avatars`, `onClose`, `onSelect`, `selectedAvatar` | None | None | Renders selectable list of available avatars. |
-| `AvatarHeader` | `avatars`, `selectedAvatar`, `setSelectedAvatar`, `settings` | `showAvatarDropdown` | `AvatarDropdown`, `Icon` | Header bar showing active avatar details and dropdown toggle. |
-| `ChatInput` | `input`, `isListening`, `isLoading`, `onInputChange`, `onListenClick`, `onSendMessage`, `settings`, `setVoiceMode` | None | `Icon` | Input control bar for typing prompts and activating speech mode. |
-| `ChatMessages` | `isLoading`, `messages`, `onSuggestionClick`, `streamingText` | `audios`, `playing` | `AssistantActions`, `Fragment`, `MessageBubble` | Renders conversational message bubbles, audio playback, and quick suggestion lists. |
-| `ChatUI` | `avatars`, `input`, `isListening`, `isLoading`, `messages`, `messagesEndRef`, `onInputChange`, `onListenClick`, `onSendMessage`, `onSuggestionClick`, `questions`, `selectedAvatar`, `setSelectedAvatar`, `settings`, `setVoiceMode` | None | `AvatarHeader`, `ChatInput`, `ChatMessages`, `Suggestions`, `VoiceChatUI` | Container UI assembling chat sections and input components. |
-| `ChatWidget` | `handleClearChat`, `input`, `isLoading`, `messages`, `onInputChange`, `onSendMessage`, `onSuggestionClick`, `suggestions` | `toggle`, `expanded` | `ChatLauncher`, `ChatModal`, `Provider` | Floating collapsible chat widget for embedding on arbitrary portal pages. |
-| `Suggestions` | `onSuggestionClick`, `questions` | None | `Icon` | Displays recommended sample questions/prompts. |
-| `ThreadList` | `props` | `searchTerm`, `filteredThreads` | `Icon` | Displays grouped chat threads by date categories with search filtering. |
-| `ThreadSidebar` | `onNewChat`, `onSelectThread`, `selectedThreadId` | `open`, `threadUIState`, `isThreadListOpen` | `Icon`, `ThreadList`, `ThreadTitleInput` | Sidebar control panel for managing thread histories, renaming, and deletion. |
-| `VoiceChatUI` | `handleListenClick`, `isListening`, `isLoading`, `setVoiceMode` | None | `Icon` | Fullscreen voice conversation interface. |
-| `Manager` | None | `view`, `selectedAgent`, `agents`, `loading` | `AgentForm`, `Header`, `ListView`, `LoadingIndicator`, `ViewAgentForm`, `Welcome` | Central management dashboard for creating and configuring AI assistant agents. |
-| `AgentConfigForm` | `agent`, `onValidateConfig` | `clientId`, `clientSecret` | `Button`, `Form.Group`, `Input` | Form for managing OAuth client credentials and authentication tokens. |
-| `AgentDetailsForm` | `fields`, `handleFieldChange`, `models`, `pages`, `setFields`, `sites`, `widgetPageOptions` | None | `Form.Group`, `Input`, `MultiSelect`, `Radio`, `RadioGroup`, `Select`, `Select.Option` | Detailed configuration form for agent parameters, behavior, and page targeting. |
-| `AgentForm` | `agent`, `isEdit`, `onBack` | `activeTab`, `permissions`, `loading`, `fields` | `AgentDetailsForm`, `AgentHistoryTable`, `AgentScopesTable`, `Button`, `Icon`, `Tabs`, `Tabs.Item` | Tabbed container wrapping agent details, permission scopes, and history logs. |
+| `craco.config.js` | None | None | None | Webpack configuration overrides and bundle analyzer setup. |
+| `src/App.js` | `assistant`, `manager` | None | `AppProvider`, `ManagerProvider`, `QueryClientProvider`, `Chat`, `Manager`, `StrictMode` | Root application switch wrapper rendering either the assistant widget or the management console. |
+| `src/context/AppStateContext.js` | `children` | `selectedThreadId`, `selectedAvatar` | `AppStateContext.Provider` | Provides global chat state, questions, settings, and thread listings via React Query. |
+| `src/context/ManagerContext.js` | `children` | `selectedSite`, `selectedThreadId`, `selectedAvatar` | `AppStateContext.Provider` | Provides administrative site, page, avatar, question, and model metadata to management views. |
+| `src/data/blueprints/index.js` | None | None | None | Exposes static blueprint payloads for articles, contents, documents, products, and users. |
+| `src/data/objects/index.js` | None | None | None | Exports Object Definition schemas and data entries for avatars, messages, models, questions, and settings. |
+| `src/data/pickLists/index.js` | None | None | None | Exports picklist options and list-type data definitions. |
+| `src/index.js` | None | None | None | Entry point mounting custom elements (`nl-virtual-assistant` and `nl-virtual-assistant-manager`) using React 18 roots. |
+| `src/pages/chat/Chat.js` | `assistant` | `avatars`, `messages`, `selectedQuestions`, `input`, `isLoading`, `voiceMode`, `isListening`, `streamingText` | `AiTopHead`, `ChatUI`, `ChatWidget`, `ThreadSidebar` | Full-page conversational interface controller. |
+| `src/pages/chat/Widget.js` | None | `messages`, `selectedQuestions`, `input`, `isLoading`, `voiceMode`, `isListening`, `streamingText` | `ChatWidget` | Floating widget container controller for the virtual assistant. |
+| `src/pages/chat/components/AiTopHead.js` | `betaLabel`, `selectedAvatar`, `settings` | `inputValue`, `visible` | `Icon` | Header component for the chat interface displaying branding and status. |
+| `src/pages/chat/components/AvatarDropdown.js` | `avatars`, `onClose`, `onSelect`, `selectedAvatar` | None | None | Dropdown menu for selecting AI assistant avatars. |
+| `src/pages/chat/components/AvatarHeader.js` | `avatars`, `selectedAvatar`, `setSelectedAvatar`, `settings` | `showAvatarDropdown` | `AvatarDropdown`, `Icon` | Top bar avatar selector widget wrapper. |
+| `src/pages/chat/components/ChatInput.js` | `input`, `isListening`, `isLoading`, `onInputChange`, `onListenClick`, `onSendMessage`, `settings`, `setVoiceMode` | None | `Icon` | Text entry and voice trigger bar for user messages. |
+| `src/pages/chat/components/ChatMessages.js` | `isLoading`, `messages`, `onSuggestionClick`, `streamingText` | `audios`, `playing` | `AssistantActions`, `MessageBubble` | Renders conversation transcript history, message bubbles, and text-to-speech audio controls. |
+| `src/pages/chat/components/ChatUI.js` | `avatars`, `input`, `isListening`, `isLoading`, `messages`, `messagesEndRef`, `onInputChange`, `onListenClick`, `onSendMessage`, `onSuggestionClick`, `questions`, `selectedAvatar`, `setSelectedAvatar`, `settings`, `setVoiceMode` | None | `AvatarHeader`, `ChatInput`, `ChatMessages`, `Suggestions`, `VoiceChatUI` | Composite layout wrapper for chat interface sub-components. |
+| `src/pages/chat/components/ChatWidget.js` | `handleClearChat`, `input`, `isLoading`, `messages`, `onInputChange`, `onSendMessage`, `onSuggestionClick`, `suggestions` | `toggle`, `expanded` | `ChatLauncher`, `ChatModal` | Floating widget UI with collapsible modal wrapper. |
+| `src/pages/chat/components/Suggestions.js` | `onSuggestionClick`, `questions` | None | `Icon` | Quick-prompt suggestion pill list renderer. |
+| `src/pages/chat/components/ThreadList.js` | `props` | `searchTerm`, `filteredThreads` | `Icon` | Searchable list view for past conversation threads organized by date. |
+| `src/pages/chat/components/ThreadSidebar.js` | `onNewChat`, `onSelectThread`, `selectedThreadId` | `open`, `threadUIState`, `isThreadListOpen` | `ThreadList`, `ThreadTitleInput`, `Icon` | Sidebar drawer managing thread history, deletion, renaming, and new chat creation. |
+| `src/pages/chat/components/VoiceChatUI.js` | `handleListenClick`, `isListening`, `isLoading`, `setVoiceMode` | None | `Icon` | Dedicated audio voice interaction interface view. |
+| `src/pages/manager/Manager.js` | None | `view`, `selectedAgent`, `agents`, `loading` | `Header`, `Welcome`, `ListView`, `AgentForm`, `ViewAgentForm`, `LoadingIndicator` | Main controller view for managing assistant configurations. |
+| `src/pages/manager/components/AgentConfigForm.js` | `agent`, `onValidateConfig` | `clientId`, `clientSecret` | `Button`, `Form.Group`, `Input` | OAuth client credentials configuration form. |
+| `src/pages/manager/components/AgentDetailsForm.js` | `fields`, `handleFieldChange`, `models`, `pages`, `setFields`, `sites`, `widgetPageOptions` | None | `Form.Group`, `Input`, `MultiSelect`, `Radio`, `Select` | Form inputs for basic assistant details, page mapping, and model selection. |
+| `src/pages/manager/components/AgentForm.js` | `agent`, `isEdit`, `onBack` | `activeTab`, `permissions`, `loading`, `fields` | `AgentDetailsForm`, `AgentScopesTable`, `AgentHistoryTable`, `Tabs` | Multi-tab container for creating and editing assistant settings and scopes. |
 
 ---
 
 ## Functionality & Execution Workflows
 
-| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `craco.config.js` | `configure` | `webpackConfig` | `webpackConfig` | `webpackConfig.module.rules.find`, `oneOfRule.forEach` | Customizes Webpack build configuration via CRAco. |
-| `src/context/AppStateContext.js` | `customUseQuery` | `options` | Query result object | `useQuery` | Wraps React Query with standard stale times and focus refetch settings. |
-| `src/context/AppStateContext.js` | `AppProvider` | `{children}` | JSX Provider node | `customUseQuery` | Provides questions, settings, and threads state via context. |
-| `src/context/AppStateContext.js` | `useAppState` | None | Context object | `useContext` | Custom hook for consuming AppStateContext. |
-| `src/context/ManagerContext.js` | `ManagerProvider` | `{children}` | JSX Provider node | `customUseQuery`, `window.Liferay.ThemeDisplay.isSignedIn`, `sites.reduce` | Provides user session, site list, pages, avatars, models, and questions state. |
-| `src/context/ManagerContext.js` | `useManagerContext` | None | Context object | `useContext` | Custom hook for consuming Manager context. |
-| `src/index.js` | `getCompanyId` | None | `14964968881597` | None | Returns default company ID. |
-| `src/index.js` | `getSiteGroupId` | None | `2217636` | None | Returns default site group ID. |
-| `src/index.js` | `openToast` | `{message}` | Alert output | `alert` | Triggers a browser alert notification toast. |
-| `src/index.js` | `waitForMainContent` | None | Void | `document.querySelector`, `document.createElement`, `createRoot`, `root.render`, `setTimeout` | Mounts custom elements into Liferay page layout headers. |
-| `src/pages/chat/Chat.js` | `handleInputChange` | `e` | Void | None | Updates local input state on keystroke. |
-| `src/pages/chat/Chat.js` | `handleClearChat` | None | Void | None | Resets active messages, input string, and streaming status. |
-| `src/pages/chat/Chat.js` | `handleListenClick` | None | Promise | `speechService.current.stopListening`, `speechService.current.startListening` | Toggles speech recognition recording. |
-| `src/pages/chat/Chat.js` | `getThreadId` | `{userMessage}` | String (ID) | `upsertObject`, `refetchThreads`, `setSelectedThreadId` | Creates or retrieves conversation thread ID in Object storage. |
-| `src/pages/chat/Chat.js` | `updateThread` | `{assistantMessage, summary, userMessage}` | Promise | `getThreadId`, `upsertObject` | Updates thread message history and summary records. |
-| `src/pages/chat/Chat.js` | `handleSendMessage` | `e`, `input` | Promise | `e?.preventDefault`, `input?.trim`, `chatService.current.streamResponse`, `updateThread` | Submits user prompt and initiates streaming assistant response. |
-| `src/pages/manager/Manager.js` | `fetchAgent` | `_agent` | Promise | `getObjectByERC` | Loads full agent settings and permissions by External Reference Code. |
-| `src/pages/manager/Manager.js` | `handleEditAgent` | `agent`, `viewOnly` | Promise | `fetchAgent`, `url.searchParams.set`, `window.history.replaceState` | Opens agent in edit mode and updates URL parameters. |
-| `src/pages/manager/Manager.js` | `handleDeleteAgent` | `_agent` | Promise | `getObjectByFilter`, `deleteObject`, `getObjectByERC`, `fetchAgentList` | Deletes agent and all associated threads, messages, and permission records. |
-| `src/pages/manager/Manager.js` | `fetchAgentList` | None | Promise | `getObjectByFilter`, `params.get`, `fetchAgent` | Loads all configured assistant agents. |
-| `src/pages/manager/components/AgentForm.js` | `handleSubmit` | `e` | Promise | `e.preventDefault`, `upsertObject`, `JSON.stringify`, `onBack` | Saves agent configuration changes and permission scopes. |
+| File Path | Function Name | Input Parameters | Return Type / Output | Calls / Flow Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `craco.config.js` | `configure` | `webpackConfig` | Modified `webpackConfig` | Iterates over Webpack module rules via `oneOfRule.forEach` and returns updated configuration. |
+| `src/App.js` | `App` | `{assistant, manager}` | React Element | Renders either `ManagerWrapper` or `Chat` wrapped in `QueryClientProvider` and `StrictMode`. |
+| `src/App.js` | `ManagerWrapper` | None | React Element | Renders `ManagerProvider` and `Manager` component view. |
+| `src/context/AppStateContext.js` | `customUseQuery` | `options` | Query Result | Wraps `useQuery` with `refetchOnWindowFocus: false` and `staleTime: 5 minutes`. |
+| `src/context/AppStateContext.js` | `AppProvider` | `{children}` | React Element | Fetches questions, settings, and threads via `customUseQuery` and provides `AppStateContext`. |
+| `src/context/AppStateContext.js` | `useAppState` | None | Context Object | Validates and returns `AppStateContext`; throws error if used outside provider. |
+| `src/context/ManagerContext.js` | `ManagerProvider` | `{children}` | React Element | Fetches user, sites, pages, avatars, questions, and models; provides `ManagerContext`. |
+| `src/context/ManagerContext.js` | `useManagerContext` | None | Context Object | Validates and returns manager context state. |
+| `src/index.js` | `getCompanyId` | None | Number (`14964968881597`) | Returns static company identifier. |
+| `src/index.js` | `getSiteGroupId` | None | Number (`2217636`) | Returns static site group identifier. |
+| `src/index.js` | `openToast` | `{message}` | Alert Result | Triggers browser `alert` with message content. |
+| `src/index.js` | `waitForMainContent` | None | Void | Locates header and element anchors in DOM and mounts React root nodes. |
+| `src/index.js` | `connectedCallback` | None | Void | Custom element lifecycle hook creating React root and rendering component JSX. |
+| `src/index.js` | `disconnectedCallback` | None | Void | Custom element lifecycle hook unmounting React root. |
+| `src/pages/chat/Chat.js` | `Chat` | `{assistant}` | React Element | Coordinates chat state, effects, scroll management, and layout rendering. |
+| `src/pages/chat/Chat.js` | `handleInputChange` | `e` | Void | Updates `input` state from input event target value. |
+| `src/pages/chat/Chat.js` | `handleClearChat` | None | Void | Resets messages, input, loading state, and streaming text. |
+| `src/pages/chat/Chat.js` | `handleListenClick` | None | Void | Toggles speech service listening state (`stopListening` / `startListening`). |
+| `src/pages/chat/Chat.js` | `handleSuggestionClick` | `suggestion` | Void | Sets input text and initiates message sending with selected suggestion. |
+| `src/pages/chat/Chat.js` | `getThreadId` | `{userMessage}` | Thread ID | Upserts thread record in backend, refreshes thread list, and sets active thread ERC. |
+| `src/pages/chat/Chat.js` | `updateThread` | `{assistantMessage, summary, userMessage}` | Void | Persists user/assistant messages and summary to thread object. |
+| `src/pages/chat/Chat.js` | `handleNewChat` | None | Void | Clears messages and resets active thread ID to `null`. |
+| `src/pages/chat/Chat.js` | `handleSelectThread` | `thread` | Void | Sets selected thread ERC, fetches messages, and clears input/streaming buffers. |
+| `src/pages/chat/Chat.js` | `fetchThreadMessages` | `thread` | Void | Flattens and updates component state with formatted thread message history. |
+| `src/pages/chat/Chat.js` | `handleSendMessage` | `e, input` | Void | Appends user message, initiates chat service stream, and updates thread persistence. |
+| `src/pages/chat/Widget.js` | `Chat` | None | React Element | Floating widget state manager and event handler controller. |
+| `src/pages/chat/components/AiTopHead.js` | `AiTopHead` | `{betaLabel, selectedAvatar, settings}` | React Element | Renders top header banner with avatar status and layout URL parsing. |
+| `src/pages/chat/components/AvatarHeader.js` | `AvatarHeader` | `{avatars, selectedAvatar, setSelectedAvatar, settings}` | React Element | Renders avatar selection header trigger and dropdown toggle. |
+| `src/pages/chat/components/ChatInput.js` | `ChatInput` | `{input, isListening, isLoading, ...}` | React Element | Renders input field, voice toggle, and send button controls. |
+| `src/pages/chat/components/ChatMessages.js` | `ChatMessages` | `{isLoading, messages, onSuggestionClick, streamingText}` | React Element | Renders message bubble list, quick suggestions, and speech synthesis handlers. |
+| `src/pages/chat/components/ChatMessages.js` | `handleSpeak` | `message` | Void | Fetches synthesized audio stream for assistant message and plays audio buffer. |
+| `src/pages/chat/components/ChatWidget.js` | `ChatWidget` | `{handleClearChat, input, isLoading, messages, ...}` | React Element | Manages modal open/close toggle state and renders chat launcher button. |
+| `src/pages/chat/components/Suggestions.js` | `Suggestions` | `{onSuggestionClick, questions}` | React Element | Renders interactive suggestion question buttons and copy actions. |
+| `src/pages/chat/components/ThreadList.js` | `ThreadList` | `props` | React Element | Filters and groups conversation threads by date (Today, Previous 30 Days, Older). |
+| `src/pages/chat/components/ThreadSidebar.js` | `ThreadSidebar` | `{onNewChat, onSelectThread, selectedThreadId}` | React Element | Manages sidebar drawer expansion, thread renaming, deletion, and search. |
+| `src/pages/manager/Manager.js` | `Manager` | None | React Element | Manages management view routing (`welcome`, `list`, `addAgent`, `editAgent`, `viewAgent`). |
+| `src/pages/manager/Manager.js` | `fetchAgent` | `_agent` | Void | Fetches agent settings by ERC with nested permissions and updates selected agent state. |
+| `src/pages/manager/Manager.js` | `handleEditAgent` | `agent, viewOnly` | Void | Loads agent details, sets URL search parameters, and switches view to edit mode. |
+| `src/pages/manager/Manager.js` | `handleDeleteAgent` | `_agent` | Void | Deletes associated threads, messages, permissions, and settings object records. |
+| `src/pages/manager/Manager.js` | `fetchAgentList` | None | Void | Retrieves all agent settings records and hydrates active agent edit state from URL params. |
+| `src/pages/manager/components/AgentConfigForm.js` | `AgentConfigForm` | `{agent, onValidateConfig}` | React Element | Upserts OAuth client ID and client secret configuration settings. |
+| `src/pages/manager/components/AgentDetailsForm.js` | `AgentDetailsForm` | `{fields, handleFieldChange, models, pages, ...}` | React Element | Renders agent configuration form fields for site selection, model settings, and parameters. |
+| `src/pages/manager/components/AgentForm.js` | `AgentForm` | `{agent, isEdit, onBack}` | React Element | Manages agent form tab navigation and form submission handling. |
 
 ---
 
 ## API Integration, Routing & State Flow
 
-| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+The extension relies on `@tanstack/react-query` combined with custom React Context providers (`AppStateContext` and `ManagerContext`) for state synchronization against backend Object Definitions and Custom APIs.
+
+| Owner / Function | HTTP Method | Endpoint / Service Operation | Request / Response & Error Handling |
 | :--- | :--- | :--- | :--- |
-| `AppProvider` (questions) | `GET` | Object API (`questions`) | Fetches list of predefined question prompts with 5-minute stale caching. |
-| `AppProvider` (settings) | `GET` | Object API (`settings`) | Queries assistant settings filtered by site group ID and external reference code. |
-| `AppProvider` (threads) | `GET` | Object API (`threads`) | Fetches conversation threads filtered by current user ID (`creatorId`). |
-| `ManagerProvider` (user) | `GET` | Liferay API (`fetchUser`) | Retrieves current signed-in user profile. |
-| `ManagerProvider` (sites) | `GET` | Liferay API (`fetchSites`) | Retrieves available site groups. |
-| `ManagerProvider` (pages) | `GET` | Liferay API (`fetchPages`) | Retrieves layout pages for the selected site group. |
-| `ManagerProvider` (avatars) | `GET` | Object API (`avatars`) | Fetches available AI avatar definitions. |
-| `ChatMessages` (`handleSpeak`) | `POST` | `/convert_stream` | Sends text payload and agent parameters to speech-to-speech stream endpoint; plays audio blob response. |
-| `Chat` / `Widget` (`getThreadId`) | `POST` / `PUT` | Object API (`threads`) | Upserts thread records with parent setting ID and initial prompt title. |
-| `Chat` / `Widget` (`updateThread`) | `POST` / `PUT` | Object API (`messages`) | Records prompt-response audit pairs into message storage. |
-| `ThreadSidebar` (`onDeleteThread`) | `DELETE` | Object API (`messages`, `threads`) | Deletes specified thread and associated message history records. |
-| `Manager` (`handleDeleteAgent`) | `DELETE` | Object API (`settings`, `threads`, `messages`, `permissions`) | Cascade deletes assistant settings, permission mappings, and related chat history. |
-
----
-
-## Module Configurations & Embedded Frontend
-
-| Key | Name | Type | Properties / Settings |
-| :--- | :--- | :--- | :--- |
-| `nl-virtual-assistant-global-js` | Virtual Assistant | `globalJS` | `useESM: true` |
-| `nl-virtual-assistant-manager` | Virtual Assistant Manager | `customElement` | `friendlyURLMapping: nl-virtual-assistant-manager`, `htmlElementName: nl-virtual-assistant-manager`, `useESM: true` |
-| `nl-virtual-assistant-element` | Virtual Assistant | `customElement` | `friendlyURLMapping: nl-virtual-assistant`, `htmlElementName: nl-virtual-assistant`, `useESM: true` |
-
-### Assemble Configuration
-
-- **Source Build Directory:** `build/static`
-- **Destination Target:** `static`
+| `AppStateContext` (`queryFn`) | `GET` | `getObjectByFilter('questions')` | Fetches active question suggestions with 5-minute stale time caching. |
+| `AppStateContext` (`queryFn`) | `GET` | `getObjectByFilter('settings', ...)` | Retrieves assistant settings matching site group ID and filters. |
+| `AppStateContext` (`queryFn`) | `GET` | `getObjectByFilter('threads', ...)` | Fetches user threads filtered by `creatorId`. |
+| `ManagerContext` (`queryFn`) | `GET` | `fetchUser()` / `fetchSites()` | Fetches signed-in user and available site listings. |
+| `ManagerContext` (`queryFn`) | `GET` | `fetchPages(selectedSite)` | Retrieves available layout pages for the selected site. |
+| `ManagerContext` (`queryFn`) | `GET` | `getObjectByFilter('avatars')` / `('models')` | Loads available AI avatars and models. |
+| `Chat.js` / `Widget.js` (`getThreadId`) | `POST` | `upsertObject('threads', ...)` | Creates or updates conversation thread records and returns ERC references. |
+| `Chat.js` / `Widget.js` (`updateThread`) | `POST` | `upsertObject('messages', ...)` | Persists prompt/response pairs and summary updates. |
+| `ChatMessages.js` (`handleSpeak`) | `POST` | `/convert_stream` | Fetches text-to-speech audio stream binary payload using OAuth2 client credentials. |
+| `ThreadSidebar.js` (`onDeleteThread`) | `DELETE` | `deleteObject('messages')` / `('threads')` | Deletes message and thread records, triggering `refetchThreads`. |
+| `Manager.js` (`handleDeleteAgent`) | `DELETE` | `deleteObject('settings', ...)` | Cascades deletion across associated threads, messages, permissions, and agent settings. |

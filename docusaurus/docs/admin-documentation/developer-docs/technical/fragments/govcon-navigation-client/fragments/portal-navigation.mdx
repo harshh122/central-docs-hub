@@ -2,60 +2,56 @@
 id: "portal-navigation"
 title: "Portal Navigation"
 sidebar_position: 4
-description: "Internal engineering reference for the Portal Navigation client fragment within the govcon-navigation-client collection."
+description: "Internal engineering reference for the Portal Navigation fragment within the govcon-navigation-client collection."
 ---
 
 :::warning[INTERNAL]
 This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
 :::
 
-## Architectural Overview & Fragment Pipeline
+# Portal Navigation
 
-The `portal-navigation` fragment serves as a specialized component within the `govcon-navigation-client` collection. It handles client-side navigation rendering and asynchronous data fetching through standard web APIs. The fragment is structured around a self-contained directory containing core markup, execution logic, styling, and configuration descriptors.
+## Architectural Overview & Execution Flow
+
+The `portal-navigation` fragment resides within the `govcon-navigation-client` collection and serves as a specialized navigation component for portal experiences. It provides dynamic navigation structures by requesting data from external endpoints via client-side execution paths. 
 
 ```mermaid
 flowchart TD
-    subgraph Fragment["Portal Navigation Fragment (govcon-navigation-client)"]
-        CFG["configuration.json & fragment.json"] --> IDX["index.js (Entry Point)"]
-        CSS["index.css"] --> IDX
-        HTML["index.html"] --> IDX
-        IDX --> API["GET url (fetch)"]
+    subgraph Fragment["Portal Navigation Fragment"]
+        Config["configuration.json / fragment.json"] --> Entry["index.js Entry Point"]
+        Styles["index.css"] --> Entry
+        Markup["index.html"] --> Entry
+        Entry --> API["GET API Data (fetch)"]
     end
-    API --> BE["Backend Services (API & Workers)"]
+    API --> Ext["External Endpoint"]
 ```
 
 ## Module Architecture & Deployment
 
-The table below outlines the file roles within the `portal-navigation` fragment directory (`fragments/govcon-navigation-client/fragments/portal-navigation`), detailing the entry points, configuration descriptors, and build dependencies.
+The fragment is structured around standardized frontend assets and descriptor files that govern its packaging and deployment behaviour. 
 
-| File Path | Role / Purpose | Build & Configuration Dependencies |
-| :--- | :--- | :--- |
-| `fragments/govcon-navigation-client/fragments/portal-navigation/index.js` | Primary execution entry point containing component logic and network requests. | Depends on `fragment.json` and `configuration.json` for runtime initialization. |
-| `fragments/govcon-navigation-client/fragments/portal-navigation/configuration.json` | Defines configurable properties and environmental parameters for the fragment. | Standalone JSON descriptor. |
-| `fragments/govcon-navigation-client/fragments/portal-navigation/fragment.json` | Fragment metadata descriptor defining type, name, and asset mappings. | Standalone JSON descriptor. |
-| `fragments/govcon-navigation-client/fragments/portal-navigation/index.css` | Stylesheet governing layout, typography, and theme variables for navigation. | Loaded alongside `index.html`. |
-| `fragments/govcon-navigation-client/fragments/portal-navigation/index.html` | Markup template providing the DOM skeleton for the fragment. | Base HTML container for the JavaScript bundle. |
+| File Path | Role / Purpose |
+| :--- | :--- |
+| `fragments/govcon-navigation-client/fragments/portal-navigation/configuration.json` | Fragment configuration and property definitions |
+| `fragments/govcon-navigation-client/fragments/portal-navigation/fragment.json` | Liferay/Platform fragment metadata descriptor |
+| `fragments/govcon-navigation-client/fragments/portal-navigation/index.css` | Scoped styling definitions for the navigation UI |
+| `fragments/govcon-navigation-client/fragments/portal-navigation/index.html` | Markup template structure |
+| `fragments/govcon-navigation-client/fragments/portal-navigation/index.js` | JavaScript execution entry point and lifecycle handler |
 
 ## Component Architecture
 
-The `portal-navigation` item operates as a functional UI component. The component hierarchy and internal state management are detailed below.
-
 | Component | Props | State & Hooks | Child Components Rendered | Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
-| `portal-navigation` (index.js) | None specified in analysis | Anonymous internal state hooks (`<anonymous@1:2>`) | None specified | Renders navigation elements and fetches asynchronous API data. |
+| `portal-navigation` (`index.js`) | None explicitly declared | None detected | None explicitly declared | Executes runtime initialization, binds DOM elements, and performs asynchronous data fetching for navigation payloads. |
 
 ## Functionality & Execution Workflows
 
-The fragment executes client-side workflows centered around DOM mounting and data retrieval.
-
-| File | Function / Hook | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `fragments/govcon-navigation-client/fragments/portal-navigation/index.js` | `<anonymous@1:2>.getApiData` | None | Promise / Response Data | `fetch` -> `GET url` | Executes an HTTP GET request to retrieve navigation configuration or payload data from the backend endpoint. |
+| `fragments/govcon-navigation-client/fragments/portal-navigation/index.js` | `<anonymous@1:2>.getApiData` | None | `Promise<Response>` | `fetch(url)` | Performs an asynchronous HTTP GET request to retrieve dynamic navigation configuration data. |
 
 ## API Integration, Routing & State Flow
 
-The `portal-navigation` fragment interacts with remote endpoints using standard browser `fetch` capabilities.
-
 | Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
 | :--- | :--- | :--- | :--- |
-| `<anonymous@1:2>.getApiData` | GET | `url` | Standard `fetch` GET request retrieving navigation datasets; error handling is managed locally within the anonymous execution block. |
+| `<anonymous@1:2>.getApiData` | GET | `url` | Executes a standard browser `fetch` call against the target URL endpoint to ingest navigational parameters. Errors are handled locally within the promise chain. |
