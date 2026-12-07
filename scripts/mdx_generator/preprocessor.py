@@ -15,6 +15,8 @@ from .config import (
     TECH_HIERARCHY_KEYS,
     TECH_ITEM_KEYS,
     TECH_ITEM_PATH_KEYS,
+    TECH_MAX_CLASSES_PER_MODULE,
+    TECH_MAX_METHODS_PER_CLASS,
     TECH_MIN_PAGE_TOKENS,
     TECH_SINGLE_PAGE_TOKENS,
     logger,
@@ -344,23 +346,84 @@ def extract_structured_frontend_fields(rec: dict[str, Any]) -> dict[str, Any]:
                     seen_li.add(k)
                     list_items_out.append(li)
 
-    # Structured sections (preserve crawler sections if provided, else synthesize from paragraphs + list items)
+    # Structured sections (preserve crawler sections, cards, FAQs, and merge any remaining paragraphs/lists)
     sections_out: list[dict[str, Any]] = []
+    seen_sec_text: set[str] = set()
     for sec in rec.get("sections") or []:
         if not isinstance(sec, dict):
             continue
         s_head = str(sec.get("heading") or sec.get("title") or "").strip()
-        s_paras = _extract_clean_strings(sec.get("paragraphs") or sec.get("texts") or [], limit=60)
-        s_lists = _extract_clean_strings(sec.get("listItems") or sec.get("items") or sec.get("list_items") or [], limit=60)
+        s_paras = _extract_clean_strings(
+            sec.get("paragraphs") or sec.get("texts") or sec.get("content") or sec.get("description") or [],
+            limit=200,
+        )
+        s_lists = _extract_clean_strings(
+            sec.get("listItems") or sec.get("items") or sec.get("list_items") or sec.get("bullets") or [],
+            limit=200,
+        )
+        # Preserve nested sub-cards / child items inside a section (e.g. Contacts -> Targeting List, Outreach, Relationships)
+        for sub_key in ("cards", "features", "subsections", "children"):
+            for card in sec.get(sub_key) or []:
+                if not isinstance(card, dict):
+                    continue
+                ctitle = str(card.get("title") or card.get("heading") or "").strip()
+                cdesc = str(card.get("description") or card.get("text") or card.get("body") or card.get("content") or "").strip()
+                ccta = str(card.get("cta") or card.get("linkText") or "").strip()
+                line = ": ".join(part for part in (ctitle, cdesc) if part)
+                if ccta and ccta.lower() not in line.lower():
+                    line = f"{line} ({ccta})" if line else ccta
+                if line and not _is_noise_text(line):
+                    s_lists.append(line)
         if s_head and _is_noise_text(s_head):
             s_head = ""
-        if s_paras or s_lists:
+        if s_paras or s_lists or s_head:
+            for t in s_paras + s_lists:
+                seen_sec_text.add(" ".join(t.lower().split()))
             sections_out.append({"heading": s_head, "paragraphs": s_paras, "list_items": s_lists})
-    if not sections_out and (paragraphs_out or list_items_out):
+
+    # Extract top-level cards / features if present
+    top_cards: list[str] = []
+    for ckey in ("cards", "features"):
+        for card in rec.get(ckey) or []:
+            if not isinstance(card, dict):
+                continue
+            ctitle = str(card.get("title") or card.get("heading") or "").strip()
+            cdesc = str(card.get("description") or card.get("text") or card.get("body") or card.get("content") or "").strip()
+            line = ": ".join(part for part in (ctitle, cdesc) if part)
+            norm_l = " ".join(line.lower().split())
+            if line and not _is_noise_text(line) and norm_l not in seen_sec_text:
+                seen_sec_text.add(norm_l)
+                top_cards.append(line)
+    if top_cards:
+        sections_out.append({"heading": "Featured Capabilities", "paragraphs": [], "list_items": top_cards})
+
+    # Extract ALL FAQs / accordions / Q&A blocks so none are ever omitted
+    faq_items: list[str] = []
+    for fkey in ("faqs", "faq", "accordions", "questions"):
+        for fq in rec.get(fkey) or []:
+            if isinstance(fq, dict):
+                q = str(fq.get("question") or fq.get("title") or fq.get("heading") or fq.get("q") or "").strip()
+                a = str(fq.get("answer") or fq.get("content") or fq.get("text") or fq.get("body") or fq.get("a") or "").strip()
+                line = f"Q: {q} | A: {a}" if (q and a) else (q or a)
+            elif isinstance(fq, str):
+                line = fq.strip()
+            else:
+                continue
+            norm_l = " ".join(line.lower().split())
+            if line and not _is_noise_text(line) and norm_l not in seen_sec_text:
+                seen_sec_text.add(norm_l)
+                faq_items.append(line)
+    if faq_items:
+        sections_out.append({"heading": "Frequently Asked Questions", "paragraphs": [], "list_items": faq_items})
+
+    # Always merge any remaining uncaptured paragraphs / list_items (never drop body copy when sections is partial)
+    extra_paras = [p for p in paragraphs_out if " ".join(p.lower().split()) not in seen_sec_text][:200]
+    extra_lists = [li for li in list_items_out if " ".join(li.lower().split()) not in seen_sec_text][:200]
+    if extra_paras or extra_lists:
         sections_out.append({
-            "heading": headings_out[0] if headings_out else "",
-            "paragraphs": paragraphs_out[:80],
-            "list_items": list_items_out[:80],
+            "heading": headings_out[0] if (not sections_out and headings_out) else "Additional Page Content",
+            "paragraphs": extra_paras,
+            "list_items": extra_lists,
         })
 
     # Table headers (column names only — avoids leaking row-level customer/tenant records)
@@ -466,8 +529,8 @@ def extract_structured_frontend_fields(rec: dict[str, Any]) -> dict[str, Any]:
                     already_captured.add(norm_line)
                     desc_lines.append(line)
 
-    # Tight cap when structured sections already carry the page body; wider cap only if sections is empty
-    summary_cap = 2500 if sections_out else 6000
+    # Generous cap so long public pages, bottom sections, comparison text, and full FAQs are never truncated
+    summary_cap = 12000 if sections_out else 24000
     summary_text = " | ".join(desc_lines)[:summary_cap]
 
     return {
@@ -1132,12 +1195,19 @@ def compact_frontend_file_v2(entry: dict[str, Any], max_functions: int = 20) -> 
     # Functions: prioritize exported + named non-callback functions
     raw_fns = (entry.get("functionAnalysis") or {}).get("functions") or []
     funcs: list[dict[str, Any]] = []
+    anon_wrappers: list[dict[str, Any]] = []
     for fn in raw_fns:
         if not isinstance(fn, dict):
             continue
         name = fn.get("name") or ""
         fn_id = str(fn.get("id") or "")
-        if not name or "<callback@" in fn_id or "<anonymous@" in fn_id:
+        # A function is anonymous only if ITS OWN id segment is anonymous/callback. A named function nested inside an
+        # anonymous wrapper (`$(function () { function foo() {} })`, IIFEs) has an id such as
+        # `<anonymous@1:2>.foo`; it is a real, named function and must be kept.
+        last_seg = fn_id.rsplit(">.", 1)[-1] if ">." in fn_id else fn_id
+        if not name or last_seg.startswith(("<callback@", "<anonymous@")):
+            if not name and (fn.get("calls") or fn.get("flow")):
+                anon_wrappers.append(fn)
             continue
         f_rec: dict[str, Any] = {
             "name": name,
@@ -1163,6 +1233,19 @@ def compact_frontend_file_v2(entry: dict[str, Any], max_functions: int = 20) -> 
         funcs.append(f_rec)
         if len(funcs) >= max_functions:
             break
+
+    if not funcs and anon_wrappers:
+        # A script made only of anonymous code (an IIFE, a ready-callback): keep what the analysis recorded about it
+        # (calls and flow) instead of dropping the whole file.
+        for fn in anon_wrappers[:3]:
+            w_rec: dict[str, Any] = {"name": "(anonymous top-level script)", "parameters": [
+                _format_js_param(p_) for p_ in (fn.get("parameters") or [])]}
+            if fn.get("calls"):
+                w_rec["calls"] = [str(c)[:80] for c in fn["calls"][:12]]
+            flow = _summarize_flow_ops(fn.get("flow") or [], max_steps=8)
+            if flow:
+                w_rec["flow"] = flow
+            funcs.append(w_rec)
 
     ra = entry.get("reactAnalysis") or {}
     components = []
@@ -1249,7 +1332,7 @@ def compact_module_analysis_v2(mod: dict[str, Any]) -> dict[str, Any]:
         if r.get("module"):
             entry["targetModule"] = r["module"]
         rels.append(entry)
-        if len(rels) >= 35:
+        if len(rels) >= 60:
             break
     out: dict[str, Any] = {
         "modulePath": mod.get("modulePath", ""),
@@ -1265,7 +1348,7 @@ def compact_module_analysis_v2(mod: dict[str, Any]) -> dict[str, Any]:
     if rels:
         out["relationships"] = rels
     if mod.get("apiEndpoints"):
-        out["apiEndpoints"] = mod["apiEndpoints"][:25]
+        out["apiEndpoints"] = mod["apiEndpoints"][:40]
     return out
 
 
@@ -1333,13 +1416,13 @@ def compact_java_class_detailed_v2(c: dict[str, Any], max_methods: int = 12) -> 
     if rels.get("implementedInterfaces"):
         rec["implements"] = rels["implementedInterfaces"]
     if injected:
-        rec["injectedServices"] = injected[:15]
+        rec["injectedServices"] = injected[:20]
     if constructors:
         rec["constructors"] = constructors
     if methods:
         rec["methods"] = methods
     if internal_deps:
-        rec["internalDependencies"] = sorted(internal_deps)[:15]
+        rec["internalDependencies"] = sorted(internal_deps)[:25]
     return rec
 
 
@@ -1347,7 +1430,7 @@ def compact_repository_analysis_v2(repo_raw: dict[str, Any]) -> dict[str, Any]:
     """Compact repository-analysis.json for the top-level Architecture & Repository Overview MDX."""
     shared_frontend = []
     for fe in repo_raw.get("frontendAnalysis") or []:
-        cf = compact_frontend_file_v2(fe, max_functions=12)
+        cf = compact_frontend_file_v2(fe, max_functions=16)
         if cf:
             shared_frontend.append(cf)
 
@@ -1357,38 +1440,62 @@ def compact_repository_analysis_v2(repo_raw: dict[str, Any]) -> dict[str, Any]:
         if isinstance(m, dict) and m.get("modulePath") != "."
     ]
 
-    tools_java = [
-        compact_java_class_detailed_v2(c, max_methods=10)
-        for c in ((repo_raw.get("javaAnalysis") or {}).get("classes") or [])
-        if isinstance(c, dict)
-    ]
-
     return {
         "title": "Architecture and Repository Overview",
         "category": "architecture",
         "repositoryInfo": repo_raw.get("repositoryInfo") or {},
-        "fileDiscovery": {
-            "totalFiles": (repo_raw.get("fileDiscovery") or {}).get("totalFiles", 0),
-            "fileCountsByType": (repo_raw.get("fileDiscovery") or {}).get("fileCountsByType") or {},
-        },
+        # Group names and source folders say what the repository is made of. Counts and file-type totals are
+        # deliberately left out: that inventory belongs in the README, not in the architecture explanation.
         "detailedAnalysisGroups": [
             {
                 "groupName": g.get("groupName"),
                 "sourceFolders": g.get("sourceFolders"),
-                "analysisSummary": g.get("analysisSummary"),
             }
             for g in (repo_raw.get("detailedAnalysisReferences") or []) if isinstance(g, dict)
         ],
         "gradleAnalysis": repo_raw.get("gradleAnalysis") or {},
         "configurationFiles": compact_config_files_v2(repo_raw.get("configurationFiles") or [], max_files=40),
-        "toolsJavaClasses": tools_java,
         "sharedPackages": workspace_modules,
         "sharedPackageFiles": shared_frontend[:25],
     }
 
 
+_TRIGGER_RULES: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
+    # (trigger kind, annotation / interface fragments, class-name suffixes) - generic, framework-agnostic evidence
+    ("incoming request", ("Path", "RestController", "Controller", "RequestMapping", "GetMapping", "PostMapping"), ("Resource", "Controller")),
+    ("schedule", ("Scheduled", "SchedulerJob", "Cron"), ("Scheduler", "Cron", "Job")),
+    ("event or listener", ("Listener", "EventListener", "Subscribe", "MessageDriven"), ("Listener", "Subscriber", "Consumer", "Handler")),
+    ("request filter", ("Filter", "Interceptor"), ("Filter", "Interceptor")),
+    ("startup or lifecycle", ("Activate", "PostConstruct", "Modified", "Deactivate"), ("Initializer", "Bootstrap", "Startup")),
+)
+
+
+def _derive_runtime_triggers(classes: list[dict[str, Any]], limit: int = 12) -> list[dict[str, Any]]:
+    """Evidence for WHEN a module runs, taken only from annotations, interfaces, class names and method names.
+
+    Returns `[{"trigger": <kind>, "classes": [...]}]`. Nothing is guessed: a kind appears only when a class or one of
+    its methods carries a matching marker, so the docs can say "not shown in the analysis" for everything else.
+    """
+    found: dict[str, list[str]] = {}
+    for cl in classes:
+        cname = str(cl.get("className") or "")
+        marks = [str(a) for a in (cl.get("annotations") or [])]
+        marks += [str(i) for i in (cl.get("implements") or [])]
+        if cl.get("extends"):
+            marks.append(str(cl["extends"]))
+        for m in cl.get("methods") or []:
+            marks += [str(a) for a in (m.get("annotations") or [])]
+            marks.append(str(m.get("name") or ""))
+        for kind, markers, suffixes in _TRIGGER_RULES:
+            if any(mk in mark for mk in markers for mark in marks) or cname.endswith(suffixes):
+                bucket = found.setdefault(kind, [])
+                if cname and cname not in bucket and len(bucket) < 6:
+                    bucket.append(cname)
+    return [{"trigger": k, "classes": v} for k, v in list(found.items())[:limit]]
+
+
 def extract_modules_analysis_v2(modules_raw: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """Return (overview_payload, list_of_per_module_payloads) from modules-analysis.json (1 page per real OSGi module)."""
+    """Return (overview_payload, list_of_per_module_payloads) from modules-analysis.json (1 page per module)."""
     classes = (modules_raw.get("javaAnalysis") or {}).get("classes") or []
     by_mod: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for c in classes:
@@ -1405,7 +1512,7 @@ def extract_modules_analysis_v2(modules_raw: dict[str, Any]) -> tuple[dict[str, 
 
     fe_by_mod: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for fe in modules_raw.get("frontendAnalysis") or []:
-        cf = compact_frontend_file_v2(fe, max_functions=10)
+        cf = compact_frontend_file_v2(fe, max_functions=14)
         if cf:
             mod = _extract_repo_module(cf.get("filePath", ""))
             fe_by_mod[mod].append(cf)
@@ -1422,6 +1529,7 @@ def extract_modules_analysis_v2(modules_raw: dict[str, Any]) -> tuple[dict[str, 
         dto_models: list[str] = []
         ext_pkgs: set[str] = set()
         internal_mod_deps: set[str] = set()
+        mod_packages: set[str] = {str(c.get("packageName")) for c in clist if c.get("packageName")}
 
         for c in clist:
             anns = [str(a) for a in (c.get("annotations") or [])]
@@ -1435,7 +1543,7 @@ def extract_modules_analysis_v2(modules_raw: dict[str, Any]) -> tuple[dict[str, 
                 elif ".dto." in c.get("packageName", ""):
                     dto_models.append(cname)
                 continue
-            detailed = compact_java_class_detailed_v2(c, max_methods=12)
+            detailed = compact_java_class_detailed_v2(c, max_methods=TECH_MAX_METHODS_PER_CLASS)
             for dep in detailed.get("internalDependencies") or []:
                 internal_mod_deps.add(dep.rsplit(".", 1)[0])
             custom_classes.append(detailed)
@@ -1486,10 +1594,32 @@ def extract_modules_analysis_v2(modules_raw: dict[str, Any]) -> tuple[dict[str, 
             "generatedClassCount": generated_count,
             "apiContracts": sorted(set(api_contracts))[:20],
             "dtoModels": sorted(set(dto_models))[:25],
-            "configurations": cfg_by_mod.get(mod, [])[:15],
-            "frontendFiles": fe_by_mod.get(mod, [])[:10],
-            "classes": custom_classes[:35],
+            "configurations": cfg_by_mod.get(mod, [])[:25],
+            "frontendFiles": fe_by_mod.get(mod, [])[:15],
+            "classes": custom_classes[:TECH_MAX_CLASSES_PER_MODULE],
+            "runtimeTriggers": _derive_runtime_triggers(custom_classes),
+            "externalFrameworks": sorted(ext_pkgs)[:15],
+            "_packages": sorted(mod_packages),
+            "_internalDeps": sorted(internal_mod_deps),
         })
+
+    # Module-to-module dependencies: a module depends on another when it uses a package that the other one defines.
+    pkg_owner: dict[str, str] = {}
+    for it in module_items:
+        for pkg in it["_packages"]:
+            pkg_owner.setdefault(pkg, it["module"])
+    used_by: dict[str, set[str]] = defaultdict(set)
+    for it in module_items:
+        deps = {pkg_owner[d] for d in it["_internalDeps"] if d in pkg_owner and pkg_owner[d] != it["module"]}
+        it["dependsOn"] = sorted(deps)[:15]
+        for d in deps:
+            used_by[d].add(it["module"])
+    for it in module_items:
+        it["usedBy"] = sorted(used_by.get(it["module"], set()))[:15]
+        it.pop("_packages", None)
+        it.pop("_internalDeps", None)
+    for summ, it in zip(module_summaries, module_items):
+        summ["dependsOn"] = it["dependsOn"]
 
     fd = modules_raw.get("fileDiscovery") or {}
     meta = source_section(modules_raw, "modules")
@@ -1611,7 +1741,7 @@ def extract_client_extensions_v2(
             "configurations": configs,
             "assemble": cx.get("assemble") or [],
             "moduleArchitecture": matched_mod or {},
-            "frontendFiles": fe_files[:25],
+            "frontendFiles": fe_files[:35],
         })
 
     overview = {
@@ -1706,6 +1836,19 @@ def _extract_fragments_from_hierarchy(
         if not rel:
             continue
         node = by_rel.get(rel) or ensure(rel, item_path)
+        if node["children"]:
+            # The analyzer's own item path points at a FOLDER (it labelled a nested fragment with its parent's name).
+            # The file's real location is more specific: if it sits inside a known fragment, attach it there.
+            real = tuple(split_section_dirs(fp, root_name))
+            cand = by_rel.get(real)
+            if cand is None:
+                for cut in range(len(real) - 1, len(rel), -1):
+                    cand = by_rel.get(real[:cut])
+                    if cand is not None and not cand["children"]:
+                        break
+                    cand = None
+            if cand is not None and not cand["children"] and real[: len(rel)] == rel:
+                node = cand
         if node["children"]:                            # path points at a folder: keep its files in a child page
             node = ensure(rel + ("(root files)",), "")
         node["records"].append(cf)

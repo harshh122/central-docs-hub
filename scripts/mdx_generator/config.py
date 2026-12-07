@@ -14,10 +14,24 @@ try:
 except ImportError:
     pass
 
-LOG_FILE = "compile_mdx.log"
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+LOG_FILE = str(REPO_ROOT / "compile_mdx.log")
 ALLOWED_PORTALS = ("admin", "client", "govcon360", "public", "asponte")
 ALLOWED_API_SOURCES = ("liferay-api", "springboot-api")
 TECHNICAL_CATEGORIES = ("architecture", "database", "authentication", "integrations", "infrastructure")
+
+# Optional extra keywords used to slice the analysis into the cross-cutting technical pages, so the generator itself
+# stays platform-neutral. Example: TECH_EXTRA_KEYWORDS_AUTHENTICATION="myidp|my-login-service"
+def _extra_keywords(category: str) -> tuple[str, ...]:
+    raw = os.getenv(f"TECH_EXTRA_KEYWORDS_{category.upper()}", "")
+    return tuple(k.strip().lower() for k in raw.split("|") if k.strip())
+
+
+# Optional: also write a standalone workspace-inventory README (generated/README.md). Off by default because the
+# inventory is part of the technical documentation itself.
+TECH_WRITE_README = os.getenv("TECH_WRITE_README", "").strip().lower() in ("1", "true", "yes")
+
+TECH_EXTRA_KEYWORDS: dict[str, tuple[str, ...]] = {c: _extra_keywords(c) for c in TECHNICAL_CATEGORIES}
 
 PORTAL_DISPLAY_NAMES: dict[str, str] = {
     "client": "Client Documentation",
@@ -70,7 +84,11 @@ TECH_FRAGMENT_PAGES = os.getenv("TECH_FRAGMENT_PAGES", "each").strip().lower()
 # Cap Liferay API MDX files per run during pipeline testing (0 = unlimited).
 # Set MAX_LIFERAY_API_FILES=0 in env when ready for full production runs.
 MAX_LIFERAY_API_FILES = max(0, int(os.getenv("MAX_LIFERAY_API_FILES", "15")))
-PROMPT_VERSION = 12
+PROMPT_VERSION = 13
+
+# --- Technical pages: how much evidence is passed to the model per page (technical docs only) ---------------------
+TECH_MAX_METHODS_PER_CLASS = max(4, int(os.getenv("TECH_MAX_METHODS_PER_CLASS", "16")))
+TECH_MAX_CLASSES_PER_MODULE = max(5, int(os.getenv("TECH_MAX_CLASSES_PER_MODULE", "40")))
 
 # --- Concurrency and chunking ---------------------------------------------------------------
 # Gemini calls running at the same time (2 is safer than 3 on Free-tier keys to avoid simultaneous 503s).
@@ -102,7 +120,7 @@ POISON_PAGE_TITLES = frozenset({
 
 # Ordering for auto-generated Docusaurus module categories
 CATEGORY_ORDER: dict[str, tuple[str, int]] = {
-    "getting-started": ("Getting started", 1),
+    "getting-started": ("Getting Started", 1),
     "market-intel": ("Market Intel", 2),
     "lead-prospector": ("Lead Prospector", 3),
     "business-development": ("Business Development", 4),

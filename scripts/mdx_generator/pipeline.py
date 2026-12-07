@@ -36,6 +36,8 @@ from .config import (
     REDACT_SCREENSHOTS,
     REDACT_TERMS,
     TECHNICAL_CATEGORIES,
+    TECH_EXTRA_KEYWORDS,
+    TECH_WRITE_README,
     logger,
 )
 from .preprocessor import (
@@ -47,6 +49,26 @@ from .preprocessor import (
     extract_structured_frontend_fields,
     load_and_check_json_file,
     slugify,
+)
+from .facts import (
+    DICTIONARY_SLUG,
+    add_module_dependencies,
+    build_facts,
+    compact_facts_for_model,
+    render_dictionary_page,
+    render_modules_reference,
+    render_reference,
+)
+from .profile import load_profile
+from .tech_enrich import (
+    annotate_connections,
+    build_static_fragment_body,
+    finalize_technical_mdx,
+    move_scope_section_last,
+    render_connections_section,
+    static_fragment_description,
+    theme_mermaid_blocks,
+    themed_flowchart,
 )
 from .redactor import collect_pii_terms, redact_image
 from .prompts import TECHNICAL_SYSTEM_PROMPT
@@ -75,28 +97,28 @@ HTTP_METHOD_ORDER = ("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD")
 TECHNICAL_CATEGORY_META: dict[str, tuple[str, str, tuple[str, ...]]] = {
     "architecture": (
         "Architecture",
-        "OSGi modules, client extensions, and system architecture overview.",
+        "System purpose, building blocks, runtime view, and how requests and data flow between them.",
         (),
     ),
     "database": (
-        "Database",
-        "Liferay custom objects, schemas, datalake, and data layer.",
-        ("datalake", "object", "batch", "upgrade", "data-headless", "grid", "export", "schema", "database", "db"),
+        "Data Architecture",
+        "Data stores, data model, ownership, and how data is read, written, and moved.",
+        ("datalake", "object", "batch", "upgrade", "data", "export", "schema", "database", "db", "entity", "persistence"),
     ),
     "authentication": (
         "Authentication",
-        "Keycloak, SSO, login, session, and user management flows.",
-        ("keycloak", "login", "sso", "auth", "oauth", "account-creation", "user-management", "user-invite", "turnstile", "security"),
+        "Sign-in, token and session validation, and authorization flows.",
+        ("login", "sso", "auth", "oauth", "jwt", "token", "session", "identity", "user-management", "captcha", "security"),
     ),
     "integrations": (
         "Integrations",
-        "SAM.gov, business development, billing/commerce, and external services.",
-        ("sam", "business-development", "lead", "recompete", "procurement", "commerce", "billing", "notification", "james", "virtual-assistant", "marketing-accelerator", "teaming", "partner", "email"),
+        "External systems the platform talks to, how, and why.",
+        ("integration", "webhook", "enrichment", "commerce", "billing", "notification", "email", "partner", "external"),
     ),
     "infrastructure": (
         "Infrastructure",
-        "Docker, Groovy operational scripts, environment configs, and deployment.",
-        ("config", "docker", "groovy", "deploy", "log-management", "analytics", "provisioning", "cookie-banner", "override", "layout-provider", "theme", "site-initializer"),
+        "What runs in the deployment platform, how services connect, how configuration is delivered, and where logs live.",
+        ("config", "docker", "deploy", "log", "analytics", "provisioning", "override", "env"),
     ),
 }
 
@@ -597,10 +619,76 @@ class DocGroup:
 
 
 
+def _reading_paths(section_links: list[tuple[str, str, str]]) -> list[tuple[str, str, str]]:
+    """(goal, section title, link) rows for the summary page; only sections that exist are listed."""
+    goals = {
+        "Architecture Overview": "Understand the whole system and how its parts fit together",
+        "Data Architecture": "Find out which data the system owns and how it is read and written",
+        "Authentication Overview": "Follow how a user or service signs in and how access is enforced",
+        "Integrations Overview": "See which external systems the platform talks to and why",
+        "Infrastructure Overview": "Learn what runs where and how the running units connect",
+    }
+    rows = [(goals[t], t, l) for t, _d, l in section_links if t in goals]
+    for t, _d, l in section_links:
+        if t in goals:
+            continue
+        if t.startswith("Module"):
+            rows.append(("Work on backend services and REST APIs", t, l))
+        elif "Client" in t:
+            rows.append(("Work on the single-page frontend applications and the endpoints they call", t, l))
+        elif "Fragment" in t:
+            rows.append(("Work on page fragments and see which backend APIs they use", t, l))
+    return rows
+
+
+def _docs_map_diagram(section_links: list[tuple[str, str, str]]) -> str:
+    """Themed map of how the technical documentation sections relate (deterministic)."""
+    names = {t: l for t, _d, l in section_links}
+    d: list[str] = ['A["Architecture Overview"]:::subject']
+    ids: dict[str, str] = {}
+    for i, (t, _d2, _l) in enumerate(section_links):
+        if t == "Architecture Overview":
+            continue
+        ids[t] = f"S{i}"
+        cls = "soft"
+        d.append(f'S{i}["{t}"]:::{cls}')
+    cross = [t for t in ids if t in ("Data Architecture", "Authentication Overview", "Integrations Overview", "Infrastructure Overview")]
+    units = [t for t in ids if t not in cross]
+    for t in cross:
+        d.append(f'A -->|"explains across all units"| {ids[t]}')
+    for t in units:
+        d.append(f'A -->|"zooms into"| {ids[t]}')
+    ce = next((t for t in units if "Client" in t), None)
+    fr = next((t for t in units if "Fragment" in t), None)
+    mo = next((t for t in units if t.startswith("Module")), None)
+    if ce and mo:
+        d.append(f'{ids[ce]} -->|"calls REST endpoints served by"| {ids[mo]}')
+    if fr and mo:
+        d.append(f'{ids[fr]} -->|"calls REST endpoints served by"| {ids[mo]}')
+    return themed_flowchart(d, "TD")
+
+
+def _group_map_diagram(label: str, groups: dict[str, list[str]], cap: int = 6) -> str:
+    """Themed map of a section: one box per group with its first items (deterministic)."""
+    d: list[str] = [f'ROOT["{label}"]:::subject']
+    for gi, (g, items) in enumerate(sorted(groups.items())):
+        d.append(f'G{gi}["{g} ({len(items)})"]:::soft')
+        d.append(f"ROOT --> G{gi}")
+        for ii, it in enumerate(sorted(items)[:cap]):
+            nm = it.replace('"', "'")
+            d.append(f'G{gi}_{ii}["{nm}"]:::ext')
+            d.append(f"G{gi} --> G{gi}_{ii}")
+        if cap and len(items) > cap:
+            d.append(f'G{gi}_m["+ {len(items) - cap} more"]:::ext')
+            d.append(f"G{gi} -.-> G{gi}_m")
+    return themed_flowchart(d, "LR")
+
+
 def _build_technical_summary_mdx(
     repo_raw: dict[str, Any],
     section_links: list[tuple[str, str, str]],
     repo_file: str = "repository-analysis.json",
+    frag_overview: dict[str, Any] | None = None,
 ) -> str:
     """Deterministic 0-LLM Technical Documentation Summary MDX.
 
@@ -638,11 +726,22 @@ def _build_technical_summary_mdx(
         return folders, files
 
     rows: list[tuple[str, Any, list[str], list[str]]] = []
+    frag_cols = (frag_overview or {}).get("collections") or []
+    frag_folder = f"{str((frag_overview or {}).get('sourceFolder') or '').strip('/')}/" if frag_overview else ""
     if rep_sum:
         for key, val in rep_sum.items():
             if _is_count(val):
                 folders, files = _where(key)
+                # A source-file count that includes the fragments folder mixes files with fragments: it is replaced
+                # by the real fragment count below.
+                if frag_cols and "file" in key.lower() and frag_folder in folders:
+                    continue
                 rows.append((_camel_label(key), val, folders or [root_folder], files or [repo_file]))
+        if frag_cols:
+            n_frag = sum(len(c.get("fragments") or []) for c in frag_cols)
+            frag_src = str((frag_overview or {}).get("sourceFile") or "")
+            rows.append((str((frag_overview or {}).get("title") or "Fragments"), n_frag, [frag_folder],
+                         [frag_src] if frag_src else [repo_file]))
     else:                                               # no repositorySummary: use each detail file's own summary keys
         if total_files:
             rows.append(("Total Files", total_files, [root_folder], [repo_file]))
@@ -669,11 +768,32 @@ def _build_technical_summary_mdx(
         f"description: {json.dumps(f'Repository-wide technical inventory and drill-down index for {repo_name}.', ensure_ascii=False)}",
         "---",
         "",
-        ":::warning[INTERNAL]",
-        "This documentation is for engineering and operations. It documents internal services, modules, extensions, and configurations without exposing credentials.",
-        ":::",
+        "## Scope",
+        "",
+        f"This documentation explains how **`{_mdx_cell(repo_name)}`** is designed: what its parts are responsible for, how requests and data flow between them, "
+        "how users are authenticated, what runs in the deployment platform, and how services connect.",
+        "",
+        "It is written for engineers who are new to the system. It starts with the whole (the architecture and the concerns that cut across every part: "
+        "data, authentication, integrations and infrastructure) and then zooms into the three kinds of unit the repository is made of: backend modules, "
+        "client extensions and fragments. Every unit page ends with a generated section that shows what the unit depends on, what depends on it, and which "
+        "backend endpoints it calls and which module serves them, so you can follow a request from the screen down to the service that answers it.",
+        "",
+        "## How the Documentation Fits Together",
+        "",
+        "The map below shows how the sections relate. Start at the architecture overview, follow an arrow to the area you are working in, "
+        "and use the links at the bottom of each page to move sideways to its neighbours.",
+        "",
+        _docs_map_diagram(section_links),
+        "",
+        "## Reading Paths",
+        "",
+        "| If you want to... | Start with |",
+        "| :--- | :--- |",
+        *[f"| {goal} | [{t}]({l}) |" for goal, t, l in _reading_paths(section_links)],
         "",
         "## Repository Inventory Summary",
+        "",
+        "The table below shows what the analysis covers, so you know how much of the repository each section is based on.",
         "",
     ]
     if total_files:
@@ -712,30 +832,94 @@ def _build_technical_summary_mdx(
     return "\n".join(lines)
 
 
+def _build_inventory_readme(
+    repo_raw: dict[str, Any],
+    mod_overview: dict[str, Any] | None,
+    cx_overview: dict[str, Any] | None,
+    frag_overview: dict[str, Any] | None,
+) -> str:
+    """Deterministic 0-LLM `README.md` holding the workspace inventory (modules, extensions, fragments, file types).
+
+    This is the list that used to clutter the documentation. It is built only from the analysis data.
+    """
+    repo_info = repo_raw.get("repositoryInfo") or {}
+    fd = repo_raw.get("fileDiscovery") or {}
+    counts = fd.get("fileCountsByType") or {}
+    repo_name = str(repo_info.get("repositoryName") or "Repository")
+    lines = [
+        f"# {_mdx_cell(repo_name)}: workspace inventory",
+        "",
+        "Generated from the code analysis. For how the system works (architecture, data, authentication, infrastructure), "
+        "read the technical documentation site; this file only lists what is in the workspace.",
+        "",
+    ]
+    total_files = fd.get("totalFiles") or sum(int(v) for v in counts.values() if isinstance(v, (int, float)))
+    if total_files:
+        lines += [f"Total analyzed files: **{int(total_files):,}**", ""]
+
+    mods = (mod_overview or {}).get("modules") or []
+    if mods:
+        lines += ["## Modules", "", "| Module | Group | Depends on |", "| :--- | :--- | :--- |"]
+        for m in mods:
+            deps = ", ".join(f"`{_mdx_cell(d)}`" for d in (m.get("dependsOn") or [])[:6]) or "-"
+            lines.append(f"| `{_mdx_cell(m['name'])}` | `{_mdx_cell(m['domain'])}` | {deps} |")
+        lines.append("")
+
+    exts = (cx_overview or {}).get("clientExtensions") or []
+    if exts:
+        lines += ["## Client extensions", "", "| Extension | Group | Type(s) |", "| :--- | :--- | :--- |"]
+        for e in exts:
+            types = ", ".join(f"`{_mdx_cell(t)}`" for t in (e.get("types") or [])) or "-"
+            lines.append(f"| `{_mdx_cell(e['name'])}` | `{_mdx_cell(e['domain'])}` | {types} |")
+        lines.append("")
+
+    cols = (frag_overview or {}).get("collections") or []
+    if cols:
+        total_frags = sum(len(c.get("fragments") or []) for c in cols)
+        lines += [
+            "## Fragments",
+            "",
+            f"{total_frags} fragments in {len(cols)} groups.",
+            "",
+            "| Group | Fragments |",
+            "| :--- | ---: |",
+        ]
+        for c in cols:
+            lines.append(f"| `{_mdx_cell(c['collection'])}` | {len(c.get('fragments') or [])} |")
+        lines.append("")
+
+    if counts:
+        lines += ["## File types", "", "| File type | Files |", "| :--- | ---: |"]
+        for ftype, cnt in sorted(counts.items(), key=lambda kv: (-int(kv[1]), str(kv[0]))):
+            lines.append(f"| `{_mdx_cell(str(ftype))}` | {int(cnt):,} |")
+        lines.append("")
+    return "\n".join(lines)
+
+
 _V2_SUBSYSTEM_SPECS: list[tuple[str, str, str, tuple[str, ...]]] = [
     (
         "database",
-        "Database Overview",
-        "Data models, Liferay Objects, datalake services, persistence, and search/indexing configurations.",
-        ("datalake", "database", "db", "sql", "schema", "object", "entity", "persistence", "query", "elastic", "search", "index", "storage", "table"),
+        "Data Architecture",
+        "Data stores, data model, ownership, and how data is read, written, indexed, and migrated.",
+        ("datalake", "database", "db", "sql", "schema", "object", "entity", "persistence", "query", "search", "index", "storage", "table", "repository", "migration"),
     ),
     (
         "authentication",
         "Authentication Overview",
-        "Keycloak OIDC/SSO, login filters, role sync listener, OAuth2 client extensions, and security configurations.",
-        ("keycloak", "login", "auth", "oauth", "sso", "saml", "jwt", "token", "security", "permission", "role", "captcha", "password", "user-management"),
+        "How users and services sign in, how tokens and sessions are validated, and how roles are enforced.",
+        ("login", "auth", "oauth", "sso", "saml", "jwt", "token", "session", "identity", "security", "permission", "role", "captcha", "password", "user-management"),
     ),
     (
         "integrations",
         "Integrations Overview",
-        "External APIs, SAM.gov enrichment, headless REST services, commerce/billing cron, email/James, and notifications.",
-        ("enrichment", "sam", "integration", "webhook", "headless", "rest", "api", "commerce", "billing", "invoice", "notification", "james", "email", "mail", "aws", "s3", "assistant"),
+        "External systems the platform integrates with, what triggers each integration, and what data is exchanged.",
+        ("enrichment", "integration", "webhook", "headless", "rest", "api", "commerce", "billing", "invoice", "notification", "email", "mail", "cloud", "storage", "assistant"),
     ),
     (
         "infrastructure",
         "Infrastructure Overview",
-        "Liferay Workspace Gradle/BND build, environment configs (DEV/UAT/PROD), Docker, OSGi overrides, logging, and provisioning.",
-        ("config", "docker", "gradle", "bnd", "log-management", "override", "blacklist", "provisioning", "analytics", "deploy", "env", "elasticsearch", "theme"),
+        "What runs in the deployment platform, how services connect, how configuration is delivered, and where to find logs.",
+        ("config", "docker", "gradle", "build", "log", "override", "provisioning", "analytics", "deploy", "env", "search", "theme"),
     ),
 ]
 
@@ -747,35 +931,75 @@ def _build_v2_subsystem_slice(
     repo_compact: dict[str, Any],
     mod_overview: dict[str, Any] | None,
     cx_overview: dict[str, Any] | None,
+    facts: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Build a focused cross-cutting subsystem payload from the 4-file v2 suite."""
+    """Build a focused cross-cutting payload (data, authentication, integrations, infrastructure).
+
+    The payload is evidence for an architecture explanation, not an inventory: related units are passed with their
+    purpose-bearing attributes only, and the infrastructure page gets NO module or extension list at all (modules are
+    documented on their own pages).
+    """
+    keywords = tuple(keywords) + TECH_EXTRA_KEYWORDS.get(cat, ())
+
     def _matches(obj: Any) -> bool:
         blob = str(obj).lower()
         return any(kw in blob for kw in keywords)
 
-    matched_mods = [m for m in ((mod_overview or {}).get("modules") or []) if _matches(m)][:25]
-    matched_cxs = [c for c in ((cx_overview or {}).get("clientExtensions") or []) if _matches(c)][:25]
-    matched_cfgs = [c for c in (repo_compact.get("configurationFiles") or []) if _matches(c)][:25]
-    matched_tools = [t for t in (repo_compact.get("toolsJavaClasses") or []) if _matches(t)]
+    matched_mods = [m for m in ((mod_overview or {}).get("modules") or []) if _matches(m)][:40]
+    matched_cxs = [c for c in ((cx_overview or {}).get("clientExtensions") or []) if _matches(c)][:40]
+    matched_cfgs = [c for c in (repo_compact.get("configurationFiles") or []) if _matches(c)]
+    if cat == "infrastructure" and facts:
+        # build tooling (eslint, vite, dotenv ...) matched the loose keywords but is not runtime infrastructure
+        bad_names = tuple(facts.get("infraExcludePatterns") or ())
+        bad_paths = tuple(facts.get("infraExcludeMarkers") or ())
+        matched_cfgs = [c for c in matched_cfgs
+                        if not any(b in str(c.get("filePath", "")).lower() for b in bad_names + bad_paths)]
+    matched_cfgs = matched_cfgs[:25]
     matched_pkgs = [p for p in (repo_compact.get("sharedPackages") or []) if _matches(p)]
 
     payload: dict[str, Any] = {
         "title": title,
         "category": cat,
-        "repositoryName": (repo_compact.get("repositoryInfo") or {}).get("repositoryName", "nl-govcon-ws"),
+        "repositoryName": (repo_compact.get("repositoryInfo") or {}).get("repositoryName", ""),
     }
-    if matched_mods:
-        payload["matchedOsgiModules"] = matched_mods
-    if matched_cxs:
-        payload["matchedClientExtensions"] = matched_cxs
+    if cat != "infrastructure":
+        if matched_mods:
+            payload["relatedModules"] = [
+                {**{k: m[k] for k in ("module", "domain", "apiContracts", "externalFrameworks", "dependsOn") if m.get(k)},
+                 "page": f"./modules/{m.get('path', m.get('slug'))}.mdx"}
+                for m in matched_mods
+            ]
+        if matched_cxs:
+            payload["relatedFrontendUnits"] = [
+                {**{k: c[k] for k in ("extensionName", "domain", "types", "externalDependencies") if c.get(k)},
+                 "page": f"./client-extensions/{c.get('path', c.get('slug'))}.mdx"}
+                for c in matched_cxs
+            ]
+        if matched_pkgs:
+            payload["sharedPackages"] = matched_pkgs
+    else:
+        # Evidence for connectivity: which external systems and frameworks the code talks to, not which modules exist.
+        external: set[str] = set()
+        for m in (mod_overview or {}).get("modules") or []:
+            external.update(str(x) for x in (m.get("externalFrameworks") or []))
+        for c in (cx_overview or {}).get("clientExtensions") or []:
+            external.update(str(x) for x in (c.get("externalDependencies") or []))
+        if external:
+            payload["externalSystemsAndFrameworksSeen"] = sorted(external)[:40]
+        if repo_compact.get("gradleAnalysis"):
+            payload["buildAnalysis"] = repo_compact["gradleAnalysis"]
     if matched_cfgs:
         payload["configurationFiles"] = matched_cfgs
-    if matched_tools:
-        payload["toolsJavaClasses"] = matched_tools
-    if matched_pkgs:
-        payload["sharedPackages"] = matched_pkgs
-    if cat == "infrastructure" and repo_compact.get("gradleAnalysis"):
-        payload["gradleAnalysis"] = repo_compact["gradleAnalysis"]
+    # verified links the model may use inline (relative to the technical folder root)
+    links = [{"label": t, "target": l} for t, _d, l in (repo_compact.get("sectionGuide") and
+             [(x["section"], x["covers"], x["target"]) for x in repo_compact["sectionGuide"]] or [])]
+    for m in payload.get("relatedModules") or []:
+        links.append({"label": str(m["module"]).rsplit("/", 1)[-1], "target": m["page"]})
+    for c in payload.get("relatedFrontendUnits") or []:
+        links.append({"label": str(c["extensionName"]).rsplit("/", 1)[-1], "target": c["page"]})
+    payload["links"] = links
+    if facts:
+        payload["verifiedFacts"] = compact_facts_for_model(cat, facts)
     return payload
 
 
@@ -803,14 +1027,25 @@ def _frontmatter(title: str, description: str, position: int = 1) -> list[str]:
 
 
 def _summary_lines(overview: dict[str, Any]) -> list[str]:
-    """Summary table. Headline numbers come ONLY from the file's own `analysisSummary`: one row per key that
-    exists and is non-zero, labelled from the key name. Nothing is counted or derived here."""
+    """Summary table for a section directory page.
+
+    Headline numbers come from the file's own `analysisSummary` (one row per non-zero key, labelled from the key
+    name). For the fragments section, source-file counts are left out and the number of actual fragments (and groups)
+    is shown instead, because a fragment is the unit a reader cares about, not the files inside it.
+    """
+    is_frag = overview.get("category") == "fragments-overview"
     src = overview.get("sourceFile") or (f"{overview.get('groupName')}-analysis.json" if overview.get("groupName") else "")
     lines = ["## Summary", "", "| Property | Value |", "| :--- | :--- |"]
     if src:
         lines.append(f"| Source Analysis File | `{src}` |")
+    if is_frag:
+        cols = overview.get("collections") or []
+        lines.append(f"| Fragment Groups | {len(cols):,} |")
+        lines.append(f"| Total Fragments | {sum(len(c.get('fragments') or []) for c in cols):,} |")
     for key, val in (overview.get("analysisSummary") or {}).items():
         if isinstance(val, bool) or val in (None, "", 0):
+            continue
+        if is_frag and ("file" in key.lower() or "collection" in key.lower()):
             continue
         if isinstance(val, int):
             shown = f"{val:,}"
@@ -826,26 +1061,40 @@ def _summary_lines(overview: dict[str, Any]) -> list[str]:
 def _intro_line(overview: dict[str, Any], what: str) -> str:
     folder = overview.get("sourceFolder") or overview.get("groupName") or ""
     where = f" in `{folder}/`" if folder else ""
-    return f"This section lists every {what} analyzed{where}, with a page for each one that links to its detailed reference."
+    return (f"This section lists every {what} analyzed{where}. Each one has its own page explaining what it does, "
+            "when it runs, and what it depends on.")
 
 
 def _build_modules_index_mdx(mod_overview: dict[str, Any]) -> str:
-    """Deterministic 0-LLM directory of the modules section, built only from the data."""
+    """Deterministic 0-LLM directory of the modules section: the full list, with dependencies and configuration."""
     modules = mod_overview.get("modules") or []
     label = mod_overview.get("title") or "Modules"
-    lines = _frontmatter(label, f"Directory of every item in {label}, with class counts, configuration files, and links.")
+    lines = _frontmatter(label, f"Directory of every item in {label}, with class counts, dependencies, configuration files, and links.")
     lines += [_intro_line(mod_overview, "module"), ""]
+    groups: dict[str, list[str]] = {}
+    for m in modules:
+        groups.setdefault(str(m.get("domain") or "general"), []).append(m["name"])
+    if groups:
+        lines += [
+            "Modules are the backend of the platform: server-side components that are built and deployed into the host runtime. "
+            "They are grouped below by the folder (business area) they live in. A module page explains what the module is responsible for, "
+            "how its main classes work together, when it runs, and which other modules and frontend units are connected to it.",
+            "",
+            _group_map_diagram(label, groups),
+            "",
+        ]
     lines += _summary_lines(mod_overview)
     lines += [
         f"## {label}",
         "",
-        "| Module | Group | Classes (Custom / Generated) | Configuration Files | Details |",
-        "| :--- | :--- | ---: | :--- | :--- |",
+        "| Module | Group | Classes (Custom / Generated) | Depends on | Configuration Files | Details |",
+        "| :--- | :--- | ---: | :--- | :--- | :--- |",
     ]
     for m in modules:
         cfgs = ", ".join(f"`{_mdx_cell(c)}`" for c in (m.get("configFiles") or [])[:4]) or "—"
+        deps = ", ".join(f"`{_mdx_cell(str(d).rsplit('/', 1)[-1])}`" for d in (m.get("dependsOn") or [])[:5]) or "—"
         lines.append(
-            f"| `{_mdx_cell(m['name'])}` | `{_mdx_cell(m['domain'])}` | {m['customClasses']} / {m['generatedClasses']} | {cfgs} | "
+            f"| `{_mdx_cell(m['name'])}` | `{_mdx_cell(m['domain'])}` | {m['customClasses']} / {m['generatedClasses']} | {deps} | {cfgs} | "
             f"[{_mdx_cell(m['name'])}](./{m.get('path', m['slug'])}.mdx) |"
         )
     lines.append("")
@@ -853,11 +1102,23 @@ def _build_modules_index_mdx(mod_overview: dict[str, Any]) -> str:
 
 
 def _build_client_extensions_index_mdx(cx_overview: dict[str, Any]) -> str:
-    """Deterministic 0-LLM directory of the client-extensions section, built only from the data."""
+    """Deterministic 0-LLM directory of the client-extensions section: the full list, with types and API counts."""
     exts = cx_overview.get("clientExtensions") or []
     label = cx_overview.get("title") or "Client Extensions"
     lines = _frontmatter(label, f"Directory of every item in {label}, with configuration types, frontend counts, and links.")
     lines += [_intro_line(cx_overview, "extension"), ""]
+    cgroups: dict[str, list[str]] = {}
+    for e in exts:
+        cgroups.setdefault(str(e.get("domain") or "general"), []).append(e["name"])
+    if cgroups:
+        lines += [
+            "Client extensions are the frontend and automation units that run on top of the host platform: single-page applications mounted as custom "
+            "elements, global scripts and styles, batch imports and site initializers. Each one is described below by group. Frontend extensions call "
+            "backend REST endpoints; the page of each extension shows which endpoint is served by which module and links to that module's page.",
+            "",
+            _group_map_diagram(label, cgroups),
+            "",
+        ]
     lines += _summary_lines(cx_overview)
     lines += [
         f"## {label}",
@@ -876,16 +1137,25 @@ def _build_client_extensions_index_mdx(cx_overview: dict[str, Any]) -> str:
 
 
 def _build_fragments_index_mdx(frag_overview: dict[str, Any]) -> str:
-    """Deterministic 0-LLM directory of the fragments section, built only from the data."""
+    """Deterministic 0-LLM directory of the fragments section: every group with fragment, file and API counts."""
     cols = frag_overview.get("collections") or []
     label = frag_overview.get("title") or "Fragments"
-    lines = _frontmatter(label, f"Directory of every group in {label}, with file counts, API integrations, and links.")
+    lines = _frontmatter(label, f"Directory of every group in {label}, with fragment counts, source files, API integrations, and links.")
     lines += [_intro_line(frag_overview, "group"), ""]
+    fgroups = {str(c["collection"]): [""] * len(c.get("fragments") or []) for c in cols}
+    if fgroups:
+        lines += [
+            "Fragments are reusable page building blocks (markup, style and script) that are placed on pages of the host platform. They are grouped "
+            "into collections by purpose. A fragment page explains what the fragment shows, when it renders, and which backend endpoints it calls.",
+            "",
+            _group_map_diagram(label, fgroups, cap=0),
+            "",
+        ]
     lines += _summary_lines(frag_overview)
     lines += [
         "## Groups",
         "",
-        "| Group | Items | Files | API-Calling Files | Details |",
+        "| Group | Fragments | Source Files | API-Calling Files | Details |",
         "| :--- | ---: | ---: | ---: | :--- |",
     ]
     for c in cols:
@@ -905,14 +1175,14 @@ def _build_fragment_collection_index_mdx(col: dict[str, Any]) -> str:
     """Deterministic 0-LLM directory page for a group that is split into several pages."""
     name = str(col.get("collection") or "")
     frags = col.get("fragments") or []
-    lines = _frontmatter(name, f"Directory of the items in {name}, with file counts, API-calling files, and links.")
+    lines = _frontmatter(name, f"Directory of the fragments in {name}, with file counts, API-calling files, and links.")
     lines += [
-        f"This group contains **{len(frags)}** items across **{col.get('analyzedJsFiles', 0)}** source files "
+        f"This group contains **{len(frags)}** fragments across **{col.get('analyzedJsFiles', 0)}** source files "
         f"({col.get('apiCallingFiles', 0)} of them call backend APIs).",
         "",
-        "## Items",
+        "## Fragments",
         "",
-        "| Item | Files | API-Calling Files | Documentation |",
+        "| Fragment | Files | API-Calling Files | Documentation |",
         "| :--- | ---: | ---: | :--- |",
     ]
     for f in frags:
@@ -927,55 +1197,114 @@ def _build_fragment_dir_index_mdx(spec: dict[str, Any]) -> str:
     title = str(spec.get("title") or "")
     rows = spec.get("rows") or []
     st = spec.get("stats") or {}
-    lines = _frontmatter(title, f"Directory of the items in {title}, with type, file count, analysis status, and links.", 1)
+    lines = _frontmatter(title, f"Directory of the fragments in {title}, with type, file count, analysis status, and links.", 1)
     lines += [
-        f"This folder contains **{len(rows)}** entries covering **{st.get('leaves', 0)}** items, "
-        f"**{st.get('analyzed', 0)}** of which have analyzed logic ({st.get('api', 0)} source files call backend APIs).",
+        f"This folder contains **{st.get('leaves', 0)}** fragments, **{st.get('analyzed', 0)}** of which have analyzed logic "
+        f"({st.get('api', 0)} source files call backend APIs).",
         "",
         "## Contents",
         "",
-        "| Name | Type | Files in Folder | Analyzed Logic | Details |",
-        "| :--- | :--- | ---: | :--- | :--- |",
+        "| Name | Type | Fragments | Files in Folder | Analyzed Logic | Details |",
+        "| :--- | :--- | ---: | ---: | :--- | :--- |",
     ]
     for r in rows:
         if r.get("kind") == "group":
-            lines.append(f"| `{_mdx_cell(r['name'])}` | group | — | {r.get('analyzed', 0)} of {r.get('leaves', 0)} items | "
+            lines.append(f"| `{_mdx_cell(r['name'])}` | group | {r.get('leaves', 0)} | — | {r.get('analyzed', 0)} of {r.get('leaves', 0)} | "
                          f"[{_mdx_cell(r['name'])}](./{r['page']}) |")
         else:
-            lines.append(f"| `{_mdx_cell(r['name'])}` | {_mdx_cell(r.get('kind') or 'fragment')} | {r.get('files', 0)} | "
+            lines.append(f"| `{_mdx_cell(r['name'])}` | {_mdx_cell(r.get('kind') or 'fragment')} | 1 | {r.get('files', 0)} | "
                          f"{'Yes' if r.get('analyzed') else 'No'} | [{_mdx_cell(r['name'])}](./{r['page']}) |")
     lines.append("")
     return "\n".join(lines)
 
 
 def _build_static_fragment_mdx(spec: dict[str, Any]) -> str:
-    """Deterministic 0-LLM page for a leaf with no analyzed logic, built only from the hierarchy data."""
+    """0-LLM page for a leaf with no analyzed logic: an honest explanation built only from the hierarchy metadata,
+    followed by the same 'How this page connects' section as every other technical unit page."""
     title = str(spec.get("title") or spec.get("name") or "")
-    lines = _frontmatter(title, f"Details of {title}: type, location and files.", int(spec.get("position") or 2))
-    lines += [
-        ":::info[No analyzed logic]",
-        "No functions, components, hooks, API calls or exports were extracted for this item, so there is no logic to document beyond what is listed below.",
-        ":::",
-        "",
-        "## Details",
-        "",
-        "| Property | Value |",
-        "| :--- | :--- |",
-        f"| Name | `{_mdx_cell(spec.get('name') or title)}` |",
-    ]
-    if title != spec.get("name"):
-        lines.append(f"| Display Name | {_mdx_cell(title)} |")
-    if spec.get("type"):
-        lines.append(f"| Type | {_mdx_cell(spec['type'])} |")
-    if spec.get("group"):
-        lines.append(f"| Group | `{_mdx_cell(spec['group'])}` |")
-    if spec.get("path"):
-        lines.append(f"| Source Path | `{_mdx_cell(spec['path'])}` |")
-    files = spec.get("files") or []
-    if files:
-        lines += ["", "## Files in this folder", ""] + [f"- `{_mdx_cell(f)}`" for f in files]
-    lines.append("")
-    return "\n".join(lines)
+    lines = _frontmatter(title, static_fragment_description(spec), int(spec.get("position") or 2))
+    body = build_static_fragment_body(spec)
+    connections = render_connections_section(title, spec)
+    mdx = "\n".join(lines) + "\n" + body.rstrip() + "\n" + (connections + "\n" if connections else "")
+    return theme_mermaid_blocks(move_scope_section_last(mdx))
+
+
+_PORTAL_LINK_ALIASES: dict[str, str] = {
+    "small & micro businesses": "small businesses",
+    "small and micro businesses": "small businesses",
+    "lead finder": "lead prospector",
+}
+
+
+def _build_title_to_rel_map(planned_docs: list[Any]) -> dict[str, str]:
+    """Map normalized doc/entity titles to their primary rel_doc_path for deterministic cross-linking."""
+    mapping: dict[str, str] = {}
+    for d in planned_docs:
+        t_key = " ".join((d.title or "").lower().split())
+        if t_key and t_key not in ("home", "welcome", "overview"):
+            mapping.setdefault(t_key, d.rel_doc_path)
+        if d.category_label:
+            c_key = " ".join(d.category_label.lower().split())
+            if c_key and c_key not in ("home", "welcome", "explore", "data", "about", "resources", "features", "solutions for", "pricing", "dashboard", "getting started"):
+                mapping.setdefault(c_key, d.rel_doc_path)
+    return mapping
+
+
+def _autolink_bold_portal_mentions(
+    mdx: str,
+    from_rel_path: str,
+    title_to_rel: dict[str, str],
+    all_rel_paths: set[str] | None = None,
+) -> str:
+    """Deterministically link unlinked bold bullet lead-ins (e.g. `- **Statistics**:` or `- **Offices**:`)
+    to their matching portal MDX page, preferring same-folder sibling tabs first, without touching frontmatter,
+    code blocks, or already-linked items."""
+    if not mdx or not title_to_rel:
+        return mdx
+    from_dir = from_rel_path.rsplit("/", 1)[0] if "/" in from_rel_path else ""
+    lines = mdx.splitlines(keepends=True)
+    in_frontmatter = False
+    in_code = False
+    out: list[str] = []
+    bullet_re = re.compile(r"^(\s*[-*]\s+)\*\*([^*\[\]]+?)\*\*(\s*:)")
+
+    for idx, line in enumerate(lines):
+        stripped = line.strip()
+        if idx == 0 and stripped == "---":
+            in_frontmatter = True
+            out.append(line)
+            continue
+        if in_frontmatter:
+            if stripped == "---":
+                in_frontmatter = False
+            out.append(line)
+            continue
+        if stripped.startswith("```"):
+            in_code = not in_code
+            out.append(line)
+            continue
+        if in_code:
+            out.append(line)
+            continue
+
+        m = bullet_re.match(line)
+        if m:
+            prefix, raw_label, colon = m.group(1), m.group(2).strip(), m.group(3)
+            norm_lbl = " ".join(raw_label.lower().split())
+            lookup = _PORTAL_LINK_ALIASES.get(norm_lbl, norm_lbl)
+            # 1. Prefer a same-folder sibling tab (e.g. vendor-detail/statistics.mdx, vendor-detail/contracts.mdx)
+            target_rel = None
+            if from_dir and all_rel_paths:
+                sib_cand = f"{from_dir}/{slugify(raw_label)}.mdx"
+                if sib_cand in all_rel_paths and sib_cand != from_rel_path:
+                    target_rel = sib_cand
+            if not target_rel:
+                target_rel = title_to_rel.get(lookup)
+            if target_rel and target_rel != from_rel_path:
+                rel_href = compute_relative_doc_link(from_rel_path, target_rel)
+                line = f"{prefix}**[{raw_label}]({rel_href})**{colon}{line[m.end():]}"
+        out.append(line)
+    return "".join(out)
 
 
 class DocumentationPipeline:
@@ -1000,6 +1329,11 @@ class DocumentationPipeline:
         self.only_missing = only_missing
         self.manifest: dict[str, str] = self._load_manifest()
         self.generated_files: list[str] = []
+        # filled by the technical run: extracted facts, generated tables per job key, and the page root
+        self.tech_facts: dict[str, Any] | None = None
+        self._reference_mdx: dict[str, str] = {}
+        self.tech_out_root: Path | None = None
+        self.tech_expected: dict[str, list[str]] = {}
         self.skipped_files: list[str] = []
         self.failures: list[str] = []
         self.failure_details: list[dict[str, str]] = []
@@ -1009,6 +1343,9 @@ class DocumentationPipeline:
         self._fatal: FatalLLMError | None = None
         self._ocr_sem = asyncio.Semaphore(OCR_CONCURRENCY)
         self._liferay_api_planned: Counter[str] = Counter()
+        self._frontend_title_to_rel: dict[str, str] = {}
+        self._frontend_all_rel_paths: set[str] = set()
+        self.project_dir: Path | None = None
 
     # ------------------------------------------------------------------ manifest
     def _load_manifest(self) -> dict[str, str]:
@@ -1108,10 +1445,23 @@ class DocumentationPipeline:
                             healed,
                             count=1,
                         )
+                    if position is not None and healed.startswith("---"):
+                        healed = re.sub(
+                            r"(?m)^sidebar_position:\s*\d+\s*$",
+                            f"sidebar_position: {position}",
+                            healed,
+                            count=1,
+                        )
                     if title and healed.startswith("---"):
                         expected_t = json.dumps(title, ensure_ascii=False)
                         healed = re.sub(r"(?m)^title:\s*.*$", f"title: {expected_t}", healed, count=1)
                         healed = re.sub(r"(?m)^sidebar_label:\s*.*$", f"sidebar_label: {expected_t}", healed, count=1)
+                    if self._frontend_title_to_rel and "::" in key:
+                        parts_k = key.split("::", 2)
+                        if len(parts_k) == 3:
+                            healed = _autolink_bold_portal_mentions(
+                                healed, parts_k[2], self._frontend_title_to_rel, self._frontend_all_rel_paths
+                            )
                     if healed != existing:
                         atomic_write_text(target, healed)
                 except Exception:
@@ -1126,6 +1476,25 @@ class DocumentationPipeline:
             and all(im.dest.exists() for im in all_imgs)
         )
         if up_to_date:
+            try:
+                existing = target.read_text(encoding="utf-8")
+                healed = existing
+                if position is not None:
+                    healed = re.sub(r"(?m)^sidebar_position:\s*\d+\s*$", f"sidebar_position: {position}", healed, count=1)
+                if title:
+                    expected_t = json.dumps(title, ensure_ascii=False)
+                    healed = re.sub(r"(?m)^title:\s*.*$", f"title: {expected_t}", healed, count=1)
+                    healed = re.sub(r"(?m)^sidebar_label:\s*.*$", f"sidebar_label: {expected_t}", healed, count=1)
+                if self._frontend_title_to_rel and "::" in key:
+                    parts_k = key.split("::", 2)
+                    if len(parts_k) == 3:
+                        healed = _autolink_bold_portal_mentions(
+                            healed, parts_k[2], self._frontend_title_to_rel, self._frontend_all_rel_paths
+                        )
+                if healed != existing:
+                    atomic_write_text(target, healed)
+            except Exception:
+                pass
             self.skipped_files.append(str(target))
             return
         if self._limit_reached():
@@ -1213,6 +1582,17 @@ class DocumentationPipeline:
                 part=job.part,
                 **job.compile_args,
             )
+            if job.compile_args.get("doc_kind") == "technical":
+                mdx = finalize_technical_mdx(
+                    mdx, job.compile_args.get("title", ""), job.payload,
+                    facts=self.tech_facts, reference_mdx=self._reference_mdx.get(job.key, ""),
+                )
+            elif job.compile_args.get("doc_kind") == "frontend" and self._frontend_title_to_rel and "::" in job.key:
+                parts_k = job.key.split("::", 2)
+                if len(parts_k) == 3:
+                    mdx = _autolink_bold_portal_mentions(
+                        mdx, parts_k[2], self._frontend_title_to_rel, self._frontend_all_rel_paths
+                    )
             atomic_write_text(job.target, mdx)
             self.manifest[job.key] = job.digest        # recorded ONLY after a successful write
             self.save_manifest()
@@ -1286,7 +1666,7 @@ class DocumentationPipeline:
         nav_graph = build_site_graph_from_navigation(
             input_dir, portal_structure=portal_structure, portal=portal
         )
-        if nav_graph is not None and nav_graph[0]:
+        if nav_graph is not None:
             planned_docs, route_map = nav_graph
             logger.info(
                 "Portal '%s': %d page(s) planned via hybrid structure (%s, %d menu groups).",
@@ -1313,6 +1693,9 @@ class DocumentationPipeline:
             if REDACT_SCREENSHOTS else []
         )
 
+        self._frontend_title_to_rel = _build_title_to_rel_map(planned_docs)
+        self._frontend_all_rel_paths = {d.rel_doc_path for d in planned_docs}
+        active_frontend_keys: set[str] = set()
         cat_positions: dict[str, int] = {}
         sibling_counters: dict[str, int] = {}
         written_cats: set[str] = set()
@@ -1336,17 +1719,49 @@ class DocumentationPipeline:
 
                 links = []
                 seen_targets: set[str] = set()
-                for lnk in raw.get("links") or []:
+                link_sources: list[Any] = list(raw.get("links") or [])
+                for extra_k in ("clickableElements", "buttons", "cards"):
+                    if isinstance(raw.get(extra_k), list):
+                        link_sources.extend(raw[extra_k])
+                for sec in raw.get("sections") or []:
+                    if isinstance(sec, dict) and isinstance(sec.get("links"), list):
+                        link_sources.extend(sec["links"])
+                for lnk in link_sources:
                     if not isinstance(lnk, dict):
                         continue
-                    href_route = normalize_route_path(lnk.get("href") or "")
+                    raw_href = lnk.get("href") or lnk.get("url") or lnk.get("to") or ""
+                    if not raw_href or not isinstance(raw_href, str):
+                        continue
+                    href_route = normalize_route_path(raw_href)
                     if href_route in route_map and href_route != doc.route:
                         rel_target = compute_relative_doc_link(doc.rel_doc_path, route_map[href_route])
                         if rel_target not in seen_targets:
                             seen_targets.add(rel_target)
-                            lbl = (lnk.get("text") or lnk.get("title") or href_route).strip()
+                            lbl = str(lnk.get("text") or lnk.get("label") or lnk.get("title") or lnk.get("ariaLabel") or href_route).strip()
                             if lbl:
                                 links.append({"label": lbl[:80], "target": rel_target})
+
+                # Also add verified internal links for any portal pages explicitly mentioned in this page's text
+                if not doc.is_dropdown_only and not doc.is_modal_overlay:
+                    page_text_low = " ".join(
+                        extracted.get("headings", [])
+                        + [extracted.get("summary_text", "")]
+                        + [
+                            " ".join(s.get("paragraphs", []) + s.get("list_items", []))
+                            for s in extracted.get("sections", [])
+                            if isinstance(s, dict)
+                        ]
+                    ).lower()
+                    for t_key, t_rel in self._frontend_title_to_rel.items():
+                        if t_rel == doc.rel_doc_path or len(t_key) < 4:
+                            continue
+                        if t_key in page_text_low or any(
+                            alias in page_text_low for alias, canon in _PORTAL_LINK_ALIASES.items() if canon == t_key
+                        ):
+                            rel_target = compute_relative_doc_link(doc.rel_doc_path, t_rel)
+                            if rel_target not in seen_targets:
+                                seen_targets.add(rel_target)
+                                links.append({"label": t_key.title()[:80], "target": rel_target})
 
                 if doc.is_dropdown_only:
                     # Isolate dropdown-only captures from the unrelated background page behind the menu
@@ -1444,8 +1859,10 @@ class DocumentationPipeline:
                     doc.position if doc.position > 0 else 0,
                 )
                 start = sibling_counters[doc.category_slug]
+                doc_key = f"frontend::{portal}::{doc.rel_doc_path}"
+                active_frontend_keys.add(doc_key)
                 used = self._plan_document(
-                    key=f"frontend::{portal}::{doc.rel_doc_path}",
+                    key=doc_key,
                     target_dir=cat_dir,
                     slug=doc.doc_slug,
                     title=doc.title,
@@ -1463,6 +1880,39 @@ class DocumentationPipeline:
             except Exception as exc:
                 self._record_failure(label, exc)
 
+        # Prune stale manifest keys & orphan .mdx files for THIS portal only (never on --limit runs or fatal errors)
+        if self.limit == 0 and not self._fatal and active_frontend_keys:
+            prefix = f"frontend::{portal}::"
+            stale_keys = [
+                k for k in list(self.manifest.keys())
+                if k.startswith(prefix) and k not in active_frontend_keys
+                and not any(k.startswith(f"{ak}::part-") for ak in active_frontend_keys)
+            ]
+            for sk in stale_keys:
+                self.manifest.pop(sk, None)
+                rel_mdx = sk[len(prefix):].split("::part-", 1)[0]
+                if rel_mdx and rel_mdx != "index.mdx":
+                    orphan = user_guide_dir / rel_mdx
+                    if orphan.is_file():
+                        try:
+                            orphan.unlink()
+                            logger.info("Removed orphan doc: %s", orphan)
+                            parent = orphan.parent
+                            while parent != user_guide_dir and parent.is_dir():
+                                remaining = [p for p in parent.iterdir() if p.name != "_category_.json"]
+                                if remaining:
+                                    break
+                                cat_j = parent / "_category_.json"
+                                if cat_j.is_file():
+                                    cat_j.unlink()
+                                parent.rmdir()
+                                parent = parent.parent
+                        except OSError:
+                            pass
+            if stale_keys:
+                logger.info("Pruned %d stale manifest entr(y/ies) for portal '%s'.", len(stale_keys), portal)
+                self.save_manifest()
+
     # ---------------------------------------------------------------- Backend Technical (Subset of Admin)
     def _process_technical_v2_suite(self, technical_root: Path, tech_out_root: Path, repo_json_path: Path) -> None:
         """Process the 4-file v2 technical analysis suite + cross-cutting subsystem overviews."""
@@ -1475,47 +1925,46 @@ class DocumentationPipeline:
         frag_path = technical_root / "fragments-analysis.json"
 
         section_links: list[tuple[str, str, str]] = [
-            ("Architecture & Repository Overview", "Folder classification, shared SDK/UI packages, Gradle build, and environment configs.", "./architecture-overview.mdx"),
+            ("Architecture Overview", "Purpose, scope, system building blocks, runtime view, and how requests and data flow.", "./architecture-overview.mdx"),
         ]
         for cat, title, desc, _ in _V2_SUBSYSTEM_SPECS:
             section_links.append((title, desc, f"./{slugify(title)}.mdx"))
         if modules_path.is_file():
             _l = _label_from_file(modules_path)
-            section_links.append((_l, f"Directory and reference pages for every item analyzed in {_l}.", "./modules/index.mdx"))
+            section_links.append((_l, f"What each unit in {_l} does, when it runs, and what it depends on.", "./modules/index.mdx"))
         if cx_path.is_file():
             _l = _label_from_file(cx_path)
-            section_links.append((_l, f"Directory and reference pages for every item analyzed in {_l}.", "./client-extensions/index.mdx"))
+            section_links.append((_l, f"What each unit in {_l} does, when it runs, and what it depends on.", "./client-extensions/index.mdx"))
         if frag_path.is_file():
             _l = _label_from_file(frag_path)
-            section_links.append((_l, f"Directory and reference pages for every item analyzed in {_l}.", "./fragments/index.mdx"))
+            section_links.append((_l, f"What the fragments in {_l} do, when they render, and what they depend on.", "./fragments/index.mdx"))
 
         # 1. Deterministic 0-LLM Summary Page (technical/index.mdx)
         summary_mdx = _build_technical_summary_mdx(repo_raw, section_links, repo_json_path.name)
         atomic_write_text(tech_out_root / "index.mdx", summary_mdx)
         logger.info("Generated deterministic technical summary: %s", tech_out_root / "index.mdx")
 
-        # 2. Architecture & Repository Overview (from repository-analysis.json)
+        # 2. Architecture Overview (from repository-analysis.json)
         repo_compact = compact_repository_analysis_v2(repo_raw)
-        del repo_raw
-        self._plan_document(
-            key="technical::v2::architecture-overview",
-            target_dir=tech_out_root,
-            slug="architecture-overview",
-            title="Architecture and Repository Overview",
-            position=2,
-            payload=repo_compact,
-            doc_kind="technical",
-            label="technical/repository-analysis.json",
-            token_budget=90_000,
-        )
-
+        # verified links the model may use inline (relative to the technical folder root)
+        repo_compact["links"] = [{"label": t, "target": l} for t, _d, l in section_links]
+        repo_compact["sectionGuide"] = [{"section": t, "covers": d, "target": l} for t, d, l in section_links]
         # Load & compact modules + client-extensions once so subsystem overviews can reference them
+        mod_raw_keep: dict[str, Any] | None = None
+        cx_raw_keep: dict[str, Any] | None = None
+        frag_raw_keep: dict[str, Any] | None = None
         mod_overview: dict[str, Any] | None = None
+        mod_registry: list[tuple[str, str]] = []
         mod_items: list[dict[str, Any]] = []
         if modules_path.is_file():
             mod_raw = load_and_check_json_file(modules_path)
             if isinstance(mod_raw, dict):
                 mod_overview, mod_items = extract_modules_analysis_v2(mod_raw)
+                mod_registry = [
+                    (str(m.get("moduleName") or ""), str(m.get("modulePath") or ""))
+                    for m in (mod_raw.get("modules") or []) if isinstance(m, dict)
+                ]
+            mod_raw_keep = mod_raw if isinstance(mod_raw, dict) else None
             del mod_raw
 
         cx_overview: dict[str, Any] | None = None
@@ -1524,13 +1973,90 @@ class DocumentationPipeline:
             cx_raw = load_and_check_json_file(cx_path)
             if isinstance(cx_raw, dict):
                 cx_overview, cx_items = extract_client_extensions_v2(cx_raw, section_root="client-extensions")
+            cx_raw_keep = cx_raw if isinstance(cx_raw, dict) else None
             del cx_raw
 
-        # 3. Cross-Cutting Subsystem Overviews (Database, Authentication, Integrations, Infrastructure)
+        frag_overview: dict[str, Any] | None = None
+        frag_items: list[dict[str, Any]] = []
+        if frag_path.is_file():
+            frag_raw = load_and_check_json_file(frag_path)
+            if isinstance(frag_raw, dict):
+                frag_overview, frag_items = extract_fragments_v2(frag_raw, section_root=(tech_out_root / "fragments").name)
+            frag_raw_keep = frag_raw if isinstance(frag_raw, dict) else None
+            del frag_raw
+
+        # Facts extracted in code (objects, DTOs, config classes, REST apps, entry points, Dockerfiles, relation
+        # evidence). Platform-specific rules come from the profile (TECH_PROFILE), the rest is generic.
+        facts = build_facts(mod_raw_keep, cx_raw_keep, load_profile(), repo_raw, frag_raw_keep)
+        add_module_dependencies(facts, mod_items)
+        self.tech_facts = facts
+        self.tech_out_root = tech_out_root
+        del mod_raw_keep, cx_raw_keep, frag_raw_keep
+        logger.info("Technical facts: %d modules, %d objects, %d DTOs, %d config classes, %d REST apps, %d entry points, profile=%s",
+                    len(facts["modules"]), len(facts["objects"]), len(facts["dtos"]), len(facts["configClasses"]),
+                    len(facts["restApps"]), len(facts["lifecycle"]), facts.get("profile") or "none")
+
+        self.tech_expected = {
+            "modules": [m["name"] for m in facts["modules"]],
+            "client extensions": [str(c.get("title") or c.get("extensionName") or "") for c in cx_items],
+            "fragments": sorted({str(f.get("title") or f.get("name") or "") for f in frag_items}),
+            "platform objects": [o["name"] for o in facts["objects"]],
+            "OSGi configuration classes": [c["class"] for c in facts["configClasses"]],
+            "JAX-RS applications": [a["app"] for a in facts["restApps"]],
+            "entry-point classes": [x["class"] for x in facts["lifecycle"]],
+            "DTO classes": [d["dto"] for d in facts["dtos"]],
+        }
+
+        # 2b. Architecture Overview: the model gets the verified relations (the only arrows it may draw) and the
+        # entry-point table is appended as generated content
+        repo_compact["verifiedFacts"] = compact_facts_for_model("architecture", facts)
+        arch_ref = render_reference("architecture", facts)
+        repo_compact["verifiedFacts"]["tablesVersion"] = hashlib.md5(arch_ref.encode("utf-8")).hexdigest()[:8]
+        self._reference_mdx["technical::v2::architecture-overview"] = arch_ref
+        self._plan_document(
+            key="technical::v2::architecture-overview",
+            target_dir=tech_out_root,
+            slug="architecture-overview",
+            title="Architecture Overview",
+            position=2,
+            payload=repo_compact,
+            doc_kind="technical",
+            label="technical/repository-analysis.json",
+            token_budget=90_000,
+        )
+
+
+        # Relationship graph between module / client-extension / fragment pages (adds `connections` + `links` to each
+        # payload, used by the model for inline links and by finalize_technical_mdx for the connections section).
+        annotate_connections(
+            mod_items=mod_items, cx_items=cx_items,
+            frag_specs=frag_items if (frag_overview or {}).get("layout") == "hierarchy" else [],
+            registry=mod_registry,
+            base_uris={b["baseURI"]: b["module"] for b in facts["baseUris"]},
+            ce_served=facts.get("ceServedBy") or {},
+        )
+
+        # Now that the fragments overview exists, rebuild the summary so it can show the real fragment count.
+        if frag_overview:
+            atomic_write_text(tech_out_root / "index.mdx",
+                              _build_technical_summary_mdx(repo_raw, section_links, repo_json_path.name, frag_overview))
+
+        # The inventory is part of the docs. A separate README copy is optional (TECH_WRITE_README=1).
+        if TECH_WRITE_README:
+            readme_dir = (self.project_dir or self.docs_root.parent.parent) / "generated"
+            atomic_write_text(readme_dir / "README.md", _build_inventory_readme(repo_raw, mod_overview, cx_overview, frag_overview))
+            logger.info("Generated workspace inventory README: %s", readme_dir / "README.md")
+        del repo_raw
+
+        # 3. Cross-Cutting Subsystem Overviews (Data, Authentication, Integrations, Infrastructure)
         for pos, (cat, title, _desc, keywords) in enumerate(_V2_SUBSYSTEM_SPECS, start=3):
             if self._limit_reached():
                 return
-            sub_payload = _build_v2_subsystem_slice(cat, title, keywords, repo_compact, mod_overview, cx_overview)
+            sub_payload = _build_v2_subsystem_slice(cat, title, keywords, repo_compact, mod_overview, cx_overview, facts)
+            ref_md = render_reference(cat, facts)
+            if ref_md and isinstance(sub_payload.get("verifiedFacts"), dict):
+                sub_payload["verifiedFacts"]["tablesVersion"] = hashlib.md5(ref_md.encode("utf-8")).hexdigest()[:8]
+            self._reference_mdx[f"technical::v2::subsystem::{cat}"] = ref_md
             slug = slugify(title)
             self._plan_document(
                 key=f"technical::v2::subsystem::{cat}",
@@ -1544,16 +2070,23 @@ class DocumentationPipeline:
                 token_budget=90_000,
             )
 
-        # 4. Liferay OSGi Modules (deterministic directory + 1 unified page per real OSGi module)
+        # 3b. Data Dictionary: every DTO with its fields, generated without the model
+        dict_mdx = render_dictionary_page(facts)
+        if dict_mdx:
+            atomic_write_text(tech_out_root / f"{DICTIONARY_SLUG}.mdx", dict_mdx)
+            logger.info("Generated deterministic data dictionary: %s (%d DTOs)", tech_out_root / f"{DICTIONARY_SLUG}.mdx", len(facts["dtos"]))
+
+        # 4. Modules (deterministic directory + 1 unified page per module)
         if mod_overview and not self._limit_reached():
             mod_dir = tech_out_root / "modules"
             write_docusaurus_category_json(
                 mod_dir, mod_overview["title"], 7,
-                f"Directory and reference pages for every item in {mod_overview['title']}.",
+                f"What each item in {mod_overview['title']} does, when it runs, and what it depends on.",
                 use_index_doc=True,
             )
-            atomic_write_text(mod_dir / "index.mdx", _build_modules_index_mdx(mod_overview))
-            logger.info("Generated deterministic OSGi modules directory: %s (%d modules)", mod_dir / "index.mdx", len(mod_items))
+            atomic_write_text(mod_dir / "index.mdx",
+                              _build_modules_index_mdx(mod_overview).rstrip() + "\n\n" + render_modules_reference(facts))
+            logger.info("Generated deterministic modules directory: %s (%d modules)", mod_dir / "index.mdx", len(mod_items))
             self._plan_tree_items(mod_dir, mod_items, "technical::v2::modules",
                                   "technical/modules-analysis.json", mod_overview["title"])
 
@@ -1562,7 +2095,7 @@ class DocumentationPipeline:
             cx_dir = tech_out_root / "client-extensions"
             write_docusaurus_category_json(
                 cx_dir, cx_overview["title"], 8,
-                f"Directory and reference pages for every item in {cx_overview['title']}.",
+                f"What each item in {cx_overview['title']} does, when it runs, and what it depends on.",
                 use_index_doc=True,
             )
             atomic_write_text(cx_dir / "index.mdx", _build_client_extensions_index_mdx(cx_overview))
@@ -1570,25 +2103,34 @@ class DocumentationPipeline:
             self._plan_tree_items(cx_dir, cx_items, "technical::v2::client-extensions",
                                   "technical/client-extensions-analysis.json", cx_overview["title"])
 
-        # 6. Liferay Fragments (deterministic directory + 1 unified page per collection)
-        if frag_path.is_file() and not self._limit_reached():
+        # 6. Fragments (deterministic directory + 1 unified page per group)
+        if frag_overview is not None and not self._limit_reached():
             frag_dir = tech_out_root / "fragments"
-            frag_raw = load_and_check_json_file(frag_path)
-            if isinstance(frag_raw, dict):
-                frag_overview, frag_items = extract_fragments_v2(frag_raw, section_root=frag_dir.name)
-                del frag_raw
-                write_docusaurus_category_json(
-                    frag_dir, frag_overview["title"], 9,
-                    f"Directory and reference pages for every group in {frag_overview['title']}.",
-                    use_index_doc=True,
-                )
-                atomic_write_text(frag_dir / "index.mdx", _build_fragments_index_mdx(frag_overview))
-                logger.info("Generated deterministic Fragments directory: %s (%d groups, %d pages)",
-                            frag_dir / "index.mdx", len(frag_overview.get("collections") or []), len(frag_items))
-                if frag_overview.get("layout") == "hierarchy":
-                    self._plan_fragment_hierarchy(frag_dir, frag_items)
-                else:
-                    self._plan_fragment_tree(frag_dir, frag_overview, frag_items)
+            write_docusaurus_category_json(
+                frag_dir, frag_overview["title"], 9,
+                f"Where to read about each group in {frag_overview['title']}.",
+                use_index_doc=True,
+            )
+            atomic_write_text(frag_dir / "index.mdx", _build_fragments_index_mdx(frag_overview))
+            logger.info("Generated deterministic Fragments directory: %s (%d groups, %d fragments)",
+                        frag_dir / "index.mdx", len(frag_overview.get("collections") or []),
+                        sum(len(c.get("fragments") or []) for c in frag_overview.get("collections") or []))
+            if frag_overview.get("layout") == "hierarchy":
+                self._plan_fragment_hierarchy(frag_dir, frag_items)
+            else:
+                self._plan_fragment_tree(frag_dir, frag_overview, frag_items)
+
+    def write_coverage_report(self) -> int:
+        """Write generated/coverage-report.md and return how many expected items are missing from the pages."""
+        from .coverage import build_coverage_report
+
+        if not self.tech_out_root or not self.tech_expected:
+            return 0
+        report, missing = build_coverage_report(self.tech_expected, self.tech_out_root)
+        out_dir = (self.project_dir or self.docs_root.parent.parent) / "generated"
+        atomic_write_text(out_dir / "coverage-report.md", report)
+        logger.info("Coverage report: %s (%d expected item(s) not found on any page)", out_dir / "coverage-report.md", missing)
+        return missing
 
     def _plan_tree_items(
         self, section_dir: Path, items: list[dict[str, Any]], key_prefix: str, label_prefix: str, section_title: str,
@@ -1684,7 +2226,7 @@ class DocumentationPipeline:
             tech_out_root,
             "Technical Documentation",
             2,
-            "Repository summary, architecture, OSGi modules, client extensions, and fragments documentation.",
+            "Architecture, data, authentication, infrastructure, and per-module documentation.",
             use_index_doc=True,
         )
 
@@ -1988,6 +2530,7 @@ class DocumentationPipeline:
 
     # ---------------------------------------------------------------- Full Project
     def process_project_dir(self, project_dir: Path, portal_filter: str | None = None) -> None:
+        self.project_dir = project_dir
         frontend_root = project_dir / "frontend"
         if frontend_root.is_dir():
             for pdir in sorted((p for p in frontend_root.iterdir() if p.is_dir()), key=_natural_sort_key):
