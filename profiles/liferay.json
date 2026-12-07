@@ -1,0 +1,44 @@
+{
+  "name": "liferay",
+  "description": "Liferay DXP workspace (OSGi modules, client extensions, fragments). Everything platform-specific lives here; the generator code stays neutral.",
+  "dto": {
+    "annotation": "GraphQLName",
+    "field_annotations": ["GraphQLField", "JsonProperty"],
+    "wrapper_suffixes": ["Request", "Response", "Payload", "Wrapper", "Result", "Input", "Output", "Params", "Page"]
+  },
+  "config_class": {"annotation": "Meta.OCD"},
+  "rest_app": {
+    "extends": "Application",
+    "config_kind": "rest-config",
+    "base_uri_setting": "application.baseURI",
+    "class_setting": "application.className"
+  },
+  "object_endpoint_regex": "/o/c/([A-Za-z0-9_\\-]+)",
+  "platform_api_segments": ["headless-", "object-admin", "search-experiences", "jsonws", "portal-workflow"],
+  "frontend_package_import_prefix": "@package/",
+  "shared_package_root": "packages",
+  "lifecycle_rules": [
+    {"kind": "scheduler / dispatch task", "extends": ["BaseDispatchTaskExecutor"], "implements": ["SchedulerJobConfiguration", "DispatchTaskExecutor"], "service": ["DispatchTaskExecutor.class", "SchedulerJobConfiguration.class"], "suffix": ["Scheduler"]},
+    {"kind": "lifecycle action", "implements": ["LifecycleAction"], "service": ["LifecycleAction.class"]},
+    {"kind": "servlet / JAX-RS filter or interceptor", "extends": ["BaseFilter"], "implements": ["ContainerRequestFilter", "WriterInterceptor", "Filter"], "service": ["Filter.class", "ContainerRequestFilter.class", "WriterInterceptor.class"]},
+    {"kind": "portlet", "extends": ["MVCPortlet"], "service": ["Portlet.class"]},
+    {"kind": "MVC command", "extends": ["BaseMVCActionCommand", "BaseMVCResourceCommand"], "implements": ["MVCResourceCommand", "MVCActionCommand", "MVCRenderCommand"], "service": ["MVCResourceCommand.class", "MVCActionCommand.class", "MVCRenderCommand.class"]},
+    {"kind": "model listener", "extends": ["BaseModelListener"], "service": ["ModelListener.class"]},
+    {"kind": "message listener", "implements": ["MessageListener"]},
+    {"kind": "navigation menu listener", "suffix": ["NavigationMenuListener", "MenuListener"]}
+  ],
+  "authentication": {
+    "module_keywords": ["login", "keycloak", "oidc", "oauth", "sso", "client-provisioning", "auth"],
+    "class_keywords": ["OAuth2", "Oidc", "PostLogin", "LoginAction", "LoginFilter", "Keycloak", "Sso", "RoleSync", "Scope"]
+  },
+  "infrastructure": {
+    "module_keywords": ["kubernetes", "aws", "route53", "log-management", "james", "docker", "ingress"],
+    "class_keywords": ["Kubernetes", "Aws", "Route53", "Ingress", "Docker", "LogManagement", "Smtp", "Mail"],
+    "config_file_types": ["DOCKER"],
+    "exclude_config_patterns": ["eslint", "vite", "dotenv", "prettier", "tsconfig", "package.json", "package-lock", "babel", "postcss", "tailwind", ".npmrc", ".nvmrc"],
+    "exclude_path_markers": ["packages/", "node_modules/"]
+  },
+  "integrations": {
+    "module_keywords": ["james", "mail", "enrichment", "notification", "commerce", "billing", "sam-gov", "assistant"]
+  }
+}

@@ -34,6 +34,8 @@ async def amain(argv: list[str] | None = None) -> int:
     p.add_argument("--only-missing", action="store_true",
                    help="Skip any .mdx file that already exists on disk and re-sync its manifest hash.")
     p.add_argument("--mock", action="store_true")
+    p.add_argument("--strict-coverage", action="store_true",
+                   help="Exit with code 3 when the coverage report finds expected items that no page names.")
     p.add_argument("--concurrency", type=int, default=GEMINI_CONCURRENCY,
                    help="Gemini calls at the same time (1 = one after another).")
     args = p.parse_args(argv)
@@ -75,11 +77,14 @@ async def amain(argv: list[str] | None = None) -> int:
         await compiler.aclose()
 
     pipeline.save_manifest()
+    missing = pipeline.write_coverage_report()
     logger.info(
         "Done | generated: %d | skipped: %d | failed: %d | tokens: %s",
         len(pipeline.generated_files), len(pipeline.skipped_files), len(pipeline.failures), compiler.token_stats,
     )
-    return 1 if pipeline.failures else 0
+    if pipeline.failures:
+        return 1
+    return 3 if (args.strict_coverage and missing) else 0
 
 
 def main(argv: list[str] | None = None) -> int:
