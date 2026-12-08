@@ -2,155 +2,101 @@
 id: "nl-marketing-accelerator"
 title: "nl-marketing-accelerator"
 sidebar_position: 4
-description: "The nl-marketing-accelerator module provides comprehensive SEO, analytics, sitemap generation, and page metadata management capabilities for marketing pages."
+description: "The nl-marketing-accelerator module provides comprehensive marketing metadata, analytics, and sitemap generation services."
 ---
 
 ## What This Module Does
 
-The `nl-marketing-accelerator` module is a backend service component that provides advanced marketing capabilities, including search engine optimization (SEO) configuration, analytics integration, dynamic sitemap generation, friendly URL management, and web content handling. It exposes thirteen REST API contracts (`AnalyticsResource`, `CustomMetaResource`, `FriendlyURLResource`, `OpenGraphResource`, `PageAnalyzerResource`, `PageMetadataResource`, `SEOResource`, `SitePageResponseResource`, `SitemapByJobIdResource`, `SitemapJobStatusResponseResource`, `SitemapResource`, `SitemapResponseResource`, and `WebContentManagementResource`) alongside nineteen DTO models such as `AnalyticsResponse`, `SeoConfig`, `OpenGraphConfig`, `SitemapRequest`, and `PageMetadataResponse`.
+The `nl-marketing-accelerator` module provides core services for managing search engine optimization (SEO), Open Graph properties, custom meta tags, friendly URLs, page analytics, and asynchronous sitemap generation. It exposes multiple REST endpoints (`AnalyticsResource`, `CustomMetaResource`, `FriendlyURLResource`, `OpenGraphResource`, `PageAnalyzerResource`, `PageMetadataResource`, `SEOResource`, `SitePageResponseResource`, `SitemapByJobIdResource`, `SitemapJobStatusResponseResource`, `SitemapResource`, `SitemapResponseResource`, and `WebContentManagementResource`) to support marketing workflows across sites.
 
-It exists to centralize digital marketing governance across site layouts and web content, allowing content authors and automated marketing tools to query page metadata, analyze performance via external speed tools, and bulk-generate compressed sitemaps. It sits in the backend modules tier, serving HTTP requests from the frontend client extension [nl-marketing-accelerator-frontend](../../client-extensions/marketing-accelerator/nl-marketing-accelerator-frontend.mdx) while relying on [nl-govcon-api-helper](../govcon360/nl-govcon-api-helper.mdx) for shared gateway utilities.
+This module exists within the backend module layer to serve frontend client extensions such as [nl-marketing-accelerator-frontend](../../client-extensions/marketing-accelerator/nl-marketing-accelerator-frontend.mdx) and administrative tools. It handles structural metadata persistence, page analysis execution, and large-scale sitemap creation.
 
-The module works by combining REST resource components (`AnalyticsResourceImpl`, `PageMetadataResourceImpl`, `SitemapResponseResourceImpl`, etc.) with specialized utility helpers (`MetadataUtil`, `SitemapJobHelper`, `SitemapImageHelper`) and configuration definitions (`DynamicSitemapEntityConfiguration`, `SitemapConfiguration`). Incoming HTTP traffic passes through `SitemapXmlFilter` for specialized XML routing before reaching the resource endpoints.
+At a glance, the module operates through three main pillars: REST resource implementations that handle incoming client operations, internal helper and utility classes (`SitemapJobHelper`, `SitemapImageHelper`, `MetadataUtil`) that process assets and construct XML streams, and a request filter (`SitemapXmlFilter`) that manages custom routing for generated sitemaps.
 
-This module deliberately leaves user authentication, frontend rendering, and low-level database connection pooling to the underlying host platform and shared libraries.
+This module does not manage raw frontend rendering or authentication token issuance; it relies on platform services and security mechanisms while exposing permissive permission checking (`LiberalPermissionChecker`) for designated operations.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph Client["Incoming Requests"]
-        Req["HTTP Request / Frontend Call"]
-    end
-    subgraph Filter["Request Filtering"]
-        FilterComp["SitemapXmlFilter"]
-    end
-    subgraph Resources["REST Resource Implementations"]
-        MetaRes["PageMetadataResourceImpl"]
-        MapRes["SitemapResponseResourceImpl"]
-        AnalyzerRes["PageAnalyzerResourceImpl"]
-    end
-    subgraph Helpers["Helpers and Utilities"]
-        JobHelper["SitemapJobHelper"]
-        ImgHelper["SitemapImageHelper"]
-        Util["MetadataUtil"]
-    end
-    Req -->|routes to| FilterComp
-    Req -->|invokes API| MetaRes
-    Req -->|invokes API| AnalyzerRes
-    MetaRes -->|uses| Util
-    MapRes -->|uses| JobHelper
+    Client["Client Extensions / UI"] -->|HTTP REST| Resources["REST Resources Layer"]
+    Helpers["Sitemap & Metadata Helpers"]
+    LiferayServices["Liferay Kernel Services"]
+    Filter["SitemapXmlFilter"] -->|Intercepts & Routes| LiferayServices
 ```
 
-1. Incoming requests enter the module either via general REST endpoint calls or through request filters.
-2. `SitemapXmlFilter` intercepts specific XML folder routing patterns before delegating to sitemap handlers.
-3. Resource classes like `PageMetadataResourceImpl`, `SitemapResponseResourceImpl`, and `PageAnalyzerResourceImpl` handle business logic execution.
-4. Resource implementations leverage internal helper classes such as `MetadataUtil`, `SitemapJobHelper`, and `SitemapImageHelper` to process configurations, extract images, and manage asynchronous job execution.
+1. **Client Extensions / UI**: Initiates requests for page metadata, sitemap generation, and analytics via the exposed REST API contracts.
+2. **REST Resources Layer**: Composed of component classes like `PageMetadataResource`, `SitemapResponseResource`, and `CustomMetaResource` that process requests.
+3. **Sitemap & Metadata Helpers**: Utility classes such as `SitemapJobHelper`, `SitemapImageHelper`, and `MetadataUtil` execute background tasks, image extraction, and URL validation.
+4. **Liferay Services**: Injected local and remote services handle data storage, layout management, and dynamic document generation.
+5. **SitemapXmlFilter**: Intercepts inbound XML requests to serve cached or dynamically built sitemap documents from document libraries.
 
 ## How It Works
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart LR
-    subgraph Resources["Resource Tier"]
-        CM["CustomMetaResourceImpl"]
-        FUR["FriendlyURLResourceImpl"]
-        OGR["OpenGraphResourceImpl"]
-        PAR["PageAnalyzerResourceImpl"]
-        PMR["PageMetadataResourceImpl"]
-        SEOR["SEOResourceImpl"]
-        SR["SitemapResourceImpl"]
-        SRR["SitemapResponseResourceImpl"]
-        WCMR["WebContentManagementResourceImpl"]
-    end
-    subgraph Helpers["Helper and Utility Tier"]
-        MU["MetadataUtil"]
-        SJH["SitemapJobHelper"]
-        SIH["SitemapImageHelper"]
-        SSW["SitemapStreamWriter"]
-    end
-    subgraph Configs["Configuration Tier"]
-        DSC["DynamicSitemapEntityConfiguration"]
-        SC["SitemapConfiguration"]
-    end
-    CM -->|uses| MU
-    FUR -->|uses| MU
-    OGR -->|uses| MU
-    SEOR -->|uses| MU
-    SR -->|uses| MU
-    SRR -->|uses| SJH
-    SRR -->|injects| SC
-    SRR -->|injects| DSC
+flowchart TD
+    Req["Incoming HTTP Request"] --> Res["Resource Components"]
+    Util["MetadataUtil & SitemapJobHelper"]
+    DL["DLAppLocalService & JournalArticleLocalService"]
+    Filter["SitemapXmlFilter"] --> Route["handleXmlFolderRouting"]
 ```
 
-The module separates its responsibilities across REST resource components, business helpers, and OSGi configuration interfaces. The resources expose endpoints to manipulate layout metadata, friendly URLs, OpenGraph tags, and sitemaps. Helpers encapsulate complex operations such as asynchronous sitemap generation, image extraction across blogs and web content, and validation routines.
+The module's internal structure relies on OSGi components implementing generated base resources, supported by specialized helper classes and configuration interfaces.
 
-### PageMetadataResourceImpl
-`PageMetadataResourceImpl` extends `BasePageMetadataResourceImpl` and serves as the core orchestrator for fetching and updating page-level metadata. It injects local services including `LayoutLocalService`, `LayoutSEOEntryLocalService`, and `DDMStorageEngineManager`. Key methods include `getPageMetadata(Long siteId, Long layoutId)` returning `PageMetadataResponse`, and `copyPage(Long siteId, CopyPage copyPage)` returning a `Response`.
+### Component Breakdown
 
-### SitemapResponseResourceImpl
-`SitemapResponseResourceImpl` extends `BaseSitemapResponseResourceImpl` and manages sitemap generation workflows. It injects `ConfigurationProvider`, `ConfigurationAdmin`, and `NLGovConAPIGatewayHelperUtil`. Key methods include `postSitemapGenerate(SitemapRequest sitemapRequest)` returning a `SitemapResponse`, and `generateSitemapAsync(...)` which executes asynchronous sitemap building.
-
-### PageAnalyzerResourceImpl
-`PageAnalyzerResourceImpl` extends `BasePageAnalyzerResourceImpl` and handles performance and SEO analysis for specified page URLs. It uses filter factories and file management services. Key methods include `analyzePages(Pages pages)` returning a `Response` and `runPageSpeed(...)` returning a `JSONObject`.
-
-### CustomMetaResourceImpl
-`CustomMetaResourceImpl` extends `BaseCustomMetaResourceImpl` and manages custom meta tags via dynamic data mapping (DDM) structures. It injects numerous services including `DDMStorageEngineManager`, `LayoutSEOEntryLocalService`, and `UserLocalService`. Its primary method is `putCustomMetaTags(Long siteId, Long layoutId, MetaTagUpsert[] body)` returning a `Response`.
-
-### SitemapJobHelper
-`SitemapJobHelper` is an internal helper class providing robust utility methods for sitemap assembly. Key methods include `addEntitiesFromApi(...)` and `createSitemapJobEntry(...)`, which interact with object entries and document stores to track background sitemap processing tasks.
+- **`PageMetadataResourceImpl`**: Extends `BasePageMetadataResourceImpl` and injects numerous services (`LayoutLocalService`, `LayoutSEOEntryLocalService`, `DDMStorageEngineManager`, etc.) to retrieve, copy, and propagate page metadata, SEO settings, and friendly URLs across sites.
+- **`SitemapResponseResourceImpl`**: Extends `BaseSitemapResponseResourceImpl` and manages asynchronous sitemap generation (`generateSitemapAsync`), configuration provider lookups, and integration with [nl-govcon-api-helper](../govcon360/nl-govcon-api-helper.mdx).
+- **`PageAnalyzerResourceImpl`**: Extends `BasePageAnalyzerResourceImpl` to execute performance analyses, manage cached JSON file entries within document libraries, and track job statuses.
+- **`CustomMetaResourceImpl`**: Extends `BaseCustomMetaResourceImpl` to process custom meta tags and dynamic data mapping (DDM) form values for specific layouts and sites.
+- **`SitemapXmlFilter`**: Extends `BaseFilter` to intercept sitemap XML requests and handle folder routing for generated sitemap artifacts.
 
 ## When It Runs
 
-Runtime execution is initiated either by incoming HTTP requests directed at the resource endpoints or by request filters intercepting traffic.
-
 | Trigger | Class | What starts it |
 | :--- | :--- | :--- |
-| incoming request | `AnalyticsResourceImpl` | An external client or frontend component requesting analytics data via HTTP GET. |
-| incoming request | `SitemapJobHelper` | Background sitemap generation and entity processing routines invoked by resource controllers. |
-| request filter | `SitemapXmlFilter` | Incoming HTTP traffic matching XML sitemap folder routing patterns. |
+| incoming request | `AnalyticsResourceImpl` | HTTP GET request hitting the analytics endpoint |
+| incoming request | `SitemapJobHelper` | Background sitemap generation and entity processing tasks |
+| request filter | `SitemapXmlFilter` | HTTP request matching sitemap XML URL patterns |
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Client as Frontend Client Extension
-    participant Filter as SitemapXmlFilter
+    participant Client as Client Extension
     participant Resource as SitemapResponseResourceImpl
     participant Helper as SitemapJobHelper
-    Client->>Filter: HTTP Request for Sitemap
-    Filter->>Resource: Routes XML folder request
-    Resource->>Helper: postSitemapGenerate / generateSitemapAsync
-    Helper-->>Resource: Sitemap generation status / response
-    Resource-->>Client: Returns SitemapResponse
+    participant Store as Document Library / Object Entry
+
+    Client->>Resource: POST /sitemap generate
+    Resource->>Helper: generateSitemapAsync(...)
+    Helper->>Store: Create job entry & XML document
+    Store-->>Helper: File entry reference saved
+    Helper-->>Resource: Job execution completed
+    Resource-->>Client: SitemapResponse status
 ```
 
-1. The frontend client extension sends an HTTP request targeting sitemap or metadata operations.
-2. `SitemapXmlFilter` intercepts requests matching XML path rules or delegates directly to resource implementations.
-3. `SitemapResponseResourceImpl` processes the request and hands off heavy lifting to `SitemapJobHelper`.
-4. `SitemapJobHelper` executes document compilation and returns job details back through the resource to the caller.
+1. **Client Extension**: Sends an HTTP POST request to initiate sitemap generation.
+2. **SitemapResponseResourceImpl**: Receives the request and spawns asynchronous processing via `generateSitemapAsync`.
+3. **SitemapJobHelper**: Creates job status entries, iterates over configured entities, and writes XML elements.
+4. **Document Library / Object Entry**: Stores the generated XML payload or compressed part files.
+5. **Client Extension**: Receives a response containing job status and reference identifiers.
 
 ## Dependencies and Consumers
 
-This module depends directly on external helper packages and is consumed by frontend client extensions and sibling resolvers within the repository.
+This module relies directly on [nl-govcon-api-helper](../govcon360/nl-govcon-api-helper.mdx) for shared API gateway utility methods during sitemap generation and external requests. It operates alongside sibling modules such as [nl-asset-display-page-resolver](./nl-asset-display-page-resolver.mdx) and [nl-custom-friendlyurl-resolver](./nl-custom-friendlyurl-resolver.mdx) to manage page resolution and custom URLs.
+
+It is consumed by [nl-marketing-accelerator-frontend](../../client-extensions/marketing-accelerator/nl-marketing-accelerator-frontend.mdx), which invokes the REST endpoints exposed by this module to render administrative interfaces and trigger marketing actions.
 
 | From | To | What flows | Why |
 | :--- | :--- | :--- | :--- |
-| `nl-marketing-accelerator` | [nl-govcon-api-helper](../govcon360/nl-govcon-api-helper.mdx) | Utility classes and gateway helper functions | Uses packages this module defines to interact with external API gateways. |
-| [nl-marketing-accelerator-frontend](../../client-extensions/marketing-accelerator/nl-marketing-accelerator-frontend.mdx) | `nl-marketing-accelerator` | REST requests and configuration payloads | Calls an endpoint this module serves to manage page metadata and sitemaps. |
-
-The module also maintains sibling relationships with [nl-asset-display-page-resolver](./nl-asset-display-page-resolver.mdx) and [nl-custom-friendlyurl-resolver](./nl-custom-friendlyurl-resolver.mdx) inside the [Modules directory](../index.mdx).
+| `nl-marketing-accelerator` | [nl-govcon-api-helper](../govcon360/nl-govcon-api-helper.mdx) | Utility calls & API gateway requests | Uses packages this module defines |
+| [nl-marketing-accelerator-frontend](../../client-extensions/marketing-accelerator/nl-marketing-accelerator-frontend.mdx) | `nl-marketing-accelerator` | HTTP REST requests & JSON payloads | Calls an endpoint this module serves |
 
 ## Interfaces and Configuration
 
-The module exposes thirteen REST resource contracts for OpenAPI generation and runtime consumption. Configuration is managed via OSGi properties and YAML descriptors located within the implementation project.
+The module exposes thirteen REST API resource contracts (`AnalyticsResource`, `CustomMetaResource`, `FriendlyURLResource`, `OpenGraphResource`, `PageAnalyzerResource`, `PageMetadataResource`, `SEOResource`, `SitePageResponseResource`, `SitemapByJobIdResource`, `SitemapJobStatusResponseResource`, `SitemapResource`, `SitemapResponseResource`, and `WebContentManagementResource`).
 
-- **REST OpenAPI and Config Files**: `rest-config.yaml`, `rest-openapi.yaml`, and property files under `src/main/resources/OSGI-INF/liferay/rest/v1_0/` define endpoint properties for analytics, custom meta, friendly URLs, open graph, page analyzer, page metadata, SEO, and sitemaps.
-- **OCD Configurations**: `DynamicSitemapEntityConfiguration` and `SitemapConfiguration` provide type-safe OSGi component configurations for defining sitemap endpoints, compression settings, document folder IDs, and URL limits.
-
-## Things to Know Before Changing It
-
-- **Service Injection Overhead**: Resource classes like `CustomMetaResourceImpl` and `PageMetadataResourceImpl` inject a large number of local services. Modifying constructor signatures or OSGi component annotations can lead to unsatisfied component dependencies at runtime.
-- **Asynchronous Processing**: Sitemap generation relies heavily on background jobs managed by `SitemapJobHelper` and file storage entries. Changes to file storage paths or object entry schemas must align with `SitemapByJobIdResourceImpl` and `SitemapJobStatusResponseResourceImpl`.
-- **Permission Checking**: `LiberalPermissionChecker` implements custom permission logic (`PermissionChecker`). Altering security rules here impacts how resources evaluate user access rights across site layouts.
+Configuration is managed via component properties and OSGi configuration interfaces (`SitemapConfiguration`, `DynamicSitemapEntityConfiguration`), defined in properties files and YAML descriptors within `modules/marketing-accelerator/nl-marketing-accelerator/nl-marketing-accelerator-impl/`.
 
 ## How this page connects
 
@@ -189,6 +135,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Environment-specific API keys and external endpoints | Set per environment by the deployment platform, not in the code | Deployment configuration and runtime property files |
-| Database table structures for DDM storage and object entries | Held in data files or the database rather than in code | Data Architecture section |
-| Frontend UI component rendering and state management | Handled by a different module (name and link it) | [nl-marketing-accelerator-frontend](../../client-extensions/marketing-accelerator/nl-marketing-accelerator-frontend.mdx) |
+| Runtime deployment values and API keys | set per environment by the deployment platform, not in the code | deployment configuration |
+| Database storage tables and object definitions | held in data files or the database rather than in code | Data Architecture section |

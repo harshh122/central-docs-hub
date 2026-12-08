@@ -2,97 +2,110 @@
 id: "select-date-and-time"
 title: "Select Date And Time"
 sidebar_position: 6
-description: "The Select Date And Time fragment provides custom calendar and time picker controls within form layouts."
+description: "The Select Date And Time fragment provides a customized date and time picker input widget with rich panel rendering and slot management."
 ---
 
 ## What This Unit Does
 
-The Select Date And Time unit is a specialized user interface fragment housed within the `govcon-form-fragments` collection, providing a customized date and time picking experience for form users. It enhances standard date inputs by wrapping calendar structures, rendering customized month and year selection panels, formatting date numbers and day names, and managing time slot selections. Users interact with the rendered calendar interface to choose specific dates and times, which the unit then combines and writes to hidden form elements for submission.
-
-This unit exists to bridge the gap between default browser date inputs and specific government contracting form requirements that demand custom layouts, specific arrow styling, tailored right-hand panels, and structured time slots. It sits within the frontend presentation tier as an isolated form fragment script (`index.js`), accompanied by its configuration descriptor (`configuration.json`), fragment definition (`fragment.json`), styling rules (`index.css`), and template markup (`index.html`).
-
-How it works at a glance: the script intercepts the calendar rendering lifecycle, calls helper functions such as `wrapDateNumbers` and `replaceDayNames` to reshape table cells and headers, builds custom wrappers around calendar elements via `buildWrapper`, and attaches interactive event listeners for navigation and time slot selection. It updates hidden inputs with combined moment objects using `updateHidden` when selections change.
-
-This unit deliberately does not handle backend persistence, direct database connections, or server-side validation; those responsibilities are left to host forms and backend modules in the platform architecture.
+The Select Date And Time fragment provides users with an interactive date and time picker input widget for form inputs within the government contracting form collection. From the user's point of view, it renders a calendar interface alongside custom panels for year-month selection and precise time slot picking. It exists to standardize date and time input formatting across forms and sits inside the frontend fragment layer, where it is used by form host pages. At a glance, it works by manipulating the Document Object Model (DOM) through calendar utility scripts, managing wrapper structures, and updating hidden form fields with combined moment objects. It deliberately leaves backend persistence and validation to the host form submission handlers.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    UI["Select Date And Time Fragment"] -->|renders| Markup["index.html"]
-    UI -->|styles| Styles["index.css"]
-    UI -->|configures| Config["configuration.json & fragment.json"]
-    UI -->|executes| Script["index.js Logic"]
-    Script -->|transforms| DOM["Calendar DOM Elements"]
+  Host["Host Form Page"] -->|loads| Fragment["Select Date And Time Fragment"]
+  Fragment -->|uses| UI["index.js UI Logic"]
+  UI -->|manipulates| DOM["Calendar DOM Elements"]
+  UI -->|updates| Hidden["Hidden DateTime Input"]
 ```
 
-The diagram above illustrates the static structure of the fragment files in the repository. The script `index.js` manipulates the rendered markup and styles defined in `index.html` and `index.css`, driven by the metadata in `configuration.json` and `fragment.json`.
+* Host Form Page loads the fragment during form rendering.
+* Select Date And Time Fragment executes its frontend scripts (`index.js`).
+* UI Logic manipulates the DOM elements for calendars, navigation arrows, and panels.
+* Hidden DateTime Input receives the formatted ISO string from combined date and time values.
 
-## How It Built
+## How It Is Built
 
-The frontend unit is organized around a set of DOM manipulation and date-processing functions defined in `index.js`. These functions work together to restructure calendar pickers, handle custom panels, and synchronize date-time states.
+The unit is structured around a set of DOM manipulation and date-handling functions defined in `fragments/govcon-form-fragments/fragments/select-date-and-time/index.js`. These functions handle everything from wrapping date table cells to cleaning up layout wrappers and toggling year-month view renderers.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-    Init["Picker Initialization"] -->|calls| Build["buildWrapper"]
-    Build -->|calls| Clean["cleanWrapper"]
-    Build -->|appends| Panel["renderPanel"]
-    Panel -->|renders| View["renderYearMonthView"]
-    ScriptOps["Event Listeners & Updates"] -->|attaches| Listeners["attachArrowListeners"]
-    ScriptOps -->|manages| Slots["clearSlots & updateHidden"]
+flowchart LR
+  subgraph DOM["DOM Manipulation"]
+    WDN[wrapDateNumbers]
+    RDN[replaceDayNames]
+    RA[replaceArrows]
+  end
+  subgraph Panels["Panel Management"]
+    CW[cleanWrapper]
+    BW[buildWrapper]
+    RYMV[renderYearMonthView]
+    RP[renderPanel]
+    AAL[attachArrowListeners]
+  end
+  subgraph State["State & Slots"]
+    UH[updateHidden]
+    CS[clearSlots]
+  end
+  RA --> WDN
+  RA --> RDN
+  BW --> CW
+  RP --> CW
+  RP --> BW
 ```
-
-The flowchart above outlines how initialization, panel building, and event handling functions interoperate within the fragment script.
 
 ### Core Functions
 
-* **`wrapDateNumbers`**: Accepts a `container` parameter and iterates over table body cells (`tbody td`) to wrap date numbers in custom markup.
-* **`replaceDayNames`**: Accepts a `container` parameter and updates table header rows (`thead tr:nth-child(2) th`) to customize weekday labels.
-* **`replaceArrows`**: Takes a `container` parameter, queries header rows, adds CSS classes like `prev` and `next` to navigation elements, and invokes `wrapDateNumbers` and `replaceDayNames`.
-* **`cleanWrapper`**: Takes a `picker` parameter, finds existing custom wrappers (`.calendar-custom-wrapper`), and cleans them up before re-rendering.
-* **`buildWrapper`**: Takes a `picker` parameter, invokes `cleanWrapper`, extracts left calendar elements and custom panels, and wraps them inside a newly created `div` with the class `calendar-custom-wrapper`.
-* **`renderYearMonthView`**: Takes a `picker` parameter, reads the current month and year from `picker.startDate`, hides the left calendar view, and removes existing custom year-month view panels.
-* **`renderPanel`**: Takes a `picker` parameter, retrieves current month and year values, removes old right panels, cleans wrappers, appends new markup, and binds month button click handlers.
-* **`attachArrowListeners`**: Binds click events to previous and next table header elements (`th.prev, th.next`) to control panel toggling.
-* **`updateHidden`**: Accepts `dateMoment` and `timeStr` parameters, parses the time string using moment, clones and updates the date moment with hours and minutes, and formats the combined result into a hidden input field.
-* **`clearSlots`**: Queries time slot buttons (`.time-slot-btn`) within the slots row and clears their active states.
+* **`wrapDateNumbers`**: Takes a `container` parameter, queries `tbody td` elements, and applies cell wrapping logic.
+* **`replaceDayNames`**: Takes a `container` parameter, queries header row cells in `thead tr:nth-child(2) th`, and updates day title labels.
+* **`replaceArrows`**: Takes a `container` parameter, finds header rows, assigns `.prev` and `.next` CSS classes to threshold elements, and invokes `wrapDateNumbers` and `replaceDayNames`.
+* **`cleanWrapper`**: Takes a `picker` parameter, locates calendar custom wrappers using jQuery selectors, rearranges elements, and removes redundant wrappers.
+* **`buildWrapper`**: Takes a `picker` parameter, invokes `cleanWrapper`, locates left calendars and custom panels, creates a new `.calendar-custom-wrapper` element via `$`, and inserts it before the left calendar.
+* **`renderYearMonthView`**: Takes a `picker` parameter, reads the start date month and year via Moment.js, hides the left calendar, and removes existing year-month views and right panels.
+* **`renderPanel`**: Takes a `picker` parameter, computes current months and years, cleans existing wrappers, and appends newly generated panel HTML to the picker container.
+* **`attachArrowListeners`**: Binds click handlers to previous and next table header elements (`th.prev`, `th.next`) using jQuery event binding `.off('click.showPanel').on(...)`.
+* **`updateHidden`**: Takes `dateMoment` and `timeStr` parameters, parses time strings with Moment.js (`hh:mmA`, `hh:mma`), clones the date moment, applies hours, minutes, and zeroes seconds, and updates the hidden date-time input value.
+* **`clearSlots`**: Queries and clears time slot button elements matching `.time-slot-btn` inside the slots row.
 
 ## When It Runs
 
-The fragment executes client-side when the host form renders the date and time input component in the browser. While the exact execution trigger depends on the host form lifecycle, the script initializes calendar wrappers, binds click listeners to navigation arrows, and prepares hidden input fields as soon as the date picker component mounts.
+The fragment script initializes when the host page mounts the component into the DOM. Event listeners such as `attachArrowListeners` wait for user interactions on calendar navigation elements before triggering panel re-renders or view switches.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant User as Browser User
-    participant Picker as Calendar Picker
-    participant Script as index.js Logic
-    participant DOM as Form DOM
-    
-    User->>Picker: Open date and time picker
-    Picker->>Script: Trigger renderPanel / buildWrapper
-    Script->>DOM: Clean wrapper and restructure calendar cells
-    Script->>Script: attachArrowListeners & wrapDateNumbers
-    User->>Picker: Select date and time slot
-    Picker->>Script: updateHidden(dateMoment, timeStr)
-    Script->>DOM: Set hidden input value
+  participant User as User
+  participant UI as Fragment UI
+  participant Dom as DOM Container
+  participant Moment as Moment.js
+
+  User->>UI: Clicks calendar navigation / date
+  UI->>Dom: cleanWrapper(picker) & buildWrapper(picker)
+  UI->>Moment: Parses time string & clones dateMoment
+  Moment-->>UI: Returns combined datetime object
+  UI->>Dom: updateHidden(dateMoment, timeStr)
 ```
 
-The sequence diagram above traces the runtime flow from the moment a user opens the picker, through DOM restructuring and event listener attachment, down to updating hidden form fields upon selection.
+1. User clicks calendar navigation arrows or selects a date-time slot.
+2. Fragment UI executes cleanup and wrapper building routines on the DOM container.
+3. Moment.js parses the selected time string and combines it with the active date moment.
+4. UI updates the hidden form input with the formatted ISO date-time string.
 
 ## Dependencies and Data
 
-The Select Date And Time unit relies on local DOM querying libraries and moment manipulation functions. It does not make direct REST endpoint calls or query backend services on its own; instead, it relies entirely on the client-side picker container state and interacts with form hidden inputs.
+The unit is self-contained within its folder structure, relying on local configuration files, styles, templates, and script logic. It shares the `govcon-form-fragments` collection with several sibling input fragments.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| Local DOM and Moment.js | Manipulates calendar elements, parses time strings, and formats hidden input values | Client-side DOM queries and moment formatting | Not matched to a documented module |
+| configuration.json | Defines fragment metadata and configuration settings | Static JSON Read | Local Fragment Package |
+| fragment.json | Declares fragment properties for the platform builder | Static JSON Read | Local Fragment Package |
+| index.css | Provides styling rules for calendars, panels, and custom wrappers | CSS Injection | Local Fragment Package |
+| index.html | Serves as the markup template for date and time picker components | HTML Template | Local Fragment Package |
 
-It relates structurally to other frontend form fragments in the `govcon-form-fragments` collection, such as [Custom CheckBox](./custome-checkbox.mdx), [Input Suggestion Disabler](./input-suggestion-disabler.mdx), [Phone Number with Country Code](./phone-number-with-country-code.mdx), [Pick List DropDown](./pick-list-dropdown.mdx), [Text area](./text-area.mdx), and [Validated Text Input](./validated-text-input.mdx).
+The fragment interacts with sibling components in the [Fragments directory](../../index.mdx) collection, including [Custom CheckBox](./custome-checkbox.mdx), [Input Suggestion Disabler](./input-suggestion-disabler.mdx), [Phone Number with Country Code](./phone-number-with-country-code.mdx), [Pick List DropDown](./pick-list-dropdown.mdx), [Text area](./text-area.mdx), and [Validated Text Input](./validated-text-input.mdx). No external backend endpoints are called directly by this fragment script (`callsEndpoints` is empty).
 
 ## Build and Deployment
 
-The unit is packaged as part of the `govcon-form-fragments` collection within the frontend client extensions workspace. It is built using standard frontend asset bundling tools defined at the collection root and deployed via the platform's client extension mechanism using its `fragment.json` and `configuration.json` descriptors.
+The fragment is packaged as part of the `govcon-form-fragments` collection. It relies on five core files in its directory: `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. During the build process, the platform bundles these assets into the frontend distribution without requiring server-side compilation steps.
 
 ## How this page connects
 
@@ -111,6 +124,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Host form integration and submission | Managed by the parent form container rather than this fragment script | [Fragments directory](../../index.mdx) |
-| Styling variables and theme rules | Defined in stylesheet files rather than JavaScript logic | `index.css` |
-| Fragment metadata and property schemas | Configured in static descriptor files | `fragment.json` and `configuration.json` |
+| Global form validation rules | Enforced by the platform rather than by this unit | [Validated Text Input](./validated-text-input.mdx) |
+| Parent form submission handling | Handled by a different module | [Fragments directory](../../index.mdx) |

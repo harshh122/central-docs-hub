@@ -2,73 +2,57 @@
 id: "analyticssettingsrest-overview"
 title: "AnalyticsSettingsRest Overview"
 sidebar_position: 1
-description: "High-level overview of the AnalyticsSettingsRest API module."
+description: "High-level overview and configuration for the AnalyticsSettingsRest API module."
 ---
 
 | Property | Value |
 | :--- | :--- |
 | Deployed as | Global REST API - OpenAPI |
 | Endpoints | 24 |
-| Base path | `https://platform.nlproducts.net/o` |
+| Base path | `https://www.nlproducts.net/o` |
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    subgraph Caller["Caller (Client Application)"]
-        Client["API Consumer"]
+    Caller -->|HTTPS Request| Gateway["Gateway & Auth"]
+    subgraph "AnalyticsSettingsRest"
+        Gateway -->|Authenticates & Routes| Controller["AnalyticsSettingsRest Controller"]
+        Controller -->|Processes Service Logic| Service["Service Layer"]
+        Service -->|Reads / Writes| DB[("Database / External")]
     end
-
-    subgraph Gateway["API Gateway & Auth"]
-        Auth["Authentication Layer"]
-    end
-
-    subgraph Controller["Controller Layer"]
-        Ctrl["AnalyticsSettingsRest Controller"]
-    end
-
-    subgraph Service["Service Layer"]
-        Svc["AnalyticsSettingsRest Service"]
-    end
-
-    subgraph Database["Data Store"]
-        DB[("Database & Storage")]
-    end
-
-    Client -->|HTTPS Request| Auth
-    Auth -->|Valid Token| Ctrl
-    Ctrl -->|Delegates| Svc
-    Svc -->|Queries / Persists| DB
-    DB -->|Returns Data| Svc
-    Svc -->|DTO Response| Ctrl
-    Ctrl -->|JSON Response| Client
+    DB --> Service
+    Service --> Controller
+    Controller --> Gateway
+    Gateway -->|Response| Caller
 ```
 
 ## Configuration
 
-- `auth_required`: `true` (Requires valid token or credentials per request)
-- Base URL: `https://platform.nlproducts.net/o`
+- `Authentication`: Required (`true`) for all incoming API requests.
+- `Base URL`: `https://www.nlproducts.net/o`
 
 ## Data
 
-- Schemas referenced:
-  - `AnalyticsSettingsRest.v1.0.PageChannel`
-  - `AnalyticsSettingsRest.v1.0.Channel`
-  - `AnalyticsSettingsRest.v1.0.PageCommerceChannel`
-  - `AnalyticsSettingsRest.v1.0.PageContactAccountGroup`
-  - `AnalyticsSettingsRest.v1.0.ContactConfiguration`
-  - `AnalyticsSettingsRest.v1.0.PageContactOrganization`
-  - `AnalyticsSettingsRest.v1.0.PageContactUserGroup`
-  - `AnalyticsSettingsRest.v1.0.DataSourceToken`
-  - `AnalyticsSettingsRest.v1.0.PageField`
-  - `array`
-  - `AnalyticsSettingsRest.v1.0.FieldSummary`
-  - `AnalyticsSettingsRest.v1.0.RecommendationConfiguration`
-  - `AnalyticsSettingsRest.v1.0.PageSite`
+The following schemas are referenced across the `AnalyticsSettingsRest` API module:
 
-## Endpoints
+- `AnalyticsSettingsRest.v1.0.PageChannel`
+- `AnalyticsSettingsRest.v1.0.Channel`
+- `AnalyticsSettingsRest.v1.0.PageCommerceChannel`
+- `AnalyticsSettingsRest.v1.0.PageContactAccountGroup`
+- `AnalyticsSettingsRest.v1.0.ContactConfiguration`
+- `AnalyticsSettingsRest.v1.0.PageContactOrganization`
+- `AnalyticsSettingsRest.v1.0.PageContactUserGroup`
+- `AnalyticsSettingsRest.v1.0.DataSourceToken`
+- `AnalyticsSettingsRest.v1.0.PageField`
+- `array`
+- `AnalyticsSettingsRest.v1.0.FieldSummary`
+- `AnalyticsSettingsRest.v1.0.RecommendationConfiguration`
+- `AnalyticsSettingsRest.v1.0.PageSite`
 
-For detailed documentation on specific methods, please refer to the following overviews:
+## Method Overviews
+
+For detailed information on specific methods and endpoints, refer to the following overviews:
 
 - [GET Overview](./endpoints/get/get-overview.mdx)
 - [POST Overview](./endpoints/post/post-overview.mdx)

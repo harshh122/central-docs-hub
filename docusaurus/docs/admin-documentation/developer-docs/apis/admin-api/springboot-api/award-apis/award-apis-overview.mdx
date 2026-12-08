@@ -2,50 +2,59 @@
 id: "award-apis-overview"
 title: "Award APIs Overview"
 sidebar_position: 1
-description: "Overview documentation for the Award APIs module."
+description: "High-level overview and architecture for the Award APIs module."
 ---
 
 | Property | Value |
 | :--- | :--- |
-| Deployed as | `GovCon API` |
-| Endpoints | `25` |
+| Deployed as | GovCon API |
+| Endpoints | 25 |
 | Base path | `https://nl-govcon-agency-api-qa-internal.nlproducts.net` |
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    Caller["API Client"] -->|HTTPS Request| Gateway["API Gateway (Auth & Routing)"]
-    Gateway -->|Authenticated Route| Controller["GovCon API Controller"]
-    Controller -->|Process Award Data| Service["Award Service Layer"]
-    Service -->|Query & Persist| DB[("Database / External Store")]
-    DB -->|Return Results| Service
-    Service -->|Formatted DTO| Controller
-    Controller -->|JSON Response| Caller
+    subgraph Client["Caller"]
+        C["Client Application"]
+    end
+
+    subgraph Gateway["API Gateway & Auth"]
+        GW["GovCon API Gateway"]
+        Auth["Authentication Service"]
+    end
+
+    subgraph ServiceLayer["Controller & Service Layer"]
+        Ctrl["Award Controller"]
+        Svc["Award Service"]
+    end
+
+    subgraph DataStore["Database & External"]
+        DB[(("Award Database"))]
+    end
+
+    C -->|"HTTP Request"| GW
+    GW -->|"Validate Token"| Auth
+    Auth -->|"Authorized"| Ctrl
+    Ctrl -->|"Invoke"| Svc
+    Svc -->|"Query"| DB
+    DB -->|"Return Data"| Svc
+    Svc -->|"DTO / Wrapper"| Ctrl
+    Ctrl -->|"HTTP Response"| C
 ```
 
 ## Configuration
 
-- `Authentication`: Required for all endpoints via standard authorization headers.
 - `Base URL`: `https://nl-govcon-agency-api-qa-internal.nlproducts.net`
+- `Authentication`: Required (Bearer token / API key headers as dictated by the GovCon API gateway)
 
 ## Data
 
-The following schemas are referenced across the Award APIs module:
+- `Schemas`: `SubAwardInput`, `DataList`, `State`, `Psc`, `Naics`, `AwardInput`, `AgencyVendor`, `AgencyCode`, `Wrapper`
 
-- `SubAwardInput`
-- `DataList`
-- `State`
-- `Psc`
-- `Naics`
-- `AwardInput`
-- `AgencyVendor`
-- `AgencyCode`
-- `Wrapper`
+## Method Overviews
 
-## Endpoint Method Overviews
-
-For detailed documentation on specific methods, please refer to the following resources:
+For detailed endpoint documentation, please review the specific method overviews below:
 
 - [GET Overview](./endpoints/get/get-overview.mdx)
 - [POST Overview](./endpoints/post/post-overview.mdx)

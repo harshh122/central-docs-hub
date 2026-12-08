@@ -2,108 +2,119 @@
 id: "nirvanalogic-site-initializer"
 title: "nirvanalogic-site-initializer"
 sidebar_position: 4
-description: "Explores the nirvanalogic-site-initializer client extension, its structure, configurations, and fragment runtime behaviors."
+description: "The nirvanalogic-site-initializer client extension configures the initial site structure and delivers interactive frontend fragments."
 ---
 
 ## What This Unit Does
 
-The `nirvanalogic-site-initializer` client extension provisions and configures site assets, user experiences, and layout fragments for the platform. It provides the structured template for public-facing portals, deploying layout components, cookie management widgets, accessibility controls, and custom form handlers.
+The `nirvanalogic-site-initializer` client extension provisions and structures the Nirvana Logic site upon deployment while packaging a collection of interactive frontend fragments. It provides users with core interface elements such as a responsive navigation header, a floating cookie consent and preference manager, contact forms with success tracking, input suggestion disablers, validated text inputs, and a specialized phone number input equipped with country code selection.
 
-It exists to automate site branding, navigational headers, cookie consent flows, and form validation routines without manual administrative setup. Users and site visitors interact directly with these features when browsing the public portal or submitting inquiry forms.
+The unit exists to bootstrap the platform's public-facing web experience and encapsulate frontend behavior into reusable UI components that integrate with backend address services. It is packaged as a site initializer client extension and deployed to the host platform alongside configuration descriptors for OAuth servers and instance settings.
 
-At a glance, the extension operates through a collection of site initializer configurations, headless OAuth server registrations, instance settings entries, and modular frontend fragment scripts. These scripts manage dynamic dropdowns, cookie floating icons, input sanitization, and form submission feedback.
+At a glance, the unit operates through a set of client-side JavaScript fragments that manage DOM state, cookie storage, and asynchronous data fetching. It relies on browser APIs for event handling and communicates with platform headless APIs to retrieve geographical and address data.
 
-This unit does not handle persistent database schemas or record definitions directly; those are managed by companion packages such as [nirvanalogic-objects-batch](./nirvanalogic-objects-batch.mdx).
-
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-    Ext["nirvanalogic-site-initializer"] --> SiteInit["Site Initializer Config"]
-    Ext --> OAuth["Headless Server OAuth"]
-    Ext --> Settings["Instance Settings"]
-    Ext --> Fragments["Frontend Fragments"]
-    Fragments --> CookieFrag["Cookie Floating Icon"]
-    Fragments --> PhoneFrag["Phone Number with Country Code"]
-    Fragments --> ContactFrag["Contact Page Form"]
-```
-
-1. **nirvanalogic-site-initializer**: The root client extension wrapper defined in `client-extension.yaml`.
-2. **Site Initializer Config**: Establishes the template structure and default layout definitions upon deployment.
-3. **Headless Server OAuth**: Grants scoped headless access via `Liferay.Headless.Site.everything`.
-4. **Instance Settings**: Configures public site behaviors including accessibility, SEO, analytics, and cookie preferences.
-5. **Frontend Fragments**: Bundles user interface fragments such as `cookie-floating-icon`, `phone-number-with-country-code`, and `contact-page-form`.
-
-## How It Is Built
-
-The extension contains eleven source files organized around site initializer assets and modular fragment scripts. The frontend scripts leverage vanilla JavaScript DOM APIs, local storage caching, and asynchronous requests to platform headless endpoints.
+This unit does not handle server-side business logic, database transactions, or token generation directly, leaving those capabilities to the host platform and adjacent backend extensions.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart LR
-    DOM["DOM Events & Load"] --> Cookie["cookie-floating-icon / index.js"]
-    DOM --> Header["header / index.js"]
-    DOM --> Contact["contact-page-form / index.js"]
-    DOM --> Disabler["input-suggestion-disabler / index.js"]
-    DOM --> Phone["phone-number-with-country-code / index.js"]
-    DOM --> Validator["validated-text-input / index.js"]
-    Phone --> Fetch["GET /o/headless-admin-address/v1.0/countries"]
+    subgraph ClientExtension["Nirvana Logic Site Initializer"]
+        SI["Site Initializer Config"] --> Frag["Frontend Fragments"]
+        Frag --> Cookie["Cookie Floating Icon"]
+        Frag --> Header["Header Navigation"]
+        Frag --> Contact["Contact Page Form"]
+        Frag --> Phone["Phone Number with Country Code"]
+        Frag --> Input["Validated Text Input"]
+        Frag --> Disabler["Input Suggestion Disabler"]
+    end
+    Phone -->|GET /o/headless-admin-address/v1.0/countries| Platform["headless-admin-address"]
 ```
 
-### Fragment Architecture and Scripts
+1. The site initializer configuration establishes the initial site layout and instance settings upon deployment.
+2. Frontend fragments execute client-side scripts to control user interactions, cookie evaluations, and form validations.
+3. The phone number fragment queries the platform address endpoint to load country codes and dialing information.
 
-- **cookie-floating-icon (`index.js`)**: Evaluates user cookie preferences and manages visibility for floating banner triggers through `evaluateVisibility`, `getCookieValue`, and `triggerRecheckLoop`.
-- **header (`index.js`)**: Binds click event listeners to the `.navbar-toggler` element to toggle responsive navigation states.
-- **contact-page-form (`index.js`)**: Monitors form success states via `checkForSuccess` and coordinates loading state indicators.
-- **input-suggestion-disabler (`index.js`)**: Iterates through text inputs and textareas on initialization, disabling autocomplete, autocorrect, autocapitalize, and spellcheck attributes.
-- **phone-number-with-country-code (`index.js`)**: Implements an interactive country dropdown with search, keyboard navigation (`setFocusedIndex`), and remote country loading via `loadCountries`.
-- **validated-text-input (`index.js`)**: Validates text inputs against required rules and regex patterns, managing error display elements dynamically.
+## How It Is Built
+
+The frontend architecture consists of vanilla JavaScript modules embedded within fragment directories. Each script targets specific DOM elements to manage visibility, input constraints, and asynchronous data loading.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    subgraph Fragments["Fragment Scripts"]
+        CF["cookie-floating-icon/index.js"] -->|manages| CookieState["Cookie Consent State"]
+        H["header/index.js"] -->|toggles| Navbar["Mobile Navbar"]
+        CPF["contact-page-form/index.js"] -->|observes| FormSuccess["Success Message Observer"]
+        ISD["input-suggestion-disabler/index.js"] -->|disables| AutoComplete["Browser Autocomplete"]
+        PNC["phone-number-with-country-code/index.js"] -->|fetches| Countries["Country List & Dialing Codes"]
+        VTI["validated-text-input/index.js"] -->|validates| TextInputs["Form Input Fields"]
+    end
+```
+
+### Cookie Floating Icon
+
+The script in `site-initializer/fragments/group/common/fragments/cookie-floating-icon/index.js` manages the visibility and user interaction of the cookie preference triggers. It defines functions including `getCookieValue` to read specific cookie values using regular expressions, `toggleVisibility` to animate element display states via `requestAnimationFrame` and `setTimeout`, `evaluateVisibility` to check consent cookie presence against DOM elements, `triggerRecheckLoop` to periodically verify consent states, and `init` to bind click listeners and initialize the visibility evaluation lifecycle.
+
+### Header Navigation
+
+The script in `site-initializer/fragments/group/common/fragments/header/index.js` handles mobile menu toggling. It attaches an event listener to the navbar toggler element to toggle the `active` class on the navigation menu container when clicked.
+
+### Contact Page Form
+
+The script in `site-initializer/fragments/group/form-fragments/fragments/contact-page-form/index.js` detects successful form submissions. It provides `handleSuccess` to isolate custom success messages and disconnect mutation observers, `checkForSuccess` to query success indicator DOM nodes, and loader utility functions `showLoader` and `hideLoader`.
+
+### Input Suggestion Disabler
+
+The script in `site-initializer/fragments/group/form-fragments/fragments/input-suggestion-disabler/index.js` disables browser autocomplete behaviors across form controls. It queries all input and textarea elements and explicitly sets `autocomplete`, `autocorrect`, `autocapitalize`, and `spellcheck` attributes to off or false.
+
+### Phone Number With Country Code
+
+The script in `site-initializer/fragments/group/form-fragments/fragments/phone-number-with-country-code/index.js` manages country selection and international dialing codes. It includes `getFocusedOption` and `setFocusedIndex` for keyboard navigation, `openDropdown` and `closeDropdown` for dropdown state management, `renderCountryOptions` to filter and display country lists, `selectCountry` and `loadFallback` for selection handling, `loadCountries` to fetch and cache country data from the backend API, `populateSelect` to render options, `updateHiddenValue` to synchronize hidden form fields, and `showError` and `clearError` for validation feedback.
+
+### Validated Text Input
+
+The script in `site-initializer/fragments/group/form-fragments/fragments/validated-text-input/index.js` enforces input constraints. It implements `validate` to check input values against required and regular expression constraints, `showError` to mark elements as invalid and reveal error messages, and `hideErrors` to reset validation states.
 
 ## When It Runs
-
-The runtime behavior is triggered client-side when browser pages render individual fragments or when users interact with form elements and navigation toggles.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant User as Browser User
-    participant Phone as Phone Number Fragment
+    participant Browser as Browser Client
+    participant PhoneFrag as Phone Number Fragment
     participant Cache as Local Storage
-    participant API as Headless Address API
+    participant AddressAPI as headless-admin-address
 
-    User->>Phone: Open form with phone input
-    Phone->>Cache: Check cached country list
+    Browser->>PhoneFrag: Load fragment on page
+    PhoneFrag->>Cache: Check cached country data
     alt Cache valid
-        Cache-->>Phone: Return cached countries
+        Cache-->>PhoneFrag: Return cached countries
     else Cache empty or expired
-        Phone->>API: GET /o/headless-admin-address/v1.0/countries
-        API-->>Phone: Return country records
-        Phone->>Cache: Store country list
+        PhoneFrag->>AddressAPI: GET /o/headless-admin-address/v1.0/countries
+        AddressAPI-->>PhoneFrag: Return country list JSON
+        PhoneFrag->>Cache: Store country data with timestamp
     end
-    Phone-->>User: Render country dropdown options
+    PhoneFrag->>Browser: Render country dropdown and dialing codes
 ```
 
-1. **User opens form**: The `phone-number-with-country-code` fragment initializes upon DOM load.
-2. **Cache check**: The script checks `localStorage` for cached country data to avoid redundant network overhead.
-3. **API retrieval**: If the cache misses, `loadCountries` issues an asynchronous `fetch` request to retrieve sorted country records.
-4. **Dropdown render**: Countries populate the selection list, enabling prefix selection and input formatting.
+1. The browser loads the phone number fragment on contact or registration pages.
+2. The fragment checks local storage for cached country data to minimize network requests.
+3. If the cache is absent, the fragment issues a asynchronous `fetch` request to the platform address endpoint.
+4. The backend service responds with the country list, which is then cached locally and rendered into the custom dropdown component.
 
 ## Dependencies and Data
 
-The extension interacts with platform headless services and references sibling client extensions to deliver complete portal capabilities.
+The unit relies on platform headless services for address retrieval and integrates with companion client extensions within the workspace.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| `headless-admin-address` | Fetches the list of global countries and dial codes for phone input formatting | `GET /o/headless-admin-address/v1.0/countries?pageSize=300&sort=name:asc` | `headless-admin-address` |
+| `headless-admin-address` | Retrieves comprehensive country lists and dialing codes for phone input formatting | `GET /o/headless-admin-address/v1.0/countries?pageSize=300&sort=name:asc` | [headless-admin-address](../index.mdx) |
 
-### Sibling Extensions and Links
-
-- Relies on [nirvanalogic-favicon](./nirvanalogic-favicon.mdx) for site branding assets.
-- Works alongside [nirvanalogic-objects-batch](./nirvanalogic-objects-batch.mdx) to provision data object definitions.
-- Returns to the [Client Extensions directory](../index.mdx) for overarching architecture listings.
+The extension also interacts with sibling client extensions in the workspace, specifically [nirvanalogic-favicon](./nirvanalogic-favicon.mdx) for site branding assets and [nirvanalogic-objects-batch](./nirvanalogic-objects-batch.mdx) for batch data initialization.
 
 ## Build and Deployment
 
-The extension is assembled using standard client extension bundling rules defined in `client-extension.yaml`. The `assemble` configuration copies assets from the `site-initializer` directory into the final distribution package. Configuration keys declared in the deployment descriptor establish instance settings, headless server OAuth scopes, and site initializer templates upon platform import.
+The extension is assembled as a site initializer package defined in `client-extension.yaml`. It packages configuration definitions for instance settings, site templates, and OAuth headless server applications with `Liferay.Headless.Site.everything` scopes. Build processes bundle the frontend fragments and assemble the site initializer directory structure for deployment to the host runtime platform.
 
 ## How this page connects
 
@@ -139,6 +150,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| OAuth client secret generation | Generated at build or deploy time by the platform | Platform deployment configuration |
-| Instance settings values | Set per environment by the deployment platform | Platform system settings UI |
-| Object schema definitions | Handled by a different module | [nirvanalogic-objects-batch](./nirvanalogic-objects-batch.mdx) |
+| OAuth server credentials and scopes | Set per environment by the deployment platform, not in the code | `client-extension.yaml` |
+| Instance settings values | Held in data files or the database rather than in code | Configuration definitions in the repository |
+| Site template page layouts | Assembled at build or deploy time by the platform engine | `site-initializer/` directory structure |

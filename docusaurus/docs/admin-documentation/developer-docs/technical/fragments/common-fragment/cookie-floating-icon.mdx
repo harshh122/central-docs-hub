@@ -2,119 +2,95 @@
 id: "cookie-floating-icon"
 title: "Cookie Floating Icon"
 sidebar_position: 11
-description: "Explains how the Cookie Floating Icon fragment manages visibility of cookie and accessibility triggers based on consent cookies and banner state."
+description: "The Cookie Floating Icon fragment provides an interactive floating UI element that evaluates cookie consent status and toggles visibility dynamically."
 ---
 
 ## What This Unit Does
 
-The Cookie Floating Icon is a `common-fragment` component in the [Fragments directory](../index.mdx) that controls the visibility of floating trigger buttons on a page. It reads browser cookies and checks whether a cookie banner is currently visible, then shows or hides the main cookie trigger and an accessibility trigger (`accTrigger`) accordingly.
+The Cookie Floating Icon is a frontend fragment component belonging to the `common-fragment` collection. It provides users with an accessible floating icon on the webpage that reacts to existing cookie consent states and updates its visibility accordingly. The unit exists to give end users a persistent mechanism to re-open or review their privacy and cookie preferences without cluttering the main page layout. 
 
-This fragment exists so users can reopen cookie or accessibility controls after dismissing the initial consent banner, without cluttering the screen while the banner is still open. It sits inside the host page DOM and operates purely on the client side alongside other reusable UI pieces in `common-fragment`.
+The fragment operates entirely on the client side by inspecting browser cookies and DOM elements. Its main capabilities center around retrieving specific cookie values, evaluating whether consent banners or triggers should be shown or hidden, and polling for state changes through a recheck loop. It relies on standard browser APIs such as `document.cookie`, `requestAnimationFrame`, and `setTimeout` to manage smooth class transitions and DOM updates.
 
-At a glance, `fragments/common-fragment/cookie-floating-icon/index.js` initializes click listeners in `init()`, evaluates cookie and banner state in `evaluateVisibility()`, and applies CSS class transitions in `toggleVisibility()`. It deliberately does not render or manage the cookie consent banner itself, nor does it call any backend APIs; it only reads existing browser cookies and toggles visibility classes on DOM elements.
+The unit deliberately leaves complex cookie preference storage, backend consent validation, and banner rendering logic to external services or host page scripts. It only observes the local cookie state and manipulates the display classes of associated trigger elements.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    HostPage["Host Page DOM"] -->|triggers| Init["init()"]
-    Init -->|attaches listeners and runs| Evaluate["evaluateVisibility()"]
-    Init -->|schedules delayed check| Evaluate
-    Evaluate -->|reads| CookieStore[("document.cookie")]
-    Evaluate -->|queries| Banner["Banner Element (BANNER_ID)"]
-    Evaluate -->|updates| Toggle["toggleVisibility()"]
-    Toggle -->|updates CSS class| Triggers["Floating Triggers (trigger, accTrigger)"]
+    Init["init()"] -->|listens to clicks and schedules| Eval["evaluateVisibility()"]
+    Eval -->|calls| Cookie["getCookieValue()"]
+    Eval -->|calls| Toggle["toggleVisibility()"]
+    Loop["triggerRecheckLoop()"] -->|polls via setInterval| Eval
 ```
 
-1. `Host Page DOM` loads the fragment and invokes `init()`.
-2. `init()` attaches click listeners and runs `evaluateVisibility()`, also scheduling a delayed re-evaluation.
-3. `evaluateVisibility()` reads `document.cookie` and checks the `Banner Element (BANNER_ID)` in the DOM.
-4. `evaluateVisibility()` calls `toggleVisibility()` to add or remove visibility classes on `Floating Triggers (trigger, accTrigger)`.
+1. `init()` sets up event listeners on the document and accessibility triggers, then performs an initial evaluation and schedules a delayed recheck.
+2. `evaluateVisibility()` checks the current DOM state of the consent banner and queries cookies using helper functions.
+3. `getCookieValue()` parses `document.cookie` using regular expressions to extract specific cookie parameters.
+4. `toggleVisibility()` applies class name updates using `requestAnimationFrame` and `setTimeout` to handle smooth fade or show transitions.
+5. `triggerRecheckLoop()` starts a background interval to periodically re-evaluate element visibility.
 
 ## How It Is Built
 
-The fragment is packaged in `fragments/common-fragment/cookie-floating-icon` with five files: `index.js`, `index.html`, `index.css`, `fragment.json`, and `configuration.json`. All runtime behaviour in the source code lives in `index.js`, which is organized into five functions that separate cookie parsing, visibility evaluation, DOM class toggling, and event scheduling.
+The fragment is structured around a central script located at `fragments/common-fragment/cookie-floating-icon/index.js`, alongside layout, style, and configuration descriptor files. 
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph InitLayer["Initialization and Events"]
-        InitFn["init()"]
-        RecheckFn["triggerRecheckLoop()"]
+    subgraph Files["Folder Structure"]
+        JS["index.js"]
+        CSS["index.css"]
+        HTML["index.html"]
+        Config["configuration.json"]
+        Desc["fragment.json"]
     end
-    subgraph LogicLayer["State Evaluation"]
-        EvalFn["evaluateVisibility()"]
-        GetCookieFn["getCookieValue()"]
-    end
-    subgraph DomLayer["DOM Updates"]
-        ToggleFn["toggleVisibility()"]
-    end
-
-    InitFn -->|calls| EvalFn
-    RecheckFn -->|polls| EvalFn
-    EvalFn -->|calls| GetCookieFn
-    EvalFn -->|calls| ToggleFn
+    JS -->|styled by| CSS
+    JS -->|rendered within| HTML
+    Config -->|configured by| Desc
 ```
 
-1. `init()` and `triggerRecheckLoop()` handle startup, click events, and periodic re-checks.
-2. `evaluateVisibility()` coordinates state checks by calling `getCookieValue()` to read consent values.
-3. `evaluateVisibility()` delegates all DOM class changes to `toggleVisibility()`.
+### Core Functions
 
-### Initialization and Event Scheduling
-
-`init()` sets up the fragment's lifecycle by registering a `click` listener on `document` and, when present, an optional `click` listener on `accTrigger`. It immediately calls `evaluateVisibility()` and schedules a second call after `2000` milliseconds via `setTimeout` so late-loading banner elements are accounted for.
-
-`triggerRecheckLoop()` sets up a `500`-millisecond `setInterval` loop to repeatedly re-evaluate visibility state. This ensures the floating triggers respond if cookies or banner visibility change outside of direct click events.
-
-### Visibility Evaluation and Cookie Parsing
-
-`evaluateVisibility()` inspects `document.getElementById(BANNER_ID)` to determine whether the consent banner is visible, and checks `document.cookie.includes(COOKIE_NAME)` to see if the consent cookie exists. It hides `trigger` when the banner is visible or the cookie is absent, shows `trigger` when `cookieExists && !bannerVisible`, and toggles `accTrigger` based on `functionalConsent`.
-
-`getCookieValue(name)` supports this check by matching `document.cookie` against a regular expression for the given cookie name. It returns the decoded value via `decodeURIComponent`, or `null` if the cookie is not found.
-
-### DOM Class Toggling
-
-`toggleVisibility(el, show)` manages the visual transition of a target element. It uses `requestAnimationFrame` to coordinate rendering, removes the `'is-visible'` class via `el.classList.remove('is-visible')`, and schedules a `300`-millisecond `setTimeout` callback to complete the transition.
+- `getCookieValue(name)` takes a cookie name parameter and searches `document.cookie` via regular expressions, returning the decoded value or `null`.
+- `toggleVisibility(el, show)` manages element display states by interacting with `el.classList` inside a `requestAnimationFrame` and a delayed timeout.
+- `evaluateVisibility()` coordinates the state inspection by fetching banner elements, checking cookie existence, and invoking `toggleVisibility` for standard and accessibility triggers.
+- `triggerRecheckLoop()` establishes a periodic interval via `setInterval` to continuously monitor state changes.
+- `init()` binds click event listeners to the document and optional accessibility triggers, immediately invoking `evaluateVisibility` and scheduling a deferred follow-up check.
 
 ## When It Runs
-
-The fragment runs when the host page loads and continues reacting to user clicks and timed intervals.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Host as Host Page
-    participant Init as init
-    participant Eval as evaluateVisibility
-    participant Cookie as document.cookie
-    participant Toggle as toggleVisibility
+    participant Doc as Document
+    participant Init as init()
+    participant Eval as evaluateVisibility()
+    participant Dom as DOM / Cookies
 
-    Host->>Init: Load fragment
-    Init->>Host: Attach click listeners
-    Init->>Eval: Run initial check
-    Eval->>Cookie: Read COOKIE_NAME and consent
-    Cookie-->>Eval: Return cookie state
-    Eval->>Toggle: Update trigger and accTrigger
-    Toggle-->>Host: Update is-visible class
-    Init->>Eval: Re-run after 2000ms
+    Doc->>Init: Page load / DOM ready
+    Init->>Eval: evaluateVisibility()
+    Eval->>Dom: document.cookie.includes()
+    Eval->>Dom: document.getElementById()
+    Init->>Init: setTimeout(evaluateVisibility, 2000)
+    Init->>Doc: document.addEventListener('click')
 ```
 
-1. `Host Page` loads the fragment and executes `init`.
-2. `init` attaches `click` listeners to `document` and `accTrigger`.
-3. `init` calls `evaluateVisibility` immediately to assess the initial page state.
-4. `evaluateVisibility` reads `document.cookie` and checks the banner element, then calls `toggleVisibility` to update the `'is-visible'` class on the triggers.
-5. `init` schedules a follow-up `evaluateVisibility` call after `2000` milliseconds.
+1. The host page loads the fragment, triggering the `init()` function execution.
+2. `init()` immediately calls `evaluateVisibility()` to check initial cookie states against DOM elements.
+3. `evaluateVisibility()` queries `document.cookie` and inspects banner elements using `document.getElementById`.
+4. `init()` sets a two-second timeout to re-run `evaluateVisibility()` and attaches global click handlers to capture subsequent user interactions.
 
 ## Dependencies and Data
 
-This fragment relies only on browser APIs (`document.cookie`, `document.getElementById`, `document.addEventListener`, `requestAnimationFrame`, `setTimeout`, and `setInterval`) and does not make any backend or REST calls.
+The fragment operates locally within the browser and does not declare direct backend API endpoints in its configuration (`callsEndpoints` is empty). It interacts entirely with local cookies and DOM nodes.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| No backend call is shown | All state is read from `document.cookie` and the host DOM | None | Not applicable |
+| Browser Document | Inspects local cookies and DOM elements for consent status | `document.cookie`, `document.getElementById` | Native Browser API |
+
+The unit relies on the files contained within its folder path `fragments/common-fragment/cookie-floating-icon`, including `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. It shares the `common-fragment` namespace with sibling components such as [Associated entries](./associated-entries.mdx), [Business Types](./business-types.mdx), [Cards](./cards.mdx), [Common Functions](./common-functions.mdx), [Comparison Image](./comparison-image.mdx), [Confirmation Before Removal](./confirmation-before-removal.mdx), [ContactFormSubmit](./contactformsubmit.mdx), [Convert to US date format](./convert-to-us-date-format.mdx), [Convert to USD format](./convert-to-usd-format.mdx), and [Dashboard](./dashboard.mdx), all of which are managed via the [Fragments directory](../index.mdx).
 
 ## Build and Deployment
 
-The fragment is delivered as a `component` fragment from `fragments/common-fragment/cookie-floating-icon`. Its metadata and configurable options are declared in `fragment.json` and `configuration.json`, while `index.html` and `index.css` provide the markup and styling deployed alongside `index.js` to the host platform.
+The unit is packaged as a frontend fragment component for the platform. It is defined by its descriptor files (`fragment.json` and `configuration.json`) and styled using `index.css` alongside its markup template in `index.html`. Building and bundling are handled automatically by the platform's fragment build pipeline.
 
 ## How this page connects
 
@@ -133,6 +109,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Exact `BANNER_ID`, `COOKIE_NAME`, and `functionalConsent` values | Held in data files or the database rather than in code | `fragments/common-fragment/cookie-floating-icon/configuration.json` and `fragment.json` |
-| Visual appearance and layout of the floating icons | Handled by fragment markup and stylesheets rather than script logic | `fragments/common-fragment/cookie-floating-icon/index.html` and `index.css` |
-| Host page placement and consent banner lifecycle | Enforced by the platform rather than by this unit | [Fragments directory](../index.mdx) |
+| Cookie consent values and policy rules | Set per environment by the deployment platform, not in the code | Host application cookie policy settings |
+| Fragment packaging and registry distribution | Created at build or deploy time by the platform tooling | [Fragments directory](../index.mdx) |

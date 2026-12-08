@@ -2,95 +2,96 @@
 id: "business-types"
 title: "Business Types"
 sidebar_position: 3
-description: "This page explains how the Business Types fragment fetches and formats picklist values from backend services."
+description: "The Business Types component renders and formats business classification data within web pages by querying backend picklist services."
 ---
 
 ## What This Unit Does
 
-The Business Types fragment is a frontend component that renders and formats business classification details for users within the host platform. From a user's point of view, it displays the correct business type labels corresponding to specific system codes by querying picklist endpoints and parsing comma-separated code strings.
+The Business Types unit is a frontend component that provides business classification capabilities to web pages. From a user's point of view, it displays formatted business type names and handles picklist data fetched from the backend. 
 
-It exists within the common fragment collection (`fragments/common-fragment`) to provide reusable display logic across multiple portal pages, ensuring that business type codes are consistently translated into human-readable names. It relies on platform utilities to authenticate requests and retrieve dynamic picklist datasets.
+It exists to standardise how business types are retrieved and presented across user interfaces, sitting within the common-fragment collection of frontend components. Pages and dashboards rely on it to translate raw code strings into human-readable business categories.
 
-How it works at a glance: the unit defines two primary JavaScript functions within `fragments/common-fragment/business-types/index.js`. The `getBusinessTypes` function initiates an asynchronous HTTP request to fetch picklist data, while `getBusinessTypeName` processes comma-separated code strings, splits them, maps them against known values, and joins them into a clean string representation.
-
-This unit deliberately does not manage persistent storage, server-side caching, or global application state; those responsibilities are handled by the backend service and host platform environment.
+At a glance, it works by exposing two main functions: `getBusinessTypes` to query remote picklist data, and `getBusinessTypeName` to parse and map comma-separated code strings into formatted display names. It deliberately leaves authentication token management and backend business logic to the host portal and backend services.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  UserView["User View / Host Page"] -->|renders| Fragment["Business Types Component"]
-  Fragment -->|invokes| FetchFn["getBusinessTypes Function"]
-  Fragment -->|invokes| ParseFn["getBusinessTypeName Function"]
-  FetchFn -->|HTTP GET| BackendAPI["nl-govcon-grid-rest-service"]
+    UI["Business Types UI"] -->|calls|GBT["getBusinessTypes Function"]
+    UI -->|calls|GBN["getBusinessTypeName Function"]
+    GBT -->|fetch|API["nl-govcon-grid-rest-service"]
+    GBN -->|splits and maps|STR["String Processing"]
 ```
 
-1. The host page or view renders the Business Types component.
-2. The component invokes `getBusinessTypes` to retrieve picklist records asynchronously.
-3. The component invokes `getBusinessTypeName` to format and translate raw code strings into readable labels.
-4. The fetch function communicates directly with the backend REST service to obtain picklist definitions.
+The flowchart above illustrates the primary internal pathways of the component:
+1. `Business Types UI`: The user interface entry point that initiates data retrieval and formatting.
+2. `getBusinessTypes Function`: Executes network requests to fetch picklist data using the browser `fetch` API.
+3. `getBusinessTypeName Function`: Processes code strings by splitting and mapping values.
+4. `nl-govcon-grid-rest-service`: The external REST service supplying picklist records.
+5. `String Processing`: Internal JavaScript operations formatting comma-separated codes.
 
 ## How It Is Built
 
-The Business Types fragment is structured around a small set of frontend script functions and supporting configuration files located in `fragments/common-fragment/business-types`. The codebase is organized into script logic, styling, and metadata descriptors.
+The component is structured around JavaScript functions defined in `index.js`, accompanied by styling (`index.css`), layout (`index.html`), and metadata (`fragment.json` and `configuration.json`). 
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart LR
-  IndexJS["index.js (Script Logic)"] -->|defines| GetTypes["getBusinessTypes"]
-  IndexJS -->|defines| GetName["getBusinessTypeName"]
-  Folder["Folder Files"] -->|includes| ConfigJson["configuration.json"]
-  Folder -->|includes| FragmentJson["fragment.json"]
-  Folder -->|includes| IndexCss["index.css"]
-  Folder -->|includes| IndexHtml["index.html"]
+flowchart TD
+    subgraph Fragment["Business Types Component"]
+        FJS["index.js"]
+        FHTML["index.html"]
+        FCSS["index.css"]
+        FCONF["configuration.json"]
+        FDESC["fragment.json"]
+    end
+    FJS -->|styled by| FCSS
+    FJS -->|rendered in| FHTML
 ```
 
-### `getBusinessTypes` Function
+### Main Functions and Methods
 
-The `getBusinessTypes` function accepts an `onSuccessCallback` parameter. It constructs a request URL using `themeDisplay.getPortalURL()` combined with the grid REST service path for Business Types picklist data, appending the required `p_auth` token from `Liferay.authToken`. It uses the browser `fetch` API and wraps execution with a `catch` error-handling block to capture network or parsing exceptions.
+The component relies on specific functions to execute its tasks:
 
-### `getBusinessTypeName` Function
-
-The `getBusinessTypeName` function accepts a `codeString` parameter. It casts the input to a string, splits it by commas, and maps each code segment using an internal callback function. Finally, it joins the mapped values back together with comma-separator spacing to return a unified display name string.
-
-### Folder Configuration and Assets
-
-The fragment directory contains five core files (`configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`). These files define the structural layout, styling rules, editable fragment configurations, and client-side behavior required by the host portal engine.
+- `getBusinessTypes`: Accepts an `onSuccessCallback` parameter and executes a network request via `fetch` to retrieve picklist entries. It appends the `Business Types` picklist query parameter and authentication tokens from the portal environment, catching any network or parsing errors during execution.
+- `getBusinessTypeName`: Accepts a `codeString` parameter. It converts the input to a string, splits the value by commas, maps each code segment using an internal callback, and joins the results into a comma-separated display string.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-  participant HostPage as Host Page
-  participant Script as index.js
-  participant Service as nl-govcon-grid-rest-service
+    participant UI as Component UI
+    participant GT as getBusinessTypes
+    participant API as nl-govcon-grid-rest-service
+    participant GTN as getBusinessTypeName
 
-  HostPage->>Script: Mount fragment & request business types
-  Script->>Service: GET /o/nl-govcon-grid-rest-service/v1.0/get-picklist-data
-  Service-->>Script: Return picklist JSON payload
-  Note over Script: parse codes via getBusinessTypeName
-  Script-->>HostPage: Render formatted business types
+    UI->>GT: Request business types with callback
+    GT->>API: GET picklist data (Business Types)
+    API-->>GT: Return picklist items
+    GT-->>UI: Execute onSuccessCallback
+    UI->>GTN: Format code string (codeString)
+    GTN-->>UI: Return formatted name string
 ```
 
-1. The host page mounts the fragment and triggers data retrieval via `index.js`.
-2. The script sends an HTTP GET request to the picklist endpoint hosted by [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx).
-3. The backend service returns the requested picklist records.
-4. The helper function `getBusinessTypeName` processes individual code strings into readable labels.
-5. The component renders the formatted business types for the user.
+The sequence diagram above demonstrates the lifecycle operations:
+1. `Component UI` invokes `getBusinessTypes` supplying a success callback.
+2. `getBusinessTypes` performs a `GET` request against the picklist endpoint.
+3. `nl-govcon-grid-rest-service` responds with the requested picklist entries.
+4. `getBusinessTypes` passes data back through the success callback.
+5. `Component UI` calls `getBusinessTypeName` with raw code strings to render readable text.
 
 ## Dependencies and Data
 
-The Business Types fragment depends on a specific backend REST endpoint to supply picklist datasets. It also shares functional relationships with sibling fragments and related configuration assets across the repository.
+The component interacts directly with backend endpoints to populate its picklist values, and relies on sibling components and shared configurations within the repository.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| `nl-govcon-grid-rest-service` | Fetches picklist options for business classifications | GET `/o/nl-govcon-grid-rest-service/v1.0/get-picklist-data?picklist=Business%20Types` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| `nl-govcon-grid-rest-service` | Fetches business type picklist options for user selection and display | GET `/o/nl-govcon-grid-rest-service/v1.0/get-picklist-data?picklist=Business%20Types` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
 
-The unit interacts with several sibling UI components and shared definitions within the workspace, including [Associated entries](./associated-entries.mdx), [Cards](./cards.mdx), [Common Functions](./common-functions.mdx), [Comparison Image](./comparison-image.mdx), [Confirmation Before Removal](./confirmation-before-removal.mdx), [ContactFormSubmit](./contactformsubmit.mdx), [Convert to US date format](./convert-to-us-date-format.mdx), [Convert to USD format](./convert-to-usd-format.mdx), [Cookie Floating Icon](./cookie-floating-icon.mdx), and [Dashboard](./dashboard.mdx). It also shares functional parity with [Business Types (govcon-market-intelligence)](../govcon-market-intelligence/business-types.mdx). Developers can return to the [Fragments directory](../index.mdx) to view all available frontend units.
+The unit also shares functional similarities with other fragments in the directory, such as [Associated entries](./associated-entries.mdx), [Cards](./cards.mdx), [Common Functions](./common-functions.mdx), [Comparison Image](./comparison-image.mdx), [Confirmation Before Removal](./confirmation-before-removal.mdx), [ContactFormSubmit](./contactformsubmit.mdx), [Convert to US date format](./convert-to-us-date-format.mdx), [Convert to USD format](./convert-to-usd-format.mdx), [Cookie Floating Icon](./cookie-floating-icon.mdx), and [Dashboard](./dashboard.mdx). It shares a direct copy relationship with [Business Types (govcon-market-intelligence)](../govcon-market-intelligence/business-types.mdx). Refer to the [Fragments directory](../index.mdx) for a complete overview.
 
 ## Build and Deployment
 
-The fragment is built and deployed as a standard portal component package using the fragment packaging structure defined by `fragment.json` and `configuration.json`. During deployment, the portal runtime registers the HTML, CSS, and JavaScript assets into the theme engine so administrators can place the fragment onto pages via the site builder interface.
+The component is packaged as a Liferay fragment component consisting of HTML, CSS, JavaScript, and JSON configuration descriptors (`fragment.json` and `configuration.json`). It deploys directly into the portal frontend environment where runtime context objects such as `themeDisplay` and `Liferay.authToken` are injected globally by the host platform.
 
 ## How this page connects
 
@@ -128,6 +129,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Picklist option values and database seeding | held in data files or the database rather than in code | Data Architecture section |
-| Portal authentication token issuance (`Liferay.authToken`) | enforced by the platform rather than by this unit | nl-keycloak |
-| Runtime styling overrides and CSS themes | set per environment by the deployment platform | `index.css` |
+| Portal authentication tokens | Supplied at runtime by the host environment | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| Fragment packaging and bundling | Handled by build-time deployment scripts | `fragment.json` |

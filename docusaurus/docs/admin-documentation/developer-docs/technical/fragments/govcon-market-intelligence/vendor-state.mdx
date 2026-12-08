@@ -2,91 +2,94 @@
 id: "vendor-state"
 title: "Vendor State"
 sidebar_position: 71
-description: "Vendor State renders a geographic map and data tables for market intelligence within the govcon-market-intelligence collection."
+description: "The Vendor State fragment renders interactive geographic market intelligence maps and vendor data tables for the govcon-market-intelligence collection."
 ---
 
 ## What This Unit Does
 
-The Vendor State unit is a frontend UI component that provides geographic data visualization and table content management for the `govcon-market-intelligence` collection. Users see an interactive map highlighting United States jurisdictions alongside structured data tables that organize vendor metrics, financial figures, and search criteria. It serves market intelligence dashboards where stakeholders analyze government contracting distribution across different states.
+The Vendor State fragment provides geographic market intelligence visualisation and table management capabilities for the `govcon-market-intelligence` collection. From the user's point of view, it renders interactive United States maps overlaid with state-level vendor data, formats monetary values, handles search criteria selections, and configures grid columns for market analysis.
 
-The unit exists to bridge raw geographic boundaries with financial and vendor performance metrics, allowing analysts to filter and inspect state-level contract awards. It relies on DOM manipulation libraries and mapping utilities to render vector boundaries and interactive popups.
+It exists as part of the frontend component layer within the `govcon-market-intelligence` collection, supporting users who need to inspect vendor distribution and financial metrics across different states. It works by combining DOM manipulation libraries, Leaflet mapping utilities, and external GeoJSON boundary datasets.
 
-Working under the hood, the unit initializes grid columns, formats currency values, manages UI toggle states, and fetches external GeoJSON boundaries to plot state polygons. It deliberately avoids managing persistent server-side storage or database transactions, leaving backend persistence and API orchestration to other platform services.
+It deliberately leaves backend data persistence, server-side search filtering, and user authentication to other platform services, focusing strictly on client-side rendering and interface formatting.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph UI["Vendor State UI Component"]
-        direction TD
-        A["index.js"] --> B["drawUSStateMap"]
-        A --> C["initializeVendorStateTableContent"]
-        A --> D["vendorSelectSearchCriteria"]
-        B --> E["fetch GeoJSON"]
-        C --> F["loadVendorStateGridColumns"]
-    end
-    subgraph Ext["External Services"]
-        G[("PublicaMundi MappingAPI")]
-    end
-    E -->|GET us-states.json| G
+  UI["UI / DOM Elements"] -->|triggers| S["vendorSelectSearchCriteria"]
+  S -->|updates| BTN[".vendor-state-btn-toggel"]
+  MAP["drawUSStateMap"] -->|fetches GeoJSON| EXT["External GeoJSON Endpoint"]
+  MAP -->|renders tiles| LEAF["Leaflet Map Engine"]
+  TABLE["initializeVendorStateTableContent"] -->|loads columns| COL["loadVendorStateGridColumns"]
 ```
 
-The diagram above illustrates the primary functional blocks within the unit. The main script `index.js` delegates work to `drawUSStateMap` for spatial rendering and `initializeVendorStateTableContent` for grid configuration, while `drawUSStateMap` retrieves boundary definitions from an external mapping repository.
+* `UI` represents user interactions that trigger search criteria updates.
+* `vendorSelectSearchCriteria` updates the toggle button text with selected criteria.
+* `drawUSStateMap` fetches US state boundaries from an external GeoJSON endpoint and renders vector maps.
+* `Leaflet Map Engine` handles tile layers, markers, and tooltips.
+* `initializeVendorStateTableContent` initializes table structures by calling column loaders.
 
 ## How It Is Built
 
-The implementation relies on modular JavaScript functions defined within `fragments/govcon-market-intelligence/vendor-state/index.js`, accompanied by styling and markup templates.
+The unit is structured around a main script file (`index.js`) supported by configuration files, HTML templates, and styling sheets located in `fragments/govcon-market-intelligence/vendor-state`. The implementation relies on helper functions for keyword resolution, DOM selection, currency formatting, and spatial rendering.
 
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart LR
-    A["HTML Container"] -->|DOM Ready| B["drawUSStateMap"]
-    B -->|Fetch Boundary Data| C["Leaflet Map Engine"]
-    C -->|Bind Tooltips| D["onEachFeature"]
-    E["Table Config"] -->|Get Columns| F["getColumnConfig"]
-```
+**Components.** The analysis records no relationships between these parts, so they are listed instead of drawn.
 
-### Core Functions and Modules
+| Group | Components |
+| :--- | :--- |
+| Core Functions | `vendorStateResolveKeywordMatchType`, `vendorSelectSearchCriteria`, `formatMoney`, `initializeVendorStateTableContent`, `drawUSStateMap`, `style`, `onEachFeature`, `createBaseColumn`, `updateDisplayColumns`, `getColumnConfig` |
 
-- `drawUSStateMap`: Clears existing map instances on the target DOM element, initializes a Leaflet map view centered on the United States, adds a tile layer, and fetches US state boundaries from an external endpoint.
-- `onEachFeature`: Iterates over map features to bind interactive popups, handle mouseover and mouseout events, and render custom state label markers using `Leaflet`.
-- `formatMoney`: Normalizes numeric figures into standard United States currency strings using `Intl.NumberFormat`.
-- `vendorStateResolveKeywordMatchType`: Evaluates keyword labels against matching rules to return condition types such as `starts_with`, `ends_with`, `exact`, or `contains`.
-- `vendorSelectSearchCriteria`: Updates toggle button text elements with chosen search criteria using DOM selectors.
-- `getColumnConfig`: Coordinates with `updateDisplayColumns` and `createBaseColumn` to configure data grid columns based on table type and item configurations.
+### Core Functions and Responsibilities
+
+* `vendorStateResolveKeywordMatchType` takes a `label` parameter, inspects it using `label.includes`, and returns match type strings such as `starts_with`, `ends_with`, `exact`, or `contains` inferred from the name.
+* `vendorSelectSearchCriteria` accepts `criteria`, queries elements using `$` selectors, and updates the text of `.vendor-state-btn-toggel`.
+* `formatMoney` accepts a `value` and formats it into US Dollars using `new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD'})`.
+* `initializeVendorStateTableContent` takes `tableId` and `type`, delegating column generation to `loadVendorStateGridColumns`.
+* `drawUSStateMap` accepts `mapDivId` and `results`, clears existing map instances, sets up a Leaflet map view with OpenStreetMap tile layers, and fetches geographic data from an external GeoJSON endpoint.
+* `onEachFeature` handles individual map features by binding popups containing state names and formatted money, registering mouseover and mouseout event listeners, and adding division marker icons at feature bounding box centers.
+* `createBaseColumn` accepts `item` and `extraConfig`, returning a column configuration object with data field names and title HTML markup.
+* `getColumnConfig` accepts `item` and `tableType`, coordinating `updateDisplayColumns` and `createBaseColumn`.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Page as Host Page
-    participant JS as Vendor State JS
-    participant Leaflet as Leaflet Mapping API
-    participant Ext as PublicaMundi API
+  participant Host as Host Page / DOM
+  participant Map as drawUSStateMap
+  participant Leaflet as Leaflet Library
+  participant Ext as External Service
 
-    Page->>JS: Load Component Script
-    JS->>Leaflet: Initialize Map Container
-    JS->>Ext: GET us-states.json
-    Ext-->>JS: Return GeoJSON Boundaries
-    JS->>Leaflet: Render Tile Layer & State Polygons
-    Leaflet->>JS: Trigger Feature Events (Mouseover/Popup)
+  Host->>Map: drawUSStateMap(mapDivId, results)
+  Map->>Leaflet: maps[mapDivId].remove()
+  Map->>Leaflet: L.map(mapDivId).setView([37.8, -96], 4)
+  Leaflet-->>Map: map instance created
+  Map->>Leaflet: L.tileLayer(...).addTo(map)
+  Map->>Ext: fetch("us-states.json")
+  Ext-->>Map: GeoJSON feature collection
+  Map->>Leaflet: process results and add markers via onEachFeature
 ```
 
-The sequence above details the runtime initialization flow. When the host page loads the component script, `drawUSStateMap` prepares the map container, requests boundary data from the external mapping repository, and instructs the mapping engine to render polygons and attach event listeners.
+1. The host page or event trigger calls `drawUSStateMap` with the target `mapDivId` and `results` dataset.
+2. The function removes any pre-existing map instance on that DOM element.
+3. Leaflet initializes a new map view centered on the United States.
+4. OpenStreetMap tile layers are added to the map container.
+5. An asynchronous `fetch` request retrieves US state polygon boundaries from the external mapping API.
+6. Features are processed, binding popups and centering marker icons using `onEachFeature`.
 
 ## Dependencies and Data
 
-The unit depends on external GeoJSON data sources and coordinates with sibling components within the same directory. It interacts with the following endpoint:
+The fragment relies on external map tile and boundary providers as well as DOM utility functions. It interacts with external endpoints for its geospatial rendering layers.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| PublicaMundi MappingAPI | Fetches US state polygon boundaries for map rendering | GET `https://raw.githubusercontent.com/PublicaMundi/MappingAPI/master/data/geojson/us-states.json` | external service |
+| External GeoJSON Service | Fetches US state boundary coordinates to render vector map overlays | GET `https://raw.githubusercontent.com/PublicaMundi/MappingAPI/master/data/geojson/us-states.json` | external service |
 
-The unit references several sibling components for navigation and context within the collection, including [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), and [Awards-details](./awards-details.mdx), all accessed via the [Fragments directory](../index.mdx).
+Sibling fragments within the `govcon-market-intelligence` collection include [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), and [Awards-details](./awards-details.mdx). Navigation back to the parent directory is available via the [Fragments directory](../index.mdx).
 
 ## Build and Deployment
 
-The component is packaged as a frontend fragment under the `govcon-market-intelligence` collection. Its folder structure includes `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. It is deployed by bundling these assets into the host platform's fragment registry without requiring complex build toolchains inside the module itself.
+The unit is packaged as a frontend fragment inside the `govcon-market-intelligence` collection under `fragments/govcon-market-intelligence/vendor-state`. It includes `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. It is deployed as part of the client-side asset bundle managed by the host platform.
 
 ## How this page connects
 
@@ -122,5 +125,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| External Map Tile Performance | Managed by runtime network conditions and the third-party OpenStreetMap tile provider | Leaflet configuration in `drawUSStateMap` |
-| Fragment Descriptor Schema | Defined by platform-level client extension standards | `fragment.json` |
+| Authentication and API keys | handled by the platform rather than by this unit | [Fragments directory](../index.mdx) |
+| Server-side dataset generation | owned by another service or vendor | [Accounts](./accounts.mdx) |
+| Fragment container styling rules | set per environment by the deployment platform | `index.css` |

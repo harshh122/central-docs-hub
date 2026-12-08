@@ -1,75 +1,76 @@
 ---
 id: "nl-james-service"
 title: "nl-james-service"
-sidebar_position: 8
-description: "The nl-james-service module provides user provisioning capabilities for an external mail and communication server backend."
+sidebar_position: 6
+description: "The nl-james-service module provides user provisioning capabilities for Apache James mail server integration within the platform."
 ---
 
 ## What This Module Does
 
-The `nl-james-service` module provides user provisioning capabilities for an external mail and communication server backend. It exists in the common domain to handle account creation routines and integration settings so that business logic modules do not need to implement custom communication protocols. The capability is used by peer modules across the platform, notably [nl-business-development](../govcon360/nl-business-development.mdx), which relies on packages this module defines to provision user accounts when business entities are created.
+The `nl-james-service` module provides user provisioning capabilities specifically tailored for integrating with an Apache James mail server. It sits within the common domain of the platform, supplying backend services that handle email user creation and configuration management. Other business logic and domain modules rely on its capabilities to provision mail accounts as part of broader user onboarding workflows.
 
-The module works through two primary components: a service class that executes lifecycle routines and adds users, and a configuration interface that defines server connection properties. It does not handle user authentication sessions or authorization decisions, leaving those concerns to modules such as [nl-keycloak](./nl-keycloak.mdx) and [nl-login](./nl-login.mdx).
+At a glance, the module operates through two primary components: `JamesUserService`, which executes the component lifecycle and exposes the user addition logic, and `ProvisioningJamesConfiguration`, which defines the configuration schema for connecting to the mail server. Together, these components read configuration properties and execute user creation requests returning JSON objects.
+
+This module deliberately focuses solely on mail user provisioning and configuration definitions; it leaves broader authentication mechanisms, such as those handled by [nl-keycloak](./nl-keycloak.mdx) or [nl-login](./nl-login.mdx), as well as general user provisioning workflows managed by [nl-provisioning](./nl-provisioning.mdx), to separate dedicated services.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    JUS[JamesUserService] -->|injects| PJC[ProvisioningJamesConfiguration]
-    RT1[Startup or Lifecycle] -->|triggers| JUS
-    RT2[Incoming Request] -->|configures| PJC
+    subgraph JamesService["nl-james-service Module"]
+        JUS["JamesUserService"] -->|injects| PJC["ProvisioningJamesConfiguration"]
+    end
 ```
 
-The diagram above shows the internal structure of the module, where `JamesUserService` injects `ProvisioningJamesConfiguration` to retrieve server parameters during execution.
+The flowchart above illustrates the internal structure of the module. `JamesUserService` injects the `ProvisioningJamesConfiguration` interface to obtain necessary connection properties and administrative credentials.
 
 ## How It Works
 
-The module is structured around service orchestration and metadata configuration. The primary execution logic resides in `JamesUserService`, which processes lifecycle events and exposes methods to register external mail accounts, while `ProvisioningJamesConfiguration` acts as an object configuration definition for runtime settings.
+The internal structure of `nl-james-service` centers around component lifecycle management and configuration injection. The service initializes using configuration properties and exposes methods to register new users with the underlying mail server infrastructure.
 
 ### JamesUserService
 
-`JamesUserService` is annotated as a component within `com.portal.james.service`. It manages the service lifecycle and exposes methods for user creation.
-
-- `activate(Map<String,Object> properties)`: Initialises or modifies component properties upon startup or configuration updates, returning `void`.
-- `addJamesUser(String emailAddress)`: Accepts an email address and creates a corresponding user account on the target mail server, returning a `JSONObject` representing the operation result.
+`JamesUserService` is a component class located in the `com.portal.james.service` package. It implements component activation and modification handlers to process runtime properties, and it injects `ProvisioningJamesConfiguration` to read settings. Its `activate` method takes `Map<String, Object> properties` and returns `void`, while its `addJamesUser` method accepts a `String emailAddress` and returns a `JSONObject`.
 
 ### ProvisioningJamesConfiguration
 
-`ProvisioningJamesConfiguration` is an interface within `com.portal.james.configuration` annotated with `ExtendedObjectClassDefinition` and `Meta.OCD`. It exposes methods annotated with `Meta.AD` to retrieve connection properties.
-
-- `getAdminUserName()`: Returns a `String` containing the administrative username.
-- `getAdminUserPassword()`: Returns a `String` containing the administrative password.
-- `getJamesUrl()`: Returns a `URL` pointing to the external server endpoint.
-- `getNewUserPassword()`: Returns a `String` containing the default password assigned to newly created users.
-- `getUsersPath()`: Returns a `String` specifying the API path for user resource endpoints.
+`ProvisioningJamesConfiguration` is an interface located in the `com.portal.james.configuration` package, annotated with metadata definition annotations. It defines configuration accessors including `getAdminUserName`, `getAdminUserPassword`, `getJamesUrl`, and `getNewUserPassword`, all returning appropriate string or URL types without parameters.
 
 ## When It Runs
 
-The module responds to container lifecycle events and external configuration changes. `JamesUserService` executes during startup or lifecycle modifications to initialise properties, whereas `ProvisioningJamesConfiguration` is accessed when incoming requests require server connectivity parameters.
+The module runs during startup or lifecycle events when the component container instantiates and configures `JamesUserService`. 
+
+| Trigger | Class | What starts it |
+| :--- | :--- | :--- |
+| startup or lifecycle | JamesUserService | Component container activation and property configuration |
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Container as Container Runtime
-    participant Service as JamesUserService
-    participant Config as ProvisioningJamesConfiguration
-    Container->>Service: activate(properties)
-    Service->>Config: getJamesUrl()
-    Config-->>Service: URL endpoint
+participant Container as Component Container
+participant Service as JamesUserService
+participant Config as ProvisioningJamesConfiguration
+
+Container->>Service: activate(properties)
+Service->>Config: getJamesUrl()
+Service->>Config: getAdminUserName()
+Service-->>Service: Initialize mail server connection parameters
 ```
 
-The sequence diagram above illustrates how the container triggers the activation method on `JamesUserService`, which subsequently reads connection properties from `ProvisioningJamesConfiguration`.
+The sequence diagram above shows the initialization flow when the component container starts `JamesUserService`, which in turn reads administrative configuration settings through the configuration interface.
 
 ## Dependencies and Consumers
 
-The module depends on its internal configuration interface and serves external consumers within the platform. The consuming module [nl-business-development](../govcon360/nl-business-development.mdx) uses packages defined in this module to execute user provisioning routines. Other sibling modules in the common domain, such as [nl-analytics](./nl-analytics.mdx), [nl-batch-deployment-manager](./nl-batch-deployment-manager.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-instance-batch](./nl-instance-batch.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx), and [nl-overrides](./nl-overrides.mdx), reside in the same runtime environment but do not directly call this service based on the current dependency graph.
+The module depends on its internal configuration interface and serves downstream consumers in the platform. Specifically, [nl-business-development](../govcon360/nl-business-development.mdx) uses the packages and services defined by this module to provision mail accounts during business development workflows. 
+
+It also maintains adjacency with several common and provisioning modules in the architecture, such as [nl-analytics](./nl-analytics.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx), [nl-overrides](./nl-overrides.mdx), [nl-provisioning](./nl-provisioning.mdx), and [provisioning-rest-services](./provisioning-rest-services.mdx). If this module were removed, dependent components like business development workflows would fail to provision required mail server accounts.
 
 ## Interfaces and Configuration
 
-The module exposes programmatic interfaces through `JamesUserService` for account creation and accepts configuration parameters via OSGi metadata annotations on `ProvisioningJamesConfiguration`. Configuration keys correspond to the administrative username, password, service URL, default user password, and user path.
+The module exposes backend service methods for programmatic use by other bundles rather than direct REST endpoints. Its configuration behavior is governed by metadata definitions that specify administrative credentials, the mail server URL, and default passwords for new users. Runtime configuration values are managed externally by the deployment platform.
 
 ## Things to Know Before Changing It
 
-Modifying the signature of `addJamesUser` or altering the property definitions in `ProvisioningJamesConfiguration` will impact consuming components such as [nl-business-development](../govcon360/nl-business-development.mdx). Ensure that all configuration property getters remain consistent with deployment descriptors when updating the configuration interface.
+Changes to `JamesUserService` or `ProvisioningJamesConfiguration` directly impact any consuming modules, most notably [nl-business-development](../govcon360/nl-business-development.mdx). Developers modifying method signatures or configuration parameters must ensure that all consumer references and property definitions remain aligned.
 
 ## How this page connects
 
@@ -94,7 +95,7 @@ flowchart LR
 
 ### Related pages
 
-Other pages in the same group: [nl-analytics](./nl-analytics.mdx), [nl-batch-deployment-manager](./nl-batch-deployment-manager.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-instance-batch](./nl-instance-batch.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx), [nl-overrides](./nl-overrides.mdx).
+Other pages in the same group: [nl-analytics](./nl-analytics.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx), [nl-overrides](./nl-overrides.mdx), [nl-provisioning](./nl-provisioning.mdx), [provisioning-rest-services](./provisioning-rest-services.mdx).
 
 Back to the [Modules directory](../index.mdx).
 
@@ -105,5 +106,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| External Mail Server Credentials | set per environment by the deployment platform, not in the code | deployment configuration |
-| Network Routing and Firewall Rules | enforced by the platform rather than by this unit | infrastructure network settings |
+| Mail server runtime connectivity and credentials | set per environment by the deployment platform, not in the code | Deployment configuration |
+| Downstream business logic integration details | handled by a different module (name and link it) | [nl-business-development](../govcon360/nl-business-development.mdx) |

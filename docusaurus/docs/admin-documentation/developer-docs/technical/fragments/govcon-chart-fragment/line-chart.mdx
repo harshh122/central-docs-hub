@@ -2,87 +2,88 @@
 id: "line-chart"
 title: "line chart"
 sidebar_position: 3
-description: "Explains the line chart fragment in govcon-chart-fragment, its D3-based rendering functions, data transformation flow, and fragment packaging."
+description: "The line chart frontend fragment visualizes government contracting obligation data using D3.js within the govcon-chart-fragment collection."
 ---
 
 ## What This Unit Does
 
-The **line chart** is a visual component fragment in the `govcon-chart-fragment` collection that renders an obligation trend chart as a scalable vector graphic (SVG). It transforms period-based agency obligation data into smooth line and area curves inside a host page container.
+The `line chart` fragment is a user interface component that renders interactive vector visualizations of government contracting obligation trends. Part of the `govcon-chart-fragment` collection, it provides end users with graphical representations of obligation data across fiscal periods, helping stakeholders analyze financial trajectories at a glance. It exists to display time-series data for agency spending within the broader platform, serving dashboards and analytical views where users inspect government contract metrics.
 
-This fragment sits in the [Fragments directory](../index.mdx) alongside sibling chart components such as [donut chart](./donut-chart.mdx) and [simple barchart](./simple-barchart.mdx). Content authors and page builders place it onto platform pages where a time-series view of agency obligations by period is needed.
-
-At a glance, the fragment relies on `totalObligationChart` in `fragments/govcon-chart-fragment/line-chart/index.js` to sort incoming period records, map period numbers to month labels via `periodToMonth`, and draw SVG paths using `lineGen` and `areaGen` powered by D3.
-
-The fragment itself does not fetch remote data, manage user authentication, or persist state. It expects `rawData` (defaulting to `apiResponse`) to be present in the execution context when `totalObligationChart` runs.
+The fragment works by combining an HTML container, stylesheet definitions, configuration metadata, and a core JavaScript rendering script. At its center, it processes raw data arrays, sorts period-based obligation metrics, and projects them into responsive Scalable Vector Graphics (SVG) viewports using charting libraries. It deliberately avoids managing backend data persistence or authentication state, delegating all data retrieval and security to the host page and upstream services.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart LR
-    Host["Host Page (#d3-chart)"] -->|provides rawData| Chart["totalObligationChart"]
-    Chart -->|formats period| Period["periodToMonth"]
-    Chart -->|builds line path| Line["lineGen (d3.line)"]
-    Chart -->|builds area path| Area["areaGen (d3.area)"]
-    Line -->|renders SVG| Host
-    Area -->|renders SVG| Host
+flowchart TD
+  subgraph Fragment["Line Chart Fragment"]
+    HTML["index.html"] --> JS["index.js"]
+    CSS["index.css"] --> JS
+    Cfg["configuration.json & fragment.json"] --> JS
+  end
 ```
 
-In this high-level flow, the host page provides the target `#d3-chart` container and `rawData` to `totalObligationChart`. The chart function delegates period formatting to `periodToMonth` and delegates SVG path generation to `lineGen` and `areaGen`, which render the final graphic back into the host container.
+1. `index.html`: Provides the mounting DOM container with the `#d3-chart` selector where visualizations attach.
+2. `index.css`: Applies layout rules and visual styling to the SVG elements and surrounding containers.
+3. `configuration.json & fragment.json`: Supplies metadata and configurable properties required by the host platform to load and instantiate the fragment.
+4. `index.js`: Executes the data transformation routines, coordinate mapping, and vector shape generation.
 
 ## How It Is Built
 
-The fragment is implemented as a standard component folder at `fragments/govcon-chart-fragment/line-chart` containing `index.html`, `index.css`, `index.js`, `fragment.json`, and `configuration.json`. All chart logic resides in `index.js` as a set of focused JavaScript functions that prepare data and drive D3 SVG elements.
+The implementation relies on modular JavaScript functions defined in `fragments/govcon-chart-fragment/line-chart/index.js` to transform raw inputs into graphical elements. 
 
-### `totalObligationChart`
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  subgraph Script["index.js Functions"]
+    TC["totalObligationChart"] --> PT["periodToMonth"]
+    TC --> LG["lineGen"]
+    TC --> AG["areaGen"]
+    TC --> TB["toB"]
+  end
+```
 
-`totalObligationChart(chartId = '#d3-chart', rawData = apiResponse)` is the main entry point. It selects the target DOM node with `d3.select(chartId).node()`, copies and sorts `yd.agency_obligation_by_period`, determines `todayLabel` from the final sorted period using `periodToMonth`, maps the sorted records into `chartData`, and appends an `<svg>` element with `viewBox` and `preserveAspectRatio` attributes along with a translated `<g>` group for chart margins.
+### Core Functions
 
-### `periodToMonth` and `toB`
-
-`periodToMonth(p)` converts a numeric period `p` into a human-readable month label by looking up `MONTHS[p - 1]`, falling back to `P` followed by the period number if no month entry matches. `toB(v)` returns the passed value `v` directly as a helper utility.
-
-### `lineGen` and `areaGen`
-
-`lineGen(key)` and `areaGen(key)` are D3 path generators used to draw the chart series. `lineGen` configures `d3.line()` with `x` and `y` accessors and `d3.curveCatmullRom.alpha` smoothing, while `areaGen` configures `d3.area()` with `x`, `y0(iH)`, `y1`, and `d3.curveCatmullRom.alpha` to fill the region beneath the curve.
+- `periodToMonth(p)`: Accepts a period number `p`, returning the corresponding month string from the `MONTHS` array, or falling back to a period label like `P${p}` if the index is out of bounds.
+- `toB(v)`: Accepts a numeric value `v` and returns it directly, serving as an identity formatter for data scales.
+- `totalObligationChart(chartId, rawData)`: Serves as the main orchestrator. It selects the target DOM node (`#d3-chart`), sorts `agency_obligation_by_period` records, computes date labels via `periodToMonth`, appends a responsive SVG element with a scaling viewBox, and creates inner grouping elements for axes and paths.
+- `lineGen(key)`: Returns a configured `d3.line()` generator using Catmull-Rom smoothing (`d3.curveCatmullRom.alpha`) to plot obligation trends across coordinate pairs.
+- `areaGen(key)`: Returns a configured `d3.area()` generator anchored at the inner height (`iH`) with Catmull-Rom smoothing, creating filled regions beneath the data lines.
 
 ## When It Runs
-
-When a host page renders the fragment, `totalObligationChart` executes against the `#d3-chart` container and `apiResponse` data.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Host as Host Page
-    participant Chart as totalObligationChart
-    participant Period as periodToMonth
-    participant D3 as D3 Library
-
-    Host->>Chart: invoke with chartId and rawData
-    Chart->>D3: select container node
-    Chart->>Period: convert latest period to label
-    Period-->>Chart: return todayLabel
-    Chart->>D3: append svg and translated g
-    Chart->>D3: generate line and area paths
-    D3-->>Host: render SVG in #d3-chart
+  participant Host as Host Page
+  participant DOM as DOM Container
+  participant JS as index.js
+  participant D3 as D3.js Library
+  Host->>DOM: Mounts fragment container (#d3-chart)
+  Host->>JS: Invokes totalObligationChart(chartId, apiResponse)
+  JS->>DOM: Selects node and appends SVG element
+  JS->>D3: Generates path coordinates and smoothed lines
+  D3-->>DOM: Renders vector graphic in viewport
 ```
 
-1. The host page invokes `totalObligationChart` with the target selector (`#d3-chart`) and `rawData` (`apiResponse`).
-2. `totalObligationChart` selects the container node through D3 and sorts `yd.agency_obligation_by_period`.
-3. It calls `periodToMonth` to resolve `todayLabel` for the latest period in the sorted array.
-4. It appends the responsive `<svg>` and `<g>` elements to the container, then renders the smooth line and area paths using `lineGen` and `areaGen`.
+1. The host page mounts the container element into the DOM with the selector `#d3-chart`.
+2. The runtime invokes `totalObligationChart` passing the chart identifier and raw API response data.
+3. The script queries the DOM node, sorts the agency obligation records by period, and calculates the latest timeframe label.
+4. The script appends an SVG element with a preserveAspectRatio viewBox attribute and creates layout groups.
+5. D3 generators (`lineGen` and `areaGen`) compute curve coordinates for the visualization and inject them into the DOM.
 
 ## Dependencies and Data
 
-The source code for this fragment does not issue any backend HTTP requests directly.
+The fragment operates self-contained within the browser runtime using bundled libraries. It does not initiate direct HTTP requests via `callsEndpoints`; all input data (`apiResponse`) is supplied directly to the rendering functions by the host environment or parent dashboard.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| No backend call is shown | Data is passed in via `rawData` (`apiResponse`) | Not applicable | Not applicable |
+| none | No direct backend calls are executed within this fragment script; data is passed in by the host component. | N/A | Not matched to a documented module |
 
-The fragment relies on the **D3** library (`d3.select`, `d3.line`, `d3.area`, `d3.curveCatmullRom`) being available in the runtime environment, as well as the `apiResponse` object and `MONTHS` lookup array referenced in `index.js`.
+Related visualization fragments in the same collection include the [donut chart](./donut-chart.mdx) and the [simple barchart](./simple-barchart.mdx), which offer alternative representations of government contracting data within the [Fragments directory](../index.mdx).
 
 ## Build and Deployment
 
-The fragment is packaged as a `component` fragment in `fragments/govcon-chart-fragment/line-chart`. Its metadata and configurable options are declared in `fragment.json` and `configuration.json`, while `index.html`, `index.css`, and `index.js` provide the markup, styling, and D3 rendering script deployed to the host platform.
+The fragment is packaged as a static web component bundle located at `fragments/govcon-chart-fragment/line-chart`. It is built and distributed alongside other fragments using the platform's frontend tooling. The bundle relies on `fragment.json` for structural registration and `configuration.json` for editable parameter definitions. Runtime styling is encapsulated via `index.css`.
 
 ## How this page connects
 
@@ -101,6 +102,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Source of `apiResponse` data | Chosen at runtime or owned by another service or vendor | Host page configuration or data provider |
-| Fragment configuration fields | Held in data files or the database rather than in code | `fragments/govcon-chart-fragment/line-chart/configuration.json` |
-| Visual styling and layout rules | Handled by a different file outside `index.js` | `fragments/govcon-chart-fragment/line-chart/index.css` and `index.html` |
+| API data fetching | Handled by the parent dashboard or host page before data reaches the fragment | Host page component definitions |
+| Color palettes and themes | Defined in stylesheet classes and platform design tokens | `index.css` |
+| Fragment metadata schema | Managed by platform extension configuration rules | `fragment.json` and `configuration.json` |

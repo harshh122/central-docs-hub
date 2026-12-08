@@ -2,92 +2,90 @@
 id: "business-types"
 title: "Business Types"
 sidebar_position: 14
-description: "This page explains the Business Types frontend component within the GovCon Market Intelligence collection, detailing its implementation and API usage."
+description: "The Business Types fragment fetches and formats picklist values from the backend REST service for the market intelligence platform."
 ---
 
 ## What This Unit Does
 
-The Business Types component is a specialized frontend UI fragment residing within the `govcon-market-intelligence` collection. From the user's point of view, it renders business classification data and formats business type identifiers into readable names for market intelligence dashboards. It serves analysts and platform users by fetching raw picklist records from backend services and transforming comma-separated classification codes into clean, human-readable strings.
+The Business Types unit is a frontend component belonging to the govcon-market-intelligence collection. It provides users with business classification data by retrieving picklist values from the backend and formatting codes into readable strings within the user interface.
 
-This unit exists as a modular UI building block within the broader portal architecture. It relies on the host portal environment to supply runtime context, such as base portal URLs and authentication tokens, ensuring secure communication with backend endpoints. It is typically embedded inside market intelligence pages alongside related UI elements such as [Accounts](./accounts.mdx), [Agency Details](./agency-details.mdx), and [Awards-details](./awards-details.mdx).
+This unit exists to support market intelligence views where government contracting entities need clear, human-readable labels for various business classification types. It sits within the page layout as a reusable component and interacts with the broader frontend architecture through its local script and styling files.
 
-At a glance, the component is driven by two main JavaScript functions defined in `fragments/govcon-market-intelligence/business-types/index.js`. The function `getBusinessTypes` handles asynchronous data retrieval via the browser's `fetch` API, while `getBusinessTypeName` processes string arrays to format code lists. The unit is packaged alongside configuration descriptors (`configuration.json`, `fragment.json`), styling rules (`index.css`), and layout markup (`index.html`).
+The unit works by executing a network request through its primary function, which queries the backend service using portal utilities and authentication tokens. A secondary formatting function then processes comma-separated code strings to display the mapped names correctly.
 
-This unit deliberately does not manage persistent storage, server-side business logic, or user session states. All data persistence and picklist definitions are delegated to backend REST services, specifically interacting with [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx).
+This unit does not manage its own persistent database storage, nor does it handle user authentication directly; it relies entirely on host portal services and backend REST endpoints for data and security context.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  User["Portal User / Host Page"] -->|renders| Fragment["Business Types Fragment"]
-  Fragment -->|calls getBusinessTypes| Fetch["Fetch API"]
-  Fetch -->|GET /o/nl-govcon-grid-rest-service/...| Service["nl-govcon-grid-rest-service"]
-  Fragment -->|processes codes via getBusinessTypeName| UI["Rendered Output"]
+    UI["Business Types Component"] -->|invokes| BT["getBusinessTypes"]
+    BT -->|fetches| API["nl-govcon-grid-rest-service"]
+    UI -->|formats with| FN["getBusinessTypeName"]
 ```
 
-The diagram above illustrates the high-level operational path of the Business Types component. A portal user loads the host page containing the fragment, which triggers asynchronous data retrieval through the browser fetch API against the backend grid service, while local helper functions format the resulting classification strings for display.
+1. The Business Types Component initializes and invokes `getBusinessTypes`.
+2. The `getBusinessTypes` function performs a `fetch` request against the backend endpoint.
+3. The `getBusinessTypeName` function processes and formats code strings into comma-separated names for display.
 
 ## How It Built
 
-The Business Types component is built around a standard frontend fragment structure containing HTML markup, CSS styles, configuration descriptors, and core JavaScript logic. The JavaScript implementation in `index.js` provides utility and data-fetching methods that power the fragment's behavior.
+The unit is structured around a core JavaScript file (`index.js`) supported by configuration (`configuration.json`, `fragment.json`), styling (`index.css`), and markup (`index.html`) files found in the fragment directory.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  subgraph Component["Business Types Fragment"]
-    IndexJS["index.js"]
-    IndexHTML["index.html"]
-    IndexCSS["index.css"]
-    ConfigJSON["configuration.json"]
-    FragmentJSON["fragment.json"]
-  end
-  IndexJS -->|uses| Fetch["fetch() API"]
-  IndexJS -->|parses via| StringOps["String split / map / join"]
-  Component -->|styled by| IndexCSS
-  Component -->|structured by| IndexHTML
+    subgraph Fragment["Business Types Fragment Files"]
+        HTML["index.html"]
+        CSS["index.css"]
+        JS["index.js"]
+        CFG["configuration.json & fragment.json"]
+    end
+    JS -->|renders into| HTML
+    CSS -->|styles| HTML
+    CFG -->|configures metadata| Fragment
 ```
 
-### Core Functions and Implementation
+### Main Functions and Files
 
-The source code organizes its capabilities into distinct functions that handle asynchronous network requests and string formatting:
-
-- `getBusinessTypes`: Accepts an `onSuccessCallback` parameter and executes a network request. It invokes `fetch` using `themeDisplay.getPortalURL()` combined with the endpoint path `/o/nl-govcon-grid-rest-service/v1.0/get-picklist-data?picklist=Business%20Types` and appends `Liferay.authToken` for authentication. Errors during execution are caught using a standard `catch` block.
-- `getBusinessTypeName`: Accepts a `codeString` parameter. It converts the input to a `String`, splits the value by commas, maps each code element using an internal callback, and joins the resulting strings back together with comma separators to produce a clean display name.
+- `getBusinessTypes`: Takes an `onSuccessCallback` parameter and executes a `fetch` request to retrieve business type picklist data using portal URL and authentication tokens.
+- `getBusinessTypeName`: Takes a `codeString` parameter, splits comma-separated codes, and maps them into a formatted string of names.
+- `index.js`: Houses the logic for data retrieval and string transformation.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-  participant User as Portal User
-  participant Frag as Business Types Fragment
-  participant Fetch as Fetch API
-  participant Back as nl-govcon-grid-rest-service
+    participant UI as Business Types Component
+    participant JS as index.js
+    participant API as nl-govcon-grid-rest-service
 
-  User->>Frag: Load page containing fragment
-  Frag->>Fetch: getBusinessTypes(onSuccessCallback)
-  Note over Frag,Fetch: Appends p_auth token and portal URL
-  Fetch->>Back: GET /o/nl-govcon-grid-rest-service/v1.0/get-picklist-data
-  Back-->>Fetch: Return business types picklist JSON
-  Fetch-->>Frag: Resolve response and invoke callback
-  Frag->>Frag: getBusinessTypeName(codeString) formats values
-  Frag-->>User: Render formatted business types
+    UI->>JS: Initialize fragment
+    JS->>API: GET picklist data (Business Types)
+    API-->>JS: Return picklist items
+    JS->>UI: Render formatted business types
 ```
 
-The sequence diagram above outlines the runtime lifecycle of the Business Types fragment. When a user loads the host page, the fragment initiates a data fetch operation via the browser. It communicates with the backend grid service using authenticated portal parameters, receives the picklist dataset, and formats the classification codes before rendering the final view.
+1. The Business Types component initializes within the host page, triggering the script execution in `index.js`.
+2. The script calls the backend endpoint to retrieve picklist data using the current portal URL and authentication token.
+3. The backend service responds with the picklist entries.
+4. The component formats the retrieved data and renders the result in the user interface.
 
 ## Dependencies and Data
 
-The component relies on external backend services to populate its dropdowns and selection lists, while also acknowledging sibling UI components within the same collection.
+The unit communicates with backend services and interacts with other pages and common fragments within the repository.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| `nl-govcon-grid-rest-service` | Fetches picklist data for business classifications | `GET /o/nl-govcon-grid-rest-service/v1.0/get-picklist-data?picklist=Business%20Types` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| nl-govcon-grid-rest-service | Retrieves picklist values for business types | GET `/o/nl-govcon-grid-rest-service/v1.0/get-picklist-data?picklist=Business%20Types` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
 
-In addition to backend endpoints, the fragment maintains structural and navigational awareness of several sibling components within the `govcon-market-intelligence` collection, including [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), and [Awards-details](./awards-details.mdx). It also shares lineage with [Business Types (common-fragment)](../common-fragment/business-types.mdx).
+### Related Pages and Fragments
+
+The unit shares context with several sibling pages and components in the [Fragments directory](../index.mdx), including [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), and [Awards-details](./awards-details.mdx). It also shares a common definition with [Business Types (common-fragment)](../common-fragment/business-types.mdx).
 
 ## Build and Deployment
 
-The unit is structured as a standard frontend fragment package located within the fragments directory of the repository (`../index.mdx`). It is deployed via platform fragment packaging tools that read `fragment.json` and `configuration.json` to register the component within the portal UI registry. Styling and script assets are bundled during the platform's build phase.
+The fragment is bundled as part of the frontend component collection using standard build tools and is defined by its `fragment.json` and `configuration.json` descriptors located in `fragments/govcon-market-intelligence/business-types`.
 
 ## How this page connects
 
@@ -125,6 +123,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Portal authentication token injection | Supplied at runtime by the host environment | nl-keycloak |
-| Picklist data definitions and storage | Maintained in backend data stores rather than fragment code | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
-| Fragment packaging and registry deployment | Handled by platform build tools and deployment descriptors | `fragment.json` |
+| Runtime environment variables and portal URLs | Set per environment by the deployment platform, not in the code | Host portal configuration |
+| Authentication token generation and session management | Handled by a different module ([nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx)) and the identity provider | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| Picklist data storage and database schema | Held in data files or the database rather than in code | Data Architecture section |

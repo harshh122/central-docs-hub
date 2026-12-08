@@ -1,0 +1,106 @@
+---
+id: "grid-management"
+title: "Grid Management"
+sidebar_position: 3
+description: "The Grid Management fragment renders tabular data and column metadata for provisioning views in the navigation items collection."
+---
+
+## What This Unit Does
+
+The Grid Management frontend unit provides a structured tabular interface within the NavigationItems collection under the provisioning area. Users encounter this view when managing table columns, visibility settings, sort options, and filtering rules for administrative grids. The unit processes raw data structures and formats them for display, transforming boolean flags into readable labels and rendering interactive links that point to column editing views.
+
+This unit exists to bridge raw administrative datasets and user-facing table controls, enabling operators to inspect and configure grid layouts directly from the browser. It sits within the frontend presentation tier, relying on underlying DOM manipulation libraries and rendering hooks to format cells, handle pagination summaries, and manage loading states. It does not handle authentication state, persistent data storage, or direct database mutations itself, leaving those responsibilities to host pages and backend services.
+
+At a glance, the unit operates through a collection of JavaScript functions defined in `index.js`, alongside supporting styling and configuration assets located in `fragments/NavigationItems/provisioning/grid-management`. It formats individual table cells through specialized renderers, computes display pagination strings via callback functions, and coordinates asynchronous loading spinners during initialization.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  Host["Host Page / Table Container"] -->|loads| IndexJS["index.js (Grid Management)"]
+  IndexJS -->|formats cells| Renderers["Render Functions"]
+  IndexJS -->|handles draw events| FnDraw["fnDrawCallback"]
+  IndexJS -->|manages loader| InitComplete["initComplete"]
+  Renderers -->|calls| BoolDisplay["boolDisplay"]
+  Renderers -->|links to| AddEditColumn["Add/Edit Column View"]
+```
+
+The diagram above illustrates the high-level structure of the Grid Management unit. The host page loads `index.js`, which delegates cell formatting to specialized render functions and `boolDisplay`, updates table information strings through `fnDrawCallback`, and conceals loading spinners via `initComplete`.
+
+## How It Is Built
+
+The unit is organized around a primary script file, `index.js`, supported by markup (`index.html`), styling (`index.css`), and metadata descriptors (`fragment.json` and `configuration.json`). Data flow moves from initial table loading through asynchronous initialization and into cell-level rendering and pagination updates.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  Data["Raw Grid Data"] --> Render["Render Functions"]
+  Render -->|boolDisplay| Format["Yes / No / Meta"]
+  Format --> Table["DOM Table"]
+  Table --> Draw["fnDrawCallback"]
+  Draw --> Info["Pagination Info"]
+```
+
+The pipeline above demonstrates how raw grid data is processed by the render functions, formatted via helper logic, rendered into the table DOM, and summarized by the draw callback.
+
+### Core Functions and Renderers
+
+- **`success`**: Accepts a `response` parameter and handles successful data retrieval payloads from the backend.
+- **`error`**: Accepts `xhr`, `status`, and `error` parameters, logging fetch failures to `console.error('Error fetching grid management data:', error)`.
+- **`boolDisplay`**: Accepts a `value` parameter, returning `'Yes'` when truthy and `'No'` otherwise, defaulting to `'No'`.
+- **`render` (Column Object)**: Accepts `data`, `type`, and `meta` parameters, returning `meta.columnObject` or a fallback string `'--'`.
+- **`render` (Column Label Link)**: Accepts `data`, `type`, and `meta` parameters, constructing an HTML anchor element pointing to `/add-edit-column?gridColumnId=${meta.id}` using `meta.columnLabel`. Related navigation is documented under [AddUpdateGridColumn](./addupdategridcolumn.mdx).
+- **`render` (Visibility, Sortable, Filter Enabled)**: Accepts `data`, `type`, and `meta` parameters, delegating to `boolDisplay` to format `meta.gridVisible`, `meta.sortable`, and `meta.filterEnabled`.
+- **`fnDrawCallback`**: Accepts `oSettings`, using `this.api()`, `api.page.info()`, and jQuery selectors to update `#table_info` with entry range summaries and total counts formatted via `total.toLocaleString()`.
+- **`initComplete`**: Accepts `settings` and `json`, hiding `.loader_area` elements by setting their display style to `none` and scheduling a deferred callback via `setTimeout`.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+  participant Host as Host Page
+  participant Loader as Loader Area
+  participant Table as DataTable
+  participant Script as index.js
+  Host->>Script: Initialize fragment
+  Script->>Loader: Hide loader via initComplete
+  Table->>Script: Trigger fnDrawCallback on redraw
+  Script->>Table: Update #table_info text summary
+  Note over Script,Table: Render functions format individual cells on demand
+```
+
+The sequence diagram above outlines the runtime lifecycle. When the host page initializes the fragment, `initComplete` conceals the loading area. As the table draws or pages through data, `fnDrawCallback` computes entry ranges and updates the information display, while individual cell renderers execute on demand.
+
+## Dependencies and Data
+
+The unit interacts with the Document Object Model via jQuery and integrates with table rendering engines. It maintains sibling relationships with other navigation provisioning components in the [Fragments directory](../../index.mdx).
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| AddUpdateGridColumn | Links column labels to the edit interface via query parameters | `/add-edit-column?gridColumnId=` | [AddUpdateGridColumn](./addupdategridcolumn.mdx) |
+
+The table above lists internal dependencies based on direct code references and navigation links within the provisioning collection.
+
+## Build and Deployment
+
+The unit is packaged as a frontend fragment consisting of five files: `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. It is deployed alongside other navigation items within the [Fragments directory](../../index.mdx) and loaded dynamically by the platform's fragment rendering engine.
+
+## How this page connects
+
+This section shows where this fragment sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+### Related pages
+
+Other pages in the same group: [AddUpdateGridColumn](./addupdategridcolumn.mdx).
+
+Back to the [Fragments directory](../../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Backend API endpoints providing grid data | Handled by a different module (name and link it) | [Fragments directory](../../index.mdx) |
+| Host container styling and layout integration | Enforced by the platform rather than by this unit | `index.css` |

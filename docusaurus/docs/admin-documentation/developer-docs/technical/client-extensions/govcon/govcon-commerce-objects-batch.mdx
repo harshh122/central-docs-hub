@@ -2,91 +2,94 @@
 id: "govcon-commerce-objects-batch"
 title: "govcon-commerce-objects-batch"
 sidebar_position: 6
-description: "Explains how the govcon-commerce-objects-batch client extension packages billing object definitions and configures headless OAuth scopes for platform batch import."
+description: "Explores the GovCon Commerce Objects Batch client extension, its configuration, assembly paths, and integration within the commerce batch ecosystem."
 ---
 
 ## What This Unit Does
 
-`govcon-commerce-objects-batch` is a batch client extension in the `govcon` domain that packages and imports commerce-related billing object definitions into the host platform. Rather than rendering a user interface, it supplies structured data-definition payloads for the platform's headless batch engine.
+The `govcon-commerce-objects-batch` client extension provides automated batch data import and synchronization capabilities tailored for commerce objects within the GovCon platform. From an administrator or system point of view, it automates the ingestion of commerce-related datasets—specifically billing objects—so that the platform maintains up-to-date catalog and transaction structures without manual intervention. It exists to streamline data migration and bulk updates, sitting as a background integration unit within the broader suite of platform client extensions.
 
-It sits at `client-extensions/govcon/govcon-commerce-objects-batch` within the [Client Extensions directory](../index.mdx), alongside other domain batch extensions such as [govcon-business-development-batch](./govcon-business-development-batch.mdx) and [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx). Platform administrators and automated deployment pipelines rely on it to provision billing object definitions consistently across environments.
-
-At a glance, the extension combines a `batch` configuration (`govcon-commerce-objects-batch`), a headless server OAuth application (`govcon-commerce-objects-batch-oauth-application`), and an `assemble` rule that packages `batch/00-billing-objects` into the deployable archive.
-
-It deliberately does not render frontend screens, expose custom REST endpoints, or manage runtime credentials. Token issuance, object storage, and batch job execution are all handled by the host platform.
+It works at a glance by pairing a batch configuration definition with an OAuth application headless server configuration. The batch definition points to assembled data folders, while the OAuth application secures the necessary scopes to interact with administrative, batch engine, and site headless APIs. It deliberately does not provide a user-facing interactive frontend, leaving visual management and user interactions to units such as [govcon-dashboard](./govcon-dashboard.mdx) or user settings components like [govcon-ai-settings](./govcon-ai-settings.mdx).
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  CE["govcon-commerce-objects-batch"] -->|defines| BatchCfg["Batch Configuration"]
-  CE -->|defines| OAuthCfg["OAuth Headless Server"]
-  CE -->|assembles| Payload["batch/00-billing-objects"]
-  OAuthCfg -->|grants scopes for| Platform["Host Platform Headless APIs"]
-  Payload -->|imported by| Platform
+    subgraph Extension["GovCon Commerce Objects Batch"]
+        BatchCfg["Batch Configuration\n(govcon-commerce-objects-batch)"]
+        OAuthCfg["OAuth Application\n(govcon-commerce-objects-batch-oauth-application)"]
+        Assemble["Assemble Path\nbatch/00-billing-objects"]
+    end
+    
+    BatchCfg -->|references| Assemble
+    OAuthCfg -->|grants scopes| BatchCfg
 ```
 
-1. `govcon-commerce-objects-batch` declares both a `Batch Configuration` and an `OAuth Headless Server` application.
-2. The extension assembles the `batch/00-billing-objects` directory into the build output.
-3. During deployment, the `OAuth Headless Server` grants the scopes needed for the `Host Platform Headless APIs` to import `batch/00-billing-objects`.
+The architecture of the unit centers around three primary configuration artifacts. The Batch Configuration establishes the operational type as a batch processor. The OAuth Application defines secure server-to-server communication credentials with explicit permission scopes. The Assemble mapping points the build process to the local directory containing the billing object datasets.
 
 ## How It Is Built
 
-The extension is defined declaratively through two configuration entries and one assembly rule. Together, they tell the build tooling what files to package and what permissions the host platform needs to process them.
+The unit is structured around declarative configuration entries rather than custom executable code files. It relies on platform-native descriptor patterns to declare its batch processing routines and authentication parameters.
 
-### Batch Configuration
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    Source["Local Folder\nbatch/00-billing-objects"] -->|assembles into| Package["Batch Client Extension Package"]
+    Package -->|executes via| Platform["Platform Batch Engine"]
+```
 
-The primary configuration entry uses key `govcon-commerce-objects-batch` with display name `GovCon Commerce Objects Batch` and type `batch`. This marks the unit as a batch data-import extension so the host platform routes its packaged files to the batch engine upon deployment.
+The data flow during assembly and execution proceeds through defined boundaries. The source directory `batch/00-billing-objects` is mapped into the deployment package via the `assemble` configuration. When the runtime executes, the platform batch engine processes these assembled billing objects utilizing the authenticated headless server scopes.
 
-### OAuth Headless Server Application
+### Configuration Components
 
-The second configuration entry uses key `govcon-commerce-objects-batch-oauth-application` with display name `GovCon Commerce Objects Batch OAuth Application` and type `oAuthApplicationHeadlessServer`. It requests four platform scopes:
+The extension defines two core configurations that dictate its operational behavior:
 
-- `Liferay.Headless.Admin.Object.everything`
-- `Liferay.Headless.Batch.Engine.everything`
-- `Liferay.Headless.Site.everything`
-- `Liferay.Notification.REST.everything`
-
-These scopes authorize the headless server application to manage object definitions, submit batch jobs, access site-level resources, and interact with notification endpoints.
-
-### Assembled Batch Payload
-
-The `assemble` block maps `batch/00-billing-objects` from the extension source into `batch/00-billing-objects` inside the packaged archive. This ensures the billing object definitions are preserved at the expected path for the platform batch importer.
+- **GovCon Commerce Objects Batch**: Declares the client extension type as `batch`, linking the package to the underlying platform batch engine for scheduled or triggered data imports.
+- **GovCon Commerce Objects Batch OAuth Application**: Configures a headless server OAuth application equipped with specific authorization scopes. This configuration ensures that batch operations can securely communicate with administrative and site endpoints.
 
 ## When It Runs
 
-Because this is a batch extension, it runs during deployment or batch import rather than on user page loads. The host platform obtains an OAuth token using the headless server application and submits the assembled payload to the batch engine.
+The batch extension is executed by the host platform's batch processing engine during initialization, deployment assembly, or scheduled administrative triggers. Because it operates as a headless backend synchronization mechanism, it does not involve real-time user browser interactions or frontend event loops. 
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-  participant Platform as Host Platform
-  participant OAuth as OAuth Application
-  participant Batch as Batch Engine
-  participant ObjectAPI as Headless Object API
+    participant Engine as Platform Batch Engine
+    participant OAuth as OAuth Application Server
+    participant API as Headless Admin APIs
 
-  Platform->>OAuth: Request headless server token
-  OAuth-->>Platform: Issue scoped access token
-  Platform->>Batch: Submit batch/00-billing-objects
-  Batch->>ObjectAPI: Import billing object definitions
-  ObjectAPI-->>Batch: Confirm definitions applied
+    Engine->>OAuth: Request token with batch scopes
+    OAuth-->>Engine: Issue access token
+    Engine->>API: Execute batch import for billing objects
+    API-->>Engine: Confirm data ingestion
 ```
 
-1. The `Host Platform` requests an access token from the `OAuth Application` configured by `govcon-commerce-objects-batch-oauth-application`.
-2. The `OAuth Application` issues a token carrying the four configured headless scopes.
-3. The `Host Platform` submits `batch/00-billing-objects` to the `Batch Engine`.
-4. The `Batch Engine` calls the `Headless Object API` to create or update the billing object definitions and receives confirmation.
+The sequence above illustrates the runtime interaction of the batch extension. First, the platform batch engine requests an access token from the OAuth application server using the configured headless server scopes. Upon receiving the token, the engine initiates bulk data operations against the headless administrative APIs to ingest the billing objects from the assembled directory.
 
 ## Dependencies and Data
 
-The extension configuration does not record any direct calls to custom backend module endpoints. Instead, it relies on the host platform's built-in headless APIs authorized through its OAuth scopes.
+The unit operates within the broader ecosystem of GovCon client extensions, sharing directory structures and administrative patterns with sibling modules. 
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| None shown | No direct backend endpoint call is recorded in the extension configuration | — | — |
+| `govcon-ai-settings` | Sibling configuration unit in the client extensions directory | Not applicable (sibling module) | [govcon-ai-settings](./govcon-ai-settings.mdx) |
+| `govcon-business-development-batch` | Sibling batch extension handling business development data | Not applicable (sibling module) | [govcon-business-development-batch](./govcon-business-development-batch.mdx) |
+| `govcon-clause-library` | Sibling content and clause library extension | Not applicable (sibling module) | [govcon-clause-library](./govcon-clause-library.mdx) |
+| `govcon-common-utilities-batch` | Sibling utility batch processing extension | Not applicable (sibling module) | [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx) |
+| `govcon-company-default-filters` | Sibling filtering configuration extension | Not applicable (sibling module) | [govcon-company-default-filters](./govcon-company-default-filters.mdx) |
+| `govcon-company-information` | Sibling company metadata extension | Not applicable (sibling module) | [govcon-company-information](./govcon-company-information.mdx) |
+| `govcon-customer-content` | Sibling customer content extension | Not applicable (sibling module) | [govcon-customer-content](./govcon-customer-content.mdx) |
+| `govcon-dashboard` | Sibling user interface dashboard module | Not applicable (sibling module) | [govcon-dashboard](./govcon-dashboard.mdx) |
+| `govcon-features-settings` | Sibling feature toggle configuration module | Not applicable (sibling module) | [govcon-features-settings](./govcon-features-settings.mdx) |
+| `cf-turnstile-global-js` | Sibling frontend utility script extension | Not applicable (sibling module) | [cf-turnstile-global-js](./cf-turnstile-global-js.mdx) |
+
+The extension requires specific OAuth scopes to function correctly against headless endpoints:
+- `Liferay.Headless.Admin.Object.everything` for managing object definitions and data records.
+- `Liferay.Headless.Batch.Engine.everything` for orchestrating bulk import and export jobs.
+- `Liferay.Headless.Site.everything` for scoping operations to the appropriate tenant sites.
 
 ## Build and Deployment
 
-`govcon-commerce-objects-batch` is built from `client-extensions/govcon/govcon-commerce-objects-batch` using its `client-extension.yaml` descriptor. During packaging, the `assemble` rule copies `batch/00-billing-objects` into `batch/00-billing-objects` in the output archive, which is then deployed to the host platform alongside sibling extensions in the [Client Extensions directory](../index.mdx).
+The extension is packaged as part of the workspace client extensions directory structure located at `client-extensions/govcon/govcon-commerce-objects-batch`. During the build phase, the files located in `batch/00-billing-objects` are bundled into the target artifact according to the `assemble` mapping rule. Deployment is handled by the platform's client extension deployment mechanism, which registers both the batch processor and its associated OAuth headless application credentials with the host runtime.
 
 ## How this page connects
 
@@ -94,7 +97,7 @@ This section shows where this client extension sits in the wider system: what it
 
 ### Related pages
 
-Other pages in the same group: [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), [govcon-dashboard](./govcon-dashboard.mdx), [govcon-email-sender](./govcon-email-sender.mdx).
+Other pages in the same group: [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), [govcon-dashboard](./govcon-dashboard.mdx), [govcon-features-settings](./govcon-features-settings.mdx).
 
 Back to the [Client Extensions directory](../index.mdx).
 
@@ -105,6 +108,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Individual billing object schemas | Held in data files or the database rather than in code | `client-extensions/govcon/govcon-commerce-objects-batch/batch/00-billing-objects` |
-| OAuth client secrets and credentials | Set per environment by the deployment platform, not in the code | Deployment platform configuration |
-| Batch job scheduling, retries, and logs | Enforced by the platform rather than by this unit | Host platform batch engine and runtime logs |
+| OAuth client secrets and runtime tokens | set per environment by the deployment platform, not in the code | Platform deployment configuration |
+| Actual billing object schema definitions and CSV row formats | held in data files or the database rather than in code | `batch/00-billing-objects` directory |
+| Execution schedule and frequency of batch imports | configured at runtime or owned by another service or vendor | Platform scheduler settings |

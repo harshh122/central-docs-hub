@@ -2,85 +2,83 @@
 id: "convert-to-usd-format"
 title: "Convert to USD format"
 sidebar_position: 10
-description: "The Convert to USD format UI component formats numerical values into standard United States Dollar currency strings using chunked arithmetic transformations."
+description: "The Convert to USD format frontend fragment transforms numeric values into localized currency strings within the user interface."
 ---
 
 ## What This Unit Does
 
-The Convert to USD format component is a frontend UI element that provides currency formatting capabilities for numerical values within the application interface. It belongs to the common-fragment collection and exists to ensure consistent presentation of monetary amounts across user-facing dashboards and views. Users benefit from this component when viewing financial data, as raw numbers are automatically transformed into readable USD currency strings.
+The Convert to USD format unit is a reusable frontend fragment belonging to the common-fragment collection. It provides a specific capability for formatting raw numeric data into standard United States Dollar currency representations within user-facing views. This ensures that users see consistent, readable financial amounts across various pages and components.
 
-The unit relies on a core formatting function located in `fragments/common-fragment/convert-to-usd-format/index.js`, supported by structural layout and configuration files including `index.html`, `index.css`, `fragment.json`, and `configuration.json`. It deliberately focuses solely on string transformation and formatting, leaving data persistence, API retrieval, and international currency conversions to other modules or services.
+This unit exists to standardize currency presentation without requiring repeated formatting logic across different pages. It sits within the frontend layer of the application, where UI components rely on it to display prices, totals, and financial metrics. Other UI elements in the repository, such as [Cards](./cards.mdx) and [Dashboard](./dashboard.mdx), can incorporate this formatting logic to maintain visual consistency.
+
+At a glance, the unit works by taking an input number, parsing it, rounding it, and splitting the integer portions into thousands groups separated by formatting characters. It operates entirely on the client side as part of the frontend asset bundle. It deliberately leaves complex multi-currency conversions, exchange rate lookups, and server-side financial calculations to backend services or dedicated internationalization libraries.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    UI["Host Page / UI Container"] -->|loads| Script["index.js (convertToUSDFormat)"]
-    Script -->|parses| Parse["parseFloat"]
-    Parse -->|rounds| MathOps["Math.abs & Math.round"]
-    MathOps -->|slices & joins| ArrayOps["temparray operations"]
-    ArrayOps -->|returns| Output["USD Formatted String"]
+    Input["Input Number"] --> Parse["parseFloat"]
+    Parse --> Round["Math.round & Math.abs"]
+    Round --> Convert["toString & slice"]
+    Convert --> Buffer["temparray.unshift"]
+    Buffer --> Output["temparray.join"]
 ```
 
-1. **Host Page / UI Container**: The parent interface invokes the formatting script when monetary figures require display.
-2. **index.js (convertToUSDFormat)**: The primary JavaScript entry point receives the raw input number.
-3. **parseFloat**: Converts the incoming value into a usable floating-point number.
-4. **Math.abs & Math.round**: Prepares the absolute integer value for digit grouping.
-5. **temparray operations**: Slices the string representation into three-digit chunks separated by thousand separators using array unshift and join methods.
-6. **Output**: Returns the final formatted currency string to the UI.
+1. **Input Number**: Accepts raw numeric input passed into the formatting function.
+2. **parseFloat**: Converts the input value into a floating-point number.
+3. **Math.round & Math.abs**: Determines the absolute value and rounds the number to the nearest integer.
+4. **toString & slice**: Converts the rounded number to a string and extracts digit groups.
+5. **temparray.unshift**: Prepends digit chunks into a temporary working array.
+6. **temparray.join**: Joins the array elements using thousand separators to produce the final string.
 
 ## How It Is Built
 
-The unit is structured around a single JavaScript module that houses the formatting logic, accompanied by standard styling and configuration descriptors. 
+The implementation resides in `fragments/common-fragment/convert-to-usd-format/index.js` alongside configuration and styling files. The folder structure contains `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`.
 
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-    Config["configuration.json"] --> Frag["fragment.json"]
-    Frag --> Html["index.html"]
-    Html --> Css["index.css"]
-    Css --> Js["index.js"]
-```
+### The `convertToUSDFormat` Function
 
-### Core Components and Files
+The core logic is encapsulated within the `convertToUSDFormat` function, which accepts a single parameter named `number`. It invokes several standard JavaScript math and array methods to manipulate the numeric string representation.
 
-- **`fragments/common-fragment/convert-to-usd-format/index.js`**: Contains the `convertToUSDFormat` function, which executes the numeric parsing, rounding, absolute value extraction, and chunk-based string joining.
-- **`fragment.json` and `configuration.json`**: Define metadata and configurable properties for the fragment within the frontend architecture.
-- **`index.html` and `index.css`**: Provide the markup structure and presentation styling for the component.
-
-## When It Runs
+The function first calls `parseFloat(number)` to ensure the input is treated as a numerical value. It then evaluates `Math.abs(Math.round(number)).toString()` to obtain the absolute rounded integer string. Through repeated slicing and array manipulation using `integer.slice(-3)`, `temparray.unshift`, and `temparray.join`, it segments the digits into thousand-separated blocks.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant UI as UI Component
-    participant FN as convertToUSDFormat
-    participant JS as Math & Array Built-ins
-    UI->>FN: Pass raw numeric value
-    FN->>JS: parseFloat(number)
-    JS-->>FN: Return float
-    FN->>JS: Math.abs(Math.round(number))
-    JS-->>FN: Return absolute integer string
-    FN->>JS: temparray operations (slice, unshift, join)
-    JS-->>FN: Return chunked string
-    FN-->>UI: Return USD formatted string
+    participant UI as Host Component
+    participant Func as convertToUSDFormat
+    participant Math as Standard Math & Array
+    UI->>Func: Pass numeric value
+    Func->>Math: parseFloat and Math.round
+    Math-->>Func: Return rounded integer
+    Func->>Math: Slice and unshift into temparray
+    Math-->>Func: Return grouped segments
+    Func->>Math: temparray.join(thousandseparater)
+    Math-->>Func: Return formatted string
+    Func-->>UI: Render USD currency string
 ```
 
-1. **UI Component** passes a raw numeric value into the formatting function during render or update cycles.
-2. **convertToUSDFormat** normalizes the input using `parseFloat` and prepares the integer string via `Math.abs` and `Math.round`.
-3. **Math & Array Built-ins** execute chunking operations on the string representation using slice and unshift methods before joining them with separators.
-4. **convertToUSDFormat** returns the completed USD-formatted string back to the calling interface.
+1. **Host Component to convertToUSDFormat**: The host component invokes the function with a raw number.
+2. **parseFloat and Math.round**: The function normalizes and rounds the numeric input.
+3. **Return rounded integer**: The math library returns the absolute integer string.
+4. **Slice and unshift**: The function slices groups of three digits and prepends them to the temporary array.
+5. **Return grouped segments**: The array accumulates the separated digit chunks.
+6. **temparray.join**: The array joins the chunks with separator characters.
+7. **Render USD currency string**: The final formatted string returns to the caller for display.
+
+## When It Runs
+
+This fragment executes whenever a parent component or view needs to render a monetary figure in USD format. It acts synchronously when called during the rendering lifecycle of the host page or component. It does not maintain independent lifecycle hooks or background timers.
 
 ## Dependencies and Data
 
-The component operates as a self-contained client-side utility function and does not invoke external backend endpoints or services directly. It shares the frontend ecosystem with related UI components and fragment directories such as [Associated entries](./associated-entries.mdx), [Business Types](./business-types.mdx), [Cards](./cards.mdx), [Common Functions](./common-functions.mdx), [Comparison Image](./comparison-image.mdx), [Confirmation Before Removal](./confirmation-before-removal.mdx), [ContactFormSubmit](./contactformsubmit.mdx), [Convert to US date format](./convert-to-us-date-format.mdx), [Cookie Floating Icon](./cookie-floating-icon.mdx), and [Dashboard](./dashboard.mdx). Navigation back to the main directory is available via the [Fragments directory](../index.mdx).
+This fragment is a self-contained client-side script and does not execute direct backend API calls through `callsEndpoints`. It operates entirely on data supplied locally by its parent components, such as [Dashboard](./dashboard.mdx) or [Cards](./cards.mdx). It relates to other UI elements in the [Fragments directory](../index.mdx) and shares workspace conventions with sibling items like [Convert to US date format](./convert-to-us-date-format.mdx) and [Common Functions](./common-functions.mdx).
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| None | This fragment performs local client-side string formatting only and does not issue HTTP requests. | N/A | N/A |
+| No external endpoints | This unit performs pure client-side string and number manipulation without network requests. | None | Not applicable |
 
 ## Build and Deployment
 
-The unit is packaged as part of the frontend fragment repository. It is built using standard asset compilation tooling defined at the repository root and deployed via fragment descriptor files (`fragment.json`) that register the component for runtime use in the host application interface.
+The unit is packaged as part of the frontend fragment collection defined by its `fragment.json` and `configuration.json` descriptors. During the build process, the platform bundles `index.js`, `index.html`, and `index.css` for deployment to the runtime frontend environment. Developers can test and modify the formatting logic locally within the fragment directory structure.
 
 ## How this page connects
 
@@ -99,5 +97,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Styling themes and CSS variables | Defined globally by the host application design system rather than inside the fragment code. | `fragments/common-fragment/convert-to-usd-format/index.css` |
-| Fragment metadata and registration properties | Managed through static descriptor files processed at build time. | `fragments/common-fragment/convert-to-usd-format/fragment.json` |
+| Localization rules and currency symbols | Defined by user locale settings and platform localization configuration rather than this formatting script. | [Business Types](./business-types.mdx) |
+| Parent component data fetching | Data sources and API endpoints supplying the raw numbers are owned by individual dashboard and card modules. | [Dashboard](./dashboard.mdx) |

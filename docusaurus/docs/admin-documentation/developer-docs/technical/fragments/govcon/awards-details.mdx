@@ -2,109 +2,97 @@
 id: "awards-details"
 title: "awards-details"
 sidebar_position: 2
-description: "The awards-details fragment provides an interactive award view with tabs, data tables, and asynchronous API calls for government contracting data."
+description: "The awards-details fragment renders government contracting award records, handles view navigation, and fetches vendor, agency, and sub-award data via client-side scripts."
 ---
 
 ## What This Unit Does
 
-The `awards-details` fragment renders an interactive award inspection page within the `govcon` collection, giving users comprehensive visibility into federal awards, funding agencies, and vendor details. It provides user interface views for award overviews, transaction histories, financial amounts, and federal accounts, switching between them dynamically via DOM manipulation and view-visibility handlers.
+The `awards-details` fragment is a user interface building block within the `govcon` collection that presents comprehensive information regarding government contracting awards. Users can inspect award overviews, examine transaction histories, review award amounts, navigate federal account breakdowns, and check recompete existence across connected services. 
 
-It exists to serve government contracting professionals who need to inspect detailed award records, review sub-award listings via data tables, and evaluate recompete opportunities without leaving the workspace. It relies on jQuery for DOM selectors and animations, native `fetch` wrappers for asynchronous endpoint communication, and DataTables for rendering tabular sub-award data.
+It exists to give procurement professionals and analysts a unified view of a specific prime award, integrating vendor details, awarding and funding agency metadata, and sub-award listings into a single page layout. The unit operates as a client-side JavaScript bundle (`fragments/govcon/awards-details/index.js`) that binds to DOM elements, manipulates view visibility, and executes asynchronous requests against backend endpoints and portal modules.
 
-The fragment coordinates several core functions: view-switching functions (`showAwardOverview`, `showTransactionHistory`, `showAwardAmount`, `showFederalAccounts`, `showAwardSection`), asynchronous data loaders (`createInfoIcon`, `createAgencyIcon`, `createFundingAgencyIcon`, `createSubAwardList`), and business type formatters (`renderBusinessTypeAsync`). It leaves backend data persistence, authentication token generation, and core data storage to external services and platform modules such as [nl-business-development](../../modules/govcon360/nl-business-development.mdx).
+It does not manage server-side persistence or authorization directly; instead, it relies on the host platform environment for user sessions and authenticates its outbound API requests using runtime configuration variables such as `apiBaseUrl` and `portalURL`.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph UI["Awards Details UI"]
-        Overview["Overview View"]
-        Transactions["Transactions View"]
-        Amount["Award Amount View"]
-        Accounts["Federal Accounts View"]
-    end
-    subgraph Logic["Fragment Functions"]
-        ShowOverview["showAwardOverview()"]
-        ShowTx["showTransactionHistory()"]
-        ShowAmt["showAwardAmount()"]
-        ShowAcct["showFederalAccounts()"]
-    end
-    UI -->|triggers| Logic
-    Logic -->|toggles visibility| UI
+    UI["Awards Details UI"] --> Nav["View Navigation Functions"]
+    UI --> Async["Async Data Loaders"]
+    Async --> VendorAPI["Vendor API"]
+    Async --> AgencyAPI["Agency API"]
+    Async --> SubAwardAPI["Sub-Awards API"]
+    Async --> RecompeteAPI["nl-business-development Module"]
 ```
 
-The diagram above illustrates how the user interface views connect to the fragment's display functions. When a user selects a tab or navigation link, the corresponding function hides inactive views, displays the target section, and applies active CSS classes to the navigation menu.
+1. **Awards Details UI**: The entry point rendered inside the host container, exposing sections for overview, transactions, award amounts, and federal accounts.
+2. **View Navigation Functions**: Functions such as `showAwardOverview`, `showTransactionHistory`, `showAwardAmount`, and `showFederalAccounts` toggle DOM container visibility and update menu states.
+3. **Async Data Loaders**: Functions like `createInfoIcon`, `createAgencyIcon`, `createFundingAgencyIcon`, and `createSubAwardList` fetch and populate contextual metadata.
+4. **External and Module APIs**: Endpoints serving vendor details, agency metadata, sub-award data tables, and recompete existence checks via [nl-business-development](../../modules/govcon360/nl-business-development.mdx).
 
 ## How It Is Built
 
-The fragment is structured around a central JavaScript bundle located at `fragments/govcon/awards-details/index.js`. It combines DOM-manipulation handlers, asynchronous fetch operations, and table initialization routines.
+The implementation relies on jQuery-based DOM manipulation, DataTables for tabular sub-award listings, and asynchronous `fetch` calls. Below is a structural breakdown of the primary functions defined in the script.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph Bundle["awards-details/index.js"]
-        Views["View Switchers & Animators"]
-        Icons["Icon and Entity Loaders"]
-        Table["Sub-Award DataTable"]
-        API["API Interactions"]
-    end
-    Views -->|updates DOM| DOMNode["DOM Elements"]
-    Icons -->|fetches detail| API
-    Table -->|renders rows| DOMNode
-    API -->|HTTP GET/POST| Backend["External & Module Endpoints"]
+    Script["index.js"] --> NavFns["Navigation: showAwardOverview, showTransactionHistory, showAwardAmount, showFederalAccounts, showAwardSection"]
+    Script --> RenderFns["Rendering: renderBusinessTypeAsync"]
+    Script --> IconFns["Metadata Icons: createInfoIcon, createAgencyIcon, createFundingAgencyIcon"]
+    Script --> TableFns["Data Tables: createSubAwardList"]
 ```
 
-### View Switchers and Navigation
+### Navigation and View Management
+- **`showAwardOverview`**: Hides transaction, award amount, and federal account views, displays the overview container, and updates navigation links and dropdown active states.
+- **`showTransactionHistory`**: Hides overview, award amount, and federal account views, displays the transaction container, and highlights the transaction navigation link.
+- **`showAwardAmount`**: Hides other primary sections, displays the award amount view container, and activates the award amount menu link.
+- **`showFederalAccounts`**: Hides other views, displays the federal account container, invokes `window.refreshSidebarOffsets`, and triggers `loadFederalAccounts`.
+- **`showAwardSection`**: Accepts an `element` parameter, extracts its `href` attribute, calls `showAwardOverview`, updates active classes, and animates page scrolling to the target offset using `$('html, body').stop().animate`.
 
-Functions such as `showAwardOverview`, `showTransactionHistory`, `showAwardAmount`, and `showFederalAccounts` manage visibility across the main sections by toggling CSS classes and calling jQuery hide/show routines. `showAwardSection` accepts a target element, determines its href attribute, activates the overview container, and animates smooth scrolling to the target offset using `$("html, body").stop().animate`.
-
-### Asynchronous Data Loaders
-
-`createInfoIcon`, `createAgencyIcon`, and `createFundingAgencyIcon` execute asynchronous HTTP GET requests using `fetch` to retrieve vendor and agency metadata based on Unique Entity Identifiers (`uei`) or organization keys (`org_key`). If requests fail or return missing data, they log warnings via `console.warn` or errors via `console.error` and update fallback DOM containers.
-
-### Sub-Award DataTable Integration
-
-`createSubAwardList` initializes and destroys DataTables instances on `#subAwardsTable`. It sends an asynchronous HTTP POST request to retrieve paginated sub-award records filtered by prime award identifiers and sorting parameters, handling table recreation cycles securely within `try/catch` blocks.
+### Rendering and Metadata Icons
+- **`renderBusinessTypeAsync`**: Accepts a `codes` parameter, resets the business type container to `"-"`, resolves business type names via `window.getBusinessTypeName`, and calls `window.getBusinessTypes`.
+- **`createInfoIcon`**: An asynchronous function taking `recipientUei`. It performs a `GET` request to `apiBaseUrl + "/api/vendor/v1/detail?uei=" + recipientUei`, parses JSON data, and toggles vendor card visibility or displays `.noRecordsForVendor` on failure.
+- **`createAgencyIcon`**: An asynchronous function taking `orgKey`. It queries `apiBaseUrl + "/api/agency/v1/detail?org_key=" + orgKey` to populate `#agencyName` with an info circle modal trigger or logs errors via `console.error`.
+- **`createFundingAgencyIcon`**: An asynchronous function taking `orgKey`. It queries `apiBaseUrl + "/api/agency/v1/detail?org_key=" + orgKey` to populate `#fundingAgencyName` with funding office modal triggers.
+- **`createSubAwardList`**: An asynchronous function taking `generatedUniqueAwardId`. It clears and destroys existing DataTables instances on `#subAwardsTable` before initializing a new DataTable configured with scroll and processing options.
 
 ## When It Runs
-
-When a user loads the `awards-details` fragment page, the hosting portal container executes the initialization scripts, binding click listeners to navigation links and dropdown menus. 
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
     participant User as User / Browser
     participant Frag as awards-details Fragment
-    participant API as External / Module APIs
-    User->>Frag: Navigates to award details page
-    Frag->>Frag: Binds view switchers & navigation
-    Frag->>API: Fetches vendor, agency & sub-award data
-    API-->>Frag: Returns JSON payloads
-    Frag->>Frag: Renders DataTables & dynamic icons
-    Frag-->>User: Displays fully interactive award dashboard
+    participant ExtAPI as External API / Module
+    
+    User->>Frag: Load fragment and trigger view change
+    Frag->>Frag: Execute navigation function (e.g. showAwardOverview)
+    Frag->>ExtAPI: Fetch vendor, agency, or sub-award details
+    ExtAPI-->>Frag: Return JSON payload
+    Frag->>User: Render icons, tables, and modal triggers
 ```
 
-1. The browser loads the fragment and executes the main script bundle.
-2. View-switching functions attach to navigation menu items, allowing instant switching between overview, transactions, award amounts, and federal accounts.
-3. Asynchronous icon and detail creators fire parallel HTTP requests to fetch vendor details, agency names, and sub-award listings.
-4. The fragment populates DataTables and updates DOM elements with fetched metadata, presenting the complete award dashboard to the user.
+1. **User / Browser**: The user interacts with the page navigation or views award records, triggering event handlers defined in `index.js`.
+2. **awards-details Fragment**: Executes view toggle functions to show or hide DOM sections (`#overviewView`, `#transactions`, `#awardAmountView`, `#federalAccountsView`) and initiates asynchronous data fetches.
+3. **External API / Module**: Processes requests for vendor details, agency keys, sub-awards, or recompete existence checks and returns JSON payloads.
 
 ## Dependencies and Data
 
-The fragment interacts with multiple external services and module endpoints to populate its views and verify business conditions. 
+The fragment communicates with external REST endpoints and internal platform modules to populate its views and interactive components.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| vendor detail API | Retrieves vendor metadata and address information for recipient UEI | GET `apiBaseUrl + "/api/vendor/v1/detail?uei=" + recipientUei` | external service |
-| agency detail API | Retrieves agency and funding office descriptions using organization keys | GET `apiBaseUrl + "/api/agency/v1/detail?org_key=" + orgKey` | external service |
-| subawards API | Fetches paginated sub-award records for the prime award | POST `apiBaseUrl + /api/award/v1/subawards?page=${page}&limit=${safeLength}` | external service |
-| dynamic resource loader | Loads federal accounts and award amounts via runtime URLs | GET `(dynamic)` | endpoint built at runtime |
-| recompete existence API | Checks recompete status and existence for generated unique award IDs | POST `portalURL + "/o/nl-recompetes/v1.0/recompetes/existence?p_auth=" + encodeURIComponent(authToken)` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| External Vendor API | Fetches vendor details based on recipient UEI for vendor cards and info icons | GET `apiBaseUrl + "/api/vendor/v1/detail?uei=" + recipientUei` | external service |
+| External Agency API | Retrieves organization metadata for awarding and funding agencies | GET `apiBaseUrl + "/api/agency/v1/detail?org_key=" + orgKey` | external service |
+| External Sub-Awards API | Populates the sub-awards data table with paginated records | `POST apiBaseUrl + /api/award/v1/subawards?page=${page}&limit=${safeLength}` | external service |
+| Dynamic Endpoint Loader | Loads custom award amounts and federal accounts via dynamically constructed URLs | GET `(dynamic)` | endpoint built at runtime |
+| [nl-business-development](../../modules/govcon360/nl-business-development.mdx) | Checks recompete existence for generated unique award IDs | POST `portalURL + "/o/nl-recompetes/v1.0/recompetes/existence?p_auth=" + encodeURIComponent(authToken)` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
 
-The fragment also maintains sibling relationships with other UI units in the `govcon` collection, including [contract-vehicle-details](./contract-vehicle-details.mdx), [datatable](./datatable.mdx), [DatatableList](./datatablelist.mdx), and [vendor-details](./vendor-details.mdx), and shares a copy relationship with [Awards-details (govcon-market-intelligence)](../govcon-market-intelligence/awards-details.mdx).
+It shares context with sibling fragments in the `govcon` collection, including [contract-vehicle-details](./contract-vehicle-details.mdx), [datatable](./datatable.mdx), [DatatableList](./datatablelist.mdx), and [vendor-details](./vendor-details.mdx). It also shares lineage with the [Awards-details (govcon-market-intelligence)](../govcon-market-intelligence/awards-details.mdx) duplicate copy. Developers should consult the [Fragments directory](../index.mdx) for structural context.
 
 ## Build and Deployment
 
-The fragment is authored as a vanilla JavaScript client fragment packaged within the `govcon` collection directory. It relies on standard browser fetch APIs, jQuery, and DataTables libraries loaded in the host portal runtime environment. It references shared styling and layout structures defined by the parent portal.
+The fragment is packaged as a static client-side resource within the `govcon` collection. It relies on runtime injection of global variables (`apiBaseUrl`, `portalURL`, `authToken`) provided by the hosting portal environment. Changes to its script file are automatically loaded by the platform frontend runtime without requiring backend service recompilation.
 
 ## How this page connects
 
@@ -150,6 +138,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| API Gateway routing and CORS policies | Handled by the platform deployment gateway rather than fragment code | Platform deployment configuration |
-| Authentication token issuance and lifecycle | Managed by the host identity provider and session storage | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
-| CSS styling and theme variables | Defined in parent portal stylesheets and global theme bundles | [Fragments directory](../index.mdx) |
+| Authentication tokens and portal URLs | set per environment by the deployment platform, not in the code | portal configuration and session handlers |
+| Backend API implementations | handled by a different module (name and link it) | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| DataTable styling and pagination options | held in data files or the database rather than in code | [datatable](./datatable.mdx) |

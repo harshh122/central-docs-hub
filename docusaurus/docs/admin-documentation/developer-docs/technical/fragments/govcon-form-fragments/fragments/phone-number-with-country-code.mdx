@@ -2,93 +2,105 @@
 id: "phone-number-with-country-code"
 title: "Phone Number with Country Code"
 sidebar_position: 4
-description: "This page explains how the Phone Number with Country Code fragment provides an interactive telephone input with a searchable country code dropdown."
+description: "This page explains the Phone Number with Country Code input fragment, its local script functions, and its backend address endpoint integration."
 ---
 
 ## What This Unit Does
 
-The `Phone Number with Country Code` fragment is a form component that provides users with an interactive telephone input coupled with a searchable country code selection dropdown. It enables form submitters to pick their international dialing code cleanly before entering their phone number, ensuring that structured contact data is captured correctly. 
+The Phone Number with Country Code input fragment provides users with an interactive form component combining a country code selector dropdown and a telephone number input field. It renders inside form views within the `govcon-form-fragments` collection, allowing users to select their country of residence or phone prefix and enter their phone number with proper formatting and validation state.
 
-It exists within the `govcon-form-fragments` collection to support specialized government contracting forms that require strict international formatting and address validation standards. It sits in the frontend layer of the platform, interacting directly with platform address services to populate its options.
+This unit exists to standardize telephone input collection across forms, ensuring that country dialing codes and local phone numbers are captured cleanly. It sits within the frontend presentation layer of the platform, leveraging browser storage for caching country data and making direct asynchronous calls to backend address services when fresh data is needed.
 
-The unit works by initializing local state, managing dropdown visibility, filtering country lists on the fly, and caching responses locally to optimize performance. It relies on standard browser APIs alongside asynchronous calls to retrieve country datasets. It does not handle backend form persistence or server-side validation directly, leaving those responsibilities to the surrounding form submission wrapper and backend endpoints.
+The fragment works through a client-side JavaScript controller (`index.js`) that manages dropdown states, keyboard navigation, caching, and DOM population, backed by HTML structure (`index.html`) and styling (`index.css`). It relies on local caching mechanisms to avoid redundant network requests for country lists.
+
+This unit deliberately avoids handling server-side form submission persistence, server-side validation rules, or global state management outside its own local DOM scope, leaving those responsibilities to the host form container and backend submission handlers.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    UI["Fragment DOM (index.html/js)"] -->|loads via async fetch| API["/o/headless-admin-address/v1.0/countries"]
-    UI -->|reads/writes cache| LS["Browser localStorage"]
-    UI -->|updates values| Form["Parent Form Input"]
+    HTML["index.html Structure"] --> JS["index.js Controller"]
+    CSS["index.css Styles"] --> HTML
+    JS --> Cache["Browser localStorage"]
+    JS --> API["GET /o/headless-admin-address/v1.0/countries"]
 ```
 
-1. The user loads the form page containing the fragment, which triggers `loadCountries`.
-2. The `loadCountries` function checks browser `localStorage` for a cached country list; if absent or expired, it fetches fresh data from the platform address endpoint.
-3. The retrieved list is parsed, populated into the DOM via `populateSelect`, and cached locally.
-4. User interactions such as opening the dropdown or typing a query trigger local filtering functions (`renderCountryOptions`, `setFocusedIndex`) to update the UI instantly.
+The diagram above illustrates the static structure of the fragment files and their runtime touchpoints. The `index.js` controller interacts with the local DOM structure (`index.html`), applies styles (`index.css`), caches payloads in browser `localStorage`, and fetches address data from the backend endpoint.
 
 ## How It Is Built
 
-The fragment is structured around a central JavaScript controller in `fragments/govcon-form-fragments/fragments/phone-number-with-country-code/index.js`, accompanied by markup in `index.html`, styling in `index.css`, and metadata in `configuration.json` and `fragment.json`.
+The fragment is organized around a primary script file that exports functions handling user interaction, dropdown visibility, option filtering, and data loading. 
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart LR
-    subgraph Controller["Fragment JavaScript Controller"]
-        LC[loadCountries] --> PS[populateSelect]
-        OD[openDropdown] --> RO[renderCountryOptions]
-        OD --> SFI[setFocusedIndex]
-        SC[selectCountry] --> UHV[updateHiddenValue]
-        SC --> CD[closeDropdown]
-    end
+flowchart TD
+    Load["loadCountries"] --> Cache{Cached Data Valid?}
+    Cache -- Yes --> Populate["populateSelect"]
+    Cache -- No --> Fetch["fetch(/o/headless-admin-address/v1.0/countries)"]
+    Fetch --> Populate
+    Populate --> Select["selectCountry"]
+    UserAction["User Interaction"] --> Open["openDropdown"]
+    Open --> Render["renderCountryOptions"]
+    Render --> Focus["setFocusedIndex"]
 ```
 
-### Core Functions and Responsibilities
+The flow above outlines how country data enters the component through either local cache retrieval or a remote fetch request, followed by rendering and selection routines.
 
-- `loadCountries`: An asynchronous function that manages caching via `localStorage.getItem` and fetches fresh country records from the headless address endpoint using `fetch`.
-- `openDropdown` and `closeDropdown`: Manage the CSS classes and `aria-expanded` attributes on the trigger and dropdown container elements to show or hide the country list.
-- `renderCountryOptions`: Filters the master list of countries using `allCountries.filter` based on the user's search query and renders matching options into the list view.
-- `setFocusedIndex` and `getFocusedOption`: Handle keyboard navigation within the dropdown, clamping indices with `Math.max` and `Math.min` while calling `target.scrollIntoView`.
-- `selectCountry` and `updateHiddenValue`: Synchronize the chosen country code with the hidden form inputs and trigger cleanup via `closeDropdown`.
+### Script Functions and Responsibilities
+
+The JavaScript controller implements several distinct functions to manage the UI state and data flow.
+
+- `loadCountries` is an asynchronous function that checks `localStorage` for cached country data, falls back to a network `fetch` request against the address endpoint when necessary, and populates the select list.
+- `openDropdown` adds open CSS classes, sets ARIA attributes, triggers `renderCountryOptions`, and calculates the currently selected option index.
+- `closeDropdown` removes open CSS classes and updates ARIA attributes to collapse the dropdown menu.
+- `setFocusedIndex` clamps the active index between zero and the total option count, updates CSS focus classes, and scrolls the target option into view.
+- `renderCountryOptions` filters the master country list against a search query and updates the rendered DOM nodes.
+- `selectCountry` invokes `updateHiddenValue` and `closeDropdown` when a user picks a country entry.
+- `updateHiddenValue` reads text content from the dial code display and phone input value to synchronize form values.
+- `loadFallback` selects a default country when primary loading strategies fail.
+- `getFocusedOption` queries the country list DOM elements to return the currently focused option node.
+- `populateSelect` iterates over the country dataset to build selection options.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant User as User / DOM
-    participant JS as Controller (index.js)
-    participant Cache as localStorage
-    participant Endpoint as Headless API
-    User->>JS: Page load / Component mount
-    JS->>Cache: Check cached countries
-    alt Cache valid
-        Cache-->>JS: Return cached JSON
+    participant User as User
+    participant Script as index.js
+    participant Storage as localStorage
+    participant API as headless-admin-address
+
+    User->>Script: Mount fragment
+    Script->>Storage: getItem(CACHE_KEY)
+    alt Cache exists and valid
+        Storage-->>Script: Return cached countries
     else Cache missing or expired
-        JS->>Endpoint: GET /o/headless-admin-address/v1.0/countries
-        Endpoint-->>JS: Return country array
-        JS->>Cache: Store new cache
+        Script->>API: GET /o/headless-admin-address/v1.0/countries
+        API-->>Script: Return country list JSON
+        Script->>Storage: Store cached countries
     end
-    JS-->>User: Render country options & set default
+    Script->>Script: populateSelect(countries)
+    User->>Script: Click country trigger
+    Script->>Script: openDropdown()
+    User->>Script: Enter phone number
+    Script->>Script: updateHiddenValue()
 ```
 
-1. The component mounts when rendered in a form page, immediately executing `loadCountries`.
-2. The controller checks `localStorage` to see if a valid country dataset is already available.
-3. If the cache misses, a `GET` request is sent to the headless address endpoint; upon success, the data is mapped and stored back into `localStorage`.
-4. The default country is selected via `selectCountry`, setting up the initial display state for the user.
+The sequence above details the initialization and user interaction lifecycle. Upon mounting, the script inspects browser storage for cached countries. If absent or expired, it queries the backend address API before populating the DOM. Subsequent user interactions trigger dropdown opening and value synchronization.
 
 ## Dependencies and Data
 
-The fragment interacts with external platform services and relies on sibling UI fragments within the same collection.
+The fragment communicates with the backend platform to retrieve localized country lists and dialing codes.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| Headless Address Service | Fetches the complete list of international country codes and names for the dropdown selection. | `GET /o/headless-admin-address/v1.0/countries?pageSize=300&sort=name:asc` | headless-admin-address |
+| headless-admin-address | Retrieves the complete list of countries and dialing codes for the dropdown selector. | GET `/o/headless-admin-address/v1.0/countries?pageSize=300&sort=name:asc` | headless-admin-address |
 
-The fragment also maintains navigation links to sibling frontend components in the [Fragments directory](../../index.mdx), including [Custom CheckBox](./custome-checkbox.mdx), [Input Suggestion Disabler](./input-suggestion-disabler.mdx), [Pick List DropDown](./pick-list-dropdown.mdx), [Select Date And Time](./select-date-and-time.mdx), [Text area](./text-area.mdx), and [Validated Text Input](./validated-text-input.mdx).
+Beyond the backend endpoint, the unit interacts with browser `localStorage` for caching and relies on sibling form fragments within the collection to provide complementary input controls. Developers can review related components such as [Custom CheckBox](./custome-checkbox.mdx), [Input Suggestion Disabler](./input-suggestion-disabler.mdx), [Pick List DropDown](./pick-list-dropdown.mdx), [Select Date And Time](./select-date-and-time.mdx), [Text area](./text-area.mdx), and [Validated Text Input](./validated-text-input.mdx).
 
 ## Build and Deployment
 
-The unit is packaged as a standard platform fragment bundle containing its descriptor (`fragment.json`), configuration (`configuration.json`), and asset files (`index.html`, `index.css`, `index.js`). It is deployed as part of the `govcon-form-fragments` collection and rendered dynamically inside host pages managed by the platform frontend runtime.
+The unit is packaged as a frontend fragment directory containing `fragment.json`, `configuration.json`, `index.html`, `index.css`, and `index.js`. It is deployed via the platform's fragment management tooling into the `govcon-form-fragments` collection. Navigation back to the parent directory is available through the [Fragments directory](../../index.mdx) link.
 
 ## How this page connects
 
@@ -124,5 +136,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| API authentication headers and CORS policies | Enforced by the platform gateway rather than by this unit | nl-keycloak |
-| Form submission handling and validation rules | Handled by the parent form container and backend modules | [Validated Text Input](./validated-text-input.mdx) |
+| Endpoint authentication headers | Set per environment by the deployment platform, not in the code | headless-admin-address |
+| Form container validation rules | Handled by a different module | [Validated Text Input](./validated-text-input.mdx) |
+| Fragment packaging and export metadata | Held in data files or the database rather than in code | `fragment.json` and `configuration.json` |

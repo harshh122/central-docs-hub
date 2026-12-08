@@ -2,93 +2,90 @@
 id: "vendor-details"
 title: "Vendor Details"
 sidebar_position: 70
-description: "The Vendor Details frontend fragment provides market intelligence and partner account management for government contracting vendors."
+description: "The Vendor Details frontend fragment provides market intelligence and account partnership management capabilities for government contracting vendors."
 ---
 
 ## What This Unit Does
 
-The Vendor Details frontend component provides market intelligence and partner account management for government contracting vendors within the market intelligence collection. Users view detailed vendor profiles, examine spending charts over time, format certification dates, and manage business relationships by adding or removing partners and accounts directly from the interface.
+The Vendor Details frontend component provides market intelligence and account partnership management capabilities within the government contracting platform. Users can view vendor profiles, analyze spending over time, format certification dates, inspect taxonomies and NAICS data, and manage partnership or account relationships directly from the interface. It serves market intelligence users who research vendors and manage business development pipelines.
 
-It sits within the frontend layer as a reusable UI fragment, serving end users who browse government contracting data. It relies on standard browser APIs, platform headless services, and backend modules to fetch market intelligence data and persist partner relationships.
-
-The fragment coordinates its features through a central script (`fragments/govcon-market-intelligence/vendor-details/index.js`), which handles DOM manipulation, event listeners, and asynchronous API calls. It leaves session management, authentication token injection, and raw database storage to the platform and backend services rather than handling security policies internally.
+The unit relies on several browser-based scripts and DOM interactions to render dynamic rows, handle click events for adding or removing partner accounts, and fetch data asynchronously. It leaves platform-level authentication token management and commerce administrative services to the underlying host portal and its modules.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-    UI["Vendor Details Fragment"] -->|POST account| Platform["headless-commerce-admin-account"]
-    UI -->|POST existence check| Mod["nl-business-development"]
-    UI -->|GET spending chart| Ext["External Spending API"]
-    UI -->|Dynamic requests| Dyn["Runtime Endpoints"]
+flowchart LR
+    UI["Vendor Details Fragment"] -->|adds partner| AccountAPI["headless-commerce-admin-account"]
+    UI -->|checks existence| BusDev["nl-business-development"]
+    UI -->|loads spending chart| SpendingAPI["External Spending Service"]
+    UI -->|removes account| DynamicDelete["Dynamic Endpoint"]
+    UI -->|checks status| DynamicCheck["Dynamic Endpoint"]
 ```
 
-1. The user interacts with the Vendor Details UI fragment to view profiles or trigger partnership actions.
-2. The component dispatches REST requests to platform endpoints like `headless-commerce-admin-account` or backend modules like [nl-business-development](../../modules/govcon360/nl-business-development.mdx).
-3. Analytics and spending over time are retrieved from external spending services using vendor unique entity identifiers (UEIs).
-4. Dynamic endpoints handle removal and verification flows at runtime based on user actions.
+- **Vendor Details Fragment**: The central UI component (`fragments/govcon-market-intelligence/vendor-details/index.js`) managing user interactions and API calls.
+- **headless-commerce-admin-account**: Platform service handling POST requests for partner account creation.
+- **nl-business-development**: Backend module handling account relationship existence checks via `../../modules/govcon360/nl-business-development.mdx`.
+- **External Spending Service**: Provides spending trends over time based on vendor UEI and type parameters.
 
 ## How It Is Built
 
-The unit is structured around a standard fragment file bundle containing an HTML template (`index.html`), a stylesheet (`index.css`), metadata configuration files (`configuration.json`, `fragment.json`), and the primary logic script (`index.js`). 
+The unit consists of five primary files located in `fragments/govcon-market-intelligence/vendor-details`: `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. The main logic resides in `index.js`, which defines helper functions for date formatting, partner additions, account deletions, button toggling, and asynchronous data rendering.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-    Script["index.js"] -->|formatCertificationDate| DateFmt["Date Formatting"]
-    Script -->|addAsPartner & deleteAccount| AccountMgmt["Account Management"]
-    Script -->|checkAndToggleAddAsPartner| StateToggle["Button State Toggling"]
-    Script -->|success & error callbacks| DomRender["DOM Element Injection"]
+flowchart LR
+    SubDOM["DOM Container"] -->|clicks add| AddFn["addAsPartner"]
+    SubDOM -->|clicks delete| DelFn["deleteAccount"]
+    SubDOM -->|checks toggle| ToggleFn["checkAndToggleAddAsPartner"]
+    SubDOM -->|renders users| SuccessUsers["success (Account Users)"]
+    SubDOM -->|renders tax| SuccessTax["success (Taxonomy)"]
 ```
 
-### Core Functions and Handlers
+### Core Functions
 
-- `formatCertificationDate`: Accepts a date value, trims and validates it using `Number.isNaN`, and returns a formatted local date string using US English formatting (`en-US`) with short months, numeric days, and years.
-- `addAsPartner`: Takes an element reference, parses identifiers, and executes a `POST` request to create an account through the platform commerce admin API using `Liferay.authToken`.
-- `deleteAccount`: Prompts the user via `window.confirmBeforeRemoval` and executes a deletion request when confirmed.
-- `checkAndToggleAddAsPartner`: Queries account existence or status dynamically, processes the JSON response, and updates button states through `toggleAccountBtn` or displays errors using `toastr.error`.
-- `toggleAccountBtn`: Manages the `data-id` attribute and state of the partner addition button (`addAsPartner`) in the DOM.
-- Callback handlers (`success`, `error`, `onclick`) construct dynamic DOM nodes (such as rows and columns for user accounts or taxonomy details) and handle API failure logs in the console.
+- **`formatCertificationDate`**: Accepts a `value` parameter, trims and converts it, checks for NaN with `Number.isNaN`, and formats valid dates using `date.toLocaleDateString` with short month, numeric day, and numeric year settings.
+- **`addAsPartner`**: Takes an `element` parameter, parses data identifiers, and executes a `POST` request to the platform commerce accounts endpoint using `fetch` with `Liferay.authToken`.
+- **`deleteAccount`**: Accepts an `accountId`, prompts the user via `window.confirmBeforeRemoval`, and invokes a callback to remove the partner record.
+- **`checkAndToggleAddAsPartner`**: Takes a `name` parameter, queries relationship status via `fetch`, parses JSON responses, handles errors using `toastr.error`, and updates button states through `toggleAccountBtn` and `document.getElementById`.
+- **`toggleAccountBtn`**: Accepts `type` (defaulting to `"add"`) and `accountId`, retrieves the DOM element by ID, and updates `data-id` attributes accordingly.
 
 ## When It Runs
+
+The fragment initializes when loaded into the host portal page. User actions such as clicking the add partner button or the delete account button trigger asynchronous JavaScript functions that communicate with backend services.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant User as User / Browser
+    participant User as Browser User
     participant Frag as Vendor Details Fragment
-    participant API as Platform & Backend APIs
-
-    User->>Frag: Loads vendor details page
-    Frag->>API: Check account existence & load spending chart
-    API-->>Frag: Returns vendor status & spending data
-    User->>Frag: Clicks Add / Remove Partner
-    Frag->>API: POST or DELETE account relationship
-    API-->>Frag: Confirms partnership update
-    Frag->>Frag: Updates button states & DOM elements
+    participant Host as Platform / Backend
+    User->>Frag: Click Add As Partner
+    Frag->>Host: POST /o/headless-commerce-admin-account/...
+    Host-->>Frag: Return response status
+    Frag->>Frag: Toggle button state
 ```
 
-1. The user opens the Vendor Details page, triggering initial data checks and chart loading routines.
-2. The fragment queries external spending endpoints and verifies account existence against backend services.
-3. The user clicks action buttons, triggering `addAsPartner` or `deleteAccount` workflows.
-4. The fragment communicates with platform commerce and relationship endpoints, then updates the UI dynamically upon success.
+1. **User Interaction**: The user clicks an action button (such as adding a partner or deleting an account) inside the rendered HTML structure.
+2. **Event Trigger**: Event listeners invoke `addAsPartner`, `deleteAccount`, or `checkAndToggleAddAsPartner`.
+3. **API Dispatch**: The fragment performs `fetch` calls to platform endpoints, external spending APIs, or the [nl-business-development](../../modules/govcon360/nl-business-development.mdx) module.
+4. **DOM Update**: Successful responses trigger DOM element creation (`document.createElement`), class additions, and content injection into container elements like `#accountusers` and `#texonomy`.
 
 ## Dependencies and Data
 
-The component interacts with several external and platform endpoints to fetch market intelligence data and manage vendor accounts. Environment-specific base URLs and tokens are supplied by the runtime platform.
+The fragment communicates with various platform endpoints and external services to fetch and persist vendor intelligence data.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| headless-commerce-admin-account | Creates partner accounts during vendor onboarding | POST `${window.location.origin}/o/headless-commerce-admin-account/v1.0/accounts?p_auth=${Liferay.authToken}` | headless-commerce-admin-account |
-| Dynamic Endpoint | Deletes existing partner accounts | DELETE (dynamic) | endpoint built at runtime |
-| Dynamic Endpoint | Checks and toggles partner addition status | GET (dynamic) | endpoint built at runtime |
-| External Spending Service | Retrieves historical spending data over time | GET `${apiBaseUrl}/api/vendor/v1/spending-over-time?uei=${uei}&type=${type}` | external service |
-| [nl-business-development](../../modules/govcon360/nl-business-development.mdx) | Validates account relationship existence for vendors | POST `portalURL + "/o/nl-account-relationship/v1.0/account-relationships/existence?p_auth=" + encodeURIComponent(authToken)` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| Commerce Admin Account | Creates partner accounts from vendor details | `POST` `${window.location.origin}/o/headless-commerce-admin-account/v1.0/accounts?p_auth=${Liferay.authToken}` | `headless-commerce-admin-account` |
+| Dynamic Endpoint | Deletes selected partner accounts | `DELETE` `url` | `endpoint built at runtime` |
+| Dynamic Endpoint | Checks toggle status for partner addition | `GET` `url` | `endpoint built at runtime` |
+| External Service | Loads spending over time chart data | `GET` `${apiBaseUrl}/api/vendor/v1/spending-over-time?uei=${uei}&type=${type}` | `external service` |
+| [nl-business-development](../../modules/govcon360/nl-business-development.mdx) | Checks account relationship existence | `POST` `portalURL + "/o/nl-account-relationship/v1.0/account-relationships/existence?p_auth=" + encodeURIComponent(authToken)` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
 
-The fragment also maintains sibling relationships with other UI components in the market intelligence collection, such as [Accounts](./accounts.mdx), [Agency Details](./agency-details.mdx), [Awards-details](./awards-details.mdx), and [AboutUs PageForm](./aboutus-pageform.mdx). It shares design patterns with the duplicate implementation located at [vendor-details (govcon)](../govcon/vendor-details.mdx) and references the [Fragments directory](../index.mdx).
+The unit also interacts with sibling UI components and fragments such as [Accounts](./accounts.mdx), [Agency Details](./agency-details.mdx), [Awards-details](./awards-details.mdx), and the core [Fragments directory](../index.mdx). It is duplicated as [vendor-details (govcon)](../govcon/vendor-details.mdx).
 
 ## Build and Deployment
 
-The fragment is packaged as a standard Liferay frontend fragment bundle containing `fragment.json` for metadata definition and `configuration.json` for editable fields. It is compiled and deployed into the portal's fragment repository alongside other entries in the `govcon-market-intelligence` collection.
+The fragment is packaged as part of the frontend fragment collection `govcon-market-intelligence`. It includes `configuration.json` and `fragment.json` descriptors alongside standard HTML, CSS, and JavaScript assets. Deployment is managed by uploading the fragment bundle to the host portal's fragment repository.
 
 ## How this page connects
 
@@ -135,5 +132,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Authentication tokens and session lifecycle | Handled by the host portal platform rather than fragment code | Platform authentication settings |
-| Deployment configurations and environment variables | Set per environment by the deployment platform | configuration.json and fragment.json |
+| Authentication tokens and session lifecycle | Handled by the host portal platform rather than by this fragment | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| Server-side persistence of spending metrics | Owned by the external spending service API backend | `fragments/govcon-market-intelligence/vendor-details/index.js` |
+| Fragment packaging and deployment configuration | Defined in build descriptors and platform deployment pipelines | `fragment.json` |

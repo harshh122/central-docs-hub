@@ -2,66 +2,65 @@
 id: "nl-cookie-banner-web"
 title: "nl-cookie-banner-web"
 sidebar_position: 2
-description: "Explains how nl-cookie-banner-web provides localized resource bundles for the cookie banner web module."
+description: "This page explains the structure and behavior of the nl-cookie-banner-web OSGi fragment module and its localization support."
 ---
 
 ## What This Module Does
 
-The `nl-cookie-banner-web` module is an OSGi fragment located at `modules/osgi-fragments/nl-cookie-banner-web` that customizes or extends resource bundle loading for the cookie banner web interface. It provides a single custom component, `CookieWebResourceBundleLoader`, which implements `ResourceBundleLoader` to supply localized `ResourceBundle` instances for a given `Locale`.
+The `nl-cookie-banner-web` module is an OSGi fragment designed to extend and customize resource bundle loading for cookie banner functionality within the platform. It provides localized string management by wrapping and intercepting resource bundle resolution through standard OSGi services. This unit ensures that cookie consent interfaces and banners render correctly in the user's preferred language by supplying localized text bundles to the host runtime.
 
-This module exists within the `osgi-fragments` domain of the [Modules directory](../index.mdx), where it allows the platform to override or augment cookie banner text and translations without modifying the core web module directly. At a glance, it registers `CookieWebResourceBundleLoader` as an OSGi `@Component` and delegates resource bundle resolution to an injected `ResourceBundleLoader` (`_targetResourceBundleLoader`).
+Operating as an OSGi fragment, this module attaches to a host bundle to augment its classpath and services without deploying as an independent lifecycle bundle. It sits within the modular extension layer of the platform, specifically targeted by frontend and localization consumers that require translated cookie preference strings. 
 
-The module deliberately does not render UI components, manage user consent state, or handle HTTP requests. Those responsibilities remain with the host web module and the underlying portal runtime.
+At a glance, the module centers on a single Java component, `CookieWebResourceBundleLoader`, which implements the `ResourceBundleLoader` interface and delegates or decorates bundle loading through an injected target loader. It deliberately avoids managing cookie persistence or frontend rendering logic itself, leaving those responsibilities to client-side scripts and host platform components.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    Host["Host Portal Runtime"] -->|requests bundle| Loader["CookieWebResourceBundleLoader"]
-    Loader -->|delegates to| Target["_targetResourceBundleLoader"]
-    Loader -->|implements| Interface["ResourceBundleLoader"]
+    Host["Host Platform Runtime"] -->|requests bundle| Loader["CookieWebResourceBundleLoader"]
+    Loader -->|delegates via OSGi| Target["_targetResourceBundleLoader"]
 ```
 
-1. `Host` (`Host Portal Runtime`) requests a localized resource bundle for a specific `Locale`.
-2. `Loader` (`CookieWebResourceBundleLoader`) handles the request as an OSGi component implementing `Interface` (`ResourceBundleLoader`).
-3. `Loader` delegates the lookup to `Target` (`_targetResourceBundleLoader`), which is injected as a `ResourceBundleLoader` service.
+1. The Host Platform Runtime requests localization resources for a specific locale from the OSGi service registry.
+2. The `CookieWebResourceBundleLoader` intercepts or processes the request via its `loadResourceBundle` method.
+3. The loader interacts with the injected `_targetResourceBundleLoader` service to retrieve or supply the requested `ResourceBundle`.
 
 ## How It Works
 
-The internal structure of `nl-cookie-banner-web` consists of a single Java class, `CookieWebResourceBundleLoader`, in the `nl.cookie.banner.web` package. Because it is an OSGi fragment with one custom class and no generated classes, all resource bundle loading logic is centralized in that component.
-
-### CookieWebResourceBundleLoader
-
-`CookieWebResourceBundleLoader` (`modules/osgi-fragments/nl-cookie-banner-web/src/main/java/nl/cookie/banner/web/CookieWebResourceBundleLoader.java`) is annotated with `@Component` and implements `ResourceBundleLoader`. It injects `ResourceBundleLoader _targetResourceBundleLoader` and exposes `loadResourceBundle(Locale locale)`, which returns a `ResourceBundle` for the requested locale.
-
-## When It Runs
-
-The exact runtime trigger and OSGi service registration properties that route requests to `CookieWebResourceBundleLoader` are not shown in the class signature alone, as they are managed by the host OSGi runtime. When the portal needs a localized resource bundle for the cookie banner, it invokes `loadResourceBundle(Locale locale)` on the registered `ResourceBundleLoader` service.
+The internal structure of `nl-cookie-banner-web` is lightweight, consisting of a single annotated component class that integrates with the platform's localization infrastructure.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-sequenceDiagram
-    participant Host as Host Portal Runtime
-    participant Loader as CookieWebResourceBundleLoader
-    participant Target as _targetResourceBundleLoader
-    Host->>Loader: loadResourceBundle(locale)
-    Loader->>Target: loadResourceBundle(locale)
-    Target-->>Loader: ResourceBundle
-    Loader-->>Host: ResourceBundle
+flowchart TD
+    subgraph Component["nl.cookie.banner.web"]
+        CWB["CookieWebResourceBundleLoader"]
+    end
+    subgraph Interfaces["External Contracts"]
+        RBL["ResourceBundleLoader"]
+    end
+    CWB -.->|implements| RBL
 ```
 
-1. `Host` (`Host Portal Runtime`) calls `loadResourceBundle(locale)` on `Loader` (`CookieWebResourceBundleLoader`).
-2. `Loader` forwards the call to `Target` (`_targetResourceBundleLoader`).
-3. `Target` returns the resolved `ResourceBundle` to `Loader`, which returns it to `Host`.
+### CookieWebResourceBundleLoader
+
+The `CookieWebResourceBundleLoader` class serves as the primary extension point of the module. Annotated with `@Component`, it registers into the OSGi service registry to participate in resource bundle resolution. It implements the `ResourceBundleLoader` interface and injects a reference to `_targetResourceBundleLoader` to handle underlying bundle retrieval.
+
+- **`loadResourceBundle(Locale locale)`**: Accepts a `Locale` parameter and returns a resolved `ResourceBundle` containing localized text for the cookie banner.
+
+## When It Runs
+
+The module executes lazily whenever the platform runtime or host application requests localized resource bundles matching the module's registration scope. Because it acts as an OSGi component implementing `ResourceBundleLoader`, its activation and method invocation are managed entirely by the OSGi container lifecycle and localization service lookups. No explicit runtime triggers or sequence flows are defined outside standard OSGi service acquisition.
 
 ## Dependencies and Consumers
 
-The source code for `nl-cookie-banner-web` does not declare direct dependencies on other custom modules or list downstream consumers. It relies on the host platform's `ResourceBundleLoader` contract and an injected `ResourceBundleLoader` service (`_targetResourceBundleLoader`) provided at runtime.
-
-You can browse related modules in the [Modules directory](../index.mdx).
+The module relies on the OSGi runtime environment and the `ResourceBundleLoader` contract. It depends on an injected target loader (`_targetResourceBundleLoader`) to function correctly. If this dependency is missing or unsatisfied, bundle resolution for the cookie banner cannot delegate properly, resulting in fallback to default platform localizations or missing translation keys. It connects to the broader system via the [Modules directory](../index.mdx).
 
 ## Interfaces and Configuration
 
-`CookieWebResourceBundleLoader` implements the `ResourceBundleLoader` interface and is registered as an OSGi `@Component`. Its public contract consists of `loadResourceBundle(Locale locale)`, which accepts a `Locale` and returns a `ResourceBundle`.
+The module exposes an OSGi service implementing the `ResourceBundleLoader` interface. It relies on standard component annotations and does not define custom configuration files or REST endpoints within its analyzed scope.
+
+## Things to Know Before Changing It
+
+Changes to `CookieWebResourceBundleLoader` directly impact how localization bundles are loaded for cookie-related interfaces. Modifying the signature or delegation behavior of `loadResourceBundle` can cause translation lookups to fail or return unlocalized strings across consuming host modules. Ensure that any decorator or wrapper logic correctly handles edge cases where the target loader returns null or unsupported locales.
 
 ## Scope and Further Reading
 
@@ -70,6 +69,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| OSGi service ranking and target filter | Enforced by the platform rather than by this unit | Component configuration and deployment descriptors in `modules/osgi-fragments/nl-cookie-banner-web` |
-| Localized text keys and translations | Held in data files or the database rather than in code | Resource bundle `.properties` files in `modules/osgi-fragments/nl-cookie-banner-web` |
-| Build and packaging steps | Created at build or deploy time | Gradle build configuration and [Modules directory](../index.mdx) |
+| Cookie consent UI rendering | Handled by frontend scripts and client extensions rather than this Java bundle | [Modules directory](../index.mdx) |
+| Translation string values and properties files | Stored in resource files within the bundle rather than compiled Java code | Source resource directories under `src/main/resources` |

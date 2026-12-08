@@ -2,48 +2,54 @@
 id: "miscellaneous-apis-overview"
 title: "Miscellaneous APIs Overview"
 sidebar_position: 1
-description: "High-level overview of the GovCon API Miscellaneous endpoints, architecture, and configuration."
+description: "Overview of the Miscellaneous APIs module for GovCon360."
 ---
 
 | Property | Value |
 | :--- | :--- |
-| Deployed as | `GovCon API` |
-| Endpoints | `11` |
+| Deployed as | GovCon API |
+| Endpoints | 10 |
 | Base path | `https://nl-govcon-agency-api-qa-internal.nlproducts.net` |
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    Caller["Client / Caller"] --> Gateway["API Gateway / Auth"]
-    subgraph GovCon_API_GovCon_API_Mi["GovCon API ['GovCon API (Miscellaneous Module)']"]
-        Gateway --> Controller["API Controllers"]
-        Controller --> Service["Service Layer"]
+    subgraph Client["Client Application"]
+        Caller["Caller / Consumer"]
     end
-    Service --> External[("External Database / Data Store")]
-    External --> Service
-    Service --> Controller
-    Controller --> Gateway
-    Gateway --> Caller
+
+    subgraph Gateway["GovCon Gateway"]
+        Auth["Authentication & Security"]
+    end
+
+    subgraph Service["GovCon API (Miscellaneous Module)"]
+        Controller["API Controllers"]
+    end
+
+    subgraph External["Data Store"]
+        DB[("Database & External Lookups")]
+    end
+
+    Caller -->|"Sends Request (with Auth)"| Auth
+    Auth -->|"Validates Token"| Controller
+    Controller -->|"Queries Data"| DB
+    DB -->|"Returns Results"| Controller
+    Controller -->|"Responds"| Caller
 ```
 
 ## Configuration
 
-- Authentication: Required (`auth_required: true`)
-- Base URL: `https://nl-govcon-agency-api-qa-internal.nlproducts.net`
+- **Base URL**: `https://nl-govcon-agency-api-qa-internal.nlproducts.net`
+- **Authentication**: Required for all endpoints via standard header authorization.
 
 ## Data
 
-The following schemas are referenced across the miscellaneous API endpoints:
-- `SicInput`
-- `DataList`
-- `PscInput`
-- `NaicsInput`
-- `CapabilityInput`
-- `Wrapper`
+- **Schemas Referenced**: `SicInput`, `DataList`, `PscInput`, `NaicsInput`, `Wrapper`
+- **Sample Paths**: `/api/misc/v1/sic`, `/api/misc/v1/psc`, `/api/misc/v1/naics/categories`, `/api/misc/v1/business-types`, `/api/misc/v1/psc/hierarchy`, `/api/misc/v1/psc/categories/detailed`, `/api/misc/v1/place-of-performance/resolve`, `/api/misc/v1/naics/hierarchy`, `/api/misc/v1/naics/all/hierarchy`, `/api/misc/v1/agency/resolve`
 
-## Endpoint Method Overviews
+## Endpoints Overview
 
-For detailed information regarding specific HTTP methods and operations, refer to the following method overviews:
+For detailed documentation on specific methods, please refer to the following overviews:
 - [GET Overview](./endpoints/get/get-overview.mdx)
 - [POST Overview](./endpoints/post/post-overview.mdx)

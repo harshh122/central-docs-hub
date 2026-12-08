@@ -2,79 +2,98 @@
 id: "nl-virtual-assistant-backend"
 title: "nl-virtual-assistant-backend"
 sidebar_position: 2
-description: "Explores the nl-virtual-assistant-backend client extension, its OAuth application user agent configuration, and its connection to the frontend."
+description: "This page explains the nl-virtual-assistant-backend client extension, its OAuth user agent configuration, and its connection to the frontend."
 ---
 
 ## What This Unit Does
 
-The `nl-virtual-assistant-backend` is a client extension configuration unit that provides the backend security and integration bridge for the virtual assistant domain. From the user's and system's point of view, it establishes the necessary OAuth application user agent and administrative scopes required for the assistant interface to securely interact with portal services, headless APIs, and object definitions. It acts as the credential and permission gatekeeper that enables authorised client-side operations without exposing administrative secrets.
+The `nl-virtual-assistant-backend` client extension acts as the server-side integration and OAuth configuration unit for the virtual assistant capability within the platform. From the user's and the system's perspective, this unit establishes the secure authorization context required for the assistant to interact with underlying platform objects, catalogs, searches, and delivery services. It exists to provision the necessary OAuth user agent scopes so that authenticated assistant requests can safely traverse backend data domains without exposing unmanaged credentials.
 
-It exists within the virtual assistant client extensions directory to decouple security definitions and token scopes from the presentation layer (`nl-virtual-assistant-frontend`). It sits between the runtime platform and the assistant frontend, ensuring that requests originating from the assistant interface carry the appropriate granular permissions for avatars, models, questions, settings, messages, threads, scopes, permissions, access logs, and core portal headless services.
+This unit sits within the client extensions tier of the virtual assistant domain, where it works in tandem with its frontend sibling, [nl-virtual-assistant-frontend](./nl-virtual-assistant-frontend.mdx). While the frontend renders the user interface and captures interaction data, the backend configuration defines the security boundaries and permission scopes authorized for those operations. It relies on the host platform's identity and OAuth infrastructure to issue and validate tokens for avatars, models, questions, settings, messages, threads, scopes, permissions, access logs, and related headless admin or delivery services.
 
-At a glance, this unit works by defining a single OAuth application user agent configuration entry complete with an extensive set of headless and object scopes. It does not contain custom executable backend code or microservices; instead, it delegates all execution to the host platform's headless REST services while enforcing the security boundaries established by its configuration descriptor.
+The unit works at a glance through its declared OAuth application configuration, which binds specific administration and delivery scopes to the user agent runtime. It does not contain custom business logic scripts or executable source files in this view; rather, it serves as the declarative configuration contract that authorizes client requests. It leaves user interface rendering to the frontend extension and delegates actual data storage, search indexing, and object management to the core platform services governed by its assigned scopes.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    BE["nl-virtual-assistant-backend"] -->|configures| OA["OAuth Application User Agent"]
-    OA -->|grants Scopes| HS["Headless and Object Services"]
+subgraph ClientExtensions["Client Extensions Tier"]
+    BE["nl-virtual-assistant-backend"]
     FE["nl-virtual-assistant-frontend"]
+end
+
+subgraph Platform["Host Platform Services"]
+    IdP["OAuth Identity Provider"]
+    Headless["Headless & Object APIs"]
+end
+
+BE -->|provisions scopes for| IdP
+FE -->|requests tokens from| IdP
+FE -->|calls endpoints on| Headless
 ```
 
-1. **`nl-virtual-assistant-backend`**: The client extension definition unit.
-2. **`OAuth Application User Agent`**: The underlying configuration construct holding the permission scopes.
-3. **`Headless and Object Services`**: The platform endpoints secured and accessed via the defined scopes.
-4. **`nl-virtual-assistant-frontend`**: The sibling user interface unit that pairs with this backend configuration.
+1. `nl-virtual-assistant-backend` declares the OAuth application user agent configuration and required permission scopes.
+2. `nl-virtual-assistant-frontend` uses the established authorization context to interact with the platform.
+3. `OAuth Identity Provider` validates tokens and enforces the scopes defined by the backend configuration.
+4. `Headless & Object APIs` process authorized requests originating from the virtual assistant interface.
 
-## How It Works
+## How It Is Built
 
-The internal structure of this unit centers entirely around its configuration manifest rather than compiled classes or runtime scripts. The configuration defines an OAuth application user agent (`nl-virtual-assistant-oauth-application-user-agent`) which bundles permissions across multiple functional domains.
+The structure of this unit centers entirely on its declarative configuration rather than an imperative codebase. It is defined by its OAuth application user agent descriptor, which enumerates the precise capabilities granted to the virtual assistant runtime.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart LR
-    Manifest["Configuration Manifest"] -->|declares| Scopes["OAuth Scopes"]
-    Scopes -->|authorises| Portal["Portal Headless REST"]
-    Scopes -->|authorises| Custom["Custom Object APIs"]
+flowchart TD
+subgraph Configuration["OAuth Configuration"]
+    Agent["nl-virtual-assistant-oauth-application-user-agent"]
+    Scopes["Permission Scopes"]
+end
+
+Agent -->|includes| Scopes
+Scopes -->|grants access to| ObjectAPIs["Object and Headless APIs"]
 ```
 
-### OAuth Application User Agent
+### Virtual Assistant OAuth Application User Agent
 
-The primary configuration object is the `Virtual Assistant OAuth Application User Agent`, which requests extensive privileges to operate on behalf of the assistant. These scopes cover custom object definitions (`c_avatar`, `c_model`, `c_question`, `c_setting`, `c_message`, `c_thread`, `c_scope`, `c_permission`, `c_accesslog`) as well as broad administrative, delivery, search, and commerce scopes (`Liferay.Object.Admin.REST.everything`, `Liferay.Headless.Admin.User.everything`, `Liferay.Headless.Delivery.everything`, `Liferay.Headless.Commerce.Admin.Catalog.everything`, `Liferay.Headless.Commerce.Delivery.Catalog.everything`, `Liferay.Search.Experiences.REST.everything`, `Liferay.Portal.Search.REST.everything`, `Liferay.Headless.Commerce.Delivery.Order.everything`).
+The primary configuration component is `nl-virtual-assistant-oauth-application-user-agent`. It defines the security identity for the backend integration, requesting broad yet bounded administrative, delivery, search, and commerce scopes. These scopes ensure that assistant workflows can read and write avatars, models, questions, settings, messages, threads, access logs, user records, commerce catalogs, orders, and search experiences.
 
 ## When It Runs
 
-Because this unit is a configuration-only client extension rather than an active service component, it does not execute lifecycle code or background polling routines. It is processed during the platform's deployment and workspace initialisation phases, where the OAuth application user agent is registered with the identity and authorization subsystem of the host platform. Once registered, it evaluates and validates token requests made during user interaction sessions initiated by the frontend.
+Because this unit is a declarative client extension configuration rather than an active service worker or scheduled job, it does not execute autonomous runtime routines. Instead, it is evaluated during platform bootstrap, client extension registration, and whenever an authenticated virtual assistant session requests an OAuth token swap or API authorization check.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant FE as nl-virtual-assistant-frontend
-    participant Platform as Host Platform Auth
-    participant BE as nl-virtual-assistant-backend Config
-    FE->>Platform: Request Access Token using User Agent
-    Platform->>BE: Validate requested scopes against manifest
-    BE-->>Platform: Confirm allowed scopes
-    Platform-->>FE: Issue Access Token
+participant Frontend as nl-virtual-assistant-frontend
+participant IdP as OAuth Identity Provider
+participant Backend as nl-virtual-assistant-backend
+participant APIs as Platform APIs
+
+Frontend->>IdP: Request token with user agent config
+Note over IdP,Backend: Validates against scopes defined in nl-virtual-assistant-backend
+IdP-->>Frontend: Issue OAuth token
+Frontend->>APIs: Call headless or object service with token
+APIs-->>Frontend: Return response data
 ```
 
-1. **`nl-virtual-assistant-frontend`**: Requests an access token via the platform authentication flow.
-2. **`Host Platform Auth`**: Consults the registered client extension configuration.
-3. **`nl-virtual-assistant-backend Config`**: Provides the definitive list of permitted scopes (`c_avatar.everything`, `c_model.everything`, etc.).
-4. **`Host Platform Auth`**: Issues the token containing the authorised scopes back to the frontend.
+1. `nl-virtual-assistant-frontend` initiates an authentication or token request to the `OAuth Identity Provider`.
+2. The provider validates the request against the permission scopes defined in `nl-virtual-assistant-backend`.
+3. The `OAuth Identity Provider` issues an authorized token to the frontend.
+4. `nl-virtual-assistant-frontend` invokes `Platform APIs` using the issued token to render data or submit assistant interactions.
 
 ## Dependencies and Data
 
-This unit maintains a direct architectural relationship with its sibling frontend interface and the central client extensions index. It does not invoke direct HTTP endpoints via runtime code, but its scope definitions dictate what backend endpoints the sibling frontend is allowed to call.
+The unit operates within a tightly coupled client extension group. Its primary relationship is with its sibling user interface extension, and it depends on the platform's central authentication and authorization framework to enforce its declared scopes.
 
-| From | To | What flows | Why |
+| Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| [nl-virtual-assistant-frontend](./nl-virtual-assistant-frontend.mdx) | nl-virtual-assistant-backend | Authorization tokens and scope checks | The frontend relies on the backend OAuth configuration to authenticate and fetch domain data. |
-| [Client Extensions directory](../index.mdx) | nl-virtual-assistant-backend | Directory registration and metadata | Exposes this client extension within the broader platform workspace. |
+| nl-virtual-assistant-frontend | Operates as the companion user interface consuming the authorized backend integration | N/A | [nl-virtual-assistant-frontend](./nl-virtual-assistant-frontend.mdx) |
+| Client Extensions directory | Provides navigation and structural context within the repository | N/A | [Client Extensions directory](../index.mdx) |
+
+The unit does not execute direct HTTP endpoints or internal function calls; its data flow is mediated entirely through the OAuth scopes it registers with the platform. These scopes span custom objects (`c_avatar`, `c_model`, `c_question`, `c_setting`, `c_message`, `c_thread`, `c_scope`, `c_permission`, `c_accesslog`) as well as standard platform administration, delivery, commerce, and search REST endpoints.
 
 ## Build and Deployment
 
-The unit is packaged as a client extension within the repository structure under `client-extensions/virtual-assistant/nl-virtual-assistant-backend`. It is built and deployed using the standard client extension packaging tools of the host platform, which read the configuration descriptors and provision the OAuth application user agent automatically upon workspace deployment.
+This unit is packaged as a client extension artifact. It is built and deployed by registering its configuration descriptor with the host platform's extension deployment mechanism. Changes to its permission scopes require redeploying the client extension package to ensure the OAuth application user agent is updated in the runtime environment.
 
 ## How this page connects
 
@@ -93,5 +112,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Runtime token generation and secrets | Set per environment by the deployment platform, not in the code | The deployment configuration and platform identity provider settings |
-| Underlying REST endpoint execution | Handled by a different module (name and link it) | [nl-virtual-assistant-frontend](./nl-virtual-assistant-frontend.mdx) |
+| OAuth client secrets and runtime credentials | set per environment by the deployment platform, not in the code | Platform deployment configuration |
+| Actual execution of headless and object REST services | handled by a different module (name and link it) | Host platform API documentation |

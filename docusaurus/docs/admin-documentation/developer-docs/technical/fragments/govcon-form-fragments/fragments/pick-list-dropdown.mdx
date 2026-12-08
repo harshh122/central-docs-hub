@@ -2,54 +2,57 @@
 id: "pick-list-dropdown"
 title: "Pick List DropDown"
 sidebar_position: 5
-description: "This page explains the Pick List DropDown UI fragment, its client-side functions, rendering lifecycle, and dynamic API interactions."
+description: "The Pick List DropDown fragment provides searchable option selection with dynamic remote fetching and custom event dispatching."
 ---
 
 ## What This Unit Does
 
-The Pick List DropDown is an interactive input fragment belonging to the `govcon-form-fragments` collection, designed to provide users with searchable, selection-driven pick list options within form layouts. From a user's perspective, it renders as a custom dropdown component that fetches list items asynchronously, filters choices as input changes, and dispatches custom change events upon selection.
+The Pick List DropDown is an interactive input fragment belonging to the `govcon-form-fragments` collection. From a user's point of view, it presents a searchable dropdown input where they can type to filter options or click to select a value from a dynamically populated list. When a user interacts with the component, it handles opening and closing states, loading indicators, error presentation, and option filtering. 
 
-It exists to streamline data entry by offering dynamic list selection and autocomplete-like filtering in form interfaces, sitting alongside sibling inputs such as [Custom CheckBox](./custome-checkbox.mdx), [Input Suggestion Disabler](./input-suggestion-disabler.mdx), [Phone Number with Country Code](./phone-number-with-country-code.mdx), [Select Date And Time](./select-date-and-time.mdx), [Text area](./text-area.mdx), and [Validated Text Input](./validated-text-input.mdx) within the [Fragments directory](../../index.mdx). 
+It exists to provide consistent, searchable pick list inputs across form views in the platform. Users interact with the rendered HTML element on the form, which coordinates user keystrokes and pointer events with the underlying JavaScript behavior. At a glance, the unit works through an entry script that manages UI state changes, filters local options, and executes asynchronous HTTP requests via the browser's fetch API to retrieve pick list items from a runtime-configured endpoint.
 
-How it works at a glance: the client-side script in `fragments/govcon-form-fragments/fragments/pick-list-dropdown/index.js` manages state through functions like `openDropdown`, `closeDropdown`, `renderOptions`, and `selectOption`, while retrieving dataset items via `fetchPicklistItems`. It deliberately leaves backend data storage, authentication validation, and schema definitions to the host platform and server-side endpoints.
+This unit deliberately does not manage persistent storage or server-side validation; it relies entirely on the host page and remote endpoints for data persistence and validation rules.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    User["User Action"] -->|types or clicks| Trigger["Trigger Element"]
-    Trigger -->|opens / closes| Dropdown["Dropdown Container"]
-    Dropdown -->|calls| Render["renderOptions()"]
-    Render -->|filters| Options["allOptions"]
-    User -->|selects option| Select["selectOption()"]
-    Select -->|dispatches| Event["CustomEvent('picklistChange')"]
+    User["User Input / Click"] --> UI["index.html Element"]
+    UI --> JS["index.js Controller"]
+    JS -->|fetch| API["Dynamic Endpoint"]
+    JS -->|dispatchEvent| Host["Host Form"]
 ```
 
-The diagram above shows the main user and component interactions: user actions trigger the dropdown container, which filters and renders available options before dispatching a custom change event upon selection.
+1. **User Input / Click**: The user interacts with the rendered input element by typing or clicking.
+2. **index.html Element**: Captures DOM events and forwards them to the script layer.
+3. **index.js Controller**: Executes functions such as `openDropdown`, `renderOptions`, and `selectOption`.
+4. **Dynamic Endpoint**: The `fetchPicklistItems` function performs an HTTP GET request to load pick list items asynchronously.
+5. **Host Form**: Receives custom DOM events dispatched when an option is selected.
 
 ## How It Is Built
 
-The fragment is structured around a set of configuration files and frontend scripts located in `fragments/govcon-form-fragments/fragments/pick-list-dropdown/`. The folder contains `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. 
+The fragment is structured around a primary logic file (`index.js`) supported by markup (`index.html`), styling (`index.css`), and metadata configurations (`fragment.json`, `configuration.json`). 
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-    subgraph Fragment["Pick List DropDown Frontend"]
-        File[index.js] --> Fetch[fetchPicklistItems]
-        File --> Render[renderOptions]
-        File --> Select[selectOption]
-        File --> Toggle["openDropdown / closeDropdown"]
+flowchart LR
+    subgraph Fragment["Pick List DropDown Fragment"]
+        F1["fetchPicklistItems"] -->|invokes| F2["showLoading"]
+        F1 -->|requests| EP["(dynamic) Endpoint"]
+        F3["renderOptions"] -->|filters| F4["allOptions"]
+        F5["selectOption"] -->|triggers| F6["fragmentElement.dispatchEvent"]
+        F5 -->|calls| F7["closeDropdown"]
+        F8["openDropdown"] -->|calls| F3
     end
-    Fetch -->|GET request| API[Dynamic Endpoint]
 ```
 
-The internal structure centers on `index.js`, which implements several core functions:
-- `fetchPicklistItems`: Executes an asynchronous `GET` request using `fetch` to retrieve pick list items from a dynamic endpoint, invoking `showLoading` and handling errors with `showError`.
-- `renderOptions`: Accepts a query parameter, filters the `allOptions` array, and iterates over filtered items to update the DOM.
-- `selectOption`: Takes an option object (`opt`), calls `closeDropdown` and `renderOptions`, and dispatches a `picklistChange` `CustomEvent` containing the selected key and label with `bubbles: true`.
-- `openDropdown`: Adds CSS classes like `'open'` to both dropdown and trigger elements, and refreshes the option list based on the input value.
-- `closeDropdown`: Removes the `'open'` CSS class from dropdown and trigger elements.
-- `showLoading`: Manages loading states during data retrieval.
-- `showError`: Displays error messages passed via the `msg` parameter.
+### Main Functions and Components
+
+- `fetchPicklistItems`: Initiates a GET request via `fetch` to retrieve pick list values from a dynamic URL, handling asynchronous responses and error catch blocks.
+- `renderOptions`: Accepts a query parameter, filters the local `allOptions` collection, and iterates through matches to display them in the dropdown list.
+- `selectOption`: Takes selected option data (`opt`), dispatches a custom `picklistChange` DOM event on the fragment element with the key and label in the event detail, closes the dropdown, and re-renders options.
+- `openDropdown`: Adds CSS open classes to the dropdown and trigger elements, then invokes `renderOptions` based on the input value.
+- `closeDropdown`: Removes CSS open classes from the dropdown and trigger elements to hide the selection list.
+- `showError`: Accepts a message parameter (`msg`) to present error states when data retrieval fails.
 
 ## When It Runs
 
@@ -59,28 +62,32 @@ sequenceDiagram
     participant User as User
     participant Script as index.js
     participant API as Dynamic Endpoint
+    participant Host as Host Page
+    
     User->>Script: Focus or type in input
-    Script->>Script: openDropdown()
-    Script->>API: fetchPicklistItems (GET)
-    API-->>Script: Return picklist items JSON
-    Script->>Script: renderOptions(query)
-    User->>Script: selectOption(opt)
-    Script->>Script: Dispatches picklistChange event
+    Script->>API: GET (dynamic) URL
+    API-->>Script: Return pick list items JSON
+    User->>Script: Select an option
+    Script->>Host: Dispatch custom event (picklistChange)
 ```
 
-The sequence above illustrates the runtime lifecycle: when a user interacts with the input field, `openDropdown` runs, initiating a `GET` request via `fetchPicklistItems` to the dynamic endpoint. Once items return, `renderOptions` filters and displays them, and when the user makes a choice, `selectOption` updates the UI and fires a `picklistChange` event.
+1. **User Interaction**: The user focuses or types inside the input field, prompting the script to evaluate whether to open the dropdown and fetch items.
+2. **Data Retrieval**: The `fetchPicklistItems` function calls the dynamic endpoint using an HTTP GET method with `Accept: application/json` headers.
+3. **Selection**: Upon choosing an option, `selectOption` fires a custom DOM event named `picklistChange` containing the selected key and label with bubbling enabled, allowing parent forms to capture the choice.
 
 ## Dependencies and Data
 
-This fragment interacts with a backend endpoint constructed dynamically at runtime. It does not maintain direct dependencies on other code modules within the repository, but communicates via standard fetch operations.
+The fragment communicates with a dynamic backend endpoint to populate its selection items. It does not import external libraries or shared packages directly within the code shown.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| Dynamic Endpoint | Retrieves pick list items asynchronously for user selection | GET `(dynamic)` | [endpoint built at runtime](../../index.mdx) |
+| Dynamic Endpoint | Fetches pick list items for option rendering | GET `(dynamic)` | endpoint built at runtime |
+
+The unit is part of the `govcon-form-fragments` collection and shares directory context with sibling input elements such as [Custom CheckBox](./custome-checkbox.mdx), [Input Suggestion Disabler](./input-suggestion-disabler.mdx), [Phone Number with Country Code](./phone-number-with-country-code.mdx), [Select Date And Time](./select-date-and-time.mdx), [Text area](./text-area.mdx), and [Validated Text Input](./validated-text-input.mdx). Developers can return to the [Fragments directory](../../index.mdx) to view all available form fragments.
 
 ## Build and Deployment
 
-The fragment is built using standard frontend web assets packaged inside the `govcon-form-fragments` collection. It relies on `fragment.json` and `configuration.json` descriptors for integration into form views, while styles and markup are defined in `index.css` and `index.html`.
+The fragment is bundled as part of the `govcon-form-fragments` collection. Its build instructions, dependencies, and runtime parameters are declared in `fragment.json` and `configuration.json` inside the fragment directory (`fragments/govcon-form-fragments/fragments/pick-list-dropdown`). It relies on the host platform's fragment deployment mechanism to load `index.js`, `index.css`, and `index.html` at runtime.
 
 ## How this page connects
 
@@ -116,6 +123,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Backend endpoint implementation | Served by external services or host platform routing | Host platform API documentation |
-| Authentication headers and tokens | Injected at runtime by the host environment | Deployment configuration settings |
-| Form container integration | Managed by host page form builders and templates | [Fragments directory](../../index.mdx) |
+| Runtime endpoint URL resolution | Set per environment by the deployment platform, not in the code | `configuration.json` |
+| Fragment metadata and packaging properties | Declared in build descriptor files rather than runtime scripts | `fragment.json` |

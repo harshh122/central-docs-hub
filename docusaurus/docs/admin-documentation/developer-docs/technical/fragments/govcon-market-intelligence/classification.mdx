@@ -2,125 +2,101 @@
 id: "classification"
 title: "Classification"
 sidebar_position: 16
-description: "The Classification component fragment renders market intelligence classification data, handling asynchronous API requests and UI state management."
+description: "This page explains the Classification fragment under the govcon-market-intelligence collection, detailing its functions, API interactions, and user interface lifecycle."
 ---
 
 ## What This Unit Does
 
-The Classification component fragment, part of the `govcon-market-intelligence` collection, delivers market intelligence classification views to users within the portal. It operates as a frontend user interface element packaged alongside structural HTML, stylesheets, and configuration definitions in the `fragments/govcon-market-intelligence/classification` directory. End users rely on this unit to inspect, filter, and review categorical market intelligence data fetched dynamically from backend endpoints.
+The Classification fragment is a user interface component belonging to the `govcon-market-intelligence` collection, located within `fragments/govcon-market-intelligence/classification`. It provides users with interactive classification views and data handling capabilities within the portal environment. From the user's perspective, the unit renders dynamic content areas, manages loading states during data retrieval, and processes structured data payloads fetched from backend services.
 
-This unit exists to bridge the host portal environment and backend classification data services, providing a responsive client-side experience with loading indicators and error handling. It sits within the broader portal frontend architecture, interacting with host environment objects such as `Liferay` and `themeDisplay` to authenticate and resolve runtime URLs.
+It exists to support market intelligence workflows by presenting classified data views directly inside host pages, sitting alongside sibling components such as [Accounts](./accounts.mdx), [Agency Details](./agency-details.mdx), and [Add Solicitation](./add-solicitation.mdx). It relies on host-provided global objects for authentication and configuration while encapsulating its own request handling, DOM manipulation, and HTML sanitization logic.
 
-The component works through a set of utility and asynchronous request functions defined in `fragments/govcon-market-intelligence/classification/index.js`. At its core, it waits for required runtime dependencies, reads configuration values securely, issues authenticated `GET` requests via the browser's `fetch` API, and toggles DOM elements such as loaders and content areas to reflect the current network state.
-
-The unit deliberately avoids managing persistent server-side storage or enforcing server-side business rules, leaving those responsibilities to upstream backend modules and headless services accessed through dynamic endpoints.
+The unit works by initializing its runtime dependencies, evaluating configuration properties, and executing asynchronous HTTP requests to dynamic endpoints via a built-in `request` function. It handles DOM updates such as toggling loader visibility and revealing content areas based on interaction states. It does not handle global routing, persistent client-side data stores, or server-side rendering, leaving those responsibilities to the surrounding platform and host application.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    Host["Portal Host Environment"] -->|provides tokens & URLs| Init["Initialization & Dependencies"]
-    Init -->|waitForDependencies| Core["Core Functions"]
-    Core -->|request / fetch| API["Dynamic API Endpoint"]
-    Core -->|toggleLoader / showContentArea| DOM["DOM Elements"]
-    
-    subgraph Fragment["Classification Fragment"]
-        Init
-        Core
-        DOM
-    end
+  Host["Host Page / Liferay Environment"] -->|loads| Frag["Classification Fragment"]
+  Frag -->|parses config| Utils["Utility Functions"]
+  Frag -->|fetches data| API["Dynamic Endpoint"]
+  Frag -->|toggles DOM| UI["DOM Elements (.main-loader, .table-content-area)"]
 ```
 
-The diagram above illustrates the high-level architecture of the Classification fragment. The portal host environment provides runtime authentication tokens and base URLs, which the initialization layer (`waitForDependencies`) consumes before activating the core functions. The core functions then issue network requests to dynamic API endpoints and manipulate local DOM containers (`.main-loader` and `.table-content-area`) to render the interface.
+1. The host page or environment loads the Classification fragment into the Document Object Model.
+2. The fragment initializes utility functions to decode HTML, manage tokens, and retrieve portal configuration values.
+3. The component issues asynchronous requests to dynamic endpoints using the `request` function wrapped around the native `fetch` API.
+4. The user interface updates dynamically by toggling loading indicators through `toggleLoader` and revealing content blocks via `showContentArea`.
 
-## How It Built
+## How It Is Built
 
-The fragment folder comprises five files: `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. The logic is centralized in `index.js`, which exports helper utilities and request handlers used during the component lifecycle.
+The implementation resides primarily in `fragments/govcon-market-intelligence/classification/index.js`, accompanied by styling (`index.css`), markup (`index.html`), and metadata descriptors (`fragment.json`, `configuration.json`). The script defines a set of modular helper functions and asynchronous routines that govern data retrieval, string formatting, and DOM element visibility.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    JS["index.js"] --> Utils["Utility Functions"]
-    JS --> Net["Network & Request"]
-    JS --> UI["UI State Handlers"]
-
-    subgraph Utils["Utility Layer"]
-        decodeHtml["decodeHtml"]
-        getAuthToken["getAuthToken"]
-        getPortalURL["getPortalURL"]
-        toSnakeCase["toSnakeCase"]
-        getConfigValue["getConfigValue"]
-        debounce["debounce"]
-        waitForDependencies["waitForDependencies"]
-    end
-
-    subgraph Net["Network Layer"]
-        request["request (async)"]
-    end
-
-    subgraph UI["UI Layer"]
-        toggleLoader["toggleLoader"]
-        showContentArea["showContentArea"]
-    end
+  subgraph Core["Core Script Functions"]
+    Req["request()"]
+    Dec["decodeHtml() / getConfigValue()"]
+    Deb["debounce() / waitForDependencies()"]
+    UI["toggleLoader() / showContentArea()"]
+  end
+  Req -->|uses| Fetch["fetch() API"]
+  Dec -->|uses| DOM["DOMParser / Liferay.Util"]
+  UI -->|manipulates| Elements["Fragment DOM Element"]
 ```
 
-### Utility and Sanitization Functions
+### Utility and Parsing Functions
+- `decodeHtml`: Accepts a string `s`, parses it using `new DOMParser().parseFromString`, and returns the unescaped text content from the document element.
+- `toSnakeCase`: Converts input strings into snake_case format using string replacement and pattern matching.
+- `getConfigValue`: Retrieves and sanitizes configuration keys by calling `Utils.decodeHtml`, `Liferay.Util.escapeHTML`, and logging warnings with `console.warn` upon failure.
+- `debounce`: Returns a debounced wrapper function for limiting execution frequency based on a specified delay.
+- `waitForDependencies`: An asynchronous function that polls for required global dependencies using configurable retry limits and intervals (`maxRetries = 50`, `interval = 100`).
 
-- `decodeHtml`: Takes a string `s`, parses it using `new DOMParser().parseFromString` with `'text/html'`, and extracts the `documentElement.textContent` to sanitize HTML content.
-- `getAuthToken`: Inspects the global scope, returning `Liferay.authToken` if available or an empty string otherwise.
-- `getPortalURL`: Calls `themeDisplay.getCDNBaseURL()` when `themeDisplay` is defined to retrieve the content delivery network base URL.
-- `toSnakeCase`: Converts camelCase or standard strings to snake_case using `str.replace` or predefined overrides.
-- `getConfigValue`: Wraps `Utils.decodeHtml`, `Liferay.Util.escapeHTML`, and `console.warn` to safely parse and sanitize configuration values for given keys.
-- `debounce`: Returns a debounced wrapper function for performance-heavy event handlers based on a supplied `func` and `delay`.
-- `waitForDependencies`: An asynchronous function accepting `maxRetries = 50` and `interval = 100` to poll for required runtime globals before component execution.
-
-### Network and State Management
-
-- `request`: An asynchronous function taking `url`, an optional `body = undefined`, and `token`. It serializes payloads with `JSON.stringify`, executes `fetch`, parses response text and JSON, and catches errors via `console.error`.
-- `toggleLoader`: Queries `fragmentElement.querySelector` for `.main-loader`, toggling CSS classes `d-none` and `d-flex` to show or hide the loading spinner based on the `show` boolean parameter.
-- `showContentArea`: Queries `fragmentElement.querySelector` for `.table-content-area` and removes the `d-none` class to reveal the main data view.
+### Network and Lifecycle Functions
+- `getAuthToken`: Returns the Liferay authentication token from `Liferay.authToken` when available, or an empty string otherwise.
+- `getPortalURL`: Retrieves the CDN base URL using `themeDisplay.getCDNBaseURL` when present.
+- `request`: Executes an asynchronous HTTP call using `fetch`, serializing request bodies with `JSON.stringify`, parsing responses with `res.text` and `JSON.parse`, and handling errors through `console.error`.
+- `toggleLoader`: Controls the visibility of the loading indicator by adding and removing Bootstrap utility classes (`d-none`, `d-flex`) on the `.main-loader` element.
+- `showContentArea`: Reveals the main content container by removing the `d-none` class from `.table-content-area`.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Browser as Browser Host
-    participant Frag as Classification Fragment
-    participant API as Dynamic API Endpoint
+participant Host as Host Page
+participant Frag as Classification Fragment
+participant Auth as Liferay / Auth Context
+participant API as Dynamic Endpoint
 
-    Browser->>Frag: Mount fragment & load index.js
-    Frag->>Frag: waitForDependencies()
-    Frag->>Frag: getAuthToken() & getPortalURL()
-    Frag->>Frag: toggleLoader(true)
-    Frag->>API: GET request(url)
-    alt Request Successful
-        API-->>Frag: JSON Payload
-        Frag->>Frag: toggleLoader(false)
-        Frag->>Frag: showContentArea()
-    else Request Fails
-        API-->>Frag: Error / Exception
-        Frag->>Frag: Catch error & console.error
-        Frag->>Frag: toggleLoader(false)
-    end
+Host->>Frag: Mount fragment in DOM
+Frag->>Auth: Call getAuthToken() and getPortalURL()
+Auth-->>Frag: Return token and base URL
+Frag->>Frag: Execute waitForDependencies()
+Frag->>API: Invoke request(url, body, token)
+API-->>Frag: Return JSON payload
+Frag->>Frag: toggleLoader(false) and showContentArea()
 ```
 
-The sequence diagram above outlines the runtime lifecycle of the Classification fragment. Upon mounting in the browser host, the fragment executes initialization routines, waits for dependencies, retrieves authorization tokens, and activates the loading spinner via `toggleLoader(true)`. It then issues an asynchronous `GET` request to the dynamic endpoint. Upon success, it hides the loader and reveals the content area; upon failure, it logs the error and dismisses the loader.
+1. The host page mounts the fragment into the DOM, triggering script execution.
+2. The fragment requests authentication tokens and portal URLs from the global Liferay context.
+3. The initialization routine waits for necessary dependencies using `waitForDependencies`.
+4. An asynchronous request is dispatched to the dynamic endpoint using the `request` function.
+5. Upon receiving the payload, the loader is hidden and the table content area is displayed.
 
 ## Dependencies and Data
 
-The component interacts exclusively with dynamic backend endpoints via the `request` function. It does not hardcode server URLs, relying instead on runtime endpoint resolution.
+The unit interacts with backend services through dynamic HTTP requests constructed at runtime. It does not declare static endpoint URLs in its configuration.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| Dynamic Endpoint | Fetches market intelligence classification records | GET / (dynamic) | endpoint built at runtime |
+| Dynamic Endpoint | Fetches classification records and market intelligence data asynchronously. | GET `(dynamic)` | endpoint built at runtime |
 
-In addition to backend endpoints, the fragment code relies on global portal objects (`Liferay` and `themeDisplay`) provided by the host runtime environment for authentication tokens and CDN base URLs.
+The fragment also relies on global browser and platform objects such as `Liferay`, `themeDisplay`, and `DOMParser` for authentication tokens, CDN base URLs, and HTML parsing operations.
 
 ## Build and Deployment
 
-The unit is packaged as a standard Liferay client extension fragment within the `govcon-market-intelligence` collection. It builds from the source files located under `fragments/govcon-market-intelligence/classification`, utilizing `fragment.json` for metadata definition and `configuration.json` for property bindings. Environment-specific deployment values and secrets are managed entirely by the deployment platform.
-
-Developers can review related fragments and pages within the collection via the [Fragments directory](../index.mdx), or explore neighboring components such as [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), and [Awards-details](./awards-details.mdx).
+The fragment is structured as a standard Liferay client extension component. It is packaged within the `govcon-market-intelligence` collection folder alongside `fragment.json`, `configuration.json`, `index.css`, `index.html`, and `index.js`. Deployment is managed by the host portal platform, which bundles these source assets into deployable client extension archives. Developers make local modifications directly within the fragment directory without requiring a separate compilation step for the JavaScript source.
 
 ## How this page connects
 
@@ -156,6 +132,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Endpoint Routing and URL Resolution | endpoint built at runtime | Portal Routing and Headless API Configuration |
-| Authentication Token Generation | provided by the host runtime environment | nl-keycloak |
-| Visual Styling and Layout Rules | defined externally in CSS stylesheets | `index.css` and `fragment.json` |
+| Endpoint Routing | Determined dynamically at runtime by portal configuration and user context | `configuration.json` |
+| Authentication Providers | Provided by the host portal platform environment rather than application code | `Fragments directory` (`../index.mdx`) |
+| Styling Rules | Defined in the companion stylesheet without inline structural logic | `index.css` |

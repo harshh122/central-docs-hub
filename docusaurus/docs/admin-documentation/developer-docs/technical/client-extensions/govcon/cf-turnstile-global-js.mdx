@@ -2,98 +2,110 @@
 id: "cf-turnstile-global-js"
 title: "cf-turnstile-global-js"
 sidebar_position: 2
-description: "This page explains the cf-turnstile-global-js client extension, detailing its script initialization, challenge lifecycles, and event dispatching mechanisms."
+description: "The cf-turnstile-global-js client extension provides global JavaScript integration for Cloudflare Turnstile bot protection challenges within the portal."
 ---
 
 ## What This Unit Does
 
-The `cf-turnstile-global-js` client extension provides global JavaScript integration for managing anti-bot verification challenges within the platform. From the user's perspective, it manages the loading, rendering, and lifecycle states of the Turnstile widget on host pages. 
+The `cf-turnstile-global-js` client extension supplies global JavaScript functionality to handle Cloudflare Turnstile bot protection challenges inside the platform. It provides browser-side initialization, script loading, challenge triggering, and event dispatching for verification tokens. End users encounter these mechanisms whenever security checks run to validate interactions or form submissions across protected pages.
 
-It exists to provide a centralized, reusable challenge verification script across frontend views and client extensions, ensuring consistent bot detection and token generation before sensitive actions or form submissions occur. It sits in the frontend extension layer and exposes global helpers used by other browser-side components.
+This extension exists to encapsulate the vendor-specific lifecycle of the Cloudflare Turnstile widget, decoupling security challenge handling from individual page components. It sits in the frontend layer under `client-extensions/govcon/cf-turnstile-global-js` and is consumed by various portal features that require bot mitigation.
 
-The unit works by initializing a wrapper around the remote Turnstile script API, offering asynchronous `init()` and `challenge()` methods, and handling callback events such as token readiness, errors, expirations, and timeouts. It deliberately does not implement backend token validation or business logic, leaving those responsibilities to server-side endpoints and other modules such as [govcon-ai-settings](./govcon-ai-settings.mdx) or [govcon-dashboard](./govcon-dashboard.mdx).
+At a glance, the unit operates through script loading utilities, widget rendering routines, and event callbacks that resolve or reject pending promises based on user verification state. It deliberately leaves actual token validation and backend enforcement to server-side services and the Cloudflare API, focusing entirely on browser-side widget management and event communication.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    Client["Browser Client / Host Page"] -->|"Calls init()"| Init["init() function"]
-    Init -->|Loads script| Loader["_loadTurnstileScript"]
-    Loader -->|Appends to head| DOM["Document Head"]
-    Client -->|"Calls challenge()"| Chal["challenge() function"]
-    Chal -->|Renders widget| Render["_renderTurnstile"]
-    Render -->|Invokes window.turnstile| TurnstileAPI["External Turnstile API"]
+    Init["init(options)"] --> Load["_loadTurnstileScript"]
+    Load --> Render["_renderTurnstile"]
+    Render --> Challenge["challenge(timeout)"]
+    Challenge --> Callback["callback(token)"]
+    Callback --> Dispatch["window.dispatchEvent"]
 ```
 
-1. The browser client or host page calls the `init()` function to prepare the Turnstile environment.
-2. The `_loadTurnstileScript` function creates a script element and appends it to the document head to load the external dependency.
-3. The client invokes `challenge()` to start a verification challenge, triggering `_renderTurnstile` to place the widget inside the configured DOM container.
-4. The widget interacts with the external Turnstile API to prompt the user and handle callbacks.
+1. `init` initializes the extension state and returns a promise for setup completion.
+2. `_loadTurnstileScript` dynamically injects the external Turnstile script tag into the document head.
+3. `_renderTurnstile` mounts the widget inside a target container using `window.turnstile.render`.
+4. `challenge` initiates a verification attempt with a configurable timeout.
+5. `callback` receives the success token, resolves pending promises, and dispatches custom browser events.
 
 ## How It Is Built
 
-The extension is implemented in a single asset file located at `assets/turnstile.js` within the `client-extensions/govcon/cf-turnstile-global-js` directory. It uses promise-based wrappers and custom window events to bridge the gap between asynchronous widget callbacks and application code.
+The implementation resides in a single script file located at `assets/turnstile.js`. It manages asynchronous promises to coordinate script loading, widget rendering, and challenge timeouts without blocking the main thread.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph Asset["assets/turnstile.js"]
-        Init["init() / challenge()"] --> State["Promise & Timeout Management"]
-        State --> Render["_renderTurnstile()"]
-        Render --> Callbacks["Callback Handlers"]
-        Callbacks --> Events["window.dispatchEvent()"]
+    subgraph Script["assets/turnstile.js"]
+        InitFn["init()"]
+        ChalFn["challenge()"]
+        LoadFn["_loadTurnstileScript()"]
+        RenderFn["_renderTurnstile()"]
+        CbFn["callback()"]
+        ErrCbFn["error-callback()"]
     end
+    InitFn --> LoadFn
+    LoadFn --> RenderFn
+    ChalFn --> RenderFn
+    RenderFn --> CbFn
+    RenderFn --> ErrCbFn
 ```
 
-### Core Functions and Handlers
+### Main Functions
 
-The script defines initialization, challenge execution, script loading, DOM rendering, and various event callbacks:
-
-- **`init(options)`**: Initializes the script lifecycle, returning a resolved or pending promise that orchestrates loading.
-- **`challenge(timeout)`**: Requests a new challenge token, setting up timeout handlers and rejecting any pending or superseded challenges.
-- **`_loadTurnstileScript(config, resolve, reject)`**: Creates and injects the remote script tag into the document head.
-- **`_renderTurnstile(config, resolve, reject)`**: Locates or creates the target DOM container and invokes `window.turnstile.render`.
-- **`callback(token)`**: Handles successful challenge completion by dispatching a `turnstile-token-ready` custom event and resolving the pending challenge.
-- **`error-callback(code)`**, **`expired-callback()`**, and **`timeout-callback()`**: Handle failure, expiration, and timeout states by dispatching respective window events and rejecting the challenge promise.
+- `init`: Accepts an `options` object, returning a promise that resolves when the internal setup finishes. It calls `Promise.resolve` and `new Promise`.
+- `challenge`: Takes a `timeout` parameter defaulted to `DEFAULT_CHALLENGE_TIMEOUT`. It calls `Promise.reject` and `this._rejectPendingChallenge`, returning a new promise for the challenge outcome.
+- `_resolvePendingChallenge`: Accepts a `token`, clearing any active challenge timeout via `clearTimeout` and invoking `res(token)`.
+- `_rejectPendingChallenge`: Accepts an `error`, clearing active timeouts via `clearTimeout` and invoking `rej(error)`.
+- `_loadTurnstileScript`: Takes `config`, `resolve`, and `reject` arguments. It calls `document.createElement` to create a script element and `document.head.appendChild` to load the vendor library.
+- `onload`: Triggers `this._renderTurnstile(config, resolve, reject)` upon successful script load.
+- `onerror`: Calls `reject` with an error indicating that the Turnstile script failed to load.
+- `_renderTurnstile`: Takes `config`, `resolve`, and `reject`. It checks for the container using `document.getElementById`, creates a fallback container with `document.createElement` and `document.body.appendChild`, calls `reject` if missing, invokes `window.turnstile.render`, and calls `resolve`.
+- `callback`: Receives a `token`, dispatching a custom event via `window.dispatchEvent(new CustomEvent('turnstile-token-ready', ...))`, settling the promise with `self._resolvePendingChallenge`, and executing any configured `config.widgetConfig.callback`.
+- `error-callback`: Receives an error `code`, dispatching `window.dispatchEvent(new CustomEvent('turnstile-error', ...))`, rejecting via `self._rejectPendingChallenge`, and invoking `config.widgetConfig['error-callback']`.
+- `expired-callback`: Dispatches a `turnstile-expired` event via `window.dispatchEvent` and runs `config.widgetConfig['expired-callback']`.
+- `timeout-callback`: Dispatches a `turnstile-timeout` event via `window.dispatchEvent`, rejects the pending challenge, and calls `config.widgetConfig['timeout-callback']`.
 
 ## When It Runs
-
-The extension operates asynchronously in the browser runtime when loaded by host pages or sibling client extensions. 
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Page as Host Page / Client
-    participant Mod as turnstile.js
-    participant API as window.turnstile
-    participant DOM as DOM Container
-
-    Page->>Mod: init(options)
-    Mod->>DOM: _loadTurnstileScript()
-    Note over Mod,API: Script loads asynchronously
-    Page->>Mod: challenge()
-    Mod->>DOM: _renderTurnstile()
-    DOM->>API: window.turnstile.render()
-    API-->>Mod: callback(token)
-    Mod->>Page: dispatches turnstile-token-ready event
+    participant Host as Host Page
+    participant TS as turnstile.js
+    participant DOM as Document / Body
+    participant CF as window.turnstile
+    
+    Host->>TS: init(options)
+    TS->>DOM: document.createElement('script')
+    DOM-->>TS: Script loaded (onload)
+    TS->>DOM: document.getElementById(containerId)
+    TS->>CF: window.turnstile.render()
+    CF-->>TS: Widget rendered & ready
+    Host->>TS: challenge(timeout)
+    CF-->>TS: callback(token)
+    TS->>Host: window.dispatchEvent('turnstile-token-ready')
 ```
 
-1. The host page or client extension calls `init()` to load the Turnstile script resource.
-2. Upon script load, the client invokes `challenge()` to initiate a verification attempt.
-3. The module renders the widget into the DOM container via `_renderTurnstile()`.
-4. When the user completes the challenge, the external API triggers `callback(token)`, which dispatches the `turnstile-token-ready` custom event and resolves the challenge promise.
+1. The host page or parent component invokes `init()` to set up the extension.
+2. The script creates and appends the Turnstile script element to `document.head`.
+3. Upon loading, `onload` invokes `_renderTurnstile`, locating or creating the container element in `document.body`.
+4. The extension calls `window.turnstile.render` to mount the challenge widget.
+5. When the user completes the challenge, the widget triggers `callback(token)`, which dispatches the `turnstile-token-ready` custom event and resolves the challenge promise.
 
 ## Dependencies and Data
 
-The unit relies on browser DOM APIs (`document.createElement`, `document.getElementById`, `window.dispatchEvent`) and the global `window.turnstile` object provided by the external verification provider. It does not make direct REST calls to backend modules.
+The extension operates as a standalone client-side script package and does not declare direct backend endpoint invocations in its configuration schema. It interacts with the browser DOM, window events, and the global Cloudflare Turnstile API.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| Window / DOM | Accesses document elements, head, and dispatches custom events | `document.createElement`, `window.dispatchEvent` | Browser Runtime |
-| External Turnstile API | Renders verification widgets and generates tokens | `window.turnstile.render` | External Turnstile Service |
+| Browser DOM | Locates and creates container elements for the widget | `document.getElementById`, `document.createElement`, `document.body.appendChild` | Browser environment |
+| Cloudflare Turnstile API | Renders the challenge widget and produces verification tokens | `window.turnstile.render` | Cloudflare CDN |
+| Window Event Bus | Broadcasts token availability, errors, expiration, and timeouts | `window.dispatchEvent` | Browser Event Target |
 
 ## Build and Deployment
 
-The extension is packaged as a global JavaScript client extension under `client-extensions/govcon/cf-turnstile-global-js`. It includes a `client-extension.yaml` configuration file and assembles its `assets` directory into `static` storage during build and deployment phases.
+The extension is packaged as a Liferay client extension of type `globalJS`. During the build process, files defined in the `assemble` directive are copied from `assets` into the `static` distribution folder as specified in `client-extension.yaml`.
 
 ## How this page connects
 
@@ -101,7 +113,7 @@ This section shows where this client extension sits in the wider system: what it
 
 ### Related pages
 
-Other pages in the same group: [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), [govcon-dashboard](./govcon-dashboard.mdx), [govcon-email-sender](./govcon-email-sender.mdx).
+Other pages in the same group: [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), [govcon-dashboard](./govcon-dashboard.mdx), [govcon-features-settings](./govcon-features-settings.mdx).
 
 Back to the [Client Extensions directory](../index.mdx).
 
@@ -112,6 +124,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Site-key configuration and environment secrets | Set per environment by the deployment platform or extension descriptor rather than in code | `client-extension.yaml` |
-| Backend token verification and validation logic | Handled by server-side endpoints and other backend modules | [govcon-ai-settings](./govcon-ai-settings.mdx) |
-| Client Extensions directory structure | Handled by the root documentation index | [Client Extensions directory](../index.mdx) |
+| Cloudflare site keys and API secrets | Set per environment by the deployment platform, not in the code | Deployment configuration |
+| Backend token verification | Handled by server-side modules rather than this client extension | Server authentication and validation modules |
+| Portal page integration details | Implemented across various frontend widgets and pages | [govcon-dashboard](./govcon-dashboard.mdx) and [govcon-ai-settings](./govcon-ai-settings.mdx) |

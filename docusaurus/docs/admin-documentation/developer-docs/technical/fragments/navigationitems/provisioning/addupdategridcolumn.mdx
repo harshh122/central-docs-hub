@@ -1,0 +1,111 @@
+---
+id: "addupdategridcolumn"
+title: "AddUpdateGridColumn"
+sidebar_position: 2
+description: "The AddUpdateGridColumn fragment provides UI controls and callback handlers within the NavigationItems collection for configuring grid columns."
+---
+
+## What This Unit Does
+
+The `AddUpdateGridColumn` user interface fragment provides the form controls, input bindings, and asynchronous callbacks needed by users to add or update grid column definitions within the `NavigationItems` collection. It renders interactive form elements that let operators specify column properties such as labels, internal names, and boolean feature flags like visibility, sortability, filterability, multi-select capability, and external bindings.
+
+This fragment exists to encapsulate form state handling and DOM updates specifically tailored for grid column management, sitting within the frontend presentation tier. It is used by host pages that embed the `NavigationItems` provisioning UI, relying on client-side script execution to manipulate Document Object Model elements and present success or error notifications.
+
+The unit works by processing asynchronous request responses through dedicated success and error functions. Upon a successful server response, it populates form input fields and toggles checkbox properties using element selectors, while dispatching change events to notify the wider page. When errors occur, it logs diagnostic information to the console and provides user-facing feedback through notification helpers.
+
+This fragment deliberately avoids managing server-side persistence or business validation rules itself; instead, it delegates backend communication and data validation to external endpoints while remaining focused entirely on client-side rendering and local DOM manipulation.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph Fragment["AddUpdateGridColumn Fragment"]
+        HTML["index.html"] --> JS["index.js"]
+        CSS["index.css"] --> HTML
+        Config["configuration.json"] --> HTML
+        FragJSON["fragment.json"] --> HTML
+    end
+```
+
+The diagram above illustrates the structural composition of the fragment package located at `fragments/NavigationItems/provisioning/addupdategridcolumn`. The markup file (`index.html`) structures the form controls, styled by `index.css` and configured via `configuration.json` and `fragment.json`, while the primary logic resides in `index.js`.
+
+## How It Is Built
+
+The implementation relies on `fragments/NavigationItems/provisioning/addupdategridcolumn/index.js`, which groups client-side callback functions into response handlers. These functions use element selectors to read and write values directly to the Document Object Model.
+
+### Main Functions and Handlers
+
+The script defines several callback handlers to manage the lifecycle of add and update operations:
+
+- **`success` (Data Population)**: Accepts a `response` object, assigns `response.columnObject` to the grid element and triggers a change event, populates `#label` and `#name` input fields, and sets boolean checkbox properties for `#gridVisible`, `#sortable`, `#filterable`, `#multiSelect`, and `#external`.
+- **`error` (Diagnostic Logging)**: Accepts `xhr`, `status`, and `error` parameters, invoking `console.error` to record failure details when a request fails.
+- **`success` (Notification)**: Accepts a `response` object and invokes `toastr.success` with messages such as `"Created Successfully"` or `"Update Successfully"` to confirm user actions.
+- **`error` (Notification Logging)**: Accepts `xhr`, `status`, and `error` parameters, logging request errors to the console.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    Resp["API Response"] --> Success["success()"]
+    Success --> DOM["Update DOM Elements"]
+    Success --> Toast["toastr.success()"]
+    Err["API Error"] --> Log["console.error()"]
+```
+
+The pipeline above demonstrates how responses from server interactions flow through the JavaScript handlers in `index.js`. Successful responses update DOM elements and trigger notification toasts, while error responses direct diagnostic details to the console logger.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant User as User / Host Page
+    participant JS as index.js
+    participant DOM as DOM Elements
+    participant Toast as toastr Service
+
+    User->>JS: Trigger operation (Add or Update)
+    alt Success Path
+        JS-->>DOM: Update grid, label, name, and properties
+        JS-->>Toast: Display success notification
+    else Error Path
+        JS-->>DOM: Capture error parameters
+        JS-->>JS: Log error to console
+    End
+```
+
+The sequence above traces the execution flow when an add or update action occurs on the host page. The user initiates an action, causing `index.js` to process either a success payload—updating the DOM and displaying a toast notification—or an error payload, which logs the failure to the console.
+
+## Dependencies and Data
+
+The fragment package relies on local configuration files and styling definitions contained within its directory. The folder contains `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| Grid Management | Provides related grid configuration views within the same module collection | Not specified | [Grid Management](./grid-management.mdx) |
+
+The table above lists the direct dependency relationship maintained by this fragment within the repository. It interacts with the [Grid Management](./grid-management.mdx) sibling page to coordinate navigation item provisioning views.
+
+## Build and Deployment
+
+The unit is packaged as a standard frontend component fragment within the `NavigationItems` collection. It is built and deployed using the platform's fragment provisioning pipeline, reading its structural definition from `fragment.json` and its configurable parameters from `configuration.json`.
+
+## How this page connects
+
+This section shows where this fragment sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+### Related pages
+
+A fragment with the same name also exists in: [AddUpdateGridColumn (govcon-market-intelligence)](../../govcon-market-intelligence/addupdategridcolumn.mdx). Their contents may differ, so check each one before assuming they are the same.
+
+Other pages in the same group: [Grid Management](./grid-management.mdx).
+
+Back to the [Fragments directory](../../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Backend API endpoints and persistence logic | Handled by a different module | [Grid Management](./grid-management.mdx) |
+| Runtime environment settings and credentials | Set per environment by the deployment platform, not in the code | Deployment configuration |

@@ -2,103 +2,99 @@
 id: "associated-entries"
 title: "Associated entries"
 sidebar_position: 2
-description: "This page explains the Associated entries user interface component within the common-fragment collection, detailing its functions, DOM interactions, and API communications."
+description: "This page explains the Associated entries user interface fragment, detailing its DOM manipulation functions, asynchronous API interactions, and table event handling."
 ---
 
 ## What This Unit Does
 
-The Associated entries fragment is a user interface component belonging to the common-fragment collection under the `fragments/common-fragment/associated-entries` path. It provides users with a structured view of associated entities and subsidiaries, rendering summary details and dynamic tables within the host page. Users can view key identifiers such as Unique Entity Identifiers (UEI) and CAGE codes, interact with modal dialogs, and trigger asynchronous data population requests.
+The Associated entries fragment provides a structured user interface component within the `common-fragment` collection, designed to display and manage subsidiary records and associated corporate data. From the user's point of view, it renders a detailed summary view and a data table that lists associated business entities, complete with pagination controls and modal dialog management.
 
-This component exists to surface subsidiary and entity relationship data within the broader user interface, acting as a presentation and interaction layer on host pages. It relies on standard browser DOM APIs and custom authentication helpers provided by the runtime environment to fetch and display information.
+It exists to give users an integrated view of subsidiary organizations, drawing identifier data such as UEI, CAGE codes, DUNS numbers, and location details directly into the page DOM. It sits within the frontend presentation layer of the platform, relying on runtime-evaluated endpoints to fetch business records and update the surrounding interface containers.
 
-The fragment operates through a set of core JavaScript functions that handle UI state, modal visibility, filter parameters, and DOM updates. It coordinates modal cleanup, extracts identifiers from DOM attributes, retrieves access tokens, and issues asynchronous POST requests to dynamically constructed endpoints.
-
-The unit deliberately leaves data persistence, backend business logic, and endpoint routing to external backend services and the deployment platform, focusing strictly on client-side rendering and user interaction workflows.
+The unit works through a set of core JavaScript functions that handle Document Object Model queries, initialize data tables, manage UI modals, and execute asynchronous requests via the browser fetch API. It deliberately avoids hardcoding backend URLs or managing persistent application state directly, delegating data persistence and token generation to external runtime services.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  Host["Host Page / Runtime"] -->|triggers| Component["Associated entries Fragment"]
-  Component -->|invokes| Modals["hideAllModals"]
-  Component -->|invokes| Table["populateSubsidiariesTable"]
-  Table -->|calls| Token["window.getAccessToken"]
-  Token -->|authorizes| API["POST Request (dynamic endpoint)"]
-  Table -->|updates DOM| Fields["updateField"]
+    Host["Host Page / UI Container"] -->|loads| Frag["Associated Entries Fragment"]
+    Frag -->|calls| Init["initComplete"]
+    Frag -->|calls| Pop["populateSubsidiariesTable"]
+    Pop -->|fetches| API["Dynamic API Endpoints"]
+    Pop -->|updates| DOM["DOM Summary Elements"]
 ```
 
-1. The host page or user interaction triggers the Associated entries fragment script (`fragments/common-fragment/associated-entries/index.js`).
-2. The `hideAllModals` function clears existing modal backdrops and states on the document body.
-3. The `populateSubsidiariesTable` function extracts identifiers such as the UEI and invokes token retrieval.
-4. The `window.getAccessToken` function supplies the authorization token required to execute a POST request to the dynamic API endpoint.
-5. The `updateField` function updates summary details in the DOM with the retrieved entity values.
+The flowchart above illustrates the primary execution paths of the fragment. When loaded into the host page, it initializes table event handlers and populates subsidiary data by querying dynamic API endpoints and updating specific DOM containers.
 
 ## How It Is Built
 
-The fragment package is structured around configuration files, markup, styling, and script assets located in `fragments/common-fragment/associated-entries`. The folder files include `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`.
+The fragment is structured around a main script file (`index.js`), supported by layout templates, styles, and configuration descriptors located in `fragments/common-fragment/associated-entries`. The internal logic is divided into specialized functions that manipulate the DOM, control modal dialogs, and interact with data table plugins.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  subgraph Files["Folder Files"]
-  Config["configuration.json"]
-  Desc["fragment.json"]
-  Styles["index.css"]
-  Markup["index.html"]
-  Script["index.js"]
-  end
-  Markup -->|styled by| Styles
-  Script -->|manages DOM for| Markup
-  Desc -->|references| Config
+    subgraph UI["DOM & Table Management"]
+        UF[updateField]
+        IC[initComplete]
+        FDC[fnDrawCallback]
+        HM[hideAllModals]
+    end
+    subgraph Net["Network & Data"]
+        PST[populateSubsidiariesTable]
+    end
+    PST -->|calls| UF
+    PST -->|invokes| HM
+    IC -->|registers draw event| FDC
 ```
 
-### Script Architecture and Functions
+The diagram above shows the relationship between the functional units inside `index.js`. Table drawing events trigger wrapper adjustments, while data population routines update fields and dismiss active modals.
 
-The core logic resides in `index.js`, which exports several utility and event-handling functions:
+### updateField
+The `updateField` function accepts `labelClass` and `value` parameters. It locates the specific summary element within `.associated_summary_details` using `document.querySelector`, finds the nested `span` element, and inserts a new text node containing the provided value (or a default fallback if empty) immediately after the span using `strong.parentNode.insertBefore`.
 
-- **`updateField`**: Accepts `labelClass` and `value`, querying the document for matching elements and inserting text nodes with fallback values into the summary details structure.
-- **`populateSubsidiariesTable`**: An asynchronous function taking `element`, `isParent`, and `selectedUEI`. It hides active modals, validates the presence of a UEI attribute, acquires an access token via `window.getAccessToken`, and posts payload data to the dynamic endpoint.
-- **`getFilters`**: Returns an empty object used to structure filter parameters for tabular data.
-- **`onColumnFilterChange`**: Handles column filter alteration events within the associated entries view.
-- **`hideAllModals`**: Interacts with jQuery-based modal elements, removing CSS classes like `modal-open` and cleaning up `.modal-backdrop` nodes.
+### populateSubsidiariesTable
+The `populateSubsidiariesTable` function is an asynchronous routine that accepts `element` and `isParent` parameters. It invokes `hideAllModals`, requests an authorization token via `window.getAccessToken`, executes `fetch` requests against dynamic endpoints using JSON-stringified payloads, and updates fields such as UEI, CAGE code, DUNS, and location by calling `updateField`.
+
+### initComplete and fnDrawCallback
+The `initComplete` function initializes data table behaviors by calling `this.api()`, registering event listeners for the `draw` event, and configuring a custom jump-to-page container element in the DOM. The `fnDrawCallback` function evaluates table row counts using `api.rows` with search and filter parameters, toggling CSS classes such as `containerempty` and `tableIsEmpty` on `#associatedentriescontainer` and `#subsidiariesTable_wrapper` depending on whether data rows are present.
+
+### hideAllModals
+The `hideAllModals` function cleans up active user interface overlays by iterating over elements matching `(.modal)`, removing the `modal-open` class from the `body` element, and stripping `.modal-backdrop` elements from the DOM.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-  participant User as User / Host Page
-  participant Script as Associated entries Script
-  participant Auth as window.getAccessToken
-  participant Backend as Dynamic API Endpoint
-
-  User->>Script: Trigger populateSubsidiariesTable
-  Script->>Script: hideAllModals() and extract UEI
-  Script->>Auth: Request access token
-  Auth-->>Script: Return token
-  Script->>Backend: POST request with requestBody1
-  Backend-->>Script: Return subsidiary data
-  Script->>Script: updateField() for UEI and CAGE code
+participant Host as Host Page
+participant Frag as Fragment Script
+participant Token as Auth Service
+participant API as Dynamic API
+Host->>Frag: Load fragment and attach DOM
+Frag->>Frag: hideAllModals()
+Frag->>Token: window.getAccessToken()
+Token-->>Frag: Return access token
+Frag->>API: POST apiUrl / url (fetch)
+API-->>Frag: Return subsidiary records
+Frag->>Frag: populateSubsidiariesTable() & updateField()
+Frag->>Frag: initComplete() & fnDrawCallback()
 ```
 
-1. The user action or host page initializes the component, invoking `populateSubsidiariesTable` with target element references.
-2. The script executes `hideAllModals` to reset modal states and extracts the UEI attribute from the DOM element.
-3. The script calls `window.getAccessToken` to obtain the current user session token.
-4. Upon token resolution, the script initiates a `fetch` POST request with `JSON.stringify(requestBody1)` to the dynamic endpoint URL.
-5. Once the response is received, `updateField` modifies the DOM elements corresponding to `uei` and `cage-code`.
+The sequence diagram above details the execution lifecycle of the fragment. Upon loading into the host page, the script clears active modals, requests an access token from the window context, fetches subsidiary records from dynamic endpoints, and updates both the summary fields and the data table interface.
 
 ## Dependencies and Data
 
-The fragment communicates with backend services via dynamic HTTP requests and references sibling user interface components within the platform navigation structure.
+The fragment interacts with dynamic backend endpoints via the browser `fetch` API and relies on helper components and page structures provided by the surrounding environment.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| Dynamic API Endpoint | Fetches subsidiary and entity association details | POST `url` (dynamic) | endpoint built at runtime |
+| Dynamic API | Fetches subsidiary and corporate records during table population | POST / (dynamic) | endpoint built at runtime |
+| Dynamic API | Submits request payloads to populate table data | POST / apiUrl | endpoint built at runtime |
 
-The unit relies on shared styling and utility patterns consistent with other components in the [Fragments directory](../index.mdx). It maintains references to sibling fragments such as [Business Types](./business-types.mdx), [Cards](./cards.mdx), [Common Functions](./common-functions.mdx), [Comparison Image](./comparison-image.mdx), [Confirmation Before Removal](./confirmation-before-removal.mdx), [ContactFormSubmit](./contactformsubmit.mdx), [Convert to US date format](./convert-to-us-date-format.mdx), [Convert to USD format](./convert-to-usd-format.mdx), [Cookie Floating Icon](./cookie-floating-icon.mdx), and [Dashboard](./dashboard.mdx).
+In addition to backend endpoints, the fragment operates alongside other UI components in the directory, such as [Business Types](./business-types.mdx), [Cards](./cards.mdx), [Common Functions](./common-functions.mdx), [Comparison Image](./comparison-image.mdx), [Confirmation Before Removal](./confirmation-before-removal.mdx), [ContactFormSubmit](./contactformsubmit.mdx), [Convert to US date format](./convert-to-us-date-format.mdx), [Convert to USD format](./convert-to-usd-format.mdx), [Cookie Floating Icon](./cookie-floating-icon.mdx), and [Dashboard](./dashboard.mdx) as listed in the [Fragments directory](../index.mdx).
 
 ## Build and Deployment
 
-The fragment is packaged as a standard frontend component bundle utilizing `fragment.json` for structural metadata and `configuration.json` for editable properties. Local styling is supplied by `index.css`, and layout structure is defined in `index.html`. Asset bundling and delivery are handled by the host environment's fragment compilation pipeline.
+The unit is packaged as a frontend component fragment. Its directory structure contains `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. It is built and deployed as part of the fragment collection, relying on the host platform to compile and serve its static assets and resolve its runtime dependencies.
 
 ## How this page connects
 
@@ -109,7 +105,7 @@ This section shows where this fragment sits in the wider system: what it relies 
 flowchart LR
     S["Associated entries"]:::subject
     E1["URLs built at runtime"]:::ext
-    S -->|"1 call"| E1
+    S -->|"2 calls"| E1
     classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
     classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
     classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
@@ -119,7 +115,7 @@ flowchart LR
 
 | Method | Endpoint | Served by |
 | :--- | :--- | :--- |
-| — | 1 further call whose URL is assembled at runtime | Decided at runtime by configuration or code, so it cannot be read from the source |
+| — | 2 further calls whose URL is assembled at runtime | Decided at runtime by configuration or code, so it cannot be read from the source |
 
 ### Related pages
 
@@ -134,6 +130,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Backend endpoint implementation | handled by a different module | [Fragments directory](../index.mdx) |
-| Authentication token provider logic | held in data files or the database rather than in code | window object runtime context |
-| Styling variables and theme rules | set per environment by the deployment platform | index.css |
+| Endpoint routing and URLs | set per environment by the deployment platform, not in the code | [Fragments directory](../index.mdx) |
+| Authentication token issuance | handled by a different module (name and link it) | [Common Functions](./common-functions.mdx) |
+| Fragment styling and layout | held in data files or the database rather than in code | index.css |

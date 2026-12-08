@@ -2,112 +2,98 @@
 id: "login-history"
 title: "Login History"
 sidebar_position: 13
-description: "The Login History fragment provides users with interface controls to filter, review, and render authentication and access audit records."
+description: "This page explains the Login History public fragment component, its frontend script functions, UI layout handling, and data rendering rules."
 ---
 
 ## What This Unit Does
 
-The Login History fragment is a user interface component located within the `govcon-public-fragments` collection under `fragments/govcon-public-fragments/login-history`. It renders audit trails of user sign-in activities and provides interactive controls to filter, update, and inspect session records. Users see a structured list of login entries accompanied by filter management buttons that adapt dynamically based on user interaction.
+The Login History fragment is a user interface component within the `govcon-public-fragments` collection that allows users to view and filter their historical login activity. It provides a structured visual display of authentication records, supporting interactive filtering controls, dynamic radio button states, and table column renderers that format user and company metadata safely for display.
 
-The unit exists to display session and authentication audit records on public or secure pages within the platform's portal structure. It sits on the presentation tier as a client-side component, relying on underlying selectors and callback handlers defined in its script bundle to manipulate the Document Object Model and handle asynchronous data responses.
+This unit exists as part of the public presentation tier, serving end users who need to audit or review recent login sessions on the platform. It sits directly within the page layout system as a standalone component bundle, relying on client-side scripts to manage DOM elements and handle asynchronous responses.
 
-At a glance, the fragment operates through three main mechanisms: radio button and change event handlers that toggle filter visibility, layout update routines that iterate over DOM filter rows, and response callback functions that process fetched items and construct interface elements. It deliberately leaves backend persistence, authentication token generation, and REST API routing to the host portal platform, focusing strictly on presentation and client-side filtering logic.
+At a glance, the component works through a set of lifecycle and event-handling functions defined in its script file, which coordinate with HTML markup and CSS styling rules stored together in the fragment directory. It manages filter visibility, processes response payloads to construct radio button elements, and applies formatters to ensure robust rendering of user names and company identifiers even when metadata fields are missing.
 
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-    UI["Login History UI"] -->|triggers| RC["Radio & Change Handlers"]
-    RC -->|calls| UL["updateLayout Function"]
-    UL -->|modifies| DOM["DOM Filter Rows"]
-    API["API Response"] -->|processed by| SC["Success & Error Callbacks"]
-    SC -->|renders| DOM
-```
-
-1. **Login History UI**: The user interacts with filter options and radio buttons rendered on the page.
-2. **Radio & Change Handlers**: Functions such as `handleRadioChange` and `onchange` capture user input and adjust filter states.
-3. **updateLayout Function**: Manages the visibility of filter buttons (`#UpdateFilterBtn`, `#DeleteFilterBtn`) and refreshes `.filter-row` elements in the DOM.
-4. **API Response**: Asynchronous data payloads arrive and invoke success or error callbacks.
-5. **Success & Error Callbacks**: `success` parses incoming items, creates new container elements, and handles error logs via `console.error` if fetching fails.
-
-## How It Built
-
-The fragment is structured around five core files within its directory: `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. The script bundle (`index.js`) houses functions dedicated to event handling, layout manipulation, API response parsing, and data grid cell rendering.
+This component does not handle direct database queries, token validation, or backend session management itself; those security and persistence operations are left to platform APIs and services outside the scope of this frontend fragment.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart LR
-    subgraph ScriptBundle["index.js Module"]
-        HRC["handleRadioChange"] --> UL["updateLayout"]
+    subgraph UI["Login History Component"]
+        HC["handleRadioChange"] --> UL["updateLayout"]
         OC["onchange"] --> UL
-        SUC["success"] --> UL
-        SUC --> AD["addFilter"]
-        ERR["error"] --> CE["console.error"]
-        RND["render functions"] --> META["Metadata Check"]
+        SU["success (API)"] --> AF["addFilter"]
+        SU --> UL
+        SU --> DOM["DOM Elements"]
+        ER["error (API)"] --> CE["console.error"]
+        RD["render (Meta)"] --> VAL["Format Values"]
     end
 ```
 
-### Script Functions and Responsibilities
+* **handleRadioChange**: Responds to user radio button interactions by hiding filter buttons and triggering layout updates.
+* **updateLayout**: Manages the visibility of update and delete filter buttons while iterating over filter rows and filter JSON collections.
+* **success**: Processes API response payloads, instantiates new DOM nodes for radio buttons and headings, and invokes filter additions.
+* **error**: Catches API communication failures and logs diagnostic details using console error methods.
+* **render**: Evaluates user and company metadata properties (`meta.user`, `meta.userFullName`, `meta.company`, `meta.companyName`), returning formatted strings or fallback values like `'N/A'`.
 
-- **`handleRadioChange`**: Takes an `event` parameter, hides the update and delete filter buttons using jQuery selectors, and triggers `updateLayout`.
-- **`updateLayout`**: Accepts `filterJson` and `isFilter`, reveals filter action buttons, queries `.filter-row` elements from the document, and iterates over rows and filter JSON data.
-- **`success`**: Processes response items, initializes default filters via `addFilter`, creates new radio and heading container divs via `document.createElement`, and appends them to the `.card.cardbgWhite` container.
-- **`onchange`**: Triggers layout updates with active filter JSON and a boolean flag.
-- **`error`**: Accepts `xhr`, `status`, and `error` parameters, logging fetch failures to the console.
-- **`render`**: A set of helper functions (`render`) that validate `meta.user`, `meta.userFullName`, `meta.company`, and `meta.companyName` fields, returning either the respective metadata string or `'N/A'`.
+## How It Is Built
+
+The unit is organized as a standard frontend fragment comprising HTML templates, CSS styles, configuration metadata, and a core JavaScript behavior file located at `fragments/govcon-public-fragments/login-history/index.js`. The directory structure includes `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`.
+
+### Core Functions and Layout Management
+
+The JavaScript implementation relies on DOM manipulation utilities and event handlers to update the page structure dynamically.
+
+* `handleRadioChange(event)`: Executed when user selection changes, hiding elements with IDs `#UpdateFilterBtn` and `#DeleteFilterBtn`, then calling `updateLayout`.
+* `updateLayout(filterJson, isFilter)`: Shows filter action buttons, queries elements matching `.filter-row`, and processes filter definitions.
+* `success(response)`: Handles successful data retrieval by initializing filter rows, querying container elements like `.card.cardbgWhite`, creating new `div` elements for radio button containers and headings, and appending them to the document tree.
+* `error(xhr, status, error)`: Captures AJAX or fetch errors and logs them to the console with the message `"Error fetching data from Liferay Headless API:"`.
+* `render(data, type, meta)`: A series of data-table-style rendering functions that check whether metadata fields (`user`, `userFullName`, `company`, `companyName`) are populated, non-empty, and defined, falling back to `'N/A'` when values are absent.
 
 ## When It Runs
-
-The fragment executes client-side upon page load within the portal environment. Event listeners bound to radio inputs and change events trigger layout re-renders asynchronously when users modify filter criteria or when API responses populate the view.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant User as Portal User
+    participant User as End User
     participant Script as index.js
-    participant DOM as Document DOM
-    participant API as Headless API
+    participant DOM as Document / DOM
+    participant API as Liferay Headless API
 
-    User->>Script: Change filter / radio selection
-    Script->>Script: handleRadioChange / onchange
-    Script->>DOM: Hide or show filter buttons
+    User->>Script: Change filter selection or load page
     Script->>API: Request login history data
-    API-->>Script: Response items
-    Script->>Script: success callback processes items
-    Script->>DOM: Render new radio and heading divs
+    API-->>Script: Return response items
+    Script->>DOM: success() creates radio divs & headings
+    Script->>DOM: updateLayout() adjusts button visibility
+    User-->>Script: Interacts with radio inputs
+    Script->>Script: handleRadioChange() / onchange triggered
 ```
 
-1. **User Interaction**: The portal user changes a filter selection or radio button.
-2. **Event Capture**: `handleRadioChange` or `onchange` intercepts the event.
-3. **DOM Update**: Filter action buttons are toggled, and layout elements are queried.
-4. **Data Fetch & Success**: Data responses are received and handled by the `success` function, which builds and appends new DOM nodes.
+1. The component loads within the host page, initializing event listeners and invoking data retrieval routines against backend endpoints.
+2. Upon receiving data from the API, the `success` function executes, constructing DOM elements dynamically and appending them to the `.card.cardbgWhite` container.
+3. The `updateLayout` function runs to synchronize the visibility of `#UpdateFilterBtn` and `#DeleteFilterBtn` based on current filter states.
+4. When user input changes, `handleRadioChange` or `onchange` fires to recalculate layout configurations and filter rows.
 
 ## Dependencies and Data
 
-This fragment does not declare explicit backend endpoint connections within its configuration metadata (`callsEndpoints` is empty). It relies on local DOM manipulation, jQuery-based element selection, and metadata rendering helpers. 
+The component interacts with frontend DOM elements and relies on callback structures for handling asynchronous responses from headless APIs. It does not define direct endpoint calls within its visible function parameters, but references error handling for headless data retrieval.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| No documented backend calls | This unit operates entirely as a client-side fragment using local DOM events and rendering callbacks. | N/A | Not matched to a documented module |
-
-### Sibling and Related Fragments
-
-The fragment is part of the `govcon-public-fragments` collection and shares directory context with several other portal components. Developers can reference related navigation and form fragments through the following links:
-- [AboutUs PageForm](./aboutus-pageform.mdx)
-- [aboutUsPagesTop](./aboutuspagestop.mdx)
-- [Become Affiliate Form](./become-affiliate-form.mdx)
-- [Become Partner Form](./become-partner-form.mdx)
-- [Business Resource Center](./business-resource-center.mdx)
-- [Contact Address](./contact-address.mdx)
-- [Contact Us Form](./contact-us-form.mdx)
-- [Faq Accordion](./faq-accordion.mdx)
-- [Home Action](./home-action.mdx)
-- [HomePageSections](./home-banner.mdx)
-- [Login History (govcon-market-intelligence)](../govcon-market-intelligence/login-history.mdx)
-- [Fragments directory](../index.mdx)
+| Login History (govcon-market-intelligence) | Shared component logic and parallel implementation in another collection | Direct copy reference | [Login History (govcon-market-intelligence)](../govcon-market-intelligence/login-history.mdx) |
+| AboutUs PageForm | Related public fragment in the same directory collection | Sibling component reference | [AboutUs PageForm](./aboutus-pageform.mdx) |
+| aboutUsPagesTop | Related public fragment in the same directory collection | Sibling component reference | [aboutUsPagesTop](./aboutuspagestop.mdx) |
+| Become Affiliate Form | Related public fragment in the same directory collection | Sibling component reference | [Become Affiliate Form](./become-affiliate-form.mdx) |
+| Become Partner Form | Related public fragment in the same directory collection | Sibling component reference | [Become Partner Form](./become-partner-form.mdx) |
+| Business Resource Center | Related public fragment in the same directory collection | Sibling component reference | [Business Resource Center](./business-resource-center.mdx) |
+| Contact Address | Related public fragment in the same directory collection | Sibling component reference | [Contact Address](./contact-address.mdx) |
+| Contact Us Form | Related public fragment in the same directory collection | Sibling component reference | [Contact Us Form](./contact-us-form.mdx) |
+| Faq Accordion | Related public fragment in the same directory collection | Sibling component reference | [Faq Accordion](./faq-accordion.mdx) |
+| Home Action | Related public fragment in the same directory collection | Sibling component reference | [Home Action](./home-action.mdx) |
+| HomePageSections | Related public fragment in the same directory collection | Sibling component reference | [HomePageSections](./home-banner.mdx) |
 
 ## Build and Deployment
 
-The fragment is packaged as a standard Liferay portal fragment component comprising HTML markup, CSS styling, and JavaScript logic. It is deployed via the fragments directory structure (`govcon-public-fragments`) and ingested by the portal's fragment deployment engine.
+The fragment is packaged as part of the `govcon-public-fragments` collection. It relies on the presence of `fragment.json` and `configuration.json` for registration within the host portal environment, alongside styling defined in `index.css` and markup in `index.html`. Building and bundling are handled by the platform's fragment compilation pipeline.
 
 ## How this page connects
 
@@ -128,6 +114,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Portal data persistence and object definitions | Managed by the host portal backend rather than fragment source files | Data Architecture section |
-| Authentication session endpoints | Handled by platform identity and security services | nl-keycloak |
-| Fragment styling variables | Defined in theme configuration files and `index.css` | `fragments/govcon-public-fragments/login-history/index.css` |
+| API endpoint URLs and query parameters | Configured externally in platform headless service definitions rather than hardcoded in fragment scripts | Fragments directory |
+| Authentication tokens and user session state | Managed by the hosting portal platform and identity provider session layers | [Fragments directory](../index.mdx) |

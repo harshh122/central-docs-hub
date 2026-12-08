@@ -2,101 +2,117 @@
 id: "schedule-run-summaries"
 title: "Schedule Run Summaries"
 sidebar_position: 56
-description: "This page explains how the Schedule Run Summaries UI component is structured, configured, and integrated with backend services."
+description: "Schedule Run Summaries displays schedule execution metrics within the GovCon Market Intelligence collection, fetching data from custom objects and REST endpoints."
 ---
 
 ## What This Unit Does
 
-The Schedule Run Summaries unit is a user-facing interface component within the `govcon-market-intelligence` collection that displays scheduled execution details and run statuses for government contracting data pipelines. Users see a tabular grid listing customer names, unique entity identifiers (UEIs), product names, log locations, and job statuses, allowing them to track and audit automated background processing.
+The Schedule Run Summaries user interface unit presents administrators and analysts with execution records, log locations, job statuses, and timing metrics for automated schedule runs. Operating within the `govcon-market-intelligence` collection, this frontend component renders a data grid inside the portal page, allowing users to inspect past task performances and identify operational failures across government contracting data pipelines.
 
-It exists to provide operators and analysts with visibility into scheduled tasks directly within the portal workspace, bridging raw background job execution logs with an interactive dashboard view. It sits in the frontend presentation layer, consuming data via asynchronous endpoints and rendering tables through client-side scripting.
+This component exists to bridge raw execution logs stored in backend data stores with the browser-based dashboard. It relies on the host portal runtime to inject authentication tokens and coordinate user sessions. It sits alongside other collection fragments such as [Accounts](./accounts.mdx), [Agency Details](./agency-details.mdx), and [Awards-details](./awards-details.mdx) to build out the GovCon Market Intelligence portal views.
 
-At a glance, the unit works by initializing a tabular data component via `showScheduleRunSummariesTableList`, parsing URL parameters through `applyFiltersFromURL` to scope views, and executing AJAX requests via `ajax` to populate rows with data returned from server endpoints. Date strings are formatted into readable timestamps using `formatDateTime`.
-
-This unit deliberately does not handle the underlying scheduling logic, job execution, or log generation; those responsibilities are left to backend schedulers and external services.
+At a glance, the unit works by initializing a tabular data grid through `showScheduleRunSummariesTableList`, reading URL parameters via `applyFiltersFromURL`, formatting timestamps using `formatDateTime`, and fetching records asynchronously through jQuery AJAX calls. It does not perform local state persistence beyond browser URL parameters and delegates all backend business logic and object storage to remote endpoints.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  User["User Browser"] -->|Loads Page| UI["Schedule Run Summaries UI"]
-  UI -->|Applies Filters| URL["URL Parameters"]
-  UI -->|Fetches Data| Ajax["AJAX Controller"]
-  Ajax -->|Requests Entries| Endpoint1["/o/c/schedulerunsummaries"]
-  Ajax -->|Requests Entries| Endpoint2["/o/nl-govcon-grid-rest-service/v1.0/fetchObjectEntries"]
-```
-
-1. The user browser loads the Schedule Run Summaries UI component from the fragment bundle.
-2. The UI reads URL parameters to apply initial filters such as customer name, UEI, or schedule date.
-3. The AJAX controller executes asynchronous calls to retrieve raw run records.
-4. Data is fetched from either the platform objects endpoint or the [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) depending on the configuration.
-
-## How It Built
-
-The frontend unit is organized around a core JavaScript file (`index.js`) supported by markup, styling, and configuration descriptors within the `fragments/govcon-market-intelligence/schedule-run-summaries` directory. 
-
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-  subgraph Files["Folder Structure"]
-    CFG["configuration.json"]
-    FGC["fragment.json"]
-    CSS["index.css"]
-    HTML["index.html"]
-    JS["index.js"]
+  subgraph Browser["Browser Runtime"]
+    UI["Schedule Run Summaries Fragment"]
+    URL["URL Parameters"]
+    DT["DataTable Grid"]
   end
-  JS -->|Configures UI| HTML
-  CSS -->|Styles Table| HTML
+
+  subgraph Backend["Platform Services"]
+    ObjAPI["Objects API: schedulerunsummaries"]
+    GridSvc["nl-govcon-grid-rest-service"]
+  end
+
+  UI -->|reads filter criteria| URL
+  UI -->|initializes| DT
+  UI -->|requests entries via AJAX| ObjAPI
+  UI -->|fetches grid entries via AJAX| GridSvc
 ```
 
-### Core Functions and Handlers
+1. **Browser Runtime**: The Schedule Run Summaries fragment loads within the portal page and reads initial filter criteria from URL parameters.
+2. **DataTable Grid**: The `showScheduleRunSummariesTableList` function formats columns and binds rendering handlers for customer UIs, product names, log locations, and job statuses.
+3. **Platform Services**: The `ajax` function performs asynchronous HTTP requests to retrieve schedule entries from both the platform objects API and [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx).
 
-The script defines several utility and rendering functions to manage data presentation and interaction:
+## How It Is Built
 
-- `formatDateTime`: Takes a timestamp string, validates and formats it using moment utilities into `MM/DD/YYYY HH:mm:ss`, falling back to `'N/A'` or raw strings on error.
-- `applyFiltersFromURL`: Extracts `customerName`, `uei`, and `scheduleDate` parameters from the URL query string and schedules a delayed filter application.
-- `showScheduleRunSummariesTableList`: Initializes the underlying data table with fixed vertical scrolling, auto-width, and horizontal scrolling.
-- `ajax`: Manages asynchronous data retrieval, communicating with platform endpoints and formatting requests with authentication tokens.
-- `success` (callbacks): Receives responses from data endpoints and passes mapped item arrays back to the table renderer.
-- `render` (column formatters): Generates HTML markup for customer UEI badges, product names, log location links, and job status badges.
+The fragment package is structured around standard frontend bundle assets located in `fragments/govcon-market-intelligence/schedule-run-summaries`. It consists of `index.js`, `index.html`, `index.css`, `fragment.json`, and `configuration.json`. The JavaScript code defines utility formatters, filter parsers, and data table integration routines.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  subgraph Script["index.js Functions"]
+    FDateTime["formatDateTime"]
+    Filt["applyFiltersFromURL"]
+    InitT["showScheduleRunSummariesTableList"]
+    AjaxReq["ajax"]
+    SuccessCB["success"]
+    RenderF["render functions"]
+  end
+
+  Filt -->|sets timeout| AjaxReq
+  InitT -->|invokes| AjaxReq
+  AjaxReq -->|receives response| SuccessCB
+  SuccessCB -->|passes items| RenderF
+```
+
+### formatDateTime
+The `formatDateTime` function accepts a `dateTimeString` parameter and normalizes it using the `moment` library. It validates the date with `date.isValid`, formats it into `MM/DD/YYYY HH:mm:ss`, or falls back to returning `'N/A'` or the original string while logging errors via `console.error`.
+
+### applyFiltersFromURL
+The `applyFiltersFromURL` function extracts `customerName`, `uei`, and `scheduleDate` query variables using `urlParams.get`. It schedules a delayed application callback using `setTimeout` with a 1500-millisecond delay.
+
+### showScheduleRunSummariesTableList
+The `showScheduleRunSummariesTableList` function targets the DOM element `#scheduleRunSummariesTable-table-list` and initializes a DataTable instance configured with a 500-pixel scroll height, auto-width adjustment, and horizontal scrolling.
+
+### ajax and success
+The `ajax` function coordinates data retrieval using `$.ajax`, constructing requests to portal endpoints secured with `Liferay.authToken`. The accompanying `success` functions handle response payloads by passing `res.items` or empty arrays to downstream data callbacks.
+
+### render functions
+Multiple `render` functions format specific column cells. They construct markup containing customer UEs, product names, clickable log locations referencing `meta.logLocation`, and job status indicators.
 
 ## When It Runs
+
+The component executes automatically when the host portal page renders the fragment container in the browser. 
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-  participant Browser as User Browser
-  participant Script as index.js
-  participant Table as DataTable Component
-  participant API as Backend Endpoint
+participant Browser as Browser
+participant Fragment as Fragment Script
+participant API as Backend Services
 
-  Browser->>Script: Load fragment markup and script
-  Script->>Table: showScheduleRunSummariesTableList()
-  Script->>Script: applyFiltersFromURL()
-  Script->>API: ajax() request with auth token
-  API-->>Script: Return JSON items response
-  Script->>Table: Render rows and format columns
+Browser->>Fragment: Load fragment HTML and JS
+Fragment->>Fragment: applyFiltersFromURL reads query parameters
+Fragment->>Fragment: showScheduleRunSummariesTableList initializes DataTable
+Fragment->>API: ajax GET request with Liferay.authToken
+API-->>Fragment: JSON items response
+Fragment->>Browser: Render table rows and cell templates
 ```
 
-1. The browser loads the fragment, triggering the execution of `index.js`.
-2. The script initializes the DataTable instance via `showScheduleRunSummariesTableList`.
-3. `applyFiltersFromURL` inspects search parameters and queues filter application.
-4. The `ajax` function dispatches a GET request to fetch object entries using the current Liferay authentication token.
-5. The endpoint returns items, which are processed by success handlers and rendered into formatted table columns.
+1. **Load fragment HTML and JS**: The browser loads the fragment assets into the active portal session.
+2. **applyFiltersFromURL reads query parameters**: The script inspects URL parameters to determine initial filter constraints.
+3. **showScheduleRunSummariesTableList initializes DataTable**: The UI table framework prepares the container structure with scrolling and column properties.
+4. **ajax GET request with Liferay.authToken**: The script issues authenticated requests to retrieve schedule run records.
+5. **JSON items response**: The backend services return item lists, which are normalized and rendered into the DataTable rows.
 
 ## Dependencies and Data
 
-The component relies on external endpoints and shared libraries to fetch and display tabular data.
+The fragment communicates with two backend endpoints to populate its data grid. Authentication is managed via `Liferay.authToken` injected into request headers or query strings.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| `/o/c/schedulerunsummaries` | Fetches custom object entries for schedule run summaries directly from the platform. | ANY | objects API: schedulerunsummaries |
-| `/o/nl-govcon-grid-rest-service/v1.0/fetchObjectEntries` | Retrieves structured grid data and object entries via the custom grid service module. | ANY | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| schedulerunsummaries | Fetches core schedule run summary objects | ANY `/o/c/schedulerunsummaries` | objects API: schedulerunsummaries |
+| nl-govcon-grid-rest-service | Fetches grid-specific object entries for filtering and display | ANY `/o/nl-govcon-grid-rest-service/v1.0/fetchObjectEntries` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
 
-The unit also relies on external frontend libraries present in the portal runtime environment, including jQuery (`$`), DataTables, and Moment.js for date manipulation.
+The unit also interacts with sibling UI components and shares navigation paths defined in the fragment directory [Fragments directory](../index.mdx). Sibling relationships include [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), and [Awards](./awards.mdx).
 
 ## Build and Deployment
 
-The unit is packaged as a Liferay client extension fragment. Its directory structure contains `configuration.json` for fragment settings, `fragment.json` for metadata, `index.css` for styling, `index.html` for markup structure, and `index.js` for runtime behavior. It is deployed as part of the `govcon-market-intelligence` fragment collection.
+The unit is packaged as a standard Liferay fragment bundle containing `fragment.json`, `configuration.json`, `index.html`, `index.css`, and `index.js`. It is deployed through the portal's fragment import mechanism or workspace tooling without requiring a separate build pipeline.
 
 ## How this page connects
 
@@ -135,5 +151,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Authentication tokens and session validation | Managed by the host platform session lifecycle | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
-| Backend scheduler execution and log generation | Handled by scheduled background worker jobs outside frontend scope | Deployment configuration |
+| Portal Authentication and Token Generation | Managed by the host portal runtime and session manager | configuration.json |
+| Custom Object Schema Definitions | Defined in portal object definitions rather than frontend script files | objects API: schedulerunsummaries |

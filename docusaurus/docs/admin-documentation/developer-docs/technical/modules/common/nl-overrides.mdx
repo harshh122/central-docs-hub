@@ -1,80 +1,92 @@
 ---
 id: "nl-overrides"
 title: "nl-overrides"
-sidebar_position: 12
-description: "This page explains the nl-overrides module, its component structure, runtime lifecycle triggers, and its integration with portal services."
+sidebar_position: 10
+description: "The nl-overrides module manages startup and lifecycle configuration overrides for client extensions and portal layouts within the common domain."
 ---
 
 ## What This Module Does
 
-The `nl-overrides` module provides backend configuration management and lifecycle handling for client extensions within the platform. It acts as an OSGi component that listens to module lifecycle events and manages client extension relationships, specifically handling control panel theme CSS client extension entries and retrieving associated layouts and external reference codes.
+The `nl-overrides` module provides startup and lifecycle configuration overrides for client extensions and portal layouts within the common domain. It acts as an integration component that hooks directly into the host portal's module lifecycle to ensure that specific client extension relations, such as control panel theme CSS overrides, are correctly wired and configured when the system starts or updates.
 
-This module exists within the common domain to ensure that client extension configurations and overrides are properly initialized and synchronized during system startup and configuration updates. It relies on standard platform local services and portal utilities to inspect companies, groups, and layouts, maintaining the correct presentation bindings across the platform.
+The module exists to automate administrative setup and layout configuration tasks that otherwise require manual intervention during platform startup. It sits in the common domain alongside related utility and integration modules such as [nl-analytics](./nl-analytics.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-james-service](./nl-james-service.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx), [nl-provisioning](./nl-provisioning.mdx), and [provisioning-rest-services](./provisioning-rest-services.mdx). It is utilized by the core runtime environment during bundle startup and configuration updates.
 
-The module centres around a single primary configuration factory class, `CETConfigurationFactory`, which implements lifecycle methods (`activate`, `deactivate`, `modified`) and injects required managers and local services. It does not expose public REST APIs directly; instead, it executes internal setup logic when the module service lifecycle starts or changes.
+At a glance, the module operates through a single core component class, `CETConfigurationFactory`, which listens to lifecycle events and interacts with portal local services to manage client extension entries and layouts. It deliberately leaves user interface rendering, authentication logic, and business-specific REST endpoints to other specialized modules in the architecture.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    Lifecycle["Module Service Lifecycle"] -->|triggers| Factory["CETConfigurationFactory"]
-    Factory -->|injects| Services["Portal & Local Services"]
-    Factory -->|manages| CET["CETManager & Relations"]
+    Lifecycle["Host Portal Lifecycle"] -->|triggers startup| Factory["CETConfigurationFactory"]
+    Factory -->|injects services| Services["Portal & Local Services"]
+    Services -->|configures| CET["Client Extension Relations & Layouts"]
 ```
 
-1. **Lifecycle** notifies `CETConfigurationFactory` upon startup or modification.
-2. **CETConfigurationFactory** uses injected **Portal & Local Services** to query company, group, and layout data.
-3. **CETManager & Relations** handles the persistence and binding of client extension entry relationships.
+1. Host Portal Lifecycle triggers startup or modification events in the module.
+2. `CETConfigurationFactory` receives the trigger and uses its injected services.
+3. Portal and local services execute the necessary configuration updates for client extension relations and control panel layouts.
 
 ## How It Works
 
-The internal structure of `nl-overrides` is centered on the `CETConfigurationFactory` component located in the `nl.govcon.overrides` package. The component is annotated as an OSGi `Component` and automatically binds to the `ModuleServiceLifecycle` to coordinate its startup sequence.
+The internal structure of the `nl-overrides` module is centered around the `CETConfigurationFactory` component, which registers itself as an OSGi component and coordinates with several platform services through dependency injection. It handles component lifecycle transitions via standard activation, modification, and deactivation methods.
 
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-    subgraph Component["nl.govcon.overrides"]
-        CF["CETConfigurationFactory"]
-    end
-    subgraph Services["Injected Services"]
-        CM["CETManager"]
-        CER["ClientExtensionEntryRelLocalService"]
-        CS["CompanyService / GroupService / LayoutService"]
-        PS["Portal & ModuleServiceLifecycle"]
-    end
-    CF -->|injects| CM
-    CF -->|injects| CER
-    CF -->|injects| CS
-    CF -->|injects| PS
-```
+**Components.** The analysis records no relationships between these parts, so they are listed instead of drawn.
+
+| Group | Components |
+| :--- | :--- |
+| CETConfigurationFactory | `activate(Map properties)`, `modified(Map properties)`, `deactivate()`, `_addControlPanelThemeCSSClientExtensionEntryRel(Long companyId)`, `_getControlPanelLayout(long companyId)`, `_getExternalReferenceCode(Map properties)` |
 
 ### CETConfigurationFactory
 
-The `CETConfigurationFactory` class manages client extension configurations through OSGi component annotations. It implements `activate`, `deactivate`, and `modified` lifecycle methods, alongside private helper methods to coordinate client extension relations.
+`CETConfigurationFactory` is the primary Java class located at `modules/common/nl-overrides/src/main/java/nl/govcon/overrides/CETConfigurationFactory.java`. Annotated as a component, it manages the injection of runtime services including `CETManager`, `ClientExtensionEntryRelLocalService`, `CompanyLocalService`, `GroupLocalService`, `LayoutLocalService`, `ModuleServiceLifecycle`, and `Portal`. 
 
-- **`activate(Map<String,Object> properties)`**: Initializes the factory using component configuration properties when the module starts.
-- **`deactivate()`**: Cleans up resources when the component is stopped.
-- **`modified(Map<String,Object> properties)`**: Updates internal state and relations when configuration properties change.
-- **`_addControlPanelThemeCSSClientExtensionEntryRel(Long companyId)`**: Associates control panel theme CSS client extension entries for the specified company ID.
-- **`_getControlPanelLayout(long companyId)`**: Returns a `Layout` instance representing the control panel layout for the given company.
-- **`_getExternalReferenceCode(Map<String,Object> properties)`**: Extracts and returns a `String` representing the external reference code from configuration properties.
+- `activate(Map<String,Object> properties)`: Initializes the component configuration upon startup using the provided property map.
+- `deactivate()`: Handles cleanup when the component is stopped.
+- `modified(Map<String,Object> properties)`: Updates internal configuration states when component properties are modified at runtime.
+- `_addControlPanelThemeCSSClientExtensionEntryRel(Long companyId)`: Internal helper method that establishes client extension entry relations for control panel theme CSS based on the given company identifier.
+- `_getControlPanelLayout(long companyId)`: Retrieves the control panel layout instance for the specified company.
+- `_getExternalReferenceCode(Map<String,Object> properties)`: Extracts and returns the external reference code string from configuration properties.
 
 ## When It Runs
 
-The module runs during startup or lifecycle events governed by the OSGi container and the platform's module service lifecycle.
+The module is executed automatically during container startup and module lifecycle events. 
 
 | Trigger | Class | What starts it |
 | :--- | :--- | :--- |
-| startup or lifecycle | CETConfigurationFactory | OSGi container via `ModuleServiceLifecycle` activation and `@Activate` annotation |
+| startup or lifecycle | CETConfigurationFactory | The OSGi container and module lifecycle dispatcher during bundle startup, modification, or stopping phases. |
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant OSGi as OSGi Container
+    participant Fact as CETConfigurationFactory
+    participant Svc as Portal Services
+    OSGi->>Fact: activate(properties)
+    Note over Fact: Reads configuration and external reference codes
+    Fact->>Svc: Retrieve companies and layouts
+    Svc-->>Fact: Company and Layout instances
+    Fact->>Svc: _addControlPanelThemeCSSClientExtensionEntryRel(companyId)
+    Svc-->>Fact: Relation established
+```
+
+1. The OSGi container invokes the `activate` method on `CETConfigurationFactory` with runtime properties.
+2. The factory inspects configuration properties and communicates with injected portal services.
+3. Portal services provide company and layout references, allowing the factory to bind control panel theme CSS client extension relations.
 
 ## Dependencies and Consumers
 
-The `nl-overrides` module interacts with several peer modules within the common domain. While it operates as a self-contained configuration factory, it is part of a broader ecosystem of shared utilities and administrative modules. It maintains sibling relationships with [nl-analytics](./nl-analytics.mdx), [nl-batch-deployment-manager](./nl-batch-deployment-manager.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-instance-batch](./nl-instance-batch.mdx), [nl-james-service](./nl-james-service.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), and [nl-login](./nl-login.mdx). 
+The `nl-overrides` module operates within the common domain as a configuration helper. It maintains peer relationships with other common modules such as [nl-analytics](./nl-analytics.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-james-service](./nl-james-service.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx), [nl-provisioning](./nl-provisioning.mdx), and [provisioning-rest-services](./provisioning-rest-services.mdx). 
 
-Changes to this module can impact how client extension configurations and control panel themes are initialized across the platform. Downstream modules relying on correct UI theme bindings and client extension mappings depend on the correct execution of `CETConfigurationFactory`.
+While these siblings reside in the same architectural tier, `nl-overrides` does not directly invoke their APIs; rather, all sibling modules share the common infrastructure and lifecycle mechanisms managed by the underlying portal container. Removing or disabling this module would result in unconfigured control panel theme CSS client extensions upon startup, requiring manual administrative linking of theme assets across portal companies.
 
 ## Interfaces and Configuration
 
-The module does not expose external REST endpoints or public service interfaces. Its behaviour is driven by OSGi component configuration properties passed into its lifecycle methods (`activate` and `modified`), which supply external reference codes and property maps used during client extension setup.
+The module exposes no direct HTTP REST endpoints or public Java interfaces for external clients. Its behavior is entirely driven by OSGi component configuration properties supplied during container deployment or runtime modification. These properties supply external reference codes that `CETConfigurationFactory` parses via `_getExternalReferenceCode` to map client extension entries correctly.
+
+## Things to Know Before Changing It
+
+- Changes to `CETConfigurationFactory` directly affect how client extension relations are bootstrapped across portal companies upon startup.
+- All injected services (`CETManager`, `ClientExtensionEntryRelLocalService`, `CompanyLocalService`, `GroupLocalService`, `LayoutLocalService`, `ModuleServiceLifecycle`, and `Portal`) are mandatory for the correct execution of lifecycle configuration methods.
+- Modifying the property parsing logic in `_getExternalReferenceCode` will alter how external reference codes match against client extension configurations.
 
 ## How this page connects
 
@@ -82,7 +94,7 @@ This section shows where this module sits in the wider system: what it relies on
 
 ### Related pages
 
-Other pages in the same group: [nl-analytics](./nl-analytics.mdx), [nl-batch-deployment-manager](./nl-batch-deployment-manager.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-instance-batch](./nl-instance-batch.mdx), [nl-james-service](./nl-james-service.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx).
+Other pages in the same group: [nl-analytics](./nl-analytics.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-james-service](./nl-james-service.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx), [nl-provisioning](./nl-provisioning.mdx), [provisioning-rest-services](./provisioning-rest-services.mdx).
 
 Back to the [Modules directory](../index.mdx).
 
@@ -93,6 +105,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Environment-specific configuration properties | set per environment by the deployment platform, not in the code | deployment configuration |
-| Database persistence and table schemas | handled by a different module | [nl-instance-batch](./nl-instance-batch.mdx) |
-| Authentication tokens and security validation | handled by a different module | [nl-keycloak](./nl-keycloak.mdx) |
+| Deployment configuration properties | Set per environment by the deployment platform, not in the code | Deployment configuration and OSGi bundle configuration files |
+| Portal local service implementations | Handled by a different module (provided by the host portal runtime) | Host portal documentation and core service definitions |

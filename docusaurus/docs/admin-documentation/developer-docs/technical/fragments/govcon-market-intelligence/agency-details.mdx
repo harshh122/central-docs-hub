@@ -2,88 +2,121 @@
 id: "agency-details"
 title: "Agency Details"
 sidebar_position: 8
-description: "Agency Details is a frontend component within the govcon-market-intelligence collection that renders agency hierarchies, budgetary charts, and account relationships."
+description: "The Agency Details fragment renders agency-specific intelligence, budgetary charts, hierarchy data, and account relationship management."
 ---
 
 ## What This Unit Does
 
-The Agency Details component is a frontend user interface unit packaged in the `govcon-market-intelligence` collection under `fragments/govcon-market-intelligence/agency-details`. It provides market intelligence users with a dedicated view into specific government agencies, rendering agency hierarchies, budgetary resource obligation charts, and award obligation type visualizations. Users can inspect agency profiles, check existing account relationships, and perform actions such as creating account hierarchies or adding agencies as accounts.
+The Agency Details fragment is a user interface component belonging to the `govcon-market-intelligence` collection within the market intelligence domain. It provides users with comprehensive intelligence on government agencies, including budgetary resource obligations, award obligation types, agency hierarchy structures, and account integration features. The unit renders interactive views and tables, communicating directly with backend APIs and platform endpoints to load and persist agency-related data.
 
-This unit exists to bridge the gap between raw government contract data services and the user interface, serving as a primary workspace for market analysts investigating agency spending and organizational structure. It relies on a modular set of script functions and markup templates to fetch data asynchronously, manipulate the DOM, and handle user interactions.
+This component exists to bridge the gap between raw government procurement data and user-facing market analysis workflows within the portal. It sits inside the frontend presentation layer, depending on platform authentication context and external analytics services to populate its views. It is consumed by host pages within the portal that present agency drill-down views to business developers and analysts.
 
-The unit works by initializing its view when tabs are shown, executing asynchronous fetch calls against backend services, and dynamically rendering components such as error pages or dynamic grid rows using client-side DOM APIs. It deliberately leaves authentication token management, platform-level persistence, and backend business logic execution to host platform services and external business intelligence modules.
+The unit works by orchestrating asynchronous fetch requests when tabs are shown or actions are triggered. Key functions include `fetchAgencyDetails` for loading core profile information, `loadBudgetaryChart` and `loadAwardObligationTypeChart` for rendering financial graphics, and account management functions like `addAsAccount` and `deleteAccount` for linking agencies to commercial accounts.
+
+This frontend unit deliberately avoids managing its own persistent database storage or handling authentication token generation, leaving token lifecycle management to the host portal environment and backend services.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    UI["Agency Details UI (index.html / index.js)"] -->|fetches hierarchy & budget| Ext["External Services (Agency & Award APIs)"]
-    UI -->|manages accounts| Admin["Liferay Headless Commerce Admin Account"]
-    UI -->|checks relationships| BD["nl-business-development module"]
-    Config["configuration.json & fragment.json"] -->|configures metadata| UI
+    Host["Host Page / Tab Event"] -->|triggers| Init["handleTabShown"]
+    Init -->|invokes| Fetch["fetchAgencyDetails"]
+    Fetch -->|GET apiUrl| API["Backend API"]
+    Fetch -->|hides skeleton| UI["DOM / #pageSkeleton"]
+    Init -->|invokes| Charts["loadBudgetaryChart & loadAwardObligationTypeChart"]
+    Charts -->|GET financial data| Ext["External Service"]
 ```
+
+1. **Host Page / Tab Event**: A user navigates to an agency details view or switches tabs, triggering `handleTabShown`.
+2. **`handleTabShown`**: Executes the registered initializer for the active tab context.
+3. **`fetchAgencyDetails`**: Sanitizes the organization key from the URL and performs an authenticated `GET` request against the agency endpoint.
+4. **DOM / #pageSkeleton**: Hides loading indicators upon data arrival or displays an error page if the request fails.
+5. **Charts**: Asynchronously loads budgetary and award obligation metrics from external service endpoints.
 
 ## How It Is Built
 
-The implementation consists of HTML markup, cascading style sheets, configuration files, and a core JavaScript entry point (`index.js`). The code is structured around functional helpers that manage API requests, DOM manipulation, and user event handling.
+The fragment is structured around a standard set of frontend files housed in `fragments/govcon-market-intelligence/agency-details`, including `index.js`, `index.html`, `index.css`, `configuration.json`, and `fragment.json`. The JavaScript layer handles event binding, DOM manipulation via standard APIs, and asynchronous API calls using the native `fetch` client wrapped in `try/catch` blocks.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-    Init["handleTabShown / initializer"] --> Fetch["fetchAgencyDetails"]
-    Fetch --> DOM["DOM Manipulation ($ / showAgencyDetailsErrorPage)"]
-    Action["User Actions (Click / Toggle)"] --> Check["checkAndToggleAddAsAccount"]
-    Check --> Account["addAsAccount / deleteAccount"]
+flowchart LR
+    subgraph UI["DOM & Events"]
+        DOM["document.getElementById / createElement"]
+        Click["onclick handlers"]
+    end
+    subgraph Actions["Action Handlers"]
+        Add["addAsAccount"]
+        Delete["deleteAccount"]
+        Toggle["checkAndToggleAddAsAccount"]
+    end
+    subgraph Data["Data Fetching"]
+        GetDetails["fetchAgencyDetails"]
+        GetHierarchy["createDetailsPageHierarchy"]
+        GetCharts["loadBudgetaryChart / loadAwardObligationTypeChart"]
+    end
+    Click --> Add
+    Click --> Delete
+    Toggle --> Add
+    GetDetails --> DOM
+    Add --> DOM
+    Delete --> DOM
 ```
 
-### Core Functions
+### Main Functions and Components
 
-- `fetchAgencyDetails`: Asynchronously retrieves agency data using a bearer token, parses the organization key from the current URL, hides page skeletons on success, and invokes error handling if the network response fails.
-- `checkAndToggleAddAsAccount`: Queries existence endpoints to determine if an agency is already tracked as an account, toggling button states accordingly via `toggleAccountBtn`.
-- `addAsAccount`: Sends a `POST` request to the Liferay headless commerce admin account endpoint using `Liferay.authToken` to register an agency record.
-- `createDetailsPageHierarchy`: Issues a `POST` request to load paginated organization hierarchy data based on an organization key parameter.
-- `loadBudgetaryChart` and `loadAwardObligationTypeChart`: Fetch budgetary resource obligations and award category obligations respectively from external endpoints.
+- **`fetchAgencyDetails`**: Asynchronously fetches agency profiles using a provided security token, cleans the organization key string from the URL, hides the page skeleton loader, and invokes `showAgencyDetailsErrorPage` if errors occur.
+- **`deleteAccount`**: Prompts the user for confirmation via `window.confirmBeforeRemoval` and triggers account removal upon confirmation.
+- **`checkAndToggleAddAsAccount`**: Queries account existence and toggles the state of the add-as-account button via `toggleAccountBtn`.
+- **`addAsAccount`**: Sends a `POST` request to the headless commerce admin account endpoint with serialized request data to register the agency as an account.
+- **`handleTabShown`**: Acts as an entry dispatcher when tab views change, invoking the appropriate data loader (`initializer`).
+- **`success`**: Creates and appends DOM elements dynamically (such as rows and columns) to render account user lists into `#accountusers`.
 
 ## When It Runs
+
+The fragment initializes when loaded into a host page and responds dynamically to user interaction events such as tab activation, button clicks, and account management actions.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant User as User / Browser
-    participant Comp as Agency Details Component
-    participant Ext as External / Platform APIs
+    participant User as User
+    participant Frag as Agency Details Fragment
+    participant Platform as Platform / Commerce API
+    participant Ext as External Service
 
-    User->>Comp: Navigates to Agency Details Tab
-    Comp->>Comp: handleTabShown() triggers initializer
-    Comp->>Ext: fetchAgencyDetails() & chart loaders request data
-    Ext-->>Comp: Returns agency, hierarchy, and obligation data
-    Comp->>User: Renders charts, hierarchy, and DOM elements
+    User->>Frag: Open Agency Details / Switch Tab
+    Frag->>Ext: fetchAgencyDetails(token)
+    Ext-->>Frag: Return Agency Profile JSON
+    Frag->>Platform: checkAccountExistence / checkAndToggleAddAsAccount
+    Platform-->>Frag: Return Account Status
+    User->>Frag: Click Add As Account
+    Frag->>Platform: POST /o/headless-commerce-admin-account/...
+    Platform-->>Frag: Confirm Account Creation
 ```
 
-1. The user navigates to the Agency Details view, triggering `handleTabShown` and its initializer callback.
-2. `fetchAgencyDetails` processes the organization key from the URL and calls the agency details endpoint with an authorization header.
-3. Chart loading functions (`loadBudgetaryChart`, `loadAwardObligationTypeChart`) fetch resource obligations and category obligations concurrently.
-4. User interactions trigger account existence checks against [nl-business-development](../../modules/govcon360/nl-business-development.mdx) or submissions to the Liferay headless commerce admin account endpoint.
+1. **Open Agency Details / Switch Tab**: The user navigates to the agency view, triggering initialization and tab-switching handlers.
+2. **`fetchAgencyDetails(token)`**: The fragment requests agency profile data from the backend using the bearer token.
+3. **`checkAccountExistence`**: The fragment queries the platform to determine if an account relationship already exists for the organization key.
+4. **Click Add As Account**: The user interacts with the action button, triggering a `POST` request to the Liferay headless commerce admin account endpoint.
 
 ## Dependencies and Data
 
-The component interacts with several dynamic endpoints, platform APIs, and external services to fulfill its data requirements. It also shares context with sibling fragments in the [Fragments directory](../index.mdx).
+The fragment relies on several endpoints, platform services, and sibling UI components to function. Backend calls are executed using the native `fetch` API with error handling.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| `apiUrl` | Retrieves primary agency metadata | GET | endpoint built at runtime |
-| `url` | Deletes existing account associations | DELETE | endpoint built at runtime |
-| `url` | Verifies account toggle status | GET | endpoint built at runtime |
-| Liferay headless commerce accounts | Creates commerce account records | POST | headless-commerce-admin-account |
-| Agency hierarchy service | Loads organizational hierarchies | POST | external service |
-| Budgetary resource service | Fetches budget obligation data | GET | external service |
-| Award obligation service | Fetches award category obligation charts | GET | external service |
-| [nl-business-development](../../modules/govcon360/nl-business-development.mdx) | Checks account relationship existence | POST | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| `apiUrl` | Loads core agency profile data | `GET` (dynamic) | endpoint built at runtime |
+| Account Deletion | Removes an associated account | `DELETE` (dynamic) | endpoint built at runtime |
+| Account Toggle | Checks and toggles account association status | `GET` (dynamic) | endpoint built at runtime |
+| Commerce Admin Accounts | Persists agency as a commercial account | `POST` `/o/headless-commerce-admin-account/v1.0/accounts` | headless-commerce-admin-account |
+| Agency Hierarchy | Loads organizational hierarchy data | `POST` `${apiBaseUrl}/api/agency/v1/hierarchy` | external service |
+| Budgetary Resources | Loads budgetary resource obligations | `GET` `${apiBaseUrl}/api/agency/v1/budgetory-resource-obligation` | external service |
+| Award Obligations | Loads category award obligations | `GET` `${apiBaseUrl}/api/award/v1/agency-category-obligation` | external service |
+| Account Relationships | Validates account existence for agencies | `POST` `${portalURL}/o/nl-account-relationship/v1.0/account-relationships/existence` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
 
-The component also relates to sibling UI elements such as [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), [Awards-details](./awards-details.mdx), and [Become Affiliate Form](./become-affiliate-form.mdx).
+The unit is part of the `govcon-market-intelligence` fragment collection, which includes related UI units such as [Accounts](./accounts.mdx), [Agency Vendors](./agency-vendors.mdx), [Awards-details](./awards-details.mdx), and [Add As Lead](./add-as-lead.mdx).
 
 ## Build and Deployment
 
-The unit is packaged as a Liferay fragment under the `govcon-market-intelligence/agency-details` directory. It relies on `fragment.json` for component metadata and `configuration.json` for configurable properties. During deployment, the host platform compiles and serves these fragment assets statically while injecting runtime authentication tokens (`Liferay.authToken`) into API calls.
+The fragment is packaged as a standard Liferay frontend fragment bundle containing `fragment.json`, `configuration.json`, `index.html`, `index.css`, and `index.js`. It is deployed via the portal's fragment deployment mechanism into the `govcon-market-intelligence` collection. Runtime configuration parameters such as `${apiBaseUrl}` and `portalURL` are resolved by the host environment during execution.
 
 ## How this page connects
 
@@ -130,6 +163,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Global portal authentication and tokens | Handled by the platform session manager and Identity Provider | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
-| External API gateway routing | Configured via environment deployment descriptors | Deployment configuration files |
-| Persistent database schemas | Managed by backend services and external databases | Data Architecture section |
+| Authentication token issuance | Issued by the platform identity provider and injected via portal scope | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| Commerce account backend implementation | Managed by platform headless commerce modules | Platform deployment configuration |
+| External API route provisioning | Hosted outside the frontend fragment repository | External service routing configuration |

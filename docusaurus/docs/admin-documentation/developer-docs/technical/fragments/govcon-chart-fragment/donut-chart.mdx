@@ -2,55 +2,50 @@
 id: "donut-chart"
 title: "donut chart"
 sidebar_position: 2
-description: "The donut chart frontend fragment renders interactive financial proportion visuals using data transformation routines and tooltip interactions."
+description: "The donut chart fragment renders interactive proportion visualizations using D3 within the govcon-chart-fragment collection."
 ---
 
 ## What This Unit Does
 
-The donut chart fragment provides a visual interface for rendering proportion-based financial datasets inside the platform. Part of the `govcon-chart-fragment` collection, this frontend component transforms raw records into SVG-based circular layouts, computes percentage totals, and presents detailed USD monetary values through responsive tooltips when users interact with the visual segments.
+The donut chart fragment renders an interactive proportion visualization for users viewing government contracting data dashboards. It belongs to the `govcon-chart-fragment` collection and is packaged as a reusable UI component that transforms raw data into an accessible circular graph complete with currency formatting and custom tooltips. Users see a responsive visual breakdown of categorical metrics, accompanied by hover interactions that reveal precise monetary values and percentage shares.
 
-From the user's point of view, the unit appears as an embedded chart widget that scales cleanly inside dashboards. It relies on layout styles defined in `index.css` and structural markup provided by `index.html` to establish its presentation boundaries. It collaborates alongside sibling units such as [line chart](./line-chart.mdx) and [simple barchart](./simple-barchart.mdx) within the [Fragments directory](../index.mdx).
-
-The unit is structured around a central rendering pipeline implemented in `fragments/govcon-chart-fragment/donut-chart/index.js`. It deliberately avoids managing backend persistence or user authentication, leaving those concerns to host pages and backend services.
+The unit exists to provide standard, consistent chart rendering across host pages without duplicating visualization logic. It relies on D3 for SVG manipulation and jQuery for DOM-based tooltip positioning. The unit deliberately leaves data fetching, global state management, and authentication to the host application or page container, focusing solely on rendering and local interaction handling.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    Host["Host Page / Container"] -->|supplies data| LoadPie["loadPieChart"]
-    LoadPie -->|calls| InitTooltip["initTooltip"]
-    LoadPie -->|transforms via| D3["d3 library"]
-    LoadPie -->|formats currency| FormatUSD["formatUSD"]
-    LoadPie -->|triggers on hover| ShowTooltip["showTooltip"]
-    ShowTooltip -->|schedules hide| HideTooltip["hideTooltip"]
+    Host["Host Page / Container"] -->|passes rawData| Load["loadPieChart"]
+    Load -->|calls| Tooltip["initTooltip"]
+    Load -->|transforms data| Render["D3 SVG Render"]
+    Render -->|mouse events| Show["showTooltip"]
+    Render -->|mouse leave| Hide["hideTooltip"]
 ```
 
-1. The host page or container passes raw dataset records into `loadPieChart`.
-2. `loadPieChart` initializes the DOM wrapper and invokes `initTooltip` to prepare the hover display container.
-3. Data values are processed and mapped using visualization library functions and formatted via `formatUSD`.
-4. User interactions trigger `showTooltip` to render detailed segment metrics or `hideTooltip` to clear them after a delay.
+The diagram above illustrates the high-level rendering flow. The host page passes raw data into `loadPieChart`, which initializes the tooltip helper and builds the SVG element using D3, binding mouse events to show and hide tooltips dynamically.
 
 ## How It Is Built
 
-The implementation relies on JavaScript helper functions and external visualization libraries to process datasets and manage user events. 
+The implementation is contained in `fragments/govcon-chart-fragment/donut-chart/index.js`, alongside configuration and styling assets listed in the folder files. The code coordinates DOM manipulation, data mapping, and timer-based UI updates through five main functions.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph Core["Core Functions"]
+    subgraph Functions["Donut Chart Functions"]
         A["loadPieChart"] --> B["initTooltip"]
         A --> C["formatUSD"]
-        A --> D["showTooltip"]
-        D --> E["hideTooltip"]
+        D["showTooltip"] --> C
+        D --> E["clearTimeout"]
+        F["hideTooltip"] --> G["setTimeout"]
     end
 ```
 
-### Core Functions
+### Main Functions and Responsibilities
 
-- `loadPieChart`: Coordinates the primary rendering lifecycle, taking `chartId`, `rawData = api`, and `tooltipId` parameters to clear existing content, calculate sums, and append the chart wrapper.
-- `initTooltip`: Sets up the absolute positioning and hidden initial state for the tooltip element identified by `tooltipId` within the document body.
-- `formatUSD`: Takes a numeric value `v` and applies `Intl.NumberFormat` with USD currency styling and maximum fraction digit constraints.
-- `showTooltip`: Handles hover events by clearing pending hide timers and updating the tooltip HTML content with formatted currency and percentage calculations.
-- `hideTooltip`: Schedules a delayed dismissal of the tooltip using `setTimeout` to improve interaction stability.
+- **`loadPieChart`**: Accepts `chartId`, `rawData`, and `tooltipId` as parameters. It initializes the tooltip container, processes the input data using `rawData.results.map` and `d3.sum`, selects the root element with `d3.select`, clears existing HTML, and constructs the chart wrapper and SVG elements.
+- **`initTooltip`**: Accepts `tooltipId` and ensures a tooltip DOM node exists by appending a `div` to the `body` via jQuery if absent, then applies absolute positioning, initial hidden visibility, and background styling using `$('#' + tooltipId).css`.
+- **`formatUSD`**: Accepts a numerical value `v` and formats it into a currency string using `new Intl.NumberFormat` with USD configuration and maximum fraction digits.
+- **`showTooltip`**: Accepts `event`, `d`, `total`, `tooltipId`, and `keyMap`. It clears any pending hide timers, calculates percentage shares, formats values via `formatUSD`, and updates the tooltip HTML content and position near the cursor.
+- **`hideTooltip`**: Accepts `tooltipId` and schedules a delayed dismissal of the tooltip using `setTimeout` to prevent flickering when moving the mouse between chart slices.
 
 ## When It Runs
 
@@ -58,34 +53,36 @@ flowchart TD
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
     participant Host as Host Page
-    participant JS as loadPieChart
-    participant Tip as initTooltip
-    participant DOM as DOM Wrapper
-    
-    Host->>JS: invoke loadPieChart(chartId, rawData, tooltipId)
-    JS->>Tip: initTooltip(tooltipId)
-    Tip-->>JS: tooltip element ready
-    JS->>DOM: select container and append chart wrapper
-    DOM-->>JS: wrapper rendered
+    participant LPC as loadPieChart
+    participant IT as initTooltip
+    participant D3 as D3 Selection
+    participant TT as showTooltip
+
+    Host->>LPC: loadPieChart(chartId, rawData, tooltipId)
+    LPC->>IT: initTooltip(tooltipId)
+    IT-->>LPC: tooltip element ready
+    LPC->>D3: d3.select(chartId) & SVG append
+    Note over LPC,D3: Data mapped and arcs computed
+    D3->>TT: mouseenter / mousemove event
+    TT-->>Host: render formatted currency and percentage
 ```
 
-1. The host environment initializes the component by invoking `loadPieChart` with target identifiers and dataset references.
-2. The initialization function calls `initTooltip` to ensure the tooltip DOM node exists in the document body.
-3. The charting routine selects the target DOM node, clears previous markup, and builds the visual wrapper elements.
+The sequence above outlines the execution lifecycle when a host page initializes the component. First, the host invokes `loadPieChart` with target identifiers and dataset parameters. `loadPieChart` immediately calls `initTooltip` to verify or create the DOM overlay. It then utilizes D3 selections to clear the container, append the wrapper, and render the arc paths. Subsequent user interactions trigger `showTooltip` or `hideTooltip` asynchronously.
 
 ## Dependencies and Data
 
+The fragment operates on local DOM structures and passed parameters without executing direct backend fetch calls. It depends on external libraries loaded by the host environment, specifically D3 and jQuery. 
+
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| `api` | Supplies the raw dataset records mapped during chart rendering | Parameter `rawData = api` | not matched to a documented module |
-| `d3` | Performs data aggregation, sums, and SVG arc calculations | `d3.sum`, `d3.select` | not matched to a documented module |
-| `jQuery` | Manages DOM element injection and CSS property updates for tooltips | `$`, `$(\"body\").append` | not matched to a documented module |
+| D3.js | Calculates pie layouts, arcs, and manages SVG DOM elements | `d3.sum`, `d3.select` | External CDN / Host page |
+| jQuery | Handles DOM selection and absolute positioning for tooltips | `$\("body"\).append`, `$\("#"\).css` | External CDN / Host page |
 
-The unit relies on `configuration.json` and `fragment.json` to define its metadata and properties for the host platform, while `index.css` controls the visual styling of the wrapper and chart elements.
+Sibling components within the same collection provide alternative visualization formats for related data views. Developers can review [line chart](./line-chart.mdx) for trend analysis or [simple barchart](./simple-barchart.mdx) for categorical comparisons. The parent directory structure is maintained in [Fragments directory](../index.mdx).
 
 ## Build and Deployment
 
-The fragment is packaged as part of the frontend asset distribution. It is structured around `fragment.json` and `configuration.json` descriptors that declare its runtime properties and UI integration points. Developers build and bundle these assets alongside other collection items prior to platform deployment.
+The unit is structured as a standard fragment package located under `fragments/govcon-chart-fragment/donut-chart`. It includes `fragment.json` and `configuration.json` descriptors that define its metadata and properties for the host platform, alongside `index.html`, `index.css`, and `index.js`. The build system packages these files into a deployable fragment bundle without requiring complex local compilation steps.
 
 ## How this page connects
 
@@ -104,6 +101,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Host container integration | Handled by the parent page or dashboard layout embedding the fragment | [Fragments directory](../index.mdx) |
-| Styling rules and variables | Defined in separate CSS declarations rather than in component logic | `fragments/govcon-chart-fragment/donut-chart/index.css` |
-| Fragment metadata and properties | Configured in platform descriptor files | `fragments/govcon-chart-fragment/donut-chart/fragment.json` |
+| Data endpoint provisioning | Provided by the parent container or host page at runtime | Host page implementation or API integration layer |
+| Theme colours and styling rules | Defined in stylesheet files and platform design tokens | `index.css` and `configuration.json` |
+| Fragment metadata registration | Controlled by platform deployment descriptors | `fragment.json` |

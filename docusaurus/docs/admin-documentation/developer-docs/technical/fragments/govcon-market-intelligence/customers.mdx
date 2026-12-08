@@ -2,95 +2,95 @@
 id: "customers"
 title: "Customers"
 sidebar_position: 25
-description: "Detailed technical documentation of the Customers UI fragment within the govcon-market-intelligence collection."
+description: "The Customers frontend fragment renders a searchable customer data table in the GovCon Market Intelligence collection."
 ---
 
 ## What This Unit Does
 
-The Customers UI fragment is a frontend component belonging to the `govcon-market-intelligence` collection. It provides users with an interactive interface to view, inspect, and navigate customer accounts within the platform. Users see a tabular layout populated dynamically with organization names, details, and external links, allowing them to examine customer profiles and navigate to associated resources.
+The Customers fragment provides a user-facing interface within the govcon-market-intelligence collection for inspecting and searching through customer and account records. Users see a structured data grid displaying customer attributes such as names and website links, allowing them to navigate directly to external resources or review account listings. 
 
-This unit exists to bridge user interactions with market intelligence data feeds, sitting in the frontend presentation layer. It relies on page container orchestration to load within the host application and consumes dynamic API endpoints to retrieve its dataset. It interacts with related frontend units such as [Accounts](./accounts.mdx) and [Agency Details](./agency-details.mdx) to present a cohesive browsing experience across market intelligence modules.
+This unit exists as a modular frontend fragment to enrich market intelligence dashboards without tightly coupling presentation logic to the core platform backend. It relies on standard browser APIs and external UI plugins to format and present tabular data retrieved dynamically from runtime-configured endpoints.
 
-The unit works by executing client-side scripts upon load to fetch account records, transforming the payload, and binding the data to a client-side table library. The primary building blocks include the `fetchAccounts` function for data retrieval, the `populateDataTable` function for grid rendering, and the `render` helper for formatting table cells. It does not handle user authentication state directly, nor does it persist modifications back to storage on its own; those responsibilities are left to backend services and upstream authentication providers.
-
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-    Host["Host Page / Runtime"] -->|loads| UI["Customers Fragment UI"]
-    UI -->|calls fetch| API["Dynamic API Endpoint"]
-    API -->|returns JSON| UI
-    UI -->|populates| Table["#customerTable (DataTable)"]
-    UI -->|renders links| Render["render function"]
-```
-
-1. The Host Page or Runtime loads the Customers Fragment UI in the browser.
-2. The UI invokes `fetchAccounts`, which issues an HTTP `GET` request to a dynamic `apiUrl`.
-3. The API endpoint returns the account dataset back to the UI.
-4. The `populateDataTable` function binds the accounts array into the `#customerTable` DOM element using a data table library.
-5. The `render` function formats specific columns, such as generating clickable website links for customer records.
-
-## How It Built
-
-The Customers unit is structured around a set of standard web and fragment configuration files located in `fragments/govcon-market-intelligence/customers`. It includes markup in `index.html`, styling in `index.css`, client logic in `index.js`, alongside `fragment.json` and `configuration.json` descriptors.
+The fragment works by fetching account datasets asynchronously using the standard `fetch` API, passing the returned records into a table-rendering function, and initializing a table library to handle user interactions. It deliberately leaves complex state management, data persistence, and server-side authentication checks to the underlying host platform and backend services.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    Config["configuration.json & fragment.json"] -->|defines metadata| Fragment["Customers Fragment"]
-    Files["index.html & index.css"] -->|provides markup and styles| Fragment
-    Script["index.js"] -->|implements logic| Fragment
-    Script -->|calls| FA["fetchAccounts"]
-    Script -->|calls| PDT["populateDataTable"]
-    Script -->|calls| RND["render"]
+  Host["Host Page / Runtime"] -->|loads| Fragment["Customers Fragment"]
+  Fragment -->|calls fetch| API["Dynamic apiUrl"]
+  API -->|returns records| FetchFn["fetchAccounts"]
+  FetchFn -->|passes accounts| Populate["populateDataTable"]
+  Populate -->|renders HTML| Grid["jQuery DataTable"]
+  Grid -->|formats cell| RenderFn["render"]
 ```
 
-### Script Functions
+1. The host page or runtime loads the Customers fragment into the browser view.
+2. The `fetchAccounts` function initiates an asynchronous `GET` request to the dynamic `apiUrl`.
+3. The remote endpoint returns customer records to the client application.
+4. The data flows into `populateDataTable`, which destroys any existing table instance and binds the new data records.
+5. The jQuery DataTable plugin structures the rows and columns, invoking the `render` function to construct interactive hyperlinks for customer websites.
 
-- **`fetchAccounts`**: Executes an asynchronous `fetch` request against the configured `apiUrl` to retrieve account records. It handles response parsing and catches request errors using standard promise `.catch` blocks.
-- **`populateDataTable`**: Accepts an array of `accounts` as a parameter and initializes or refreshes the jQuery DataTables instance attached to `#customerTable`, configuring column mappings for account names and properties with the `destroy: true` option.
-- **`render`**: Accepts `data`, `type`, and `row` parameters to format cell values dynamically. It returns plain text or constructs an interactive anchor element (`<a href="${website}" ...>`) for website links.
+## How It Is Built
+
+The fragment is structured around a small set of JavaScript functions housed in `fragments/govcon-market-intelligence/customers/index.js`, alongside layout, styling, and configuration files in the same folder. 
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  subgraph Fragment["Fragments Directory"]
+    IndexJS["index.js"]
+    IndexHTML["index.html"]
+    IndexCSS["index.css"]
+    ConfigJSON["configuration.json"]
+    FragmentJSON["fragment.json"]
+  end
+  IndexJS -->|styled by| IndexCSS
+  IndexJS -->|mounted in| IndexHTML
+  FragmentJSON -->|describes| IndexJS
+```
+
+### Main Functions and Components
+
+- **`fetchAccounts`**: Manages network communication by invoking `fetch(apiUrl)` to retrieve account records. It chains promise callbacks to parse the response and handle exceptions through standard catch blocks.
+- **`populateDataTable`**: Accepts an array of account objects as parameters and interacts with the DOM via `$('#customerTable').DataTable`. It configures the table structure with `destroy: true` to safely re-initialize data bindings upon repeated loads, mapping data properties to columns like Name.
+- **`render`**: Formats individual table cells based on data type and row context. For website attributes, it returns an HTML anchor tag structured as `<a href="${website}" class="account-link" data-id="${website}">${website}</a>`, falling back to a dash (`-`) when data is absent.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Browser as Browser Runtime
-    participant Script as index.js (fetchAccounts)
-    participant API as Dynamic API (apiUrl)
-    participant Table as #customerTable
+  participant Browser as Browser Runtime
+  participant JS as index.js
+  participant API as apiUrl Endpoint
+  participant DOM as #customerTable DOM
 
-    Browser->>Script: Fragment mounts and initializes
-    Script->>API: GET apiUrl
-    alt Request succeeds
-        API-->>Script: Returns account records JSON
-        Script->>Table: populateDataTable(accounts)
-        Table-->>Browser: Renders rows and formatted links
-    else Request fails
-        Script->>Script: Catch error in promise chain
-    end
+  Browser->>JS: Load fragment and execute script
+  JS->>API: GET apiUrl
+  API-->>JS: Return account records JSON
+  JS->>DOM: populateDataTable(accounts)
+  DOM-->>Browser: Render interactive data table
 ```
 
-1. The Browser Runtime mounts the fragment, triggering the execution of `index.js`.
-2. The `fetchAccounts` routine sends a `GET` request to the dynamic `apiUrl`.
-3. If successful, the API returns the JSON payload containing account records to the promise callback.
-4. The script calls `populateDataTable`, passing the retrieved accounts to the table initializer.
-5. The table binds the data, invoking the `render` function for custom column formatting, and displays the result to the user.
-6. If the request fails, the error handler catches the exception in the promise chain.
+1. The browser runtime loads the fragment and executes the main script from `index.js`.
+2. The script triggers an asynchronous `GET` request to the configured `apiUrl`.
+3. The API responds with raw account records.
+4. The script calls `populateDataTable`, passing the records into the jQuery plugin.
+5. The DOM updates to present the searchable customer data table to the end user.
 
 ## Dependencies and Data
 
-The Customers fragment interacts with dynamic backend endpoints and maintains references to various sibling pages within the documentation and navigation structure.
+The Customers fragment interacts with external data sources through dynamic endpoint calls defined in its API configuration. It does not maintain direct dependencies on sibling UI fragments, but shares design space within the `govcon-market-intelligence` collection alongside related views such as [Accounts](./accounts.mdx), [Add As Lead](./add-as-lead.mdx), and [Agency Details](./agency-details.mdx).
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| `apiUrl` | Retrieves account records for display in the grid | `GET` `apiUrl` | endpoint built at runtime |
+| `apiUrl` | Retrieves customer and account records for tabular display | GET `apiUrl` | endpoint built at runtime |
 
-The unit also references several sibling UI components and pages within the platform collection, including [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), and [Awards-details](./awards-details.mdx). Navigation back to the parent directory is available via [Fragments directory](../index.mdx).
+The unit relies on external jQuery and DataTable libraries loaded in the runtime environment to manipulate the DOM and construct the interactive grid.
 
 ## Build and Deployment
 
-The unit is packaged as a standard frontend fragment using its `fragment.json` and `configuration.json` descriptors. It is deployed as part of the `govcon-market-intelligence` collection bundle. Local styling and structure are encapsulated within `index.css` and `index.html`, while runtime behavior is bundled from `index.js`.
+The fragment is packaged as a standard frontend component defined by its `fragment.json` and `configuration.json` descriptors within `fragments/govcon-market-intelligence/customers`. It includes static styles in `index.css` and markup in `index.html`. It is built and deployed through the platform's fragment compilation pipeline, which bundles the asset files for delivery to the hosting portal.
 
 ## How this page connects
 
@@ -126,6 +126,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Dynamic endpoint URL resolution | endpoint built at runtime | `configuration.json` |
-| Fragment metadata and container wiring | defined by bundle descriptors | `fragment.json` |
-| Table styling and presentation rules | separation of concerns in presentation layer | `index.css` |
+| Authentication headers and session tokens | Handled by the platform rather than by this unit | nl-keycloak |
+| Server-side data schema and storage | Held in data files or the database rather than in code | Data Architecture section |
+| Endpoint routing and backing services | Handled by a different module | [Accounts](./accounts.mdx) |

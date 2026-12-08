@@ -1,101 +1,86 @@
 ---
 id: "provisioning-rest-services"
 title: "provisioning-rest-services"
-sidebar_position: 14
-description: "The provisioning-rest-services module provides account management REST endpoints and permission checking capabilities for the platform."
+sidebar_position: 12
+description: "The provisioning-rest-services module exposes REST endpoints for account validation and delegates permission checks to custom logic."
 ---
 
 ## What This Module Does
 
-The `provisioning-rest-services` module provides backend REST endpoints and custom security permission enforcement for account management workflows within the platform. It exposes capability contracts, specifically the `AccountManagementResource` contract, which handles account verification requests coming from client extensions and other frontend components. The module bridges the gap between external client requests and internal business logic by publishing well-defined OpenAPI specifications and corresponding REST resource implementations.
+The `provisioning-rest-services` module provides backend REST capabilities that support account management and user verification within the platform. It exposes API contracts for client applications, allowing external interfaces and frontend components to query account states and validate identifiers. By bundling resource implementations with targeted security configuration, the module ensures that incoming requests are handled reliably under defined access rules.
 
-The module exists to support secure, structured communication between frontend client extensions and the backend services layer. It sits in the common domain of the platform, meaning its APIs and security checks are accessible across multiple functional areas. Other parts of the system, such as [govcon-procurement-notice-detail](../../client-extensions/govcon/govcon-procurement-notice-detail.mdx), rely on the endpoints served by this module to validate and manage account states during user interactions.
+It exists as a core service module in the common domain, sitting between frontend client extensions and the underlying platform runtime. External units such as [govcon-procurement-notice-detail](../../client-extensions/govcon/govcon-procurement-notice-detail.mdx) call endpoints served by this module to fetch or verify account data. Other sibling modules in the common domain, including [nl-provisioning](./nl-provisioning.mdx), [nl-login](./nl-login.mdx), and [nl-keycloak](./nl-keycloak.mdx), handle adjacent identity and lifecycle tasks.
 
-The system works through two primary custom classes backed by generated resource infrastructure. The `AccountManagementResourceImpl` class handles incoming account check requests, while the `LiberalPermissionChecker` class implements permission evaluation logic. Configuration files in YAML and Java properties formats define the runtime behavior, routing paths, and OpenAPI documentation contracts for the module.
-
-The module deliberately leaves complex business data storage and broad identity management tasks to other dedicated services, focusing strictly on its defined REST contracts, resource routing, and permission checks.
+The module works by pairing a generated resource base with a concrete implementation class, `AccountManagementResourceImpl`, which exposes the `checkAccount` method to process account inquiries. Security and authorization for these endpoints are managed through `LiberalPermissionChecker`, which implements standard permission evaluation interfaces to govern resource access.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    Client["Client Extension"] -->|calls REST endpoint| ResImpl["AccountManagementResourceImpl"]
-    ResImpl -->|extends| BaseRes["BaseAccountManagementResourceImpl"]
-    ResImpl -->|depends on| Intf["AccountManagementResource"]
-    Security["LiberalPermissionChecker"] -->|implements| PermChk["PermissionChecker"]
+    Client["Client Extension"] -->|calls HTTP request| Endpoint["AccountManagementResourceImpl"]
+    Endpoint -->|extends| Base["BaseAccountManagementResourceImpl"]
+    Endpoint -->|uses permissions| Checker["LiberalPermissionChecker"]
+    Checker -->|implements| Permission["PermissionChecker"]
 ```
 
-The diagram above shows the main architectural components of the `provisioning-rest-services` module. Incoming requests reach `AccountManagementResourceImpl`, which extends `BaseAccountManagementResourceImpl` and implements the `AccountManagementResource` contract. Independently, `LiberalPermissionChecker` implements the platform `PermissionChecker` interface to handle security evaluations.
+1. The client extension sends an HTTP request to the REST endpoint exposed by the module.
+2. `AccountManagementResourceImpl` receives the call and executes the `checkAccount` method.
+3. The implementation extends `BaseAccountManagementResourceImpl` to process the contract.
+4. `LiberalPermissionChecker` evaluates authorization rules through its `PermissionChecker` interface implementation.
 
 ## How It Works
 
-The internal structure of the `provisioning-rest-services` module centers around resource handling and security validation. The module separates interface definitions from concrete implementations while providing a relaxed permission evaluation strategy through custom security classes.
+The internal structure of `provisioning-rest-services` centers around two primary custom classes and a set of generated resource foundations. These components work together to expose versioned REST APIs while maintaining custom security boundaries.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph Resources["REST Resource Layer"]
+    subgraph Resources["REST Resources"]
         AMRI["AccountManagementResourceImpl"]
         BAMRI["BaseAccountManagementResourceImpl"]
-        AMR["AccountManagementResource"]
     end
-    subgraph Security["Security Layer"]
+    subgraph Security["Security and Permissions"]
         LPC["LiberalPermissionChecker"]
     end
     AMRI -->|extends| BAMRI
-    AMRI -->|implements| AMR
-    LPC -->|satisfies| PC["PermissionChecker"]
+    AMRI -.->|evaluates via| LPC
 ```
-
-The flowchart above illustrates the two core subsystems within the module: the REST resource layer handling request routing and execution, and the security layer supplying permission checks. These components operate as independent classes and interfaces within the module package structure.
 
 ### AccountManagementResourceImpl
 
-The `AccountManagementResourceImpl` class resides in the `provisioning.rest.services.internal.resource.v1_0` package and carries the `@Component` annotation for OSGi registration. It extends `BaseAccountManagementResourceImpl` and satisfies the `AccountManagementResource` interface contract. Its primary responsibility is exposing the `checkAccount` method, which accepts a `String uei` parameter and returns an `Object` representing the account status.
+`AccountManagementResourceImpl` is a service component annotated with `@Component` that extends `BaseAccountManagementResourceImpl` and implements the `AccountManagementResource` contract. It provides the concrete implementation for account-related operations. Its key method `checkAccount(String uei)` takes a string parameter representing a unique entity identifier and returns an `Object` representing the account validation result.
 
 ### LiberalPermissionChecker
 
-The `LiberalPermissionChecker` class resides in the `provisioning.rest.services.internal.security.permission` package and implements the `PermissionChecker` interface. It provides constructors accepting a `User` object and supplies a comprehensive set of permission evaluation methods. These include `hasPermission` for checking group or resource access, `hasOwnerPermission` for validating resource ownership, and helper methods such as `getRoleIds`, `getUserBag`, and `getUserId` to inspect user security contexts.
+`LiberalPermissionChecker` implements the `PermissionChecker` interface to provide permission evaluation logic for requests handled by the module. It offers constructors accepting a `User` object and implements methods such as `hasPermission`, `hasOwnerPermission`, `getRoleIds`, and `getUserId`. These methods determine whether a user possesses the necessary rights to perform actions on specific domain resources.
 
 ## When It Runs
 
-The components in this module execute in response to external REST requests or security evaluation hooks. When a client extension invokes an account management endpoint, the OSGi runtime dispatches the request to `AccountManagementResourceImpl`. Simultaneously, authorization checks engaged during request processing invoke methods on `LiberalPermissionChecker` to verify user permissions.
-
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-sequenceDiagram
-    participant Client as Client Extension
-    participant API as AccountManagementResourceImpl
-    participant Checker as LiberalPermissionChecker
-    Client->>API: checkAccount(uei)
-    API->>Checker: hasPermission / evaluate access
-    Checker-->>API: permission result
-    API-->>Client: account object response
-```
-
-The sequence diagram above outlines the runtime flow when an external caller interacts with the module. The client sends an account check request containing a Unique Entity Identifier (UEI) to `AccountManagementResourceImpl`. The resource implementation interacts with permission checks through `LiberalPermissionChecker` to validate access rights, and subsequently returns the account object to the caller.
+The module runs within the runtime container as a modular service bundle. Its REST endpoints activate upon deployment, listening for incoming HTTP requests matching the OpenAPI definitions configured in `rest-openapi.yaml` and associated properties files. When a request arrives, the OSGi runtime routes it to `AccountManagementResourceImpl`, which executes synchronously. The module does not use scheduled background jobs or message queues; its execution is entirely driven by inbound API calls.
 
 ## Dependencies and Consumers
 
-The `provisioning-rest-services` module interacts with other components across the platform through its published REST interfaces. It depends on core platform frameworks for OSGi component management and REST publishing, and it serves incoming requests from frontend client extensions.
+The module interacts with other parts of the system through API exposure and runtime service consumption. The frontend extension [govcon-procurement-notice-detail](../../client-extensions/govcon/govcon-procurement-notice-detail.mdx) calls endpoints served by this module to retrieve procurement and account details. 
+
+Within the common domain, it operates alongside sibling modules such as [nl-analytics](./nl-analytics.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-james-service](./nl-james-service.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx), [nl-overrides](./nl-overrides.mdx), and [nl-provisioning](./nl-provisioning.mdx). Changes to the REST contracts or permission structures in `provisioning-rest-services` directly impact consuming client extensions and authentication workflows managed by modules like [nl-keycloak](./nl-keycloak.mdx) or [nl-login](./nl-login.mdx).
 
 | From | To | What flows | Why |
 | :--- | :--- | :--- | :--- |
-| [govcon-procurement-notice-detail](../../client-extensions/govcon/govcon-procurement-notice-detail.mdx) | `provisioning-rest-services` | HTTP REST requests | calls an endpoint this module serves to retrieve or check account data |
-
-The module exists alongside several sibling modules in the common domain, including [nl-analytics](./nl-analytics.mdx), [nl-batch-deployment-manager](./nl-batch-deployment-manager.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-instance-batch](./nl-instance-batch.mdx), [nl-james-service](./nl-james-service.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), and [nl-login](./nl-login.mdx). While these modules share the common domain space, direct dependencies between them are managed through OSGi service registrations rather than direct code imports.
+| [govcon-procurement-notice-detail](../../client-extensions/govcon/govcon-procurement-notice-detail.mdx) | `provisioning-rest-services` | HTTP requests and account identifiers | Calls endpoints served by this module to check account status |
 
 ## Interfaces and Configuration
 
-The module defines its REST contracts and operational parameters through multiple configuration and schema files located within the implementation path:
+The module exposes the `AccountManagementResource` API contract with the `AccountManagementResourceImpl` component handling requests. Configuration is managed through YAML and properties files located in the implementation paths:
 
-- `modules/common/provisioning-rest-services/provisioning-rest-services-impl/rest-config.yaml`: Defines REST application configuration and routing parameters.
-- `modules/common/provisioning-rest-services/provisioning-rest-services-impl/rest-openapi.yaml`: Specifies the OpenAPI contract for the exposed endpoints.
-- `modules/common/provisioning-rest-services/provisioning-rest-services-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/account-management.properties`: Configures OSGi properties for the account management v1_0 REST application.
-- `modules/common/provisioning-rest-services/provisioning-rest-services-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/openapi.properties`: Sets properties related to OpenAPI documentation generation and publishing.
+- `modules/common/provisioning-rest-services/provisioning-rest-services-impl/rest-config.yaml`
+- `modules/common/provisioning-rest-services/provisioning-rest-services-impl/rest-openapi.yaml`
+- `modules/common/provisioning-rest-services/provisioning-rest-services-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/account-management.properties`
+- `modules/common/provisioning-rest-services/provisioning-rest-services-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/openapi.properties`
+
+These configuration files define the OpenAPI specifications, endpoint routes, and version mappings for the REST services without exposing any runtime secrets.
 
 ## Things to Know Before Changing It
 
-Changes to `AccountManagementResourceImpl` or its base classes will directly affect client extensions such as [govcon-procurement-notice-detail](../../client-extensions/govcon/govcon-procurement-notice-detail.mdx) that consume the `AccountManagementResource` contracts. Altering method signatures in the resource implementation requires synchronizing the corresponding OpenAPI YAML definitions and property files. Modifying `LiberalPermissionChecker` changes how security evaluations resolve across callers, which may impact authorization outcomes throughout dependent workflows.
+Modifying `AccountManagementResourceImpl` or `LiberalPermissionChecker` requires care because client extensions like [govcon-procurement-notice-detail](../../client-extensions/govcon/govcon-procurement-notice-detail.mdx) depend on the exact request and response signatures defined by the API contracts. Altering permission check methods in `LiberalPermissionChecker` will affect how security constraints are enforced across the module's resource endpoints. Always verify OpenAPI properties and YAML descriptors when adjusting resource paths or method parameters.
 
 ## How this page connects
 
@@ -120,7 +105,7 @@ flowchart LR
 
 ### Related pages
 
-Other pages in the same group: [nl-analytics](./nl-analytics.mdx), [nl-batch-deployment-manager](./nl-batch-deployment-manager.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-instance-batch](./nl-instance-batch.mdx), [nl-james-service](./nl-james-service.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx).
+Other pages in the same group: [nl-analytics](./nl-analytics.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-james-service](./nl-james-service.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx), [nl-overrides](./nl-overrides.mdx), [nl-provisioning](./nl-provisioning.mdx).
 
 Back to the [Modules directory](../index.mdx).
 
@@ -131,6 +116,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Authentication tokens and upstream identity validation | handled by a different module | [nl-keycloak](./nl-keycloak.mdx) |
-| Environment-specific API base URLs and deployment routing | set per environment by the deployment platform | deployment configuration |
-| Persistent database storage of account records | held in data files or the database rather than in code | Data Architecture section |
+| Deployment environment configuration | Set per environment by the deployment platform, not in the code | Deployment configuration files |
+| External authentication token validation rules | Handled by a different module (name and link it) | [nl-keycloak](./nl-keycloak.mdx) |

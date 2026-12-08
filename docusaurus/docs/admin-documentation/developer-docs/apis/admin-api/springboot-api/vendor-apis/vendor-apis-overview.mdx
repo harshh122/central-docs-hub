@@ -2,7 +2,7 @@
 id: "vendor-apis-overview"
 title: "Vendor APIs Overview"
 sidebar_position: 1
-description: "High-level overview of the GovCon API Vendor module architecture, configuration, and data schemas."
+description: "High-level overview of the GovCon API Vendor module architecture, configuration, and data structures."
 ---
 
 | Property | Value |
@@ -16,36 +16,40 @@ description: "High-level overview of the GovCon API Vendor module architecture, 
 ```mermaid
 flowchart TD
     subgraph Client["Client Application"]
-        Caller["API Consumer"]
+        Caller["API Caller"]
     end
 
-    subgraph Gateway["GovCon Gateway"]
-        Auth["Authentication & Authorization"]
+    subgraph Gateway["API Gateway & Auth"]
+        Auth["Authentication Layer"]
     end
 
-    subgraph Service["GovCon API Service"]
-        Controller["Vendor Controller"]
+    subgraph Controller["Controller & Service"]
+        Ctrl["Vendor API Controller"]
+        Svc["Vendor Service Layer"]
     end
 
-    subgraph Database["External Data Source"]
+    subgraph Storage["Data Tier"]
         DB[("Vendor Database")]
     end
 
-    Caller -->|"HTTPS Request"| Auth
-    Auth -->|"Validated Request"| Controller
-    Controller -->|"Queries / Mutates"| DB
-    DB -->|"Returns Data"| Controller
-    Controller -->|"JSON Response"| Caller
+    Caller -->|"Sends Request"| Auth
+    Auth -->|"Validates Token"| Ctrl
+    Ctrl -->|"Processes Request"| Svc
+    Svc -->|"Queries"| DB
+    DB -->|"Returns Data"| Svc
+    Svc -->|"Returns Response"| Ctrl
+    Ctrl -->|"HTTP Response"| Caller
 ```
 
 ## Configuration
 
+- **Authentication**: Required (`auth_required: true`). Requests must include valid authorization headers.
 - **Base URL**: `https://nl-govcon-agency-api-qa-internal.nlproducts.net`
-- **Authentication**: Required (`auth_required: true`). Requests must supply valid authorization credentials in the headers.
+- **Content-Type**: `application/json`
 
 ## Data
 
-The Vendor APIs module interacts with and references the following data schemas:
+The Vendor APIs module references the following core schemas and models:
 
 - `VendorInput`
 - `DataList`
@@ -53,9 +57,9 @@ The Vendor APIs module interacts with and references the following data schemas:
 - `SbaEntities`
 - `PeopleSearchCriteria`
 
-## Endpoint Overviews
+## Endpoint Method Overviews
 
-Explore the individual endpoint categories below:
+For detailed documentation on specific request methods and paths, refer to the following method overviews:
 
 - [GET Overview](./endpoints/get/get-overview.mdx)
 - [POST Overview](./endpoints/post/post-overview.mdx)

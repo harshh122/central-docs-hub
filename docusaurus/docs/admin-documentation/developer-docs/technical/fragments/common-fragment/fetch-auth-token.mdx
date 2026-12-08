@@ -2,79 +2,100 @@
 id: "fetch-auth-token"
 title: "Fetch Auth Token"
 sidebar_position: 14
-description: "The Fetch Auth Token component retrieves access credentials asynchronously for user authentication within the common fragment collection."
+description: "The Fetch Auth Token fragment provides a reusable client-side component within the common-fragment collection to retrieve security tokens for authenticated requests."
 ---
 
 ## What This Unit Does
 
-The Fetch Auth Token component provides a reusable client-side capability that retrieves access tokens asynchronously for authenticated operations. Users and host applications rely on this unit to acquire authorization credentials needed by protected workflows and downstream requests.
+The Fetch Auth Token fragment provides a reusable client-side component within the `common-fragment` collection that handles the retrieval of security tokens needed for authenticated requests. Users and applications rely on this component when they need to securely obtain and manage authentication credentials before interacting with protected backend services. It exists to centralize token acquisition logic across frontend views so that interface components do not need to implement their own custom credential-fetching routines. 
 
-It exists within the `common-fragment` collection to standardize how client-side fragments obtain authentication credentials without duplicating token-fetching logic across different interfaces. It sits alongside related UI units such as [Associated entries](./associated-entries.mdx), [Business Types](./business-types.mdx), and [Cards](./cards.mdx).
-
-At a glance, the unit centers on an implementation script (`index.js`) that defines the `getAccessToken` function, returning a Promise that resolves the authentication token. It is packaged with style sheets, markup templates, and configuration descriptors.
-
-This unit deliberately does not handle credential storage, token refreshing, or user login form rendering, leaving those responsibilities to the host application and identity services.
+At a glance, the unit is built around an entry script (`index.js`) that exports the `getAccessToken` function wrapped in a Promise, supported by configuration files and layout definitions. It deliberately delegates actual identity verification and token generation to external authentication providers or backend services rather than storing credentials or managing user sessions directly in the browser.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph Unit["Fetch Auth Token Unit"]
-        HTML["index.html"]
-        CSS["index.css"]
-        JS["index.js"]
-        Config["configuration.json"]
-        Desc["fragment.json"]
+    subgraph FragmentFiles["Fragment Files"]
+        IndexJS["index.js"]
+        ConfigJSON["configuration.json"]
+        FragmentJSON["fragment.json"]
+        IndexHTML["index.html"]
+        IndexCSS["index.css"]
     end
-    HTML --> JS
-    CSS --> JS
-    Config --> JS
-    Desc --> Unit
+    
+    IndexJS -->|configured by| ConfigJSON
+    IndexJS -->|metadata in| FragmentJSON
+    IndexHTML -->|renders with| IndexCSS
 ```
 
-The flowchart above illustrates the internal structure of the Fetch Auth Token unit:
-1. `index.html` provides the structural markup for the fragment.
-2. `index.css` applies styling rules to the fragment elements.
-3. `configuration.json` supplies runtime configuration parameters.
-4. `fragment.json` defines the component metadata and registration descriptor.
-5. `index.js` contains the core `getAccessToken` function that executes the asynchronous token retrieval.
+1. `index.js` serves as the primary code entry point containing the token fetching logic.
+2. `configuration.json` provides runtime configuration values for the fragment.
+3. `fragment.json` defines the metadata and structural properties for the host platform.
+4. `index.html` provides the structural markup for the rendered unit.
+5. `index.css` applies styling rules to the rendered markup.
 
 ## How It Is Built
 
-The implementation relies on standard web component files located under `fragments/common-fragment/fetch-auth-token`. The folder contains the configuration descriptor (`fragment.json`), user-defined settings (`configuration.json`), presentation assets (`index.html`, `index.css`), and the JavaScript runtime logic (`index.js`).
+The unit is structured around a small set of files inside the `fragments/common-fragment/fetch-auth-token` folder. The primary functional capability resides in `index.js`, which exposes the `getAccessToken` function. 
 
-### Core Components and Functions
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph ScriptExecution["Runtime Execution"]
+        GetToken["getAccessToken()"]
+        PromiseWrapper["Promise Wrapper"]
+    end
+    
+    GetToken -->|returns| PromiseWrapper
+```
 
-* **`index.js`**: The primary script file that exposes the retrieval logic. It houses the `getAccessToken` function, which wraps token resolution inside a standard JavaScript Promise.
-* **`fragment.json`**: The metadata descriptor defining the component type as a `component` and mapping its resources for the fragment directory.
-* **`configuration.json`**: Holds customizable parameters for the token retrieval behavior.
+### Main Parts and Functions
+
+* `getAccessToken`: The primary function defined in `index.js`. It executes asynchronously and returns a `Promise` that resolves to the requested access token, handling the asynchronous retrieval lifecycle for callers.
+
+## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Host as Host Application
-    participant JS as index.js (getAccessToken)
-    participant Promise as Promise Resolver
-    Host->>JS: Invoke getAccessToken()
-    JS->>Promise: Return new Promise
-    Promise-->>Host: Resolve with access token
+    participant HostPage as Host Page / Caller
+    participant IndexJS as index.js (getAccessToken)
+    participant AuthProvider as External Auth Provider
+    
+    HostPage->>IndexJS: Invoke getAccessToken()
+    IndexJS->>AuthProvider: Request access token
+    AuthProvider-->>IndexJS: Return token data
+    IndexJS-->>HostPage: Resolve Promise with token
 ```
 
-The sequence diagram above details the runtime lifecycle when a host application requests a token:
-1. The host application invokes the `getAccessToken` function from `index.js`.
-2. The function instantiates and returns a new Promise.
-3. The promise resolves asynchronously, returning the token back to the calling interface.
+1. The host page or calling component invokes `getAccessToken` from `index.js`.
+2. The function initiates a request to obtain the security token.
+3. The authentication provider returns the token data.
+4. The promise resolves and hands the access token back to the calling interface component.
 
 ## Dependencies and Data
 
-The unit operates as a self-contained client-side fragment within the fragments directory. It does not invoke direct backend REST endpoints or service wrappers within its source definition. It relies on standard browser execution contexts and shares conceptual workflows with sibling units in the collection, such as [Common Functions](./common-functions.mdx) and [ContactFormSubmit](./contactformsubmit.mdx).
+The fragment relies on the internal structure defined by its folder files and interacts with sibling UI components and alternate collection variants. Below is an overview of related items within the platform documentation:
 
-| Depends on | Why | Method / Endpoint | Served by |
-| :--- | :--- | :--- | :--- |
-| No direct backend call | The fragment operates purely client-side to supply tokens via asynchronous functions. | None | Not matched to a documented module |
+| Related Unit | Relationship Type | Target Reference |
+| :--- | :--- | :--- |
+| Associated entries | Sibling component | [Associated entries](./associated-entries.mdx) |
+| Business Types | Sibling component | [Business Types](./business-types.mdx) |
+| Cards | Sibling component | [Cards](./cards.mdx) |
+| Common Functions | Sibling component | [Common Functions](./common-functions.mdx) |
+| Comparison Image | Sibling component | [Comparison Image](./comparison-image.mdx) |
+| Confirmation Before Removal | Sibling component | [Confirmation Before Removal](./confirmation-before-removal.mdx) |
+| ContactFormSubmit | Sibling component | [ContactFormSubmit](./contactformsubmit.mdx) |
+| Convert to US date format | Sibling component | [Convert to US date format](./convert-to-us-date-format.mdx) |
+| Convert to USD format | Sibling component | [Convert to USD format](./convert-to-usd-format.mdx) |
+| Cookie Floating Icon | Sibling component | [Cookie Floating Icon](./cookie-floating-icon.mdx) |
+| Fetch Auth Token (govcon-market-intelligence) | Alternate copy | [Fetch Auth Token (govcon-market-intelligence)](../govcon-market-intelligence/fetch-auth-token.mdx) |
+| Fragments directory | Parent section | [Fragments directory](../index.mdx) |
+
+No direct backend endpoint calls are registered in the metadata for this specific unit; token retrieval behavior is governed by the implementation inside `index.js` and its runtime environment configuration.
 
 ## Build and Deployment
 
-The unit is packaged as a standard client-side component fragment under the `fragments/common-fragment/fetch-auth-token` directory. It is built using the folder structure specified in `fragment.json` and deployed as part of the broader frontend fragment collection. Developers can inspect the [Fragments directory](../index.mdx) or review alternative implementations such as [Fetch Auth Token (govcon-market-intelligence)](../govcon-market-intelligence/fetch-auth-token.mdx) for context on multi-environment deployments.
+The unit is packaged as a standard frontend fragment using the files located in `fragments/common-fragment/fetch-auth-token`. It is deployed via the platform's fragment registration system, governed by `fragment.json` and parameterized by `configuration.json`. Developers can modify local styles in `index.css` or markup in `index.html` to adapt the visual presentation.
 
 ## How this page connects
 
@@ -95,5 +116,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Token endpoint URL and client secrets | set per environment by the deployment platform, not in the code | configuration.json |
-| Identity provider authentication flow | handled by an external identity provider or authentication service | nl-keycloak |
+| External identity provider endpoints | handled by a different module (name and link it) | [Common Functions](./common-functions.mdx) |
+| Deployment environment variables | set per environment by the deployment platform, not in the code | configuration.json |

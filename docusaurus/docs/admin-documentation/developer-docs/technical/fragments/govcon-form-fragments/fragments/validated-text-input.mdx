@@ -2,89 +2,100 @@
 id: "validated-text-input"
 title: "Validated Text Input"
 sidebar_position: 8
-description: "This page explains the validated text input fragment, its client-side validation logic, and how it integrates into form views."
+description: "The Validated Text Input fragment provides client-side form validation with real-time error handling and pattern matching."
 ---
 
 ## What This Unit Does
 
-The Validated Text Input fragment provides a reusable form input component equipped with real-time client-side validation for government contracting form collections. Users encounter this component when filling out structured forms where specific text formats or mandatory fields are strictly enforced. It sits within the frontend presentation layer, delivering immediate visual feedback by checking input values against required constraints and regular expression patterns before submission.
+The Validated Text Input fragment provides client-side form validation capabilities within the `govcon-form-fragments` collection. From a user's perspective, this unit renders an interactive text field that actively inspects user input against required rules and regular expression patterns, instantly displaying or clearing feedback messages as the user types or interacts with the form. It exists to enforce data quality at the point of entry within the user interface before any submission reaches backend services. 
 
-At a glance, the unit works through a set of client-side functions defined in `index.js`, styling hooks in `index.css`, and markup structure in `index.html`. It operates entirely within the browser without maintaining persistent backend connections or storing state outside the active DOM node. This fragment deliberately leaves complex data persistence, server-side validation rules, and overarching form state orchestration to the hosting page or backend modules, focusing solely on immediate visual input correctness.
+The unit works by orchestrating three primary client-side functions defined in `index.js`: `validate` to check input values, `showError` to apply invalid styling and reveal messages, and `hideErrors` to reset the input state. It deliberately handles only local presentation logic and validation rules, leaving data persistence, submission transport, and server-side verification to other platform modules.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  subgraph InputFragment["Validated Text Input Fragment"]
+  subgraph InputFragment["Validated Text Input"]
     IndexJS["index.js"]
     IndexHTML["index.html"]
     IndexCSS["index.css"]
+    ConfigJSON["configuration.json"]
+    FragJSON["fragment.json"]
   end
-  InputGroup["govcon-form-fragments Collection"] -->|contains| InputFragment
   IndexJS -->|styles elements in| IndexHTML
-  IndexCSS -->|applies styles to| IndexHTML
+  ConfigJSON -->|configures| IndexJS
+  FragJSON -->|metadata for| IndexJS
 ```
 
-The diagram above illustrates the structural relationship within the `validated-text-input` fragment directory, where `index.js` and `index.css` act upon the DOM structure defined in `index.html`.
+The diagram above illustrates the structural composition of the fragment folder. The core logic resides in `index.js`, which interacts with the markup structure in `index.html`, styled by `index.css`, and governed by `configuration.json` and `fragment.json`.
 
 ## How It Is Built
 
-The fragment is built from a compact set of web assets located under `fragments/govcon-form-fragments/fragments/validated-text-input`. The core logic resides in `index.js`, which exposes three primary functions (`validate`, `showError`, and `hideErrors`) that interact directly with DOM element classes and validation states.
+The implementation relies on modular vanilla JavaScript functions working in tandem with Document Object Model element states and Cascading Style Sheets utility classes. 
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  subgraph Functions["Validation Functions in index.js"]
-    Val["validate"]
-    Show["showError"]
-    Hide["hideErrors"]
+  subgraph Functions["Functions in index.js"]
+    Validate["validate()"]
+    HideErrors["hideErrors()"]
+    ShowError["showError()"]
   end
-  Val -->|calls| Hide
-  Val -->|calls| Show
-  Show -->|modifies classList| DOMNode["DOM Element"]
-  Hide -->|modifies classList| DOMNode
+  Validate -->|calls| HideErrors
+  Validate -->|calls| ShowError
+  HideErrors -->|modifies classes| DOM["DOM Elements"]
+  ShowError -->|modifies classes| DOM
 ```
 
-The diagram above outlines the control flow between the validation functions. The `validate` function coordinates error visibility by invoking `hideErrors` and `showError` depending on the trimmed input value and regular expression evaluation.
+The data movement and function interactions are organized around state changes on the input element and associated error containers, as shown above.
 
-### `validate`
-The `validate` function trims whitespace from the input element's value, clears existing errors by calling `hideErrors`, and checks whether the value satisfies required and pattern constraints. When a constraint fails, it calls `showError` with the appropriate error element and returns `false`.
+### validate
+The `validate` function inspects the trimmed value of the target input element using `inputElement.value.trim`. It begins by invoking `hideErrors` to clear any prior validation states, then tests the value against defined requirements and regular expressions (`regex.test`). If validation fails, it triggers `showError` with the appropriate error descriptor and returns `false`.
 
-### `showError`
-The `showError` function accepts an `errorElement` parameter, adds the `is-invalid` CSS class to the input element, and removes the `d-none` class from the specified error message element to make it visible to the user.
+### showError
+The `showError` function accepts an `errorElement` parameter. It updates the DOM by adding the `'is-invalid'` class to the input element via `inputElement.classList.add` and removing the `'d-none'` class from the specified error element via `errorElement.classList.remove` to make the message visible to the user.
 
-### `hideErrors`
-The `hideErrors` function resets the input element's validation state by removing both `is-valid` and `is-invalid` classes, and applies the `d-none` class back onto both the required and invalid error display elements.
+### hideErrors
+The `hideErrors` function resets the validation presentation state. It removes both `'is-valid'` and `'is-invalid'` classes from the input element using `inputElement.classList.remove`, and adds the `'d-none'` class back to both required and invalid error notification elements to hide them from view.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-  participant User as User / DOM
-  participant Script as index.js (validate)
-  participant DOM as Input & Error Elements
-  User->>Script: Input event / Validation trigger
-  Script->>DOM: inputElement.value.trim()
-  Script->>DOM: hideErrors()
-  alt Value is empty or invalid
-    Script->>DOM: showError(errorElement)
-    DOM-->>User: Display validation error
-  else Value is correct
-    DOM-->>User: Clear errors and show valid state
+  participant User as User / Browser
+  participant Validate as validate()
+  participant Hide as hideErrors()
+  participant Show as showError()
+  participant DOM as DOM Element
+
+  User->>Validate: Triggers input validation
+  Validate->>Hide: Clears existing error states
+  Hide-->>DOM: Removes validation classes
+  Validate->>Validate: Checks value and regex
+  alt Validation Fails
+    Validate->>Show: Passes error element
+    Show-->>DOM: Adds is-invalid and reveals message
   end
 ```
 
-The sequence diagram above demonstrates the runtime interaction when validation executes. The script evaluates the user input against validation rules, clearing previous error states before applying error classes if constraints are violated.
+The sequence diagram above demonstrates the runtime flow when validation is triggered by user interaction. The `validate` function first clears existing errors via `hideErrors`, evaluates the input value against constraints, and conditionally invokes `showError` if invalid conditions are met.
 
 ## Dependencies and Data
 
-This fragment does not call external backend endpoints directly via API services; all validation logic executes in the browser. It relies on standard browser DOM manipulation APIs, CSS utility classes, and configuration files (`configuration.json` and `fragment.json`) that declare its metadata within the `govcon-form-fragments` collection. 
+This fragment operates entirely client-side and does not declare any direct backend endpoints in `callsEndpoints`. It shares design patterns and structural conventions with other form-handling units in the platform directory.
 
-To explore related form components and layout fragments within the same directory, refer to sibling units such as the [Custom CheckBox](./custome-checkbox.mdx), [Input Suggestion Disabler](./input-suggestion-disabler.mdx), [Phone Number with Country Code](./phone-number-with-country-code.mdx), [Pick List DropDown](./pick-list-dropdown.mdx), [Select Date And Time](./select-date-and-time.mdx), and [Text area](./text-area.mdx) fragments, or return to the main [Fragments directory](../../index.mdx).
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| Custom CheckBox | Sibling form fragment providing alternative input collection | Not applicable | [Custom CheckBox](./custome-checkbox.mdx) |
+| Input Suggestion Disabler | Sibling utility fragment for text inputs | Not applicable | [Input Suggestion Disabler](./input-suggestion-disabler.mdx) |
+| Phone Number with Country Code | Sibling specialized input fragment | Not applicable | [Phone Number with Country Code](./phone-number-with-country-code.mdx) |
+| Pick List DropDown | Sibling selection fragment | Not applicable | [Pick List DropDown](./pick-list-dropdown.mdx) |
+| Select Date And Time | Sibling date selection fragment | Not applicable | [Select Date And Time](./select-date-and-time.mdx) |
+| Text area | Sibling multi-line text fragment | Not applicable | [Text area](./text-area.mdx) |
 
 ## Build and Deployment
 
-The fragment is packaged alongside its stylesheet (`index.css`), markup template (`index.html`), and metadata descriptors (`configuration.json` and `fragment.json`) for delivery through the platform's fragment deployment pipeline. Build tasks compile these static assets so they can be rendered dynamically inside container pages and form builders.
+The fragment is packaged as part of the `govcon-form-fragments` collection and relies on the folder structure containing `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. It is processed by the host content delivery and fragment assembly pipeline during deployment.
 
 ## How this page connects
 
@@ -103,5 +114,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Form submission handling | Handled by the host form container rather than individual input fragments | [Text area](./text-area.mdx) |
-| Server-side validation rules | Enforced by backend modules and headless APIs rather than client scripts | The Fragments directory (`../../index.mdx`) |
+| Fragment bundling and asset compilation | handled by a different module (name and link it) | [Fragments directory](../../index.mdx) |
+| Form submission handling and transport | handled by a different module (name and link it) | [Text area](./text-area.mdx) |

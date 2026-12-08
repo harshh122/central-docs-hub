@@ -2,49 +2,48 @@
 id: "input-suggestion-disabler"
 title: "Input Suggestion Disabler"
 sidebar_position: 3
-description: "Input Suggestion Disabler is a frontend form fragment that disables browser auto-complete, auto-correct, capitalization, and spellcheck on inputs and textareas."
+description: "Input Suggestion Disabler is a form fragment that disables browser autocomplete, autocorrect, autocapitalize, and spellcheck on input and textarea elements."
 ---
 
 ## What This Unit Does
 
-Input Suggestion Disabler is a frontend component within the `govcon-form-fragments` collection that enhances form security and user experience by disabling native browser suggestions. From the user's point of view, when this fragment is active on a form, browsers will not offer saved form values, spelling corrections, or automated capitalization on input fields and text areas.
+The Input Suggestion Disabler is a specialized form fragment belonging to the govcon-form-fragments collection, located at `fragments/govcon-form-fragments/fragments/input-suggestion-disabler`. From a user's point of view, it ensures that form fields within its scope do not trigger browser-based suggestions, predictive text, or automatic capitalization and spellchecking. This capability is critical for sensitive or strictly formatted government contracting forms where browser interference can corrupt data entry.
 
-The unit exists to ensure consistent data entry behaviour across sensitive or structured form fields where browser interference might corrupt expected input formats. It sits within the page rendering lifecycle as an enhancement script executed alongside other form components such as [Custom CheckBox](./custome-checkbox.mdx), [Phone Number with Country Code](./phone-number-with-country-code.mdx), [Pick List DropDown](./pick-list-dropdown.mdx), [Select Date And Time](./select-date-and-time.mdx), [Text area](./text-area.mdx), and [Validated Text Input](./validated-text-input.mdx).
+The unit exists to enforce clean, unassisted input behavior across form fields without requiring manual attribute configuration on every individual element. It sits within the frontend presentation layer as part of a modular form fragment library. It relies on standard DOM manipulation scripts executed upon loading to target relevant elements in the Document Object Model.
 
-The unit works by querying the DOM for input and text area elements during script execution and applying non-suggestion attributes directly to each matching node. It does not handle backend data persistence, validation rules, or API calls, leaving those responsibilities to form submission handlers and host pages.
+How it works at a glance: the primary script queries the document for inputs and textareas, iterates through the matched elements, and applies disabling attributes using native DOM APIs. It deliberately does not handle validation, data submission, or state management, leaving those concerns to companion fragments such as [Validated Text Input](./validated-text-input.mdx) or backend form handlers.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    DOM["DOM Elements"] -->|queries inputs/textareas| Script["Top-Level Script"]
-    Script -->|sets attributes| Attributes["Attribute Setter"]
-    Attributes -->|disables features| Inputs["Input & Textarea Fields"]
+    DOM["Document DOM"] -->|queries| Script["index.js Script"]
+    Script -->|selects inputs & textareas| Loop["Element Iteration"]
+    Loop -->|sets attributes| Attrs["HTML Attributes Disabled"]
 ```
 
-1. **DOM Elements**: The host page renders form elements including `input` and `textarea` tags.
-2. **Top-Level Script**: The script runs in the browser environment, using `document.querySelectorAll` to find target elements.
-3. **Attribute Setter**: Anonymous callback functions iterate over collections to invoke `field.setAttribute`.
-4. **Input & Textarea Fields**: Target fields receive attributes that suppress browser suggestions, spelling checks, and automatic formatting.
+1. The script accesses the Document DOM to query elements.
+2. It locates input and textarea fields across the form.
+3. It iterates through each discovered element in a loop.
+4. It applies restrictive HTML attributes to disable browser assistance features.
 
 ## How It Is Built
 
-The fragment is structured around a central JavaScript execution file (`index.js`), supported by markup (`index.html`), styling (`index.css`), and metadata configuration files (`fragment.json`, `configuration.json`). 
+The fragment is structured around a small set of frontend files residing in its directory, including `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. The core logic resides in `index.js`, which executes top-level anonymous scripts to find and modify DOM nodes.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    IndexJS["index.js"] -->|queries| QueryAll["document.querySelectorAll"]
-    QueryAll -->|iterates inputs| InputCB["Input Callback"]
-    QueryAll -->|iterates textareas| TextareaCB["Textarea Callback"]
-    InputCB -->|applies| Attr1["autocomplete/autocorrect/autocapitalize/spellcheck"]
-    TextareaCB -->|applies| Attr2["autocomplete/autocorrect/autocapitalize/spellcheck"]
+    Init["Top-Level Script"] -->|document.querySelectorAll| Q1["input, textarea"]
+    Init -->|document.querySelectorAll| Q2["textarea"]
+    Q1 -->|fields.forEach| Callback1["Set autocomplete/correct/capitalize/spellcheck"]
+    Q2 -->|textareas.forEach| Callback2["Set textarea attributes"]
 ```
 
-### Main Parts
+### Script Execution and DOM Modification
 
-- **Top-Level Query Script**: Executes on load to locate input and text area nodes via `document.querySelectorAll("input, textarea")` and `document.querySelectorAll("textarea")`.
-- **Field Iteration Callbacks**: Anonymous functions (`fields.forEach` and `textareas.forEach`) process individual elements to enforce strict input handling.
-- **Attribute Modifiers**: Invocations of `field.setAttribute` that assign `autocomplete="off"`, `autocorrect="off"`, `autocapitalize="off"`, and `spellcheck="false"`.
+The JavaScript implementation is split into anonymous top-level execution blocks that operate immediately when the fragment is rendered. 
+
+The primary script uses `document.querySelectorAll("input, textarea")` to gather all form input and text area elements. It then invokes a callback via `fields.forEach` to call `field.setAttribute` on each node, setting `autocomplete` to `"off"`, `autocorrect` to `"off"`, `autocapitalize` to `"off"`, and `spellcheck` to `"false"`. A secondary query specifically targets `textarea` elements via `document.querySelectorAll("textarea")` to ensure specialized text areas receive the same restrictive attributes through `textareas.forEach`.
 
 ## When It Runs
 
@@ -53,41 +52,35 @@ flowchart TD
 sequenceDiagram
     participant Browser as Browser DOM
     participant Script as index.js
-    participant Fields as Form Elements
+    participant Field as Form Elements
 
-    Browser->>Script: Document load / fragment mount
+    Browser->>Script: Fragment renders in DOM
     Script->>Browser: document.querySelectorAll("input, textarea")
-    Browser-->>Script: Node list of fields
-    Script->>Fields: setAttribute(autocomplete, off)
-    Script->>Fields: setAttribute(autocorrect, off)
-    Script->>Fields: setAttribute(autocapitalize, off)
-    Script->>Fields: setAttribute(spellcheck, false)
+    Browser-->>Script: Returns NodeList of fields
+    Script->>Field: field.setAttribute("autocomplete", "off")
+    Script->>Field: field.setAttribute("autocorrect", "off")
+    Script->>Field: field.setAttribute("autocapitalize", "off")
+    Script->>Field: field.setAttribute("spellcheck", "false")
 ```
 
-1. **Document load / fragment mount**: The browser renders the fragment HTML and executes `index.js`.
-2. **Query execution**: The script queries the DOM for all relevant form inputs and text areas.
-3. **Attribute assignment**: For each matched element, the script applies attributes to disable suggestions, autocorrect, capitalization, and spellchecking.
+1. The fragment renders within the browser DOM, triggering the execution of `index.js`.
+2. The script queries the document for input and textarea elements.
+3. The browser returns the matching NodeList to the script.
+4. The script iterates through the elements and applies the disabling attributes sequentially.
 
 ## Dependencies and Data
 
-This fragment operates entirely within the client DOM and does not invoke external backend endpoints or consume shared SDK services.
+The Input Suggestion Disabler operates entirely client-side on the local DOM structure and makes no direct backend API calls. Its `callsEndpoints` configuration is empty, meaning it relies on no external services or endpoints to perform its duties.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| No backend dependencies | Operates purely as a client-side DOM enhancement script | None | Not applicable |
+| None | Operates purely as a DOM attribute modifier | N/A | Not matched to a documented module |
 
-The unit relies on the local folder structure defined by `fragment.json` and `configuration.json` for packaging within the [Fragments directory](../../index.mdx).
+The fragment coexists with several sibling fragments in the `govcon-form-fragments` collection, such as the [Custom CheckBox](./custome-checkbox.mdx), [Phone Number with Country Code](./phone-number-with-country-code.mdx), [Pick List DropDown](./pick-list-dropdown.mdx), [Select Date And Time](./select-date-and-time.mdx), [Text area](./text-area.mdx), and [Validated Text Input](./validated-text-input.mdx). It shares the [Fragments directory](../../index.mdx) parent structure.
 
 ## Build and Deployment
 
-The unit is packaged as a standard frontend component fragment within the `govcon-form-fragments` collection under `fragments/govcon-form-fragments/fragments/input-suggestion-disabler`. It is built using the project's frontend fragment compilation pipeline and deployed as part of the static resource bundle. 
-
-The folder includes:
-- `configuration.json`: Defines fragment configuration options.
-- `fragment.json`: Metadata descriptor for the fragment.
-- `index.css`: Styling rules for the fragment container.
-- `index.html`: Markup template.
-- `index.js`: Execution logic for disabling input suggestions.
+The fragment is packaged as part of the frontend fragment collection using standard build tools defined by the hosting portal architecture. Its configuration and metadata are declared in `fragment.json` and `configuration.json`, while styling is encapsulated in `index.css`. Environment-specific deployment values and asset bundling parameters are managed by the outer platform deployment configuration.
 
 ## How this page connects
 
@@ -106,5 +99,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Fragment bundling and build output | Handled by build tooling outside this fragment's source scope | [Fragments directory](../../index.mdx) |
-| Host page container styling | Defined by host themes and global CSS rather than this fragment | `index.css` |
+| Fragment bundling and asset registration | Handled by the host portal build and deployment system | Fragment deployment configuration |
+| Form submission handling | Managed by parent form containers or backend APIs | [Validated Text Input](./validated-text-input.mdx) |

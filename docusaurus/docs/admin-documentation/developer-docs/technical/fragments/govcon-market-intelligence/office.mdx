@@ -2,117 +2,90 @@
 id: "office"
 title: "Office"
 sidebar_position: 44
-description: "The Office UI component manages government contracting office data, accounts administration, and saved or shared filters within the market intelligence collection."
+description: "This page explains the Office UI component, its functions, and its integration with backend services and platform endpoints."
 ---
 
 ## What This Unit Does
 
-The Office component provides a specialized user interface within the market intelligence collection for interacting with government contracting office data, managing account relationships, and handling filter criteria. Users can view structured office information, execute search and filtering operations, toggle criteria views, and manage account associations through direct API interactions. The component renders inside host pages as part of the frontend layout and relies on underlying libraries for DOM manipulation, table data loading, and dropdown selection enhancements.
+The Office component provides a user interface fragment within the market intelligence workspace, allowing users to interact with office data, manage account relationships, and apply filters. Users can view structured data through data tables, perform search and filter operations, and execute account management actions such as creating or deleting accounts directly from the interface.
 
-It exists to bridge the gap between end users and backend data services, providing interactive controls for data grids, filtering options, and account lifecycle actions within the market intelligence platform. It sits directly within the frontend presentation tier, serving as a self-contained UI fragment that communicates asynchronously with backend REST endpoints and platform headless services.
+This unit exists within the frontend fragment layer to bridge user interactions with the platform's commerce administration and custom grid data services. It relies on page scripts and DOM manipulation helpers to handle user input, render dynamic options, and manage loading states during asynchronous requests.
 
-The component works through a collection of client-side functions defined in its script layer. Key functions handle utility escaping (`escapeAttr`), criteria selection (`selectSearchCriteria`), asynchronous account creation and deletion (`addAsAccount`, `deleteAccount`), table view refreshing (`filterResults`, `resetResults`), and dynamic retrieval of saved and shared filter configurations (`fetchSavedFilter`, `fetchSharedFilter`).
-
-It deliberately leaves authentication token management, session persistence, and core database storage to the platform runtime and backing server modules, focusing entirely on presentation logic, user event handling, and asynchronous API calls.
+The component is built around several core script functions defined in `fragments/govcon-market-intelligence/office/index.js`, which manage filter retrieval, table reloads, and REST API calls. It leaves data persistence, permission enforcement, and business logic execution to backend services and platform endpoints.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph UI["Office UI Component"]
-        DOM["DOM Events & Selectors"]
-        FNS["Client Functions (index.js)"]
-        TBL["DataTables Grid Integration"]
+    subgraph Office["Office Component"]
+        UI["index.html & index.js"] -->|manages UI| DOM["DOM / Select2 Elements"]
+        DOM -->|triggers| FN["Functions (filterResults, deleteAccount, etc.)"]
+        FN -->|calls API| EXT["External Endpoints"]
     end
-    subgraph Services["Backend Services & Platform"]
-        ACC["headless-commerce-admin-account"]
-        GRID["nl-govcon-grid-rest-service"]
-    end
-    DOM -->|triggers| FNS
-    FNS -->|reloads| TBL
-    FNS -->|HTTP DELETE/POST| ACC
-    FNS -->|AJAX POST| GRID
 ```
 
-1. **DOM Events & Selectors**: Captures user interactions from the rendered HTML elements, such as dropdown selections, button clicks, and confirmation prompts.
-2. **Client Functions (index.js)**: Executes business logic in the browser, including input sanitization, API payload preparation, and asynchronous request handling.
-3. **DataTables Grid Integration**: Manages tabular data views, loaders, and table reloads via `listViewTable.ajax.reload`.
-4. **Backend Services & Platform**: Processes account mutations via headless commerce endpoints and retrieves user filter configurations via [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx).
+1. **`index.html & index.js`**: Renders the user interface structure and binds event handlers for user actions.
+2. **`DOM / Select2 Elements`**: Handles dropdown selections, search criteria toggling, and loading indicator visibility.
+3. **`Functions`**: Executes business logic such as `deleteAccount`, `addAsAccount`, and filter retrieval helpers.
+4. **`External Endpoints`**: Communicates with commerce administration APIs and custom grid services.
 
 ## How It Is Built
 
-The component is packaged as a standard frontend fragment within the `fragments/govcon-market-intelligence/office` directory. Its file structure includes a configuration descriptor (`configuration.json`), fragment definition (`fragment.json`), styling rules (`index.css`), markup template (`index.html`), and client-side logic (`index.js`).
+The unit is structured around a standard frontend fragment layout containing configuration files, styling, markup, and JavaScript logic. The primary script (`index.js`) exposes functions for escaping attributes, selecting search criteria, deleting and adding accounts, resetting results, and fetching saved or shared filters.
 
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-    subgraph Fragment["Office Fragment Files"]
-        CFG["configuration.json"]
-        DEF["fragment.json"]
-        CSS["index.css"]
-        HTML["index.html"]
-        JS["index.js"]
-    end
-    JS -->|renders into| HTML
-    CSS -->|styles| HTML
-    DEF -->|references| CFG
-```
+### Main Functions and Helpers
 
-### Client Script Structure
-
-The JavaScript implementation contains utility helpers, DOM manipulation handlers, and asynchronous service wrappers.
-
-- **`escapeAttr(str)`**: Sanitizes input strings by replacing special HTML characters (`&`, `"`, `'`) to prevent injection issues during rendering.
-- **`selectSearchCriteria(criteria)`**: Updates the toggle button text with the selected search criterion using jQuery selectors.
-- **`deleteAccount(accountId)`**: Prompts the user for confirmation via `window.confirmBeforeRemoval` before issuing a `DELETE` request to the account administration headless endpoint.
-- **`addAsAccount(element)`**: Parses element identifiers and sends a `POST` request with serialized request data to create a new commerce account.
-- **`filterResults()` and `resetResults()`**: Toggles visibility of loader elements and triggers a reload of the tabular data view via `listViewTable.ajax.reload`.
-- **`fetchSavedFilter()` and `fetchSharedFilter()`**: Empties existing list containers, creates default option elements, and executes asynchronous AJAX requests to retrieve saved and shared filter configurations from [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx).
-- **`success(response)`**: Iterates over fetched filter items and initializes the Select2 dropdown plugin with customized options and search constraints.
+* **`escapeAttr`**: Sanitizes string inputs by replacing special characters with HTML entities to prevent injection issues in the DOM.
+* **`selectSearchCriteria`**: Updates the text of the search criteria toggle button based on user selection.
+* **`deleteAccount`**: Asynchronously prompts the user for confirmation via `window.confirmBeforeRemoval` before issuing a `DELETE` request to remove an account.
+* **`addAsAccount`**: Parses element data and submits a `POST` request to create a new commerce admin account.
+* **`filterResults` and `resetResults`**: Display the loader element (`.loader_area`) and trigger a reload of the `listViewTable` AJAX data source.
+* **`getRequestKeyName`**: Maps field names to their corresponding request key types.
+* **`fetchSavedFilter` and `fetchSharedFilter`**: Clear existing list options, create default elements, and execute AJAX requests to retrieve filter configurations from the backend service.
+* **`success`**: Iterates over response items and initializes Select2 dropdown components for filter selection.
 
 ## When It Runs
-
-The component initializes when the host page renders the fragment within the browser. User actions trigger specific functions asynchronously without requiring full page reloads.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant User as End User
-    participant UI as Office Component (index.js)
-    participant Grid as nl-govcon-grid-rest-service
-    participant Acc as headless-commerce-admin-account
+    participant User as User / Browser
+    participant Script as Office Script
+    participant GridSvc as nl-govcon-grid-rest-service
+    participant AdminApi as Headless Commerce Admin
 
-    User->>UI: Selects filter or search criteria
-    UI->>Grid: POST /o/nl-govcon-grid-rest-service/v1.0/fetchSavedFilter
-    Grid-->>UI: Returns filter items array
-    UI->>UI: Initializes Select2 dropdown
-    User->>UI: Triggers account removal
-    UI->>Acc: DELETE /o/headless-commerce-admin-account/...
-    Acc-->>UI: Account removed successfully
+    User->>Script: Interact with filter or account action
+    alt Fetch Filters
+        Script->>GridSvc: POST /fetchSavedFilter or /fetchSharedFilter
+        GridSvc-->>Script: Return filter items
+        Script->>User: Populate Select2 dropdown
+    else Modify Account
+        Script->>AdminApi: POST /accounts or DELETE /accounts/${id}
+        AdminApi-->>Script: Operation response
+        Script->>User: Update UI / reload table
+    end
 ```
 
-1. **User Interaction**: The user interacts with search criteria or filter dropdowns on the rendered Office interface.
-2. **Filter Retrieval**: The component calls `fetchSavedFilter` or `fetchSharedFilter`, sending an AJAX request to [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx).
-3. **Dropdown Population**: Upon successful response, items are iterated and bound to dropdown elements using Select2.
-4. **Account Mutations**: When an account action is invoked, `deleteAccount` or `addAsAccount` communicates directly with the commerce headless service using platform authentication tokens (`Liferay.authToken`).
+1. **User / Browser**: Initiates an action such as selecting a filter, clicking search, or modifying an account.
+2. **Office Script**: Processes the event, displays loading indicators, and constructs the appropriate AJAX or fetch request.
+3. **`nl-govcon-grid-rest-service` or Headless Commerce Admin**: Processes the incoming request and returns JSON data or confirmation.
+4. **User / Browser**: Receives the response, updates dropdown options, or reloads the data table view.
 
 ## Dependencies and Data
 
-The component depends on external REST endpoints and platform headless services to fetch filter data and perform account management operations. It also interacts with sibling UI fragments in the same collection.
+The component interacts with platform commerce services and custom grid endpoints to fetch and persist data. It references several sibling fragments within the `govcon-market-intelligence` collection and links to the [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) module.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| headless-commerce-admin-account | Removes commerce accounts by ID | DELETE `${window.location.origin}/o/headless-commerce-admin-account/v1.0/accounts/${accountId}?p_auth=${Liferay.authToken}` | headless-commerce-admin-account |
-| headless-commerce-admin-account | Creates new commerce accounts | POST `${window.location.origin}/o/headless-commerce-admin-account/v1.0/accounts?p_auth=${Liferay.authToken}` | headless-commerce-admin-account |
-| [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) | Fetches saved grid filters | POST `${portalUrl}/o/nl-govcon-grid-rest-service/v1.0/fetchSavedFilter?p_auth=${Liferay.authToken}` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
-| [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) | Fetches shared grid filters | POST `${portalUrl}/o/nl-govcon-grid-rest-service/v1.0/fetchSharedFilter?p_auth=${Liferay.authToken}` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| `headless-commerce-admin-account` | Deletes an existing account | DELETE `${window.location.origin}/o/headless-commerce-admin-account/v1.0/accounts/${accountId}?p_auth=${Liferay.authToken}` | headless-commerce-admin-account |
+| `headless-commerce-admin-account` | Creates a new commerce account | POST `${window.location.origin}/o/headless-commerce-admin-account/v1.0/accounts?p_auth=${Liferay.authToken}` | headless-commerce-admin-account |
+| [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) | Fetches saved filter configurations | ANY `/o/nl-govcon-grid-rest-service/v1.0/fetchSavedFilter` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) | Fetches shared filter configurations | ANY `/o/nl-govcon-grid-rest-service/v1.0/fetchSharedFilter` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
 
-### Sibling UI Fragments
-
-The component shares the fragment collection with several related pages and views, such as [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), and [Awards-details](./awards-details.mdx). It can also be accessed via the [Fragments directory](../index.mdx).
+The unit also interacts with sibling fragments in the [Fragments directory](../index.mdx), including [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), and [Awards-details](./awards-details.mdx).
 
 ## Build and Deployment
 
-The Office fragment is structured as a collection of static assets and scripts packaged within the market intelligence fragment collection. It relies on standard portal fragment deployment mechanisms to distribute its HTML template, stylesheets, configuration descriptors, and client JavaScript to the runtime environment.
+The Office fragment is packaged within the `govcon-market-intelligence` collection and consists of five core files: `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. It is deployed as part of the frontend fragment bundle and interpreted by the host Liferay platform environment alongside authentication tokens (`Liferay.authToken`).
 
 ## How this page connects
 
@@ -153,6 +126,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Fragment packaging and rendering lifecycle | Enforced by the platform rather than by this unit | Fragment documentation or platform deployment guides |
-| Authentication token issuance (`Liferay.authToken`) | Handled by a different module | nl-keycloak |
-| Server-side filter persistence and query execution | Handled by a different module | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| Platform authentication and token issuance | Managed by the host portal runtime and session context | nl-keycloak |
+| Commerce admin API backend implementation | Owned by external commerce modules outside this repository | headless-commerce-admin-account |

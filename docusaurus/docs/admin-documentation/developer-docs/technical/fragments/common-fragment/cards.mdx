@@ -2,95 +2,111 @@
 id: "cards"
 title: "Cards"
 sidebar_position: 4
-description: "This page explains the Cards fragment component within the common fragment collection, detailing its template rendering, formatting, and structural functions."
+description: "This page explains the structure and rendering logic of the Cards frontend component within the common-fragment collection."
 ---
 
 ## What This Unit Does
 
-The Cards component is a frontend user interface unit belonging to the `common-fragment` collection. From a user's point of view, it renders structured information cards that display procurement, solicitation, and agency details within web pages. Users see formatted dates, scaled monetary award amounts, location metadata, and interactive agency detail icons that open modals for deeper investigation.
+The Cards component is a frontend user interface unit residing within the `common-fragment` collection. It provides structured visual layouts to display entity data such as solicitations, agency information, and financial awards to users browsing the platform. It handles the formatting of raw data attributes into human-readable strings, organizes metadata into cohesive card representations, and displays placeholder skeleton loaders while content is being retrieved.
 
-This fragment exists to standardize how contracting and market intelligence data is presented across the platform. It sits within the frontend presentation layer, consuming raw data objects and transforming them into readable UI elements. It relies on formatting helper functions defined locally in its source script to ensure consistent presentation of currency and temporal values.
+The component exists to ensure consistent visual presentation of structured records across different pages of the application. It acts as an independent rendering building block used by host pages and layout containers within the broader frontend architecture. It relies on raw data payloads passed from parent contexts rather than fetching data directly from backend endpoints.
 
-At a glance, the unit is powered by `SAMGovCardTemplate`, which processes input data objects alongside metadata and pipeline parameters to generate HTML markup. It works in tandem with utility functions like `formatDate` and `formatAwardAmount`, as well as structural generators such as `getCardSkeleton` for loading states. It does not handle backend data persistence, network requests, or authentication; those responsibilities are managed by other platform tiers.
+At a glance, the component is driven by several primary functions defined in `fragments/common-fragment/cards/index.js`. These include `SAMGovCardTemplate` for assembling the core card markup, utility formatters like `formatDate` and `formatAwardAmount` for normalizing dates and financial figures, and `getCardSkeleton` for rendering loading states. It deliberately leaves data fetching, state management, and routing concerns to the host application and backend services.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    DataInput["Raw Data Object"] --> Template["SAMGovCardTemplate"]
-    Template --> FormatDate["formatDate"]
-    Template --> FormatAward["formatAwardAmount"]
-    Template --> AgencyIcon["createAgencyDetailsIcon"]
-    Template --> Skeleton["getCardSkeleton"]
+    Host["Host Page / Parent Container"] -->|passes raw data| Template["SAMGovCardTemplate"]
+    Template -->|formats dates| DateFmt["formatDate"]
+    Template -->|formats amounts| AmtFmt["formatAwardAmount"]
+    Template -->|builds icons| IconBuilder["createAgencyDetailsIcon"]
+    Skeleton["getCardSkeleton"] -->|renders placeholder| UI["User Interface"]
 ```
 
-The flowchart above illustrates the primary functions within the Cards unit:
-1. `Raw Data Object`: The incoming dataset containing solicitation and agency attributes.
-2. `SAMGovCardTemplate`: The main rendering function that orchestrates data formatting and markup generation.
-3. `formatDate`: A helper function that standardizes temporal values into US date strings.
-4. `formatAwardAmount`: A utility that scales monetary figures into readable suffixes (K, M, B).
-5. `createAgencyDetailsIcon`: A builder for interactive agency modal triggers.
-6. `getCardSkeleton`: A structural function that provides placeholder markup during loading.
+The flowchart above illustrates the functional entry points of the component. The host page supplies raw record data to `SAMGovCardTemplate`, which delegates date formatting to `formatDate`, financial figures to `formatAwardAmount`, and agency metadata to `createAgencyDetailsIcon`. Separately, `getCardSkeleton` generates loading placeholder elements for the interface.
 
 ## How It Is Built
 
-The implementation resides in `fragments/common-fragment/cards/index.js`, accompanied by configuration and styling assets within the same directory. The folder contains `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. 
+The implementation of the Cards component is structured around a main template function alongside helper routines located in `fragments/common-fragment/cards/index.js`. The folder structure also includes `configuration.json`, `fragment.json`, `index.css`, and `index.html` to configure and style the component within the frontend runtime.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-    subgraph Files["Folder Assets"]
-        Config["configuration.json & fragment.json"]
+flowchart LR
+    subgraph Files["Folder Files"]
+        Config["configuration.json"]
+        Desc["fragment.json"]
         Styles["index.css"]
         Markup["index.html"]
         Script["index.js"]
     end
-    Script --> TemplateLogic["SAMGovCardTemplate"]
-    Script --> Formatters["formatDate & formatAwardAmount"]
+    subgraph Functions["JS Functions"]
+        Tpl["SAMGovCardTemplate"]
+        FD["formatDate"]
+        FA["formatAwardAmount"]
+        AI["createAgencyDetailsIcon"]
+        SK["getCardSkeleton"]
+    end
+    Script --> Tpl
+    Script --> FD
+    Script --> FA
+    Script --> AI
+    Script --> SK
 ```
 
-### Core Functions
+### SAMGovCardTemplate
 
-- `SAMGovCardTemplate`: Accepts `data`, `meta`, `existingPipelines`, `pageUrlSolicitation`, and `pageUrlAgency`. It invokes `createAgencyDetailsIcon` for departments and sub-tiers, calls `formatDate` on response deadlines and posted dates, calculates day differences using `Math.floor`, and formats award values.
-- `formatDate`: Accepts `dateValue`, instantiates a new `Date` object, and calls `toLocaleDateString` to return a short US date format.
-- `formatAwardAmount`: Accepts an `amount`, validates it with `isNaN` and `Number`, and scales numeric values into billions (`B`), millions (`M`), thousands (`K`), or raw currency strings.
-- `createAgencyDetailsIcon`: Accepts `orgKey` and `title`, returning an HTML string containing an info icon element with an `onclick` handler that invokes `populateAgencyModal`.
-- `getCardSkeleton`: Accepts a `count` parameter defaulting to `6` and returns placeholder skeleton HTML for UI loading states.
+The `SAMGovCardTemplate` function accepts parameters `(data, meta, existingPipelines, pageUrlSolicitation, pageUrlAgency)` and returns the rendered HTML string for a solicitation or award card. It calls `createAgencyDetailsIcon` to build department and sub-tier organization elements, uses `formatDate` on deadline and posting date fields, and invokes `formatAwardAmount` where applicable. It also computes response deadline countdown values using `Math.floor` and filters location values using array filtering methods.
+
+### formatDate
+
+The `formatDate` function accepts a `dateValue` parameter and returns a localized date string. It calls `new Date(dateValue).toLocaleDateString` configured with short month and numeric day formats in the `en-US` locale.
+
+### formatAwardAmount
+
+The `formatAwardAmount` function accepts an `amount` parameter and returns a formatted currency string. It checks if the input is valid using `isNaN` and `Number`, then scales numeric values into billions (`B`), millions (`M`), or thousands (`K`) with fixed decimal precision before returning the final formatted label or a fallback string (`--`).
+
+### createAgencyDetailsIcon
+
+The `createAgencyDetailsIcon` function accepts `orgKey` and `title` parameters. It generates an HTML string containing an interactive information icon element equipped with an `onclick` handler to trigger modal details popups.
+
+### getCardSkeleton
+
+The `getCardSkeleton` function accepts an optional `count` parameter defaulting to `6`. It returns predefined skeleton loader HTML markup to simulate card loading states in the user interface.
 
 ## When It Runs
+
+The component executes synchronously when invoked by parent templates or host pages that render collections of records. 
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Page as Host Page
-    participant Template as SAMGovCardTemplate
-    participant Formatters as Formatters
-    participant DOM as DOM Renderer
-    
-    Formatters-->>Template: Return short date string
-    Formatters-->>Template: Return scaled currency string
+    participant Host as Host Page
+    participant Card as SAMGovCardTemplate
+    participant Formatters as Formatters (Date / Amount)
+    participant UI as User Interface
+
+    Host->>Card: invoke with record data and metadata
+    Card->>Formatters: call formatDate and formatAwardAmount
+    Formatters-->>Card: return formatted strings
+    Card-->>Host: return complete card HTML markup
+    Host->>UI: render cards in DOM
 ```
 
-The sequence above details the rendering lifecycle when the host page loads card data:
-1. `Host Page` passes raw data objects and metadata into `SAMGovCardTemplate`.
-2. `SAMGovCardTemplate` invokes `formatDate` to parse deadlines and posted dates.
-3. `Formatters` returns standardized short date strings.
-4. `SAMGovCardTemplate` invokes `formatAwardAmount` to process financial figures.
-5. `Formatters` returns scaled currency strings with appropriate suffixes.
-6. `SAMGovCardTemplate` compiles and returns the final card markup to the DOM renderer.
+The sequence diagram above traces the rendering lifecycle. The host page invokes `SAMGovCardTemplate` with record data, the template calls helper formatters for dates and amounts, receives the formatted outputs, and returns the assembled markup to the host page for DOM rendering.
 
 ## Dependencies and Data
 
-The Cards unit is self-contained regarding its formatting and template logic, relying on standard JavaScript libraries and browser objects (`Math`, `Number`, `Date`). It does not execute direct backend API calls via `callsEndpoints` in this view; data is provided by the parent container or host page. 
-
-It maintains close structural relationships with related frontend components in the [Fragments directory](../index.mdx), and shares naming conventions with [Cards (govcon-market-intelligence)](../govcon-market-intelligence/cards.mdx). 
+The Cards component does not initiate direct HTTP requests or call backend endpoints on its own. Data dependency is handled entirely through the input parameters passed by its parent context.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| No direct endpoint calls | This fragment operates entirely on data passed through its template parameters. | None | Not matched to a documented module |
+| No direct endpoint | The component receives raw record objects directly from parent callers and performs local formatting. | None | Not applicable |
+
+The component relies on shared styling rules defined in `index.css` and configuration properties defined in `configuration.json` and `fragment.json`. It shares design patterns and formatting requirements with sibling units such as [Associated entries](./associated-entries.mdx), [Business Types](./business-types.mdx), [Common Functions](./common-functions.mdx), [Comparison Image](./comparison-image.mdx), [Confirmation Before Removal](./confirmation-before-removal.mdx), [ContactFormSubmit](./contactformsubmit.mdx), [Convert to US date format](./convert-to-us-date-format.mdx), [Convert to USD format](./convert-to-usd-format.mdx), [Cookie Floating Icon](./cookie-floating-icon.mdx), and [Dashboard](./dashboard.mdx). It also shares conceptual lineage with [Cards (govcon-market-intelligence)](../govcon-market-intelligence/cards.mdx) in another collection.
 
 ## Build and Deployment
 
-The unit is built and packaged as part of the frontend fragment collection. It relies on `fragment.json` and `configuration.json` descriptors within its folder to register its metadata and assets with the platform's fragment manager during deployment. Local styling is supplied by `index.css`, and structure is defined in `index.html`.
+The component is packaged as a frontend fragment unit defined by `fragment.json` and styled via `index.css`. It is built alongside other fragments in the [Fragments directory](../index.mdx) and deployed as static template assets consumed by the host application platform.
 
 ## How this page connects
 
@@ -111,6 +127,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Parent page data loading | Managed by the host container or dashboard rather than the fragment source | [Dashboard](./dashboard.mdx) |
-| Agency modal population logic | Handled by external modal handlers referenced in the icon click attribute | [Common Functions](./common-functions.mdx) |
-| Fragment metadata registration | Defined in static configuration files rather than JavaScript logic | `fragment.json` and `configuration.json` |
+| Host page data fetching | Handled by parent containers and page controllers rather than this fragment | [Dashboard](./dashboard.mdx) |
+| Global CSS variables and styling tokens | Defined in platform-wide style sheets rather than component code | `index.css` |
+| Fragment metadata and registration | Defined in static configuration descriptors | `fragment.json` |

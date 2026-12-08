@@ -2,97 +2,98 @@
 id: "vehicledetails"
 title: "VehicleDetails"
 sidebar_position: 67
-description: "The VehicleDetails fragment renders government contracting vehicle metrics, charts, and classification lists within the govcon-market-intelligence collection."
+description: "The VehicleDetails fragment renders government contracting vehicle information, charts, and classification lists within the govcon market intelligence collection."
 ---
 
 ## What This Unit Does
 
-The `VehicleDetails` unit is a frontend component fragment belonging to the `govcon-market-intelligence` collection. It provides end users with a detailed view of government contracting vehicles, rendering visual charts and structured lists for award data, agency breakdowns, and classification hierarchies such as NAICS codes, PSC codes, and set-asides. Users rely on this interface to inspect contract vehicle specifics, analyze spending patterns through custom chart plugins, and review associated industry classifications.
+The `VehicleDetails` fragment is a user interface component belonging to the `govcon-market-intelligence` collection. It provides users with a dedicated view into specific government contracting vehicles, rendering agency charts, award tables, and classification details such as NAICS codes, Product Service Codes (PSCs), and set-aside information. From the user's perspective, the unit presents market intelligence data in structured visual formats and handles asynchronous data fetching from backend endpoints to populate the interface dynamically.
 
-The component exists within the frontend presentation layer to bridge user interactions with backend contract intelligence endpoints. It runs inside the host portal as part of the market intelligence workspace, alongside sibling components like [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), and [Agency Details](./agency-details.mdx). It coordinates data presentation through client-side scripting and DOM manipulation, relying on libraries for chart rendering and asynchronous communication.
+The component exists to bridge the gap between raw contract vehicle data stored on the server and analysts reviewing market opportunities. It sits within the frontend presentation tier of the platform, rendered as part of the market intelligence workspace alongside sibling units such as [Agency Details](./agency-details.mdx) and [Awards-details](./awards-details.mdx). 
 
-At a glance, `VehicleDetails` works by initializing award tables, drawing custom chart datasets through lifecycle hooks like `beforeDatasetsDraw` and `afterDatasetsDraw`, rendering agency charts via `renderAgencyChart`, and fetching vehicle classification data asynchronously with `loadVehicleClassification`. When data retrieval fails or returns empty, fallback routines such as `showVehicleNotFound` hide the active workspace areas and surface error messages.
+The unit works by combining chart rendering logic with DOM manipulation routines. Key functions handle dataset drawing calculations for visual charts, asynchronous requests to retrieve vehicle classifications via token-authenticated API calls, and list bindings that inject sliced data arrays into designated HTML containers. When data cannot be retrieved or found, fallback error handlers hide the primary detail view and display a main API error message.
 
-This unit deliberately avoids managing persistent server-side business logic, database transactions, or authentication token generation. Those capabilities remain the responsibility of the underlying backend services and identity providers, leaving the fragment strictly focused on presentation and client-side rendering.
+The fragment deliberately delegates authentication token management, underlying database storage, and core REST API implementation to external platform services, focusing exclusively on client-side rendering, layout management, and user interaction within its designated DOM scope.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    Host["Host Portal Page"] -->|loads| Unit["VehicleDetails Fragment"]
-    Unit -->|initializes| Tables["initializeAwardTables"]
-    Unit -->|draws| Charts["beforeDatasetsDraw / afterDatasetsDraw"]
-    Unit -->|fetches| API["loadVehicleClassification"]
-    API -->|binds| DOM["bindVehicleClassification / DOM Lists"]
+    VD["VehicleDetails Component"] --> RC["renderAgencyChart"]
+    VD --> LVC["loadVehicleClassification"]
+    VD --> BVC["bindVehicleClassification"]
+    VD --> SVNF["showVehicleNotFound"]
+    LVC --> BVC
+    LVC --> SVNF
 ```
 
-The diagram above illustrates how the `VehicleDetails` fragment initializes within the host portal, branching into award table setup, custom chart dataset rendering, and asynchronous data loading that populates DOM lists.
+* `VehicleDetails` serves as the entry container for the fragment.
+* `renderAgencyChart` destroys existing chart instances and manages canvas elements.
+* `loadVehicleClassification` executes asynchronous requests against the classification endpoint.
+* `bindVehicleClassification` slices and injects NAICS, PSC, and set-aside arrays into the DOM.
+* `showVehicleNotFound` conceals detail areas and reveals error states when lookups fail.
 
 ## How It Is Built
 
-The implementation resides in `fragments/govcon-market-intelligence/vehicledetails/index.js`, accompanied by styling, configuration, and markup assets inside the same folder. The script defines several key functions that handle chart customization, error handling, and data binding.
+The fragment is structured around an entry script `fragments/govcon-market-intelligence/vehicledetails/index.js`, supported by layout, styling, and configuration files within the folder (`configuration.json`, `fragment.json`, `index.css`, `index.html`). The core logic is distributed across initialization routines, chart custom drawing hooks, and data-binding functions.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-    subgraph ChartRendering["Chart Customization"]
-        BDD["beforeDatasetsDraw"] --> ADD["afterDatasetsDraw"]
-        ADD --> RAC["renderAgencyChart"]
-        RAC --> TTL["title & label formatters"]
-    end
-    subgraph DataHandling["Data Retrieval & Binding"]
-        LVC["loadVehicleClassification"] --> BVC["bindVehicleClassification"]
-        LVC --> SVNF["showVehicleNotFound"]
-    end
-    ChartRendering -.-> DataHandling
+flowchart LR
+    Init["initializeAwardTables"] --> Draw["beforeDatasetsDraw / afterDatasetsDraw"]
+    Draw --> Bind["bindVehicleClassification"]
+    Bind --> API["$.ajax / apiBaseUrl"]
 ```
 
-### Main Functions and Roles
+### Main Functions and Hooks
 
-- `initializeAwardTables`: Prepares tabular containers for displaying award information when the fragment mounts.
-- `beforeDatasetsDraw`: Intercepts chart rendering pipelines, utilizing `chart.getDatasetMeta` and context saves to prepare canvas drawing states.
-- `afterDatasetsDraw`: Completes chart rendering tasks, calculating pixel offsets via `x.getPixelForValue` and restoring drawing contexts.
-- `renderAgencyChart`: Manages agency chart lifecycle instances, destroying previous instances and handling missing dataset warnings using `console.warn`.
-- `loadVehicleClassification`: Performs an asynchronous HTTP request using `$.ajax` against the vehicle classification endpoint, passing the vehicle identifier and invoking binding or error handlers.
-- `bindVehicleClassification`: Processes arrays for NAICS codes, PSC codes, and set-asides, slicing results to top entries and updating HTML containers like `#naicsList` and `#pscList`.
-- `showVehicleNotFound`: Handles missing vehicle records by hiding `.detail_page_area` containers and revealing `#mainAPIError` notification blocks.
+* `initializeAwardTables`: Serves as the setup entry point for award-related tabular data structures on the page.
+* `beforeDatasetsDraw`: Accepts a `chart` parameter, saving canvas context states and iterating through dataset metadata meta items prior to rendering chart layers.
+* `afterDatasetsDraw`: Accepts a `chart` parameter, calculating pixel widths using scale values (`x.getPixelForValue`) and managing canvas state restoration.
+* `renderAgencyChart`: Manages chart lifecycle events, destroying old instances via `agencyChartInstance.destroy()` and checking for missing agency chart data using `console.warn`.
+* `loadVehicleClassification`: Executes an asynchronous `$.ajax` GET request using `apiBaseUrl` and `vehicleId` parameters, invoking `bindVehicleClassification` on success or logging to `console.error` on failure.
+* `bindVehicleClassification`: Processes incoming response data by slicing arrays for NAICS, PSC, and set-asides to a maximum of five items, updating respective HTML lists.
+* `showVehicleNotFound`: Manipulates jQuery selectors to hide `.detail_page_area` containers and display `#mainAPIError` notification blocks.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant User as Host Page
-    participant JS as VehicleDetails Script
-    participant API as Backend Service
-    participant DOM as DOM Containers
-    
-    User->>JS: Mount fragment
-    JS->>JS: initializeAwardTables()
-    JS->>API: loadVehicleClassification(token)
-    alt API Success
-        API-->>JS: Return vehicle classification JSON
-        JS->>DOM: bindVehicleClassification(response)
-    else API Error
-        API-->>JS: Error response
-        JS->>DOM: showVehicleNotFound()
+    participant User as User / Page Host
+    participant JS as VehicleDetails JS
+    participant API as Backend API
+    participant DOM as DOM Container
+
+    User->>JS: Load fragment and supply token
+    JS->>API: GET /api/contract/v1/vehicle/classification
+    alt Success Response
+        API-->>JS: Return vehicle classification data
+        JS->>DOM: bindVehicleClassification updates NAICS & PSC lists
+    else Error or Not Found
+        API-->>JS: Error or empty response
+        JS->>DOM: showVehicleNotFound hides detail area & shows error
     end
 ```
 
-The sequence above details the runtime lifecycle of the fragment. When the host page mounts the fragment, it initializes award tables and immediately dispatches an asynchronous request to retrieve vehicle classifications. Successful responses are bound to DOM containers, whereas failures trigger error display routines.
+The sequence above illustrates the asynchronous lifecycle when a user navigates to the vehicle details view:
+1. The host environment initializes the fragment, passing the required authorization token.
+2. `loadVehicleClassification` initiates an AJAX request to `${apiBaseUrl}/api/contract/v1/vehicle/classification?idv_group=${vehicleId}`.
+3. Upon successful receipt, `bindVehicleClassification` extracts and formats the classification arrays into the DOM.
+4. If the request fails or returns an error, `showVehicleNotFound` swaps the visible DOM elements to present the error state.
 
 ## Dependencies and Data
 
-The fragment relies on asynchronous communication with backend services, as well as layout definitions and sibling fragments within the collection.
+The fragment relies on jQuery (`$`) for DOM querying and asynchronous HTTP operations, and chart rendering utilities for canvas visual elements. The following table records its interaction with backend endpoints as evidenced by the source code:
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| Vehicle Classification API | Retrieves NAICS, PSC, and set-aside classifications for the active vehicle ID | `GET /api/contract/v1/vehicle/classification` | not matched to a documented module |
+| Vehicle Classification API | Retrieves NAICS codes, PSCs, and set-aside details for the selected vehicle identifier. | `GET /api/contract/v1/vehicle/classification` | not matched to a documented module |
 
-The component interacts with the DOM using jQuery selectors and updates element visibility based on data availability. It is organized alongside related collection views such as [Accounts](./accounts.mdx), [Agency Details](./agency-details.mdx), and [Awards-details](./awards-details.mdx), which are accessible via the [Fragments directory](../index.mdx).
+Aside from the backend classification endpoint, the unit interacts with sibling fragments within the `govcon-market-intelligence` collection, such as [Agency Details](./agency-details.mdx), [Accounts](./accounts.mdx), and [Awards-details](./awards-details.mdx), which share the same workspace container.
 
 ## Build and Deployment
 
-The unit is packaged as a standard frontend fragment inside the `govcon-market-intelligence` collection. Its folder structure includes `fragment.json` for metadata declarations, `configuration.json` for property settings, `index.html` for markup structure, `index.css` for style definitions, and `index.js` for client-side behavior. Deployment is handled by the platform's fragment compilation and bundling pipeline, which packages these assets for delivery to the portal runtime.
+The unit is packaged as a frontend component fragment. It consists of five primary files in its folder directory: `configuration.json` for component settings, `fragment.json` for metadata definition, `index.css` for styling rules, `index.html` for markup structure, and `index.js` for runtime behavior. It is deployed as part of the broader frontend asset bundle managed by the platform build system.
 
 ## How this page connects
 
@@ -111,6 +112,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| API Base URL resolution | Set per environment by the deployment platform, not in the code | Portal configuration settings |
-| Authentication token provision | Handled by the host portal session manager rather than by this unit | [AboutUs PageForm](./aboutus-pageform.mdx) |
-| Server-side routing and endpoint implementation | Handled by a different module | Backend API documentation |
+| API Base URL resolution | Set per environment by the deployment platform, not in the code; | Platform configuration settings |
+| Chart library dependency (Chart.js) | External library loaded at runtime or owned by another service or vendor; | `fragment.json` dependencies |
+| Authentication token issuance | Handled by a different module (name and link it). | [AboutUs PageForm](./aboutus-pageform.mdx) |

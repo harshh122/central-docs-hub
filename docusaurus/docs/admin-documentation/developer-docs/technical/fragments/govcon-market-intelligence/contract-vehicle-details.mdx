@@ -2,96 +2,111 @@
 id: "contract-vehicle-details"
 title: "Contract Number Details"
 sidebar_position: 21
-description: "This page explains the Contract Number Details frontend fragment, its API interactions, functions, and relationships within government contracting intelligence."
+description: "The Contract Number Details frontend component renders contract vehicle details, timelines, financial obligations, and competitor lists for market intelligence."
 ---
 
 ## What This Unit Does
 
-The Contract Number Details unit is a client-side frontend fragment residing in the `govcon-market-intelligence` collection under `fragments/govcon-market-intelligence/contract-vehicle-details`. It provides users with a comprehensive view of specific government contract vehicles, rendering detailed obligation amounts, timelines, agency attributes, business type classifications, and competitor analytics. Users interact with this interface to inspect contract performance metrics, evaluate vendor competition, and navigate associated entity structures within market intelligence dashboards.
+The Contract Number Details frontend component provides users with an interactive interface for examining government contract vehicles within the market intelligence collection. Users can inspect financial obligations, view chronological timelines of award activities, review business classification details, and analyze competitive vendor distributions. It serves as a dedicated detail view within the platform's user interface, surfacing data fetched from multiple backend endpoints and integrating with sibling components and business development modules.
 
-It exists to surface deep-dive insights regarding federal awards and vehicles, serving analysts and business developers who require aggregated contract data combined with real-time API lookups. It sits within the broader market intelligence presentation layer, consuming services provided by backend microservices and headless endpoints.
-
-The unit works by orchestrating asynchronous fetch calls for financial obligations, timelines, and vendor recommendations through an entry script (`index.js`), styling its output via `index.css`, structuring the layout in `index.html`, and relying on metadata defined in `fragment.json` and `configuration.json`. It coordinates DOM visibility states dynamically when data is absent or loading.
-
-This unit deliberately defers user authentication token generation to host window objects (`window.getAccessToken`) and delegates persistent data storage and server-side aggregation to external APIs and backend modules rather than managing state locally in a database.
+The unit relies on several script functions and HTML templates located in `fragments/govcon-market-intelligence/contract-vehicle-details/index.js` and associated files. It does not handle authentication token generation directly, delegating token retrieval to host environment functions such as `window.getAccessToken`, and it leaves persistent data storage entirely to backend services and external APIs.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  subgraph Fragment["Contract Vehicle Details Fragment"]
-    UI["index.html / index.css"] --> JS["index.js Controller"]
-    JS --> FA["Financial & Timeline APIs"]
-    JS --> VA["Vendor & Competitor APIs"]
-    JS --> MA["nl-business-development Module"]
-  end
+    UI["Contract Number Details UI"] -->|fetches timeline| TL["loadTimeline"]
+    UI -->|fetches obligations| TA["fetchTotalAmount"]
+    UI -->|fetches competitors| FC["fetchOrderedCompetitors"]
+    UI -->|checks recompete existence| RE["nl-business-development"]
 ```
 
-The flowchart above illustrates the high-level boundary of the fragment. The HTML and CSS templates provide the structural shell, which is driven by `index.js`. The JavaScript controller branches out into financial obligations and timeline fetching, vendor and competitor queries, and requests to the business development module.
+1. **Contract Number Details UI**: The entry point in the DOM (`index.html`) managed by `index.js`.
+2. **loadTimeline**: Requests timeline results and builds chronological markers.
+3. **fetchTotalAmount**: Retrieves obligation sums and manages task order view toggles.
+4. **fetchOrderedCompetitors**: Aggregates vendor lists and queries ordered vendor endpoints.
+5. **nl-business-development**: Checks recompete existence via [nl-business-development](../../modules/govcon360/nl-business-development.mdx).
 
 ## How It Is Built
 
-The fragment folder comprises five core files: `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. The JavaScript layer handles asynchronous data loading, DOM manipulation, and error boundaries.
-
-### Core Functions and Responsibilities
-
-- `fetchTotalAmount`: Asynchronously retrieves total financial obligations using `window.getAccessToken()` and a dynamic endpoint, toggling task order visibility sections upon completion or error.
-- `loadTimeline`: Fetches timeline records asynchronously with `window.getAccessToken()`, passing results into `renderTimeline(data.results)` to construct chronological contract milestones.
-- `fetchOrderedCompetitors`: Retrieves competitor lists via `window.fetchCompetitors()`, extracts unique entity identifiers (`ueis`), and posts them to `${apiBaseUrl}/api/vendor/v1/ordered-vendors?page=0&limit=10`.
-- `viewTab`: Manages tab visibility within `.award-container` elements, hiding inactive views and toggling active classes on sidebar navigation items.
-- `renderBusinessTypeAsync`: Resolves business type codes by calling `window.getBusinessTypeName` and `window.getBusinessTypes` to populate `#businessTypeString`.
+The unit is structured around a central JavaScript controller (`index.js`) accompanied by markup (`index.html`), styling (`index.css`), and configuration descriptors (`configuration.json` and `fragment.json`). The script coordinates UI visibility, tab switching, and asynchronous data retrieval using the browser's `fetch` API.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-  subgraph Controller["index.js Actions"]
-  VT["viewTab"] --> DOM["DOM Toggle & Hide"]
-  FTA["fetchTotalAmount"] --> API1["GET apiUrl (Token Auth)"]
-  LT["loadTimeline"] --> RT["renderTimeline"]
-  FOC["fetchOrderedCompetitors"] --> API2["POST ordered-vendors"]
-  end
+flowchart LR
+    subgraph UI["User Interface Layer"]
+        VT["viewTab"]
+        OAE["openAssociatedEntities"]
+        SCNF["showContractNotFound"]
+    end
+    subgraph Data["Data Retrieval Layer"]
+        FTA["fetchTotalAmount"]
+        LT["loadTimeline"]
+        FOC["fetchOrderedCompetitors"]
+        RBT["renderBusinessTypeAsync"]
+    end
+    subgraph Helpers["Formatting Helpers"]
+        POS["getPosition"]
+        FMT["formatDate"]
+    end
+    VT -->|toggles DOM| SCNF
+    LT -->|calls| POS
+    LT -->|calls| FMT
+    FOC -->|calls| FTA
 ```
 
-The diagram above details the internal function relationships within `index.js`. Functions execute independently in response to user actions or lifecycle events, calling DOM selectors or fetching remote data with try/catch error boundaries.
+### viewTab and UI Navigation
+The `viewTab` function accepts a `tab` name and an `element` reference, updating active CSS classes across sidebar menus and hiding or showing corresponding container divisions (`div[class^='detail-']`). The `openAssociatedEntities` function activates subsidiary tables by modifying DOM elements and triggering click events on associated tabs. The `showContractNotFound` function hides detail page areas and reveals error placeholders when API data is missing.
+
+### Timeline and Date Rendering
+The `loadTimeline` function asynchronously retrieves timeline datasets using an acquired access token, then hands the results to `renderTimeline`. The `renderTimeline` function calculates year bounds and places chronological markers into the DOM using the helper functions `getPosition` and `formatDate`. `getPosition` computes percentage offsets based on timeline start dates and total durations.
+
+### Competitor and Financial Fetching
+The `fetchTotalAmount` function obtains total obligation figures, manages DOM visibility for task orders, and handles errors via try/catch blocks. The `fetchOrderedCompetitors` function chains vendor retrieval through `window.fetchCompetitors` and submits UEI lists to ordered vendor endpoints. Business types are asynchronously rendered by `renderBusinessTypeAsync` using window-scoped helper methods.
 
 ## When It Runs
-
-When a user navigates to the Contract Number Details view in the application, the fragment loads its HTML structure and executes the main script. The script initializes tab views via `viewTab`, sets up business type descriptions, and triggers asynchronous data fetching operations for totals, timelines, agency details, yearly obligations, and vendor recommendations. If an API request fails or returns no records, error handlers such as `showContractNotFound` hide detail areas and surface error containers like `#mainAPIError`.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-  participant User as User / Host Page
-  participant JS as index.js
-  participant Auth as window.getAccessToken
-  participant API as Remote Endpoints
-
-  User->>JS: Open Contract Details View
-  JS->>Auth: Request Access Token
-  Auth-->>JS: Return Bearer Token
-  JS->>API: GET obligations, timeline & recommendations
-  API-->>JS: Return JSON payload
-  JS->>JS: renderTimeline / update DOM elements
+participant Host as Host Page
+participant JS as index.js
+participant Auth as window.getAccessToken
+participant API as Backend APIs
+Host->>JS: Mount fragment in DOM
+JS->>Auth: Request access token
+Auth-->>JS: Return Bearer token
+JS->>API: GET contract details & obligations
+API-->>JS: Return JSON payload
+JS->>API: POST ordered competitors & recompetes
+API-->>JS: Return vendor & recompete data
+JS->>Host: Render timeline, competitors & tabs
 ```
 
-The sequence diagram above illustrates the typical initialization lifecycle. Upon opening the view, the fragment requests an access token from the host environment, queries the respective backend endpoints, and renders the returned timeline and financial data into the DOM.
+1. **Mount fragment in DOM**: The host application loads the fragment markup and executes `index.js`.
+2. **Request access token**: Asynchronous data functions invoke `window.getAccessToken` to obtain security headers.
+3. **Return Bearer token**: The host authentication context returns the token.
+4. **GET contract details & obligations**: Functions like `fetchTotalAmount` and `loadTimeline` query obligation and timeline endpoints.
+5. **POST ordered competitors & recompetes**: `fetchOrderedCompetitors` and anonymous recompete checks submit payloads to vendor and module endpoints.
+6. **Render timeline, competitors & tabs**: DOM elements are populated with obligation summaries, timeline markers, and interactive tab controls.
 
 ## Dependencies and Data
 
-The fragment communicates with multiple dynamic and external endpoints to assemble its interface, as well as integrating with sibling fragments and backend modules.
+The unit communicates with dynamic endpoints, external services, and internal platform modules using `fetch` with `try/catch` error handling.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| Dynamic Endpoint | Retrieves primary contract financial details and metadata | GET `apiUrl` | endpoint built at runtime |
-| Vendor Endpoint | Fetches ordered vendor rankings and metrics | POST `${apiBaseUrl}/api/vendor/v1/ordered-vendors?page=0&limit=10` | external service |
-| Award Endpoint | Loads yearly obligation data by parent award identifier | GET `${apiBaseUrl}/api/award/v1/yearly-obligation-by-parent?parent_award_pi_id=${window.org_key}&page=1&limit=10` | external service |
-| Recommendation Endpoint | Queries vendor recommendations for competitive analysis | GET `${apiBaseUrl}/api/recommendation/v1/recommend?query_id=${window.vendor_uei}&query_mode=vendor&return_mode=vendor&page=1&limit=5` | external service |
-| Recompetes Module | Checks existence of recompete opportunities | POST `portalURL + "/o/nl-recompetes/v1.0/recompetes/existence?p_auth=" + encodeURIComponent(authToken)` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| `apiUrl` | Retrieves total obligation amounts dynamically | GET `apiUrl` | endpoint built at runtime |
+| `apiUrl` | Loads contract milestone timelines | GET `apiUrl` | endpoint built at runtime |
+| `${apiBaseUrl}/api/vendor/v1/ordered-vendors?page=0&limit=10` | Fetches ordered competitor vendor lists | POST `${apiBaseUrl}/api/vendor/v1/ordered-vendors?page=0&limit=10` | external service |
+| `${apiBaseUrl}/api/award/v1/yearly-obligation-by-parent?parent_award_pi_id=${window.org_key}&page=1&limit=10` | Retrieves yearly obligation breakdown charts | GET `${apiBaseUrl}/api/award/v1/yearly-obligation-by-parent?parent_award_pi_id=${window.org_key}&page=1&limit=10` | external service |
+| `${apiBaseUrl}/api/recommendation/v1/recommend?query_id=${window.vendor_uei}&query_mode=vendor&return_mode=vendor&page=1&limit=5` | Loads vendor recommendation lists | GET `${apiBaseUrl}/api/recommendation/v1/recommend?query_id=${window.vendor_uei}&query_mode=vendor&return_mode=vendor&page=1&limit=5` | external service |
+| `portalURL + "/o/nl-recompetes/v1.0/recompetes/existence?p_auth=" + encodeURIComponent(authToken)` | Checks existence of recompete awards | POST `portalURL + "/o/nl-recompetes/v1.0/recompetes/existence?p_auth=" + encodeURIComponent(authToken)` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
 
-The unit also maintains sibling relationships with other market intelligence fragments such as [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), and [Awards-details](./awards-details.mdx), along with a copy reference at [contract-vehicle-details (govcon)](../govcon/contract-vehicle-details.mdx).
+The fragment also maintains relationships with sibling frontend views such as [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), and [Awards-details](./awards-details.mdx), as well as a copied variant at [contract-vehicle-details (govcon)](../govcon/contract-vehicle-details.mdx).
 
 ## Build and Deployment
 
-The fragment is packaged as a standard client extension component within the `govcon-market-intelligence` collection. It relies on `fragment.json` for component registration and `configuration.json` for property bindings. Building and bundling are handled by the platform's frontend build pipeline, which compiles the HTML, CSS, and JavaScript assets for deployment into the portal runtime.
+The unit is packaged as a frontend component fragment (`fragmentType: "component"`) belonging to the `govcon-market-intelligence` collection. It consists of five source files in its folder: `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. Deployment is managed by the host platform's fragment loading mechanism, which registers the component files into the portal runtime.
 
 ## How this page connects
 
@@ -137,6 +152,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Authentication Provider Mechanism | Handled by host window context and external identity providers | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
-| Global API Base URL Configuration | Set per environment by the deployment platform | configuration.json |
-| Persistent Database Schema | Held in data files or the database rather than in code | Data Architecture section |
+| Authentication token acquisition logic | Handled by host environment functions | `window.getAccessToken` implementation in host context |
+| Global business classification names | Provided by host runtime helper scripts | `window.getBusinessTypeName` and `window.getBusinessTypes` |
+| Portal base URL and API host resolution | Set per environment by the deployment platform | Platform configuration settings |

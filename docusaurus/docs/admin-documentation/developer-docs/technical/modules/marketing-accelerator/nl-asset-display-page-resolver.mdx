@@ -2,134 +2,128 @@
 id: "nl-asset-display-page-resolver"
 title: "nl-asset-display-page-resolver"
 sidebar_position: 2
-description: "The nl-asset-display-page-resolver module provides REST endpoints and services for managing asset display pages, friendly URLs, and routing separators."
+description: "The nl-asset-display-page-resolver module provides REST endpoints and services for resolving asset display pages, friendly URLs, asset information, and templates."
 ---
 
 ## What This Module Does
 
-The `nl-asset-display-page-resolver` module is a backend service component within the marketing accelerator domain that provides a comprehensive set of REST APIs for resolving and configuring asset display pages, friendly URLs, asset information metadata, display page templates, and URL separators. It acts as a bridge between frontend client extensions and the core content repository, allowing external applications to query and update how content assets map to display layouts and custom URLs.
+The `nl-asset-display-page-resolver` module is a backend service component within the marketing accelerator domain that exposes REST APIs for managing and resolving asset display pages, custom friendly URLs, asset metadata, display page templates, and friendly URL separators. It acts as a core bridge between frontend marketing applications and underlying content architecture, allowing clients to query and configure how digital assets map to layout pages and URL structures.
 
-This module exists to support decoupled frontend experiences and marketing tools that need programmatic access to content routing rules. It sits inside the backend modules layer, serving requests from client applications such as [nl-marketing-accelerator-frontend](../../client-extensions/marketing-accelerator/nl-marketing-accelerator-frontend.mdx) while coordinating with adjacent backend modules like [nl-custom-friendlyurl-resolver](./nl-custom-friendlyurl-resolver.mdx) and [nl-marketing-accelerator](./nl-marketing-accelerator.mdx).
+It exists to support dynamic routing and metadata resolution for marketing assets, providing dedicated interfaces that other services and client extensions rely on to render pages correctly. It sits inside the server-side OSGi runtime environment, exposing versioned REST APIs and using local services to interact with platform persistence layers.
 
-At a glance, the module operates through five core REST resource implementations (`AssetDisplayPageResourceImpl`, `AssetFriendlyURLResourceImpl`, `AssetInfoResourceImpl`, `DisplayPageTemplateResourceImpl`, and `FriendlyURLSeparatorResourceImpl`) that extend base resource classes generated from OpenAPI specifications. It also includes a custom security helper (`LiberalPermissionChecker`) to support flexible permission evaluations during asset resolution operations.
+The module works through a set of specialized resource implementation classes—such as `AssetDisplayPageResourceImpl`, `AssetFriendlyURLResourceImpl`, `AssetInfoResourceImpl`, `DisplayPageTemplateResourceImpl`, and `FriendlyURLSeparatorResourceImpl`—which extend generated base classes and handle incoming request mapping, DTO conversion, and local service delegation. It also supplies a custom security implementation via `LiberalPermissionChecker` to bypass standard permission checks where required by resolver workflows.
 
-The module deliberately focuses on resource exposure and routing logic; it delegates low-level persistence, user authentication, and enterprise caching to the underlying platform runtime.
+This module does not render HTML directly, nor does it handle client-side routing logic; those responsibilities belong to frontend applications such as [nl-marketing-accelerator-frontend](../../client-extensions/marketing-accelerator/nl-marketing-accelerator-frontend.mdx).
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart LR
-    subgraph Client["Calling Layer"]
-        FE["nl-marketing-accelerator-frontend"]
+    subgraph Resources["REST Resource Implementations"]
+        AD[AssetDisplayPageResourceImpl]
+        AF[AssetFriendlyURLResourceImpl]
+        AI[AssetInfoResourceImpl]
+        DP[DisplayPageTemplateResourceImpl]
+        FS[FriendlyURLSeparatorResourceImpl]
     end
-
-    subgraph Module["nl-asset-display-page-resolver"]
-        ADPR["AssetDisplayPageResourceImpl"]
-        AFURL["AssetFriendlyURLResourceImpl"]
-        AIR["AssetInfoResourceImpl"]
-        DPTR["DisplayPageTemplateResourceImpl"]
-        FURS["FriendlyURLSeparatorResourceImpl"]
-        LPC["LiberalPermissionChecker"]
+    subgraph Security["Security Layer"]
+        LP[LiberalPermissionChecker]
     end
-
-    subgraph Platform["Host Platform Services"]
-        LS["Local Services & Persistence"]
+    subgraph Base["Base Resource Classes"]
+        BR[Base Resource Classes]
     end
-
-    FE -->|calls REST APIs| ADPR
-    FE -->|calls REST APIs| AFURL
-    FE -->|calls REST APIs| AIR
-    FE -->|calls REST APIs| DPTR
-    FE -->|calls REST APIs| FURS
-    
-    AFURL -->|uses| LS
-    AIR -->|uses| LS
-    DPTR -->|uses| LS
-    FURS -->|uses| LS
+    AD -->|extends| BR
+    AF -->|extends| BR
+    AI -->|extends| BR
+    DP -->|extends| BR
+    FS -->|extends| BR
+    LP -->|implements| PermissionChecker
 ```
 
-1. **`nl-marketing-accelerator-frontend`** sends HTTP requests to the module's REST endpoints for asset information, display pages, and friendly URLs.
-2. **Resource Implementations** (`AssetDisplayPageResourceImpl`, `AssetFriendlyURLResourceImpl`, `AssetInfoResourceImpl`, `DisplayPageTemplateResourceImpl`, `FriendlyURLSeparatorResourceImpl`) handle the incoming requests, execute business logic, and construct DTO responses.
-3. **`LiberalPermissionChecker`** is invoked during resource operations to evaluate permissions where liberal access rules apply.
-4. **Host Platform Services** (`ClassNameLocalService`, `FriendlyURLEntryLocalService`, `GroupLocalService`, `KBArticleLocalService`, etc.) handle the underlying database queries and record updates.
+1. **`AssetDisplayPageResourceImpl`**: Handles single and batch resolution of display pages for specific assets (`getAssetDisplayPage`, `setAssetDisplayPage`, `batchSetAssetDisplayPage`).
+2. **`AssetFriendlyURLResourceImpl`**: Manages friendly URL retrieval and setting for assets using injected local services (`getAssetFriendlyURLs`, `setAssetFriendlyURL`).
+3. **`AssetInfoResourceImpl`**: Aggregates asset information, display pages, and friendly URLs into unified payloads (`batchGetAssetInfo`, `batchSetAssetInfo`).
+4. **`DisplayPageTemplateResourceImpl`**: Exposes operations for querying display page templates and updating their friendly URLs by primary key or template ID.
+5. **`FriendlyURLSeparatorResourceImpl`**: Manages URL separator configurations and company-level settings.
+6. **`LiberalPermissionChecker`**: Implements the `PermissionChecker` interface to provide permissive access evaluation for resolver operations.
 
 ## How It Works
 
-The module is structured around a collection of OSGi Component resource classes that implement versioned OpenAPI contracts. Each resource class encapsulates specific domain capabilities, injecting local services from the host runtime and utilizing helper methods to transform domain entries into DTO models.
-
-**Components.** The analysis records no relationships between these parts, so they are listed instead of drawn.
-
-| Group | Components |
-| :--- | :--- |
-| REST Resource Classes | `AssetDisplayPageResourceImpl`, `AssetFriendlyURLResourceImpl`, `AssetInfoResourceImpl`, `DisplayPageTemplateResourceImpl`, `FriendlyURLSeparatorResourceImpl` |
-| Security Component | `LiberalPermissionChecker` |
-
-### AssetDisplayPageResourceImpl
-`AssetDisplayPageResourceImpl` extends `BaseAssetDisplayPageResourceImpl` and is annotated as an OSGi `@Component`. It manages single and batch associations between content assets and their display pages. Key methods include `getAssetDisplayPage`, `setAssetDisplayPage`, and `batchSetAssetDisplayPage`, which accept site identifiers and request payloads (`SetAssetDisplayPageRequest`, `BatchSetAssetDisplayPageRequest`) and return `AssetDisplayPage` or `AssetDisplayPageList` DTOs. It also includes private helper methods `_reindexAsset`, `_resolveResourcePrimKey`, and `_toDTO`.
-
-### AssetFriendlyURLResourceImpl
-`AssetFriendlyURLResourceImpl` extends `BaseAssetFriendlyURLResourceImpl` and manages friendly URL entries for assets. It injects `ClassNameLocalService`, `FriendlyURLEntryLocalService`, `GroupLocalService`, and `KBArticleLocalService`. Its primary methods are `getAssetFriendlyURLs` and `setAssetFriendlyURL`, supported by internal helpers like `_getUniqueUrlTitle`, `_resolveResourcePrimKey`, and `_toAssetFriendlyURLList`.
-
-### AssetInfoResourceImpl
-`AssetInfoResourceImpl` extends `BaseAssetInfoResourceImpl` and serves as an aggregator for asset metadata, combining display page and friendly URL operations. It injects the same core local services as the friendly URL resource. Key methods include `batchGetAssetInfo` and `batchSetAssetInfo`, alongside private routines such as `_getAssetInfo`, `_getDisplayPage`, `_getFriendlyURLs`, `_setAssetInfo`, `_setDisplayPage`, and `_setFriendlyURL`.
-
-### DisplayPageTemplateResourceImpl
-`DisplayPageTemplateResourceImpl` extends `BaseDisplayPageTemplateResourceImpl` to expose layout page template metadata. It provides `getDisplayPageTemplate`, `getDisplayPageTemplates`, and two update methods for friendly URLs (`updateDisplayPageTemplateFriendlyUrlByPlid` and `updateDisplayPageTemplateFriendlyUrlByTemplateId`), using the `_toDTO` helper to map layout template entries.
-
-### FriendlyURLSeparatorResourceImpl
-`FriendlyURLSeparatorResourceImpl` extends `BaseFriendlyURLSeparatorResourceImpl` and manages separator configurations. It injects `FriendlyURLSeparatorConfigurationManager` and `ConfigurationProvider`. Key methods are `getFriendlyURLSeparators` and `updateFriendlyURLSeparator`, which rely on private utilities like `_saveCommerceConfiguration`, `_toFriendlyURLSeparators`, and `_updateSeparator`.
-
-### LiberalPermissionChecker
-`LiberalPermissionChecker` implements the platform's `PermissionChecker` interface, accepting a `User` in its constructor. It provides standard permission evaluation methods such as `hasPermission` and `hasOwnerPermission`, along with accessor methods for company IDs, role IDs, user bags, and resource block identifiers.
-
-## When It Runs
-
-The classes within this module are instantiated and managed as OSGi components by the runtime container. The REST resource components execute reactively whenever an external client invokes their corresponding HTTP endpoints. 
+The module is structured around OSGi component resource classes that inherit from OpenAPI-generated base resource classes. Each resource implementation maps incoming REST requests to internal business logic and Liferay local services.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-sequenceDiagram
-    participant Client as Frontend Client
-    participant Resource as AssetInfoResourceImpl
-    participant Service as Platform Local Services
-    participant Checker as LiberalPermissionChecker
-
-    Client->>Resource: HTTP GET / batchGetAssetInfo
-    Resource->>Checker: Evaluate permissions (LiberalPermissionChecker)
-    Checker-->>Resource: Permission granted
-    Resource->>Service: Query asset info and friendly URLs
-    Service-->>Resource: Domain entries
-    Resource-->>Client: Return AssetInfoList DTO
+flowchart LR
+    subgraph ModuleStructure["Module Internal Structure"]
+        R1[AssetDisplayPageResourceImpl]
+        R2[AssetFriendlyURLResourceImpl]
+        R3[AssetInfoResourceImpl]
+        R4[DisplayPageTemplateResourceImpl]
+        R5[FriendlyURLSeparatorResourceImpl]
+        S1[LiberalPermissionChecker]
+        LS[Injected Local Services]
+    end
+    R2 -->|injects| LS
+    R3 -->|injects| LS
+    R5 -->|injects| LS
 ```
 
-1. **`Client`** sends an HTTP request to one of the module's REST endpoints (such as asset info batch retrieval).
-2. **`Resource`** intercepts the call, invokes **`LiberalPermissionChecker`** to verify access rights, and queries the necessary local services.
-3. **`Service`** retrieves domain data from the underlying repository.
-4. **`Resource`** maps the domain data into DTO models and returns the HTTP response to the client.
+### AssetDisplayPageResourceImpl
+
+`AssetDisplayPageResourceImpl` extends `BaseAssetDisplayPageResourceImpl` and is annotated as an OSGi `Component`. It provides methods such as `getAssetDisplayPage(Long siteId, String className, Long classPK)` to retrieve display page mappings, `setAssetDisplayPage(Long siteId, SetAssetDisplayPageRequest request)` to configure them, and `batchSetAssetDisplayPage(Long siteId, BatchSetAssetDisplayPageRequest request)` for bulk updates. It also uses private helper methods like `_resolveResourcePrimKey` and `_reindexAsset` to handle asset primary keys and search indexing.
+
+### AssetFriendlyURLResourceImpl
+
+`AssetFriendlyURLResourceImpl` extends `BaseAssetFriendlyURLResourceImpl` and injects local services including `ClassNameLocalService`, `FriendlyURLEntryLocalService`, `GroupLocalService`, and `KBArticleLocalService`. Its primary methods, `getAssetFriendlyURLs` and `setAssetFriendlyURL`, manage friendly URL entries for assets within a given site. Helper methods such as `_getUniqueUrlTitle` ensure URL uniqueness across languages.
+
+### AssetInfoResourceImpl
+
+`AssetInfoResourceImpl` extends `BaseAssetInfoResourceImpl` and acts as an aggregator by injecting `ClassNameLocalService`, `FriendlyURLEntryLocalService`, `GroupLocalService`, and `KBArticleLocalService`. It implements `batchGetAssetInfo` and `batchSetAssetInfo` to process bulk requests for asset details, display pages, and friendly URLs using internal helpers like `_getAssetInfo`, `_setAssetInfo`, and `_setDisplayPage`.
+
+### DisplayPageTemplateResourceImpl
+
+`DisplayPageTemplateResourceImpl` extends `BaseDisplayPageTemplateResourceImpl`. It exposes methods like `getDisplayPageTemplate(Long siteId, Long templateId)` and `getDisplayPageTemplates(Long siteId, String className, Long classTypeId, Boolean defaultOnly)` to query layout page template entries, along with methods to update friendly URLs by PLID or template ID.
+
+### FriendlyURLSeparatorResourceImpl
+
+`FriendlyURLSeparatorResourceImpl` extends `BaseFriendlyURLSeparatorResourceImpl` and injects `FriendlyURLSeparatorConfigurationManager` and `ConfigurationProvider`. It provides `getFriendlyURLSeparators` and `updateFriendlyURLSeparator` to read and modify company-level URL separator configurations via JSON objects.
+
+### LiberalPermissionChecker
+
+`LiberalPermissionChecker` implements the platform `PermissionChecker` interface. It provides permissive implementations of permission checks (such as `hasPermission` and `hasOwnerPermission`), returning allowed states or resolved role and user IDs to support automated or unrestrictive resolver queries.
+
+## When It Runs
+
+The module runs within an OSGi container runtime as part of the backend services layer. Its REST resource components are activated upon bundle deployment and wait for HTTP requests matching their OpenAPI-defined paths. The `LiberalPermissionChecker` is instantiated per user context when invoked by security-aware service layers.
 
 ## Dependencies and Consumers
 
-The module interacts with surrounding components in the architecture through defined API contracts and service injections. 
+This module relies on underlying platform local services (such as friendly URL, group, and class name services) and exposes REST endpoints consumed by frontend client extensions.
 
 | From | To | What flows | Why |
 | :--- | :--- | :--- | :--- |
-| [nl-marketing-accelerator-frontend](../../client-extensions/marketing-accelerator/nl-marketing-accelerator-frontend.mdx) | `nl-asset-display-page-resolver` | HTTP requests and DTO payloads | Fetches and updates asset display pages and friendly URL configurations |
-| `nl-asset-display-page-resolver` | [nl-custom-friendlyurl-resolver](./nl-custom-friendlyurl-resolver.mdx) | Shared package types and references | Operates as a sibling module within the marketing accelerator domain for custom URL handling |
-| `nl-asset-display-page-resolver` | [nl-marketing-accelerator](./nl-marketing-accelerator.mdx) | Shared domain DTOs and utilities | Part of the same functional suite supporting marketing campaign experiences |
+| [nl-marketing-accelerator-frontend](../../client-extensions/marketing-accelerator/nl-marketing-accelerator-frontend.mdx) | `nl-asset-display-page-resolver` | REST requests and DTO payloads | Calls endpoints served by this module to resolve asset display pages and friendly URLs |
+
+The module sits alongside sibling modules in the marketing accelerator domain, such as [nl-custom-friendlyurl-resolver](./nl-custom-friendlyurl-resolver.mdx) and [nl-marketing-accelerator](./nl-marketing-accelerator.mdx), sharing common DTO and resource design patterns within the [Modules directory](../index.mdx).
 
 ## Interfaces and Configuration
 
-The module defines five REST API contracts, exposing endpoints configured via OpenAPI descriptors and properties files located in the implementation source tree.
+The module exposes five primary API contracts and configuration descriptors:
 
-- **APIs Exposed**: `AssetDisplayPageResource`, `AssetFriendlyURLResource`, `AssetInfoResource`, `DisplayPageTemplateResource`, and `FriendlyURLSeparatorResource`.
-- **Configuration Files**: 
-  - `rest-config.yaml` and `rest-openapi.yaml`
-  - OSGi properties files under `src/main/resources/OSGI-INF/liferay/rest/v1_0/` for each resource and openapi definitions (`asset-display-page.properties`, `asset-friendly-url.properties`, `asset-info.properties`, `display-page-template.properties`, `friendly-url-separator.properties`, `openapi.properties`).
+| API Contract / Config | Type | Purpose |
+| :--- | :--- | :--- |
+| `AssetDisplayPageResource` | API Contract | Interface for asset display page resolution endpoints |
+| `AssetFriendlyURLResource` | API Contract | Interface for asset friendly URL management endpoints |
+| `AssetInfoResource` | API Contract | Interface for aggregated asset information endpoints |
+| `DisplayPageTemplateResource` | API Contract | Interface for template retrieval and friendly URL updates |
+| `FriendlyURLSeparatorResource` | API Contract | Interface for managing friendly URL separators |
+| `rest-config.yaml` / `rest-openapi.yaml` | Configuration | REST application and OpenAPI specifications |
+| `*.properties` (OSGI-INF) | Configuration | Component and endpoint registration properties |
 
 ## Things to Know Before Changing It
 
-- Modifying method signatures in the resource implementation classes requires regenerating or aligning the corresponding OpenAPI contracts and base resource classes (`BaseAssetDisplayPageResourceImpl`, `BaseAssetInfoResourceImpl`, etc.).
-- Changes to `LiberalPermissionChecker` affect authorization checks across all resource operations; ensure that permission overrides do not expose sensitive content unexpectedly.
-- Service injections rely on component declarations matching the host container's available local services (`ClassNameLocalService`, `FriendlyURLEntryLocalService`, `GroupLocalService`, `KBArticleLocalService`).
+- Modifying resource implementation signatures without updating the corresponding OpenAPI specifications (`rest-openapi.yaml`) will break contract generation and client-extension integration.
+- `LiberalPermissionChecker` bypasses standard permission evaluations; changes to its logic affect security boundaries across all resolver queries.
+- Injected local services depend on the host platform's persistence lifecycle; ensure null checks are handled for optional asset types or missing categories.
 
 ## How this page connects
 
@@ -165,6 +159,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Deployment descriptors and runtime container wiring | Handled by OSGi bundle packaging and deployment configurations | Build gradle files and deployment manifests in the repository |
-| Authentication tokens and OAuth scopes | Handled by the host platform identity layer | [nl-marketing-accelerator](./nl-marketing-accelerator.mdx) |
-| Frontend rendering and client-side routing hooks | Implemented in the companion frontend client extension | [nl-marketing-accelerator-frontend](../../client-extensions/marketing-accelerator/nl-marketing-accelerator-frontend.mdx) |
+| Database schema and tables | Managed by the host persistence framework and underlying entity definitions | Data Architecture section |
+| Environment-specific endpoints and runtime URLs | Set per environment by the deployment platform, not in the code | Deployment configuration |
+| Authentication tokens and OAuth scopes | Handled by the platform identity provider and gateway | nl-keycloak |

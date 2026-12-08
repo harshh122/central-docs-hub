@@ -2,104 +2,94 @@
 id: "potential-sam-gov"
 title: "Potential SAM Gov"
 sidebar_position: 49
-description: "Potential SAM Gov fragment provides user interface components and event handlers for filtering and displaying government contract opportunities within market intelligence."
+description: "Potential SAM Gov is a frontend fragment within the govcon-market-intelligence collection that renders and filters market intelligence data."
 ---
 
 ## What This Unit Does
 
-The Potential SAM Gov fragment is a user interface component belonging to the govcon-market-intelligence collection. It provides users with interactive capabilities to view, filter, reset, and format government contracting opportunity data through a list view table. Users see a data grid accompanied by filter controls that allow them to refine displayed solicitations, examine specific criteria, and inspect detailed metrics without leaving the market intelligence workspace.
+The Potential SAM Gov fragment is a user interface component belonging to the `govcon-market-intelligence` collection. From the user's point of view, it provides a specialized market intelligence view where users can search, filter, and inspect government contracting and solicitation opportunities. It renders tabular data, manages user-driven filter states, and interacts with backend data services to reload and update displayed records dynamically.
 
-It exists to bridge the gap between raw government contract data feeds and the user's analytical workflow, sitting inside the frontend presentation layer alongside related views such as [Accounts](./accounts.mdx), [Add Solicitation](./add-solicitation.mdx), and [Agency Details](./agency-details.mdx). It coordinates closely with client-side grid components to reload data views dynamically when filters change.
-
-The component works through a set of JavaScript functions in `fragments/govcon-market-intelligence/potential-sam-gov/index.js` that handle asynchronous response parsing, table pagination updates, date formatting, and filter DOM manipulation using jQuery bindings. It deliberately leaves backend data ingestion, authentication enforcement, and persistence logic to other platform modules and services.
+This unit exists to bridge raw government contracting data feeds with the platform's interactive dashboards. It sits inside the frontend presentation layer and is consumed by host pages within the application that embed the `govcon-market-intelligence` collection. 
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  UI["User Interface Events"] --> |trigger| Filter["filterResults / resetResults"]
-  Filter --> |reload| Table["listViewTable.ajax.reload"]
-  Resp["API Response"] --> |success callback| Map["solIds mapping"]
-  Resp --> |error callback| Warn["console.warn fallback"]
-  DOM["DOM Elements"] --> |update| Display["updateAppliedFiltersDisplay"]
+    UI["User Interface"] -->|interacts with| SCRIPT["index.js Logic"]
+    SCRIPT -->|reloads table| TABLE["listViewTable"]
+    SCRIPT -->|updates DOM| DOM["DOM Elements"]
+    SCRIPT -->|formats dates| DATE["formatToyyymmdd"]
 ```
 
-* User Interface Events trigger filtering or resetting actions which call `listViewTable.ajax.reload`.
-* API Response handling routes successful payloads through ID mapping or logs fallback warnings on failure.
-* DOM Elements refresh applied filter tags and table pagination statistics dynamically.
+1. The User Interface captures user actions such as filtering or resetting results.
+2. The `index.js` script processes these actions through functions like `filterResults` and `resetResults`.
+3. The script triggers data reloads on the `listViewTable` component and updates DOM elements such as `#table_info` and applied filter displays.
+4. Utility functions like `formatToyyymmdd` and `getRequestKeyName` format and map request parameters locally.
+
+The unit deliberately delegates persistent data storage, server-side authentication, and raw API routing to backend services, focusing solely on the browser-side presentation and interaction lifecycle.
 
 ## How It Is Built
 
-The fragment package is structured around five core files located in `fragments/govcon-market-intelligence/potential-sam-gov/`: `index.js`, `index.html`, `index.css`, `fragment.json`, and `configuration.json`. The primary logic resides in `index.js`, which exports functions responsible for UI state management and grid interactions.
+The fragment is structured around a central JavaScript controller (`index.js`) supported by markup and styling files (`index.html`, `index.css`), along with metadata and configuration descriptors (`fragment.json`, `configuration.json`). 
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  subgraph Client["Potential SAM Gov Frontend"]
-    JS["index.js"] --> |renders HTML| HTML["index.html"]
-    JS --> |styles elements| CSS["index.css"]
-    JS --> |manages state| Table["listViewTable"]
-  end
-  subgraph Config["Descriptor Files"]
-    FJ["fragment.json"]
-    CF["configuration.json"]
-  end
-  Config -.-> |metadata| Client
+    subgraph Fragment["Potential SAM Gov Fragment"]
+        HTML["index.html"] --> JS["index.js"]
+        CSS["index.css"] --> HTML
+        CFG["configuration.json"] --> JS
+        FMT["fragment.json"] --> HTML
+    end
 ```
 
-* `index.js`: Manages event handlers, table pagination info, and filter criteria display.
-* `index.html`: Defines the DOM markup structure for the opportunity list and filter containers.
-* `index.css`: Applies custom styling rules specific to the market intelligence layout.
-* `fragment.json` and `configuration.json`: Provide deployment descriptors and runtime configuration metadata.
+### Main Components and Functions
 
-### Core Functions
+The `index.js` source file contains several key functions that manage data loading, table pagination information, and filter states:
 
-* `success`: Processes successful API responses by mapping recommendations into `solIds` and reloading `listViewTable.ajax.reload`. A secondary overload logs warnings when recommendations fail.
-* `error`: Catches request exceptions, logging a warning via `console.warn` to allow fallback rendering without filters.
-* `filterResults` and `resetResults`: Trigger `listViewTable.ajax.reload` to refresh grid data according to updated user selections.
-* `formatToyyymmdd`: Converts ISO date strings into standard `YYYY-MM-DD format using `date.toISOString().split`, returning `'N/A'` when dates are absent.
-* `getRequestKeyName`: Resolves field mappings against `filterJSON[field]`.
-* `updateTableInfo`: Queries pagination metadata via `listViewTable.page.info` and updates DOM container `$('#table_info').html`.
-* `updateAppliedFiltersDisplay`: Inspects `currentFilters`, renders filter tags into `$('#recompetesAppliedFilters')`, and attaches click handlers for removing individual filters or clearing all filters.
-* `getFilterDisplayName`: Translates internal filter keys into user-friendly labels using `displayNames`.
+- `success(response)`: Processes successful API responses by extracting solicitation IDs using `response.recommendations.map` and triggering `listViewTable.ajax.reload`.
+- `error(xhr, status, error)`: Handles recommendation API failures by logging a warning via `console.warn` so the table can load without filters.
+- `filterResults()`: Triggers a reload of the data table when filter criteria change.
+- `resetResults()`: Clears active filters and reloads the data table.
+- `formatToyyymmdd(isoDate)`: Converts ISO date strings into `YYYY-MM-DD` format using `date.toISOString().split`, returning `'N/A'` if invalid.
+- `getRequestKeyName(field)`: Resolves request field names against `filterJSON`.
+- `updateTableInfo()`: Retrieves pagination metadata via `listViewTable.page.info` and updates the `#table_info` container in the DOM.
+- `updateAppliedFiltersDisplay()`: Inspects `currentFilters`, updates the filter display container via jQuery, and binds click handlers for removing individual filters or clearing all filters.
+- `getFilterDisplayName(key)`: Looks up user-friendly display names for filter keys using `displayNames`.
 
 ## When It Runs
-
-The component initializes when loaded into the host page container. User interactions such as clicking filter buttons, clearing filters, or changing table pages execute specific script functions asynchronously.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-  participant User as User
-  participant UI as Fragment UI
-  participant Table as listViewTable
-  participant API as Backend API
-  User->>UI: Apply or reset filters
-  UI->>Table: listViewTable.ajax.reload()
-  Table->>API: Request filtered opportunities
-  API-->>Table: Return JSON response
-  Table-->>UI: Trigger success() callback
-  UI->>UI: updateTableInfo & updateAppliedFiltersDisplay
+    participant User as User / Browser
+    participant Script as index.js
+    participant Table as listViewTable
+
+    User->>Script: Apply or reset filters
+    Script->>Table: listViewTable.ajax.reload()
+    Table-->>Script: Return fresh records
+    Script->>User: Update DOM and table info
 ```
 
-* User interacts with filter controls or reset buttons in the fragment interface.
-* Fragment UI triggers `listViewTable.ajax.reload` to fetch updated records.
-* Backend API returns the filtered dataset to the data grid.
-* Success callback processes recommendations and updates table metadata and badge displays.
+1. The user interacts with filter controls or page elements managed by the fragment.
+2. Functions such as `filterResults` or `resetResults` execute within `index.js`.
+3. The script calls `listViewTable.ajax.reload` to fetch updated records from the server endpoint.
+4. Upon success, response handlers map incoming recommendations and update the DOM via `updateTableInfo` and `updateAppliedFiltersDisplay`.
 
 ## Dependencies and Data
 
-The fragment relies on DOM manipulation libraries and host page grid objects. It integrates with sibling views in the market intelligence suite to provide cohesive navigation across related entities.
+The fragment relies on the underlying jQuery-based data table (`listViewTable`) and DOM manipulation utilities. Because the code file lists no direct backend service endpoints in its `callsEndpoints` metadata, table data fetching is handled through the encapsulated AJAX configuration of the data table plugin.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| listViewTable | Renders and reloads tabular opportunity data | ajax.reload | Not matched to a documented module |
-| refragmentAppliedFilters | Renders active filter tags and clear actions | html, find, on | Not matched to a documented module |
+| listViewTable | Renders and reloads tabular solicitation records | `ajax.reload` | Not shown in fragment code |
+| DOM Elements | Displays pagination info and applied filter tags | jQuery selector and HTML injection | Local DOM |
 
-Additional sibling navigation links available within the collection include [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), and [Agency (Awards)](./awards.mdx). Refer to the [Fragments directory](../index.mdx) for a complete index of frontend units.
+The fragment shares context with several sibling components in the `govcon-market-intelligence` collection, including [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), and [Awards-details](./awards-details.mdx).
 
 ## Build and Deployment
 
-The fragment is packaged as a standard client extension unit using the folder structure defined by `fragment.json` and `configuration.json`. During the build phase, asset files (`index.js`, `index.html`, `index.css`) are bundled and deployed to the host platform environment where they are rendered dynamically inside fragment container slots.
+The unit is packaged as a frontend fragment directory containing `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. It is built and deployed as part of the `govcon-market-intelligence` collection within the platform's frontend extension pipeline.
 
 ## How this page connects
 
@@ -118,5 +108,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Host page integration and container slot mapping | Configured in platform page templates rather than fragment code | [Fragments directory](../index.mdx) |
-| Backend REST endpoints serving opportunity JSON data | Owned by backend integration modules rather than frontend code | [Add Solicitation](./add-solicitation.mdx) |
+| Backend API Routing | Handled by a different module | [Fragments directory](../index.mdx) |
+| Global Authentication & Session | Enforced by the platform rather than by this unit | Platform security configuration |

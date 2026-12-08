@@ -2,146 +2,107 @@
 id: "nl-virtual-assistant-frontend"
 title: "nl-virtual-assistant-frontend"
 sidebar_position: 3
-description: "Explains the nl-virtual-assistant-frontend client extension, its chat and manager interfaces, state contexts, and backend communication."
+description: "The nl-virtual-assistant-frontend client extension provides the user interface and management dashboard for the Virtual Assistant."
 ---
 
 ## What This Unit Does
 
-`nl-virtual-assistant-frontend` is a React-based frontend client extension that delivers both an end-user AI chat assistant and an administrative management console. For end users, it provides a floating chat widget and a full-page conversational interface supporting text prompts, suggested questions, thread history, and voice interaction. For administrators, it provides a manager interface to configure AI agents, assign site and page placements, manage API scopes and permissions, and review conversation history.
+The `nl-virtual-assistant-frontend` client extension delivers the complete user interface and administrative dashboard for the virtual assistant platform. End users interact with it through chat widgets, voice interfaces, and sidebar thread lists to converse with AI agents, review conversation history, and receive synthesized speech output. Administrators use its manager view to configure agent settings, assign permission scopes, select AI models, and tie assistants to specific portal sites.
 
-Within the platform, this unit sits in the presentation layer as a set of Liferay client extensions defined in `client-extension.yaml`. It registers three extension points: `nl-virtual-assistant-global-js` (a `globalJS` extension), `nl-virtual-assistant-element` (a `customElement` named `nl-virtual-assistant`), and `nl-virtual-assistant-manager` (a `customElement` named `nl-virtual-assistant-manager`). Site visitors interact with the chat widget or custom element, while site administrators use the manager custom element to set up and maintain assistant configurations.
-
-At a glance, the extension is organized around two root wrappers in `src/App.js` (`App` and `ManagerWrapper`), two React contexts (`AppStateContext` and `ManagerContext`) backed by `@tanstack/react-query`, and service modules (`ChatService`, `SpeechService`, and `LiferayService`) that handle streaming responses, audio playback, and platform API calls.
-
-This unit deliberately leaves AI model execution, Turnstile challenge verification, and server-side persistence to external services. It does not store data locally beyond browser `localStorage` for widget toggle state; instead, it delegates object persistence to Liferay Objects via `@package/sdk`, site-level script injection to [nl-virtual-assistant](../../modules/virtual-assistant/nl-virtual-assistant.mdx), and AI streaming to the OAuth2-protected backend service.
+This extension packages multiple runtime assets defined in its configuration, including global JavaScript files and custom elements mapped to custom HTML tags. It relies on host platform capabilities and communicates with backend services to persist conversation threads, stream responses, and validate security tokens via services such as Cloudflare Turnstile. It delegates core backend REST operations and API routing to [nl-virtual-assistant](../../modules/virtual-assistant/nl-virtual-assistant.mdx) and works alongside [nl-virtual-assistant-backend](./nl-virtual-assistant-backend.mdx).
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph Host["Host Platform (Liferay)"]
-        GlobalJS["nl-virtual-assistant-global-js"]
-        ChatCE["nl-virtual-assistant"]
-        ManagerCE["nl-virtual-assistant-manager"]
-    end
-
-    subgraph Frontend["nl-virtual-assistant-frontend"]
-        AppRoot["App / ManagerWrapper"]
-        ChatUI["Chat & Widget Views"]
-        ManagerUI["Manager Views"]
-        Services["ChatService / LiferayService"]
-    end
-
-    GlobalJS -->|mounts| AppRoot
-    ChatCE -->|mounts| AppRoot
-    ManagerCE -->|mounts| AppRoot
-    AppRoot -->|renders| ChatUI
-    AppRoot -->|renders| ManagerUI
-    ChatUI -->|streams via| Services
-    ManagerUI -->|configures via| Services
+  Host["Host Page / Custom Element"] -->|mounts| App["App.js / ManagerWrapper"]
+  App -->|provides context| AppState["AppStateContext / ManagerContext"]
+  AppState -->|renders| Chat["Chat Widget / ChatUI"]
+  AppState -->|renders| Manager["Manager Dashboard"]
+  Chat -->|calls| ChatService["ChatService & SpeechService"]
+  Manager -->|calls| LiferayService["LiferayService & SDK"]
 ```
 
-1. The host platform loads one of the three registered extension points (`nl-virtual-assistant-global-js`, `nl-virtual-assistant`, or `nl-virtual-assistant-manager`).
-2. `src/index.js` mounts `App` or `ManagerWrapper` from `src/App.js` into the target DOM element or custom element.
-3. `App` renders the end-user `Chat` and `ChatWidget` views, while `ManagerWrapper` renders the administrative `Manager` views.
-4. Both views rely on `ChatService` and `LiferayService` to communicate with the AI streaming endpoint and platform REST APIs.
+*   **Host Page / Custom Element**: Injects the built bundle into the DOM via `src/index.js` custom elements.
+*   **App.js / ManagerWrapper**: Entry points that wrap views in React Query and application contexts.
+*   **AppStateContext / ManagerContext**: Manage shared application state, queries, and caching for questions, settings, and threads.
+*   **Chat Widget / ChatUI**: Renders conversation bubbles, input bars, voice controls, and sidebar thread navigation.
+*   **Manager Dashboard**: Provides list views, agent forms, configuration editors, and audit history tables.
+*   **ChatService & SpeechService**: Handle streaming responses, multipart form data building, and audio playback.
 
 ## How It Is Built
 
-The codebase in `client-extensions/virtual-assistant/nl-virtual-assistant-frontend` is structured into entry points, React contexts, page views, and service wrappers. `src/index.js` defines the custom elements and global header mount point, then delegates rendering to `src/App.js`. Both `App` and `ManagerWrapper` wrap their component trees in `QueryClientProvider` from `@tanstack/react-query`.
+The extension is structured around modular React components, custom hooks, and service layers located under the `src` directory. State management relies on `@tanstack/react-query` combined with React context providers (`AppStateContext.js` and `ManagerContext.js`). The entry script (`src/index.js`) mounts custom elements into the DOM, observing lifecycle events (`connectedCallback` and `disconnectedCallback`).
+
+### Core Component Structure
+
+*   **`src/App.js`**: Exports the main `App` and `ManagerWrapper` components, wrapping the chat and manager views with `QueryClientProvider` and strict mode.
+*   **`src/index.js`**: Initializes root React nodes and binds custom elements for chat and manager interfaces.
+*   **`src/pages/chat/Chat.js`**: Orchestrates the chat view, handling message history, streaming responses, input changes, and thread selection.
+*   **`src/pages/manager/Manager.js`**: Coordinates the administrative lifecycle, supporting agent creation, editing, viewing, and deletion.
+*   **`src/services/ChatService.js`**: Constructs multipart form data payloads and parses SSE (Server-Sent Events) chunks returned by backend streaming endpoints.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    Index["src/index.js"] -->|mounts| App["App / ManagerWrapper"]
-    App -->|wraps| AppCtx["AppStateContext"]
-    App -->|wraps| MgrCtx["ManagerContext"]
-    AppCtx -->|provides state to| Chat["Chat / Widget"]
-    MgrCtx -->|provides state to| Manager["Manager"]
-    Chat -->|uses| ChatSvc["ChatService & SpeechService"]
-    Manager -->|uses| LiferaySvc["LiferayService"]
+  Index["src/index.js"] -->|renders| App["src/App.js"]
+  App -->|renders| Chat["src/pages/chat/Chat.js"]
+  App -->|renders| Manager["src/pages/manager/Manager.js"]
+  Chat -->|uses| ChatService["src/services/ChatService.js"]
+  Chat -->|uses| SpeechService["src/services/SpeechService.js"]
+  Manager -->|uses| ManagerContext["src/context/ManagerContext.js"]
 ```
 
-1. `src/index.js` registers the `nl-virtual-assistant` and `nl-virtual-assistant-manager` custom elements and polls for `#wrapper header` to mount the global widget.
-2. `src/App.js` initializes `QueryClientProvider` and renders either `App` (with `AppProvider` and `Chat`) or `ManagerWrapper` (with `ManagerProvider` and `Manager`).
-3. `AppStateContext` and `ManagerContext` fetch and cache platform data using `@package/sdk` and `@tanstack/react-query`.
-4. `Chat` and `Widget` call `ChatService` and `SpeechService` for streaming AI responses and audio synthesis, while `Manager` calls `LiferayService` to manage site pages and global JS.
-
-### Entry Points and Contexts
-
-`src/App.js` exports `App` and `ManagerWrapper`. `App` wraps `Chat` (imported from `src/pages/chat/Widget.js`) inside `AppProvider`, while `ManagerWrapper` wraps `Manager` inside `ManagerProvider`.
-
-`src/context/AppStateContext.js` defines `AppProvider` and `useAppState`. It uses `customUseQuery` (a wrapper around `useQuery` with `refetchOnWindowFocus: false` and a 5-minute `staleTime`) to fetch `questions`, `settings` (filtered by `Liferay.ThemeDisplay.getSiteGroupId()`), and `threads` (filtered by `window.themeDisplay.getUserId()`). It also manages `selectedThreadId` and `selectedAvatar` state.
-
-`src/context/ManagerContext.js` defines `ManagerProvider` and `useManagerContext`. When the user is signed in, it fetches `user`, `sites`, `pages` (for `selectedSite`), `avatars`, `questions`, `models`, `settings`, and `threads`.
-
-### Chat and Widget Views
-
-The end-user experience is split between `src/pages/chat/Chat.js` (full-page chat) and `src/pages/chat/Widget.js` (floating widget). Both components share `AppStateContext`, `ChatService`, `SpeechService`, and `markdownToHtml` from `src/utils/index.js`.
-
-- `Chat.js` renders `ThreadSidebar` (with `ThreadList` and `ThreadTitleInput`), `ChatUI` (which composes `AvatarHeader`, `AvatarDropdown`, `ChatMessages`, `ChatInput`, `Suggestions`, and `VoiceChatUI`), `AiTopHead`, and `ChatWidget`.
-- `Widget.js` initializes Cloudflare Turnstile (`window['cf-turnstile']`) and renders `ChatWidget`, which provides `ChatLauncher`, `ChatModal`, `ChatHeader`, `MessageList`, `QuickQuestions`, and `ChatInput`.
-
-### Manager Views
-
-`src/pages/manager/Manager.js` orchestrates the administrative workflow using a `view` state (`'welcome'`, `'list'`, `'addAgent'`, `'editAgent'`, `'viewAgent'`).
-
-- `Welcome.js` and `Header.js` use `importAllResources`, `verifyAllResources`, and `deleteAllResources` from `@package/sdk` against the bundled definitions in `src/data/index.js` (`blueprints`, `objects`, and `pickLists`).
-- `ListView.js` displays configured agents in a `DataTable` from `@package/ui` and supports launching, editing, or deleting agents.
-- `AgentForm.js` combines `AgentDetailsForm`, `AgentScopesTable`, and `AgentHistoryTable` to create or update agent settings and API permissions. `AgentConfigForm.js` handles `clientId` and `clientSecret` updates, while `ViewAgentForm.js` provides a read-only summary.
-
-### Services
-
-`src/services/ChatService.js` builds `FormData` payloads (`getFormData`) with Liferay `themeDisplay` metadata, obtains a Cloudflare Turnstile token, and calls `getOAuth2Client().fetch('/convert_stream', requestOptions)`. It reads the streamed response with `response.body.getReader()`, parses `data: ` lines as JSON, and invokes `onChunk` and `onComplete`.
-
-`src/services/LiferayService.js` exports `getOAuth2Client` (which retrieves `nl-virtual-assistant-oauth-application-user-agent` via `liferayGetOAuth2Client`) and `liferayFetch` wrappers (`updateSitePageGlobalJs`, `updateGlobalJs`, `createSitePage`) for managing site-level virtual assistant placement.
+*   **`src/index.js`**: Bootstraps the React root and custom elements.
+*   **`src/App.js`**: Routes execution between chat and management wrappers.
+*   **`src/pages/chat/Chat.js`**: Core chat interface container.
+*   **`src/pages/manager/Manager.js`**: Core management interface container.
+*   **`src/services/ChatService.js`**: Handles API requests and stream decoding.
+*   **`src/services/SpeechService.js`**: Manages audio playback and voice synthesis.
+*   **`src/context/ManagerContext.js`**: Provides administrative data queries and user context.
 
 ## When It Runs
-
-When a user sends a message in the chat interface, the frontend validates the session with Cloudflare Turnstile, streams the response from the OAuth2-protected backend, and persists the conversation thread in Liferay Objects.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant User as User
-    participant Chat as Chat / Widget
-    participant Turnstile as CF Turnstile
-    participant OAuth as OAuth2 Client
-    participant SDK as @package/sdk
+  participant DOM as DOM / Custom Element
+  participant Idx as src/index.js
+  participant App as App.js / Context
+  participant Svc as ChatService / SDK
+  participant BE as nl-virtual-assistant
 
-    User->>Chat: Submits prompt
-    Chat->>Turnstile: Requests challenge token
-    Turnstile-->>Chat: Returns turnstileToken
-    Chat->>OAuth: POST /convert_stream
-    OAuth-->>Chat: Streams response chunks
-    Chat->>SDK: upsertObject threads & messages
-    SDK-->>Chat: Confirms persistence
-    Chat-->>User: Renders formatted response
+  DOM->>Idx: connectedCallback()
+  Idx->>App: createRoot().render()
+  App->>Svc: customUseQuery() fetches settings & threads
+  Svc->>BE: GET Object Definitions & Records
+  BE-->>Svc: JSON Data & Settings
+  Svc-->>App: Render Chat / Manager UI
+  Note over DOM,BE: User enters prompt or clicks suggestion
+  App->>Svc: streamResponse() / convert_stream
+  Svc->>BE: POST Multipart Form Data
+  BE-->>Svc: SSE Stream Chunks
+  Svc-->>App: onChunk update streamingText
 ```
 
-1. The user submits a prompt or clicks a suggested question in `Chat` or `Widget`, triggering `handleSendMessage`.
-2. `ChatService.streamResponse` waits for `window['cf-turnstile']?.ready()` and requests a challenge token.
-3. `ChatService` posts the `FormData` payload and `CF-Turnstile-Token` header to `/convert_stream` using `getOAuth2Client().fetch`.
-4. As chunks arrive, `_handleStreamedResponse` decodes the stream and updates `streamingText` in real time.
-5. On completion, `updateThread` calls `upsertObject` (and `upsertObjectByERC` in `Widget.js`) from `@package/sdk` to save the thread and message records, then `Chat` renders the HTML-formatted response.
+1.  **Mounting**: The host page loads the custom element, triggering `connectedCallback` in `src/index.js` to mount the React application.
+2.  **Context Initialization**: `AppProvider` and `ManagerProvider` execute custom queries (`customUseQuery`) using `@package/sdk` to fetch initial questions, settings, and user threads.
+3.  **User Interaction**: When a user submits a message or selects a suggestion, `ChatService` invokes Cloudflare Turnstile verification and dispatches multipart form data to backend endpoints.
+4.  **Streaming & Response**: `_handleStreamedResponse` reads incoming binary chunks from the response body, decodes them, and updates the UI state incrementally via chunk callbacks.
 
 ## Dependencies and Data
 
-`nl-virtual-assistant-frontend` communicates with platform REST endpoints through `LiferayService.js` and `@package/sdk`. The table below lists the module endpoints called directly by `LiferayService.js`.
+The frontend relies on external packages including `@package/sdk`, `@package/ui`, `@tanstack/react-query`, `clayui-core`, and `react`. It communicates with backend services through defined REST endpoints.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| Site page global JS | Updates global JS configuration for a specific site page | `ANY /o/nl-virtual-assistant/v1.0/api/sites/${siteId}/site-pages` | [nl-virtual-assistant](../../modules/virtual-assistant/nl-virtual-assistant.mdx) |
-| Site global JS | Updates global JS configuration at the site level | `ANY /o/nl-virtual-assistant/v1.0/api/sites/${siteId}/global-js` | [nl-virtual-assistant](../../modules/virtual-assistant/nl-virtual-assistant.mdx) |
+| `nl-virtual-assistant` | Manages site pages and global JavaScript configuration during setup and administration. | ANY `/o/nl-virtual-assistant/v1.0/api/sites/${siteId}/site-pages` | [nl-virtual-assistant](../../modules/virtual-assistant/nl-virtual-assistant.mdx) |
+| `nl-virtual-assistant` | Updates global JavaScript resources across portal sites. | ANY `/o/nl-virtual-assistant/v1.0/api/sites/${siteId}/global-js` | [nl-virtual-assistant](../../modules/virtual-assistant/nl-virtual-assistant.mdx) |
 
-In addition to these endpoints, the extension relies on:
-
-- **Shared packages:** `@package/sdk` (for `getObjectByFilter`, `getObjectByERC`, `upsertObject`, `upsertObjectByERC`, `deleteObject`, `liferayFetch`, `liferayGetOAuth2Client`, and resource import/verification helpers) and `@package/ui` (for `DataTable` and `LiferayUtil` modals).
-- **UI and state libraries:** `react`, `react-dom`, `@tanstack/react-query`, `clayui-core`, `classnames`, `lodash`, and `marked`.
-- **Browser state:** `localStorage` (`virtual-assistant` key) in `ChatWidget.js` to remember whether the floating launcher was dismissed.
+The extension also interacts with sibling client extension [nl-virtual-assistant-backend](./nl-virtual-assistant-backend.mdx) for backend execution logic and shares UI components and SDK utilities from `@package/ui` and `@package/sdk`.
 
 ## Build and Deployment
 
-This unit is configured in `client-extensions/virtual-assistant/nl-virtual-assistant-frontend/client-extension.yaml` and `package.json`, with custom Webpack configuration in `craco.config.js`. During assembly, static build output from `build/static` is packaged into `static` as a Liferay client extension archive.
+The extension is defined by `client-extension.yaml` and built using Webpack via `craco.config.js`. Build artifacts in `build/static` are assembled into the `static` directory for deployment as part of the platform client extension bundle.
 
 ## How this page connects
 
@@ -178,8 +139,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| OAuth2 client credentials and backend AI service URLs | Set per environment by the deployment platform, not in the code | Deployment configuration for `nl-virtual-assistant-oauth-application-user-agent` |
-| Cloudflare Turnstile site keys and validation rules | Chosen at runtime or owned by another service or vendor | Host platform and Turnstile configuration |
-| Server-side AI streaming and `/convert_stream` implementation | Handled by a different service or backend unit | [nl-virtual-assistant-backend](./nl-virtual-assistant-backend.mdx) |
-| Site-level global JS persistence endpoints | Handled by a different module | [nl-virtual-assistant](../../modules/virtual-assistant/nl-virtual-assistant.mdx) |
-| Other client extensions in the platform | Handled by different units | [Client Extensions directory](../index.mdx) |
+| Turnstile site keys and API secrets | Set per environment by the deployment platform, not in the code | Deployment configuration |
+| OAuth2 client registration identifiers | Handled by a different module and portal settings | [nl-virtual-assistant-backend](./nl-virtual-assistant-backend.mdx) |

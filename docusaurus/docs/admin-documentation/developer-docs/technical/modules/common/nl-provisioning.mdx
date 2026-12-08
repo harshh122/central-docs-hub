@@ -1,153 +1,125 @@
 ---
 id: "nl-provisioning"
 title: "nl-provisioning"
-sidebar_position: 13
-description: "This page explains the structure, services, and REST resources of the nl-provisioning module used for client onboarding and SSO."
+sidebar_position: 11
+description: "The nl-provisioning module manages tenant onboarding, cloud infrastructure provisioning, and client profile management across the platform."
 ---
 
 ## What This Module Does
 
-The `nl-provisioning` module is a core backend component responsible for onboarding clients, provisioning single sign-on (SSO) realms, configuring DNS records through AWS Route 53, managing Kubernetes ingress hosts, and maintaining company and user profiles. It provides extensive REST contracts such as `ClientResource`, `ClientProfileResource`, `ClientIdentityResource`, `SsoConfigurationResource`, `SsoIdentityProviderResource`, and `DnsRecordResource`. These endpoints expose capabilities to create business accounts, map client identities, configure authentication providers, and synchronize site fragments.
+The `nl-provisioning` module provides the core capabilities for automated tenant onboarding, identity provider setup, AWS Route53 DNS record synchronization, Kubernetes ingress routing, and company profile governance. It orchestrates the lifecycle of client instances, linking company records with underlying security realms and cloud infrastructure.
 
-This module exists at the center of the tenant provisioning pipeline, sitting between frontend client extensions and external infrastructure layers like identity providers and cloud services. It is utilized by upstream modules such as `nl-business-development` and `nl-govcon-export-rest-service`, as well as numerous user-facing client extensions and fragments that require tenant-aware operations.
+This module sits at the center of the platform's multi-tenant architecture, serving backend REST APIs and processing provisioning events. It is utilized directly by frontend client extensions, administrative tools, and other business domain modules that require tenant setup or company context validation.
 
-The module works by coordinating domain-specific services through OSGi components. Key classes include `ClientServiceImpl`, which orchestrates B2B and B2C client creation and resource mapping; `B2BSsoProvisioningServiceImpl`, which handles Keycloak realm configuration; and `AwsRoute53ServiceImpl`, which interfaces with external DNS infrastructure. Model listeners such as `BillingContractActivationModelListener` and `BaseNavigationMenuModelListener` intercept persistence events to trigger automated configuration actions.
+The system relies on several key components to execute these operations: JAX-RS resource implementations such as `ClientProfileResourceImpl` and `SsoIdentityProviderResourceImpl` handle incoming API requests; core business services like `ClientServiceImpl` and `B2BSsoProvisioningServiceImpl` coordinate domain logic across Liferay and external infrastructure; and data model listeners such as `BillingContractActivationModelListener` enforce rules during object creation.
 
-This module deliberately delegates underlying database persistence and low-level HTTP transport to platform-level services and infrastructure APIs, focusing strictly on business orchestration, provisioning state machines, and REST contract fulfillment.
+This module deliberately delegates underlying identity management protocols to external identity providers and leaves low-level platform routing execution to host container capabilities.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart LR
-    subgraph REST["REST API Layer"]
-        CEx[ClientExtensionResourceImpl]
-        CPr[ClientProfileResourceImpl]
-        SSO[SsoIdentityProviderResourceImpl]
-        DNS[DnsRecordResourceImpl]
+flowchart TD
+    subgraph Resources["REST Resource Layer"]
+        CPR[ClientProfileResourceImpl]
+        SIR[SsoIdentityProviderResourceImpl]
+        DRR[DnsRecordResourceImpl]
     end
 
     subgraph Core["Core Business Services"]
         CS[ClientServiceImpl]
-        BSSO[B2BSsoProvisioningServiceImpl]
-        AWS[AwsRoute53ServiceImpl]
+        BSS[B2BSsoProvisioningServiceImpl]
+        ARS[AwsRoute53ServiceImpl]
     end
 
-    subgraph Platform["Platform & Infrastructure"]
-        DB[("Liferay Object Store")]
-        KC[("Keycloak Identity Provider")]
-        R53[("AWS Route 53")]
+    subgraph Infrastructure["Infrastructure & Platform"]
+        Liferay[Liferay Portal Core]
+        Keycloak[Keycloak Identity Service]
+        AWS["AWS Route53 / Ingress"]
     end
 
-    CS -->|reads/writes| DB
-    BSSO -->|configures| KC
-    AWS -->|manages| R53
+    Core -->|manages tenants| Liferay
 ```
 
-1. Incoming requests hit the REST API Layer (`ClientExtensionResourceImpl`, `ClientProfileResourceImpl`, `SsoIdentityProviderResourceImpl`, `DnsRecordResourceImpl`).
-2. The resource classes delegate execution to core business services (`ClientServiceImpl`, `B2BSsoProvisioningServiceImpl`, `AwsRoute53ServiceImpl`).
-3. Core services interact with persistent stores (`Liferay Object Store`), external identity providers (`Keycloak Identity Provider`), and cloud infrastructure (`AWS Route 53`).
+1. **REST Resource Layer**: Exposes contract endpoints (such as `ClientProfileResource`, `SsoConfigurationResource`, and `DnsRecordResource`) to accept incoming administrative and client configuration requests.
+2. **Core Business Services**: Encapsulates orchestration logic, transaction boundaries, and integrations with external cloud APIs (`AwsRoute53ServiceImpl`, `ClientServiceImpl`, and `B2BSsoProvisioningServiceImpl`).
+3. **Infrastructure & Platform**: Interacts with the host environment, directory services, and identity providers to execute the physical provisioning steps.
 
 ## How It Works
 
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart LR
-    subgraph Core["Core Orchestrators"]
-        CS[ClientServiceImpl]
-        BS[B2BSsoProvisioningServiceImpl]
-        AS[AwsRoute53ServiceImpl]
-    end
+**Components.** The analysis records no relationships between these parts, so they are listed instead of drawn.
 
-    subgraph Listeners["Model Listeners"]
-        BC[BillingContractActivationModelListener]
-        NM[BaseNavigationMenuModelListener]
-        CP[CustomerPortalObjectPermissionModelListener]
-    end
+| Group | Components |
+| :--- | :--- |
+| Internal Module Architecture | `ClientProfileResourceImpl`, `ClientServiceImpl`, `AccountMasterServiceImpl`, `ClientDetailsServiceImpl` |
 
-    subgraph Helpers["Supporting Utils"]
-        AM[AccountMasterServiceImpl]
-        CD[ClientDetailsServiceImpl]
-    end
+The internal architecture comprises JAX-RS components that inject specialized provisioning and domain services. Resources parse requests and delegate complex workflows to core service implementations.
 
-    BC -->|validates| ActiveBillingContractLookup
-    NM -->|provisions| GovConRouteConfigurationProvisioner
-    CP -->|provisions| RolePermissionProvisioner
-```
+### ClientProfileResourceImpl
+Extends `BaseClientProfileResourceImpl` and is annotated as a Component. It injects `ClientService`, `ClientDetailsService`, `AccountMasterService`, `OrganizationService`, `ObjectEntryLocalService`, and `AccountAccessChecker`. Its key method `getClientProfiles(String accountType, Pagination pagination)` returns a `Page<ClientProfile>` by querying underlying account definitions.
 
-The internal structure of `nl-provisioning` is organized around core service implementations, resource handlers, model listeners, and utility components. Each component operates independently or injects specific services via OSGi declarations rather than forming a strict linear pipeline.
+### ClientServiceImpl
+Implements `ClientService` as a Component. It injects multiple local services and infrastructure providers including `AwsRoute53Service`, `KubernetesIngressService`, and `OrganizationService`. Its primary method `_createB2BClient(ProvisioningContext ctx)` provisions enterprise tenant environments and links corresponding network configurations.
 
-### Core Classes and Responsibilities
+### SsoIdentityProviderResourceImpl
+Extends `BaseSsoIdentityProviderResourceImpl` and is annotated as a Component. It injects `IdentityProviderAuditService`, `RealmService`, `SsoAuthorization`, and `SsoCompanyContext`. Its method `postOidcSsoIdentityProvider(OidcSsoIdentityProviderRequest request)` registers and validates OpenID Connect identity providers for client realms.
 
-- **`ClientServiceImpl`**: Implements `ClientService` and acts as the primary orchestrator for B2B and B2C client creation, tenant initialization, and resource mapping across Liferay and external infrastructure.
-- **`B2BSsoProvisioningServiceImpl`**: Implements `B2BSsoProvisioningService` and manages Keycloak realm generation, default roles, administrative users, and SSO connection bindings.
-- **`AwsRoute53ServiceImpl`**: Implements `AwsRoute53Service` to handle domain record synchronization, creation, and deletion via AWS Route 53 configurations.
-- **`ClientProfileResourceImpl`**: Extends `BaseClientProfileResourceImpl` to expose REST endpoints for client profile retrieval, banner details, company metadata, and NAICS/point-of-contact mappings.
-- **`SsoIdentityProviderResourceImpl`**: Extends `BaseSsoIdentityProviderResourceImpl` to manage upstream OIDC and SAML identity provider configurations within tenant realms.
-- **`BillingContractActivationModelListener`**: Extends `BaseModelListener` to intercept object entry creations and updates, validating active billing contracts through `ActiveBillingContractLookup`.
+### DnsRecordResourceImpl
+Extends `BaseDnsRecordResourceImpl` and is annotated as a Component. It injects `AwsRoute53Service`. Its method `createDnsRecord(DnsRecordRequest dnsRecordRequest)` returns a `Response` after invoking Route53 domain record creation.
+
+### AccountMasterServiceImpl
+Implements `AccountMasterService` as a Component. It injects `FilterFactory`, `ObjectEntryLocalService`, `ObjectDefinitionLocalService`, and `ObjectEntryManagerRegistry`. Its method `addAccountMasterEntry(...)` creates master object records for tenant tracking.
 
 ## When It Runs
 
-Runtime execution in `nl-provisioning` is triggered across three distinct lifecycle phases: request filters, startup/lifecycle initializers, and event/model listeners. 
-
 | Trigger | Class | What starts it |
 | :--- | :--- | :--- |
-| request filter | `AccountMasterServiceImpl` | Intercepts HTTP requests requiring account master filtering or domain resolution |
-| startup or lifecycle | `AwsRoute53ServiceImpl` | Initializes AWS client connections upon OSGi bundle activation |
-| startup or lifecycle | `ClientProvisioningDestinationConfigurator` | Registers message bus destinations during bundle startup |
-| event or listener | `BillingContractActivationModelListener` | Intercepts billing contract object entry persistence events |
-| event or listener | `BaseNavigationMenuModelListener` | Listens for site navigation menu creation events to provision routes |
-| event or listener | `ClientProvisioningMessageListener` | Receives asynchronous messages from the Liferay message bus for provisioning tasks |
+| request filter | `AccountMasterServiceImpl` | HTTP requests targeting account master data or filtering queries. |
+| startup or lifecycle | `AwsRoute53ServiceImpl` | Bundle activation or configuration modification events. |
+| event or listener | `BillingContractActivationModelListener` | Liferay object entry creation or update events on billing contracts. |
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Ext as Client Extension
+    participant Client as Client Extension / REST Caller
     participant Res as ClientProfileResourceImpl
     participant Svc as ClientServiceImpl
-    participant Store as Liferay Object Store
+    participant Core as AccountMasterServiceImpl
 
-    Ext->>Res: GET /client-profiles/{uei}
-    Res->>Svc: getClientProfileByUEI(uei)
-    Svc->>Store: Query Object Entry by UEI
-    Store-->>Svc: Return Object Data
-    Svc-->>Res: Return CompanyProfile DTO
-    Res-->>Ext: Return JSON Response
+    Client->>Res: GET /client-profiles
+    Res->>Svc: getClientProfiles(accountType, pagination)
+    Svc->>Core: getAccountMasterEntryByFilter(filter)
+    Core-->>Svc: ObjectEntry list
+    Svc-->>Res: Page<ClientProfile>
+    Res-->>Client: 200 OK with client profile data
 ```
 
-1. A client extension sends an HTTP request to `ClientProfileResourceImpl` for company profile details.
-2. The resource delegates the call to `ClientServiceImpl`.
-3. `ClientServiceImpl` queries the `Liferay Object Store` for matching record entries.
-4. The data is mapped to a `CompanyProfile` DTO and returned through the resource to the caller.
+1. **API Call**: A client extension calls the resource endpoint on `ClientProfileResourceImpl`.
+2. **Delegation**: The resource delegates retrieval to `ClientServiceImpl`.
+3. **Master Query**: `ClientServiceImpl` queries `AccountMasterServiceImpl` to fetch object entries.
+4. **Response**: Results are mapped to DTOs and returned to the caller.
 
 ## Dependencies and Consumers
 
-This module relies on several shared platform packages and interacts with multiple downstream and upstream units within the system architecture.
+This module depends on several shared packages and external utilities to operate correctly. It relies on [nl-govcon-account-utils](./nl-govcon-account-utils.mdx) because it uses packages this module defines, [nl-keycloak](./nl-keycloak.mdx) to manage authentication realms and SSO settings, and [nl-govcon-api-helper](../govcon360/nl-govcon-api-helper.mdx) for shared API gateway utilities.
 
-- **`nl-govcon-account-utils`**: Provides account utilities and access checking helpers (`AccountUtils`, `AccountAccessChecker`) used across resource implementations.
-- **`nl-instance-batch`**: Supplies batch execution capabilities and import structures for tenant setup.
-- **`nl-keycloak`**: Supplies administrative APIs (`RealmService`, `ClientService`, `UserService`) for managing authentication realms and identity providers.
-- **`nl-govcon-api-helper`**: Provides shared API utilities and response wrappers.
-
-Upstream modules such as `nl-business-development` and `nl-govcon-export-rest-service` consume services defined in this module. Additionally, numerous frontend client extensions (such as `govcon-ai-settings`, `govcon-clause-library`, `govcon-commerce`, `govcon-company-default-filters`, `govcon-company-information`, `govcon-dashboard`, `govcon-features-settings`, `govcon-lead-finder`, and `govcon-procurement-notice-detail`) and navigation fragments (`Reset Password`) invoke the REST endpoints served by this module.
+The module is consumed by higher-level business applications and client extensions. It provides services utilized by [nl-business-development](../govcon360/nl-business-development.mdx) and [nl-govcon-export-rest-service](../govcon360/nl-govcon-export-rest-service.mdx). Furthermore, various frontend client extensions and fragments call the REST endpoints exposed by this module, including [govcon-ai-settings](../../client-extensions/govcon/govcon-ai-settings.mdx), [govcon-clause-library](../../client-extensions/govcon/govcon-clause-library.mdx), [govcon-commerce](../../client-extensions/commerce/govcon-commerce.mdx), [govcon-company-default-filters](../../client-extensions/govcon/govcon-company-default-filters.mdx), [govcon-company-information](../../client-extensions/govcon/govcon-company-information.mdx), [govcon-dashboard](../../client-extensions/govcon/govcon-dashboard.mdx), [govcon-features-settings](../../client-extensions/govcon/govcon-features-settings.mdx), [govcon-lead-finder](../../client-extensions/govcon/govcon-lead-finder.mdx), [govcon-procurement-notice-detail](../../client-extensions/govcon/govcon-procurement-notice-detail.mdx), and [Reset Password](../../fragments/govcon-navigation-client/fragments/reset-password.mdx).
 
 | From | To | What flows | Why |
 | :--- | :--- | :--- | :--- |
-| `nl-provisioning` | [nl-govcon-account-utils](./nl-govcon-account-utils.mdx) | Java method calls and DTOs | Validates user permissions and account access policies |
-| `nl-provisioning` | [nl-instance-batch](./nl-instance-batch.mdx) | Batch execution payloads | Coordinates batch tenant initialization tasks |
-| `nl-provisioning` | [nl-keycloak](./nl-keycloak.mdx) | API requests and realm definitions | Provisions and configures SSO realms and identity providers |
-| `nl-provisioning` | [nl-govcon-api-helper](../govcon360/nl-govcon-api-helper.mdx) | Shared helper methods | Assists with REST response formatting and parameter validation |
+| `nl-provisioning` | [nl-govcon-account-utils](./nl-govcon-account-utils.mdx) | Utility objects and helper functions | Uses packages this module defines |
+| `nl-provisioning` | [nl-keycloak](./nl-keycloak.mdx) | Realm configuration and auth tokens | Uses packages this module defines |
+| `nl-provisioning` | [nl-govcon-api-helper](../govcon360/nl-govcon-api-helper.mdx) | Gateway helper payloads | Uses packages this module defines |
+| [nl-business-development](../govcon360/nl-business-development.mdx) | `nl-provisioning` | Client and profile data requests | Uses packages this module defines |
+| [nl-govcon-export-rest-service](../govcon360/nl-govcon-export-rest-service.mdx) | `nl-provisioning` | Tenant and export data queries | Uses packages this module defines |
 
 ## Interfaces and Configuration
 
-The module exposes 17 OpenAPI-driven REST resource contracts in the `govcon.client.rest.internal.resource.v1_0` and related packages:
+The module exposes 17 API contracts including `ClientExtensionResource`, `ClientIdentityResource`, `ClientProfileResource`, `CompanyLegalInfoResource`, `DnsRecordResource`, `HostResource`, `ManagedUserResource`, `SharedRealmResource`, `SsoConfigurationResource`, and `SsoIdentityProviderResource`. These resources map to JAX-RS endpoints defined by OpenAPI and YAML configuration files located in the module's rest implementation directories.
 
-- `ClientExtensionResource`: Manages client extension verification and provisioning.
-- `ClientIdentityResource`: Handles client identity provisioning results.
-- `ClientProfileResource`: Exposes endpoints for company profiles, banner details, and legal information.
-- `SsoConfigurationResource`: Manages single sign-on settings and configurations.
-- `SsoIdentityProviderResource`: Handles upstream OIDC and SAML identity provider management and connection testing.
-- `DnsRecordResource`: Manages AWS Route 53 DNS record creation and domain synchronization.
+Behavior is adjusted using OSGi configuration properties and YAML descriptors, such as `rest-config.yaml`, `rest-openapi.yaml`, and various `.properties` files under `OSGI-INF/liferay/rest/v1_0/` that declare resource paths, application names, and serialization settings.
 
-Configuration files are defined via YAML configuration sheets and OSGi `.properties` property descriptors located under `modules/common/nl-provisioning/govcon-client-rest/govcon-client-rest-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/` and corresponding AWS/Kubernetes REST sub-modules.
+## Things to Know Before Changing It
+
+Changing service method signatures in `ClientServiceImpl` or altering DTO models like `ClientProfile` or `ClientProfileRequest` will break dependent client extensions and REST consumers across the platform. Ensure backward compatibility when modifying JAX-RS resource endpoints or updating underlying object definitions.
 
 ## How this page connects
 
@@ -181,12 +153,10 @@ flowchart LR
     N11 -.-> S
     N12["nl-govcon-account-utils"]:::soft
     S -->|uses| N12
-    N13["nl-instance-batch"]:::soft
+    N13["nl-keycloak"]:::soft
     S -->|uses| N13
-    N14["nl-keycloak"]:::soft
+    N14["nl-govcon-api-helper"]:::soft
     S -->|uses| N14
-    N15["nl-govcon-api-helper"]:::soft
-    S -->|uses| N15
     classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
     classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
     classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
@@ -197,7 +167,6 @@ flowchart LR
 | Direction | Page | Why |
 | :--- | :--- | :--- |
 | This module relies on | [nl-govcon-account-utils](./nl-govcon-account-utils.mdx) | uses packages this module defines |
-| This module relies on | [nl-instance-batch](./nl-instance-batch.mdx) | uses packages this module defines |
 | This module relies on | [nl-keycloak](./nl-keycloak.mdx) | uses packages this module defines |
 | This module relies on | [nl-govcon-api-helper](../govcon360/nl-govcon-api-helper.mdx) | uses packages this module defines |
 | Relied on by | [nl-business-development](../govcon360/nl-business-development.mdx) | uses packages this module defines |
@@ -215,7 +184,7 @@ flowchart LR
 
 ### Related pages
 
-Other pages in the same group: [nl-analytics](./nl-analytics.mdx), [nl-batch-deployment-manager](./nl-batch-deployment-manager.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-instance-batch](./nl-instance-batch.mdx), [nl-james-service](./nl-james-service.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx).
+Other pages in the same group: [nl-analytics](./nl-analytics.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-james-service](./nl-james-service.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx), [nl-overrides](./nl-overrides.mdx), [provisioning-rest-services](./provisioning-rest-services.mdx).
 
 Back to the [Modules directory](../index.mdx).
 
@@ -226,6 +195,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Keycloak server credentials and realm secrets | set per environment by the deployment platform, not in the code | [nl-keycloak](./nl-keycloak.mdx) |
-| AWS Route 53 API keys and IAM roles | set per environment by the deployment platform, not in the code | Deployment configuration and infrastructure settings |
-| Liferay Object definitions and database schemas | held in data files or the database rather than in code | Data Architecture section |
+| Cloud credentials and API keys | set per environment by the deployment platform, not in the code | Deployment configuration and platform secrets manager |
+| External DNS propagation delays | handled by a different module (name and link it) | nl-aws-route53-rest |
+| Runtime database schemas for object definitions | held in data files or the database rather than in code | Data Architecture section |

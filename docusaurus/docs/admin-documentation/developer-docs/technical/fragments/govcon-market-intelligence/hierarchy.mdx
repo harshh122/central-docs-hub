@@ -2,108 +2,102 @@
 id: "hierarchy"
 title: "Hierarchy"
 sidebar_position: 31
-description: "The Hierarchy fragment renders government agency organizational trees and handles summary detail loading within the market intelligence domain."
+description: "The Hierarchy frontend fragment renders organizational structures and agency details, communicating with backend endpoints via token-authenticated requests."
 ---
 
 ## What This Unit Does
 
-The Hierarchy fragment renders interactive government agency organizational trees and handles summary detail loading within the market intelligence domain. Users can inspect nested agency relationships, click through nodes to expand the organizational structure, and view detailed metadata such as contact information and long codes inside a dedicated summary panel.
+The Hierarchy fragment provides a user interface component within the GovCon Market Intelligence collection for exploring and visualizing government agency structures. It renders interactive tree views of parent and child organizations, displays detailed agency summaries in a modal interface, and handles UI state updates such as closing modals and modifying field values. Users can click on organizational nodes to expand tree hierarchies, view specific agency details, and navigate related entities across the platform.
 
-It exists to provide structured hierarchical navigation across complex government datasets, serving as a primary interface component within the GovCon market intelligence collection. Peer views and related navigation elements such as [Agency Details](./agency-details.mdx) and [Accounts](./accounts.mdx) rely on similar patterns for exploring domain entities.
+The unit exists as a frontend fragment packaged inside the GovCon Market Intelligence module collection, serving users who need to inspect government contracting hierarchies and agency metadata. It relies on standard browser APIs, jQuery for modal management, and an external identity token provider to secure its requests. 
 
-The unit works by orchestrating DOM manipulation functions, managing shimmer loading states, and executing authenticated HTTP requests to fetch agency trees and detail payloads. It leaves host page routing, global authentication token issuance, and styling frameworks to the surrounding platform.
+At a glance, the unit works through a set of client-side functions defined in `fragments/govcon-market-intelligence/hierarchy/index.js`, styling definitions in `index.css`, markup in `index.html`, and deployment configuration files (`fragment.json` and `configuration.json`). It fetches hierarchical data and agency details asynchronously, constructing DOM elements on the fly to build the interactive tree structure.
+
+This unit deliberately avoids handling persistent data storage, server-side routing, or business logic execution; all data persistence and relational querying are left to downstream backend services accessed via API calls.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    UI["Host Page / DOM"] -->|triggers| Init["populateAgencyModal"]
-    Init -->|shows shimmer| Shimmer["showAgencySummaryShimmer"]
-    Init -->|fetches detail| DetailAPI["GET /api/agency/v1/detail"]
-    Click["onOrgClick"] -->|fetches tree| TreeAPI["POST /api/agency/v1/hierarchy"]
-    TreeAPI -->|builds nodes| Tree["createTreeNode"]
+    UI["index.html / DOM"] -->|triggers| JS["index.js Functions"]
+    JS -->|reads/writes| CSS["index.css Styles"]
+    JS -->|fetches with token| Auth["window.getAccessToken"]
+    JS -->|HTTP GET/POST| API["External API Endpoints"]
 ```
 
-1. The host page triggers `populateAgencyModal` when an agency view is requested.
-2. The UI invokes `showAgencySummaryShimmer` to display loading placeholders while fetching data.
-3. An authenticated request is sent to `GET /api/agency/v1/detail` to populate agency attributes.
-4. User interaction on organization nodes fires `onOrgClick`, calling `POST /api/agency/v1/hierarchy` to fetch child records.
-5. The `createTreeNode` function constructs the interactive DOM elements for the tree view.
+The diagram above illustrates the high-level architecture of the Hierarchy fragment. User interactions within the DOM (`index.html`) invoke script functions in `index.js`, which apply styles from `index.css`, authenticate via `window.getAccessToken`, and communicate with external API endpoints.
 
-## How It Built
+## How It Is Built
 
-The fragment package is built from a standard set of client asset files located in `fragments/govcon-market-intelligence/hierarchy`. It combines an HTML template, CSS styling rules, a configuration descriptor, and an implementation script (`index.js`).
+The implementation relies on modular JavaScript functions that manipulate the Document Object Model, manage asynchronous data fetching, and coordinate UI events. The layout and styling are governed by `index.css`, while `fragment.json` and `configuration.json` supply the metadata required by the hosting platform.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph Fragment["Hierarchy Fragment Files"]
-        HTML["index.html"]
-        CSS["index.css"]
-        JS["index.js"]
-        Config["configuration.json"]
-        Descriptor["fragment.json"]
+    subgraph Core["Hierarchy Script Functions"]
+        B["buildTree"] --> T["createTreeNode"]
+        O["onOrgClick"] --> T
+        P["populateAgencyModal"] --> U["updateAgencyField"]
+        P --> C["createHierarchy"]
+        H["hideAllModals"]
     end
-    JS -->|renders into| HTML
-    CSS -->|styles| HTML
-    Descriptor -->|registers| Config
 ```
+
+The flowchart above outlines the primary function relationships within the script. The `buildTree` and `onOrgClick` functions invoke `createTreeNode` to construct DOM nodes, while `populateAgencyModal` utilizes `updateAgencyField` and triggers `createHierarchy`.
 
 ### Core Functions
 
-- `agencyFieldElement(labelClass)`: Queries the DOM for a specific label class within the hierarchy summary details container using `document.querySelector`.
-- `clearAgencyFieldValue(fieldElement)`: Clears existing span values and removes temporary siblings from the target field element.
-- `setAgencySummaryBusy(isBusy)`: Sets the `aria-busy` attribute on the agency summary element to indicate loading states.
-- `showAgencyFieldShimmer(labelClass)`: Inserts a shimmer loading placeholder into the requested agency field.
-- `showAgencySummaryShimmer()`: Iterates over summary fields and invokes `setAgencySummaryBusy` to activate loading states.
-- `fillAgencySummaryFromApi(meta)`: Populates agency summary fields using metadata retrieved from backend responses.
-- `clearAgencySummaryValues()`: Resets all agency summary fields and clears the busy state.
-- `updateAgencyField(labelClass, value, isLink)`: Formats and inserts text or link nodes into agency summary fields.
-- `populateAgencyModal(icon, getFromAPI)`: Handles tab switching, triggers shimmers, retrieves authentication tokens, and populates agency modal data.
-- `createTreeNode(nodeData, hasChildren)`: Creates container elements, labels, and event listeners for rendering tree nodes.
+- **`updateAgencyField`**: Accepts `labelClass`, `value`, and an optional `isLink` boolean parameter. It locates the target element within `.hierarchy_summary_details`, removes any existing sibling nodes, and inserts either a formatted anchor tag or plain text node using `document.createRange().createContextualFragment` or `document.createTextNode`.
+- **`populateAgencyModal`**: Takes `icon` and an optional `getFromAPI` string, triggers the agency summary tab click, acquires an access token via `window.getAccessToken`, and updates agency fields such as type, phone, long code, and website by calling `updateAgencyField`.
+- **`createTreeNode`**: Accepts `nodeData` and a `hasChildren` boolean. It instantiates container `div` elements, applies CSS classes like `tree-node` and `tree-label`, sets data attributes for organizational keys, and appends child structures.
+- **`onOrgClick`**: An asynchronous function taking `orgKey` and `targetContainer`. It retrieves an authentication token, performs a `POST` request to fetch child hierarchy data, parses the JSON response, and updates the tree view or appends a no-children message element.
+- **`buildTree`**: Takes `container` and `entry`, sorts organizational ancestors, iterates through them to invoke `createTreeNode`, appends nodes to the current container, and processes child elements recursively.
+- **`createHierarchy`**: Takes an `orgKey`, queries the root element `#agencyTreeContainer`, and initiates hierarchy construction after resolving `window.getAccessToken`.
+- **`hideAllModals`**: Manages modal dismissal by iterating over elements matching `$('.modal')`, removing the `modal-open` class from the body, and stripping `.modal-backdrop` elements using jQuery.
 
 ## When It Runs
+
+The fragment executes within the browser when loaded into a host page supporting the GovCon Market Intelligence collection. When a user interacts with an organizational node or opens an agency detail view, asynchronous calls fetch data from backend endpoints.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant User as User / DOM
-    participant Mod as populateAgencyModal
-    participant Auth as window.getAccessToken
-    participant API as agency/v1/detail
-    participant Tree as createTreeNode
+participant User as User / DOM
+participant Script as Hierarchy Script
+participant Auth as window.getAccessToken
+participant API as External API
 
-    User->>Mod: Click agency icon / node
-    Mod->>Mod: Click agencysummary-tab, show shimmers
-    Mod->>Auth: Request access token
-    Auth-->>Mod: Return token
-    Mod->>API: GET agency detail (org_key)
-    API-->>Mod: Return agency metadata
-    Mod->>Mod: fillAgencySummaryFromApi
-    User->>Tree: Click organization node
-    Tree->>API: POST agency hierarchy (org_key)
-    API-->>Tree: Return child nodes
+User->>Script: Click organizational node or modal trigger
+Script->>Auth: Request access token
+Auth-->>Script: Return bearer token
+Script->>API: GET /api/agency/v1/detail or POST /api/agency/v1/hierarchy
+API-->>Script: Return agency or hierarchy JSON data
+Script->>User: Render tree nodes or update modal fields
 ```
 
-1. The user interacts with an agency icon or node, triggering `populateAgencyModal`.
-2. The modal switches to the summary tab and displays shimmer placeholders.
-3. The script acquires an access token via `window.getAccessToken()`.
-4. An HTTP GET request fetches agency details, which `fillAgencySummaryFromApi` renders into the DOM.
-5. When the user expands a tree node, `onOrgClick` executes a POST request to retrieve child organization units.
+The sequence diagram above traces the runtime execution when a user interacts with the hierarchy interface. The script obtains an authentication token before dispatching HTTP requests to fetch agency details or subordinate organizational units, subsequently updating the DOM with the response payload.
 
 ## Dependencies and Data
 
-The fragment communicates with external agency services to retrieve organizational hierarchies and detail records. It also maintains structural relationships with peer fragments in the same collection.
+The fragment communicates with external backend endpoints to retrieve organizational hierarchies and agency records. It does not maintain direct dependencies on sibling UI fragments within the repository, though it references them in routing metadata.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| Agency Detail API | Retrieves organizational metadata for summary panels | `GET /api/agency/v1/detail?org_key=` | external service |
-| Agency Hierarchy API | Fetches paginated child organization nodes | `POST /api/agency/v1/hierarchy?page=0&limit=10&org_key=` | external service |
+| Agency Detail API | Retrieves comprehensive metadata and attributes for a selected organization key. | `GET ${apiBaseUrl}/api/agency/v1/detail?org_key=${agencyData.orgKey}` | [external service](./awards.mdx) |
+| Hierarchy API | Fetches paginated child organization records for tree node expansion. | `POST ${apiBaseUrl}/api/agency/v1/hierarchy?page=0&limit=10&org_key=${orgKey}` | [external service](./awards.mdx) |
 
-The unit relies on `window.getAccessToken()` provided by the runtime environment to authenticate API requests. It shares markup and logic patterns with the common hierarchy implementation referenced in `../common-fragment/hierarchy.mdx`.
+In addition to these endpoints, the unit relies on the global `window.getAccessToken()` function for authorization headers and jQuery (`$`) for DOM querying and modal cleanup.
 
 ## Build and Deployment
 
-The fragment is packaged as a component fragment within the `govcon-market-intelligence` collection. It is defined by `fragment.json` and configured via `configuration.json`, bundling `index.html`, `index.css`, and `index.js` for deployment into the frontend host container.
+The fragment is packaged as a standard frontend component bundle consisting of five files located in `fragments/govcon-market-intelligence/hierarchy`:
+
+- `fragment.json`: Defines fragment metadata and registration properties.
+- `configuration.json`: Holds runtime configuration schemas and default parameters.
+- `index.html`: Provides the markup structure for the hierarchy tree and summary modal.
+- `index.css`: Contains styles governing tree nodes, badges, and modal layouts.
+- `index.js`: Implements the interactive behavior, DOM manipulation, and API integration logic.
+
+Deployment is handled automatically by the platform's fragment compilation and asset pipeline.
 
 ## How this page connects
 
@@ -124,7 +118,7 @@ flowchart LR
 
 | Method | Endpoint | Served by |
 | :--- | :--- | :--- |
-| `GET` | `apiBaseUrl + "/api/agency/v1/detail?org_key=" + encodeURIComponent(agencyData.orgKey)` | External service (host configured at runtime) |
+| `GET` | `${apiBaseUrl}/api/agency/v1/detail?org_key=${agencyData.orgKey}` | External service (host configured at runtime) |
 | `POST` | `${apiBaseUrl}/api/agency/v1/hierarchy?page=0&limit=10&org_key=${orgKey}` | External service (host configured at runtime) |
 
 ### Related pages
@@ -142,6 +136,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Global styles and design tokens | Defined across shared UI packages rather than within this fragment | `packages/ui` |
-| Authentication token provider implementation | Provided by host application runtime environment | [Accounts](./accounts.mdx) |
-| Backend API route definitions and persistence | Owned by backend service modules | [Agency Details](./agency-details.mdx) |
+| Authentication token issuance | Handled by an external identity provider and host application runtime. | [Agency Details](./agency-details.mdx) |
+| Backend API implementation | Owned by downstream services rather than this frontend fragment. | [Fragments directory](../index.mdx) |
+| Host page integration | Determined by container pages loading the fragment bundle. | [AboutUs PageForm](./aboutus-pageform.mdx) |

@@ -15,34 +15,30 @@ Back to [Method Overview](./get-overview.mdx) | [API Overview](../../master-apis
 
 ## Endpoints
 
-### GET `/api/master/v1/naics`
+### GET /api/master/v1/naics
 
-Retrieves the list of NAICS (North American Industry Classification System) codes and descriptions. With `search_option` CONTAINS, STARTS_WITH, PREFIX, FUZZY, PHRASE or ALL the keyword is a typeahead search: a partly typed code (`5415`) lists the codes that start with it, shortest first; words match the description in any order, the last word as a prefix and with typos allowed, six-digit industries ranked first. EXACT, ENDS_WITH and the other options keep their literal SQL meaning. `page` (0-based) and `limit` page the results; without a limit up to 1000 rows are returned.
+Retrieves the list of NAICS (North American Industry Classification System) codes and descriptions. With search_option CONTAINS, STARTS_WITH, PREFIX, FUZZY, PHRASE or ALL the keyword is a typeahead search: a partly typed code (5415) lists the codes that start with it, shortest first; words match the description in any order, the last word as a prefix and with typos allowed, six-digit industries ranked first. EXACT, ENDS_WITH and the other options keep their literal SQL meaning. page (0-based) and limit page the results; without a limit up to 1000 rows are returned.
 
 #### Parameters
 
 | Name | Location | Type | Required | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `keyword` | query | string | No | Search keyword for code or description matching. |
-| `search_option` | query | string | No | Search matching strategy (e.g., CONTAINS, STARTS_WITH, EXACT, FUZZY). |
-| `page` | query | integer (int32) | No | Zero-based page index for pagination. |
-| `limit` | query | integer (int32) | No | Number of records to return per page (max 1000 without pagination limits). |
+| `keyword` | query | string | No | Search keyword for code or description matching |
+| `search_option` | query | string | No | Matching strategy (`CONTAINS`, `STARTS_WITH`, `PREFIX`, `FUZZY`, `PHRASE`, `ALL`, `EXACT`, `ENDS_WITH`) |
+| `page` | query | integer(int32) | No | Zero-based page index for pagination |
+| `limit` | query | integer(int32) | No | Number of records to return (defaults up to 1000) |
 
-#### Request Example
+#### Authentication
 
-```http
-GET /api/master/v1/naics?keyword=5415&search_option=STARTS_WITH&page=0&limit=10 HTTP/1.1
-Host: nl-govcon-agency-api-qa-internal.nlproducts.net
-Authorization: Bearer <token>
-```
+- Requires authentication: `true`
 
-#### Response Example
+#### Response
+
+- **Schema:** `Wrapper`
 
 ```json
 {
-  "success": true,
-  "status": 200,
-  "data": [
+  "content": [
     {
       "code": "541511",
       "description": "Custom Computer Programming Services"
@@ -52,17 +48,34 @@ Authorization: Bearer <token>
       "description": "Computer Systems Design Services"
     }
   ],
-  "pagination": {
-    "page": 0,
-    "limit": 10,
-    "total_elements": 2,
-    "total_pages": 1
-  }
+  "pageable": {
+    "pageNumber": 0,
+    "pageSize": 2,
+    "sort": {
+      "sorted": false,
+      "empty": true,
+      "unsorted": true
+    },
+    "offset": 0,
+    "paged": true,
+    "unpaged": false
+  },
+  "totalElements": 2,
+  "totalPages": 1,
+  "last": true,
+  "size": 2,
+  "number": 0,
+  "sort": {
+    "sorted": false,
+    "empty": true,
+    "unsorted": true
+  },
+  "numberOfElements": 2,
+  "first": true,
+  "empty": false
 }
 ```
 
 #### Error Codes
 
-| Code | Description |
-| :--- | :--- |
-| `500` | Internal server error |
+- `500`: Internal server error

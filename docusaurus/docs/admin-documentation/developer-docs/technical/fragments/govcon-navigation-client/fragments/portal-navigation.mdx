@@ -2,110 +2,100 @@
 id: "portal-navigation"
 title: "Portal Navigation"
 sidebar_position: 4
-description: "Portal Navigation is a frontend user interface component fragment that renders navigation elements and retrieves dynamic data."
+description: "The Portal Navigation fragment renders interactive navigation elements and calculates data completeness metrics within the govcon-navigation-client collection."
 ---
 
 ## What This Unit Does
 
-The `portal-navigation` fragment, housed within the `govcon-navigation-client` collection, delivers a reusable user interface component that renders portal navigation elements and handles user interactions. From the user's point of view, it presents menu items and navigational controls across the application pages, keeping users oriented within the portal.
+The Portal Navigation fragment serves as a user interface component within the `govcon-navigation-client` collection, providing interactive navigation elements and metrics calculation for portal users. It runs inside the host portal environment, rendering structural layout and fetching dynamic data to support user workflows. From the user's perspective, it delivers navigational menus, layout framing, and completeness indicators that reflect the current state of portal data.
 
-It exists to provide consistent, dynamic navigation and completeness tracking across the user interface, working alongside sibling components such as [GovCon Header](./govcon-header.mdx), [Portal Footer](./portal-footer.mdx), and [Reset Password](./reset-password.mdx) to form a cohesive frontend experience. It relies on internal utility functions to validate input values, compute completion metrics, and fetch configuration or state data from dynamic endpoints.
+The unit exists to bridge the gap between static portal markup and dynamic data-driven navigation requirements, sitting alongside sibling components such as [GovCon Header](./govcon-header.mdx), [Portal Footer](./portal-footer.mdx), and [Reset Password](./reset-password.mdx). It coordinates with the host page to acquire necessary security tokens and interact with backend APIs dynamically.
 
-At a glance, the unit is structured around several key helper functions: `getCsrfToken` for security token retrieval, `getApiData` for executing fetch requests, `hasValue` for validation checks, `processValue` for inspecting object keys, and `calculateCompleteness` for computing completion percentages. It deliberately leaves backend routing, authentication enforcement, and persistence to backend modules and the host platform, focusing exclusively on client-side rendering and local data processing.
+At a glance, the component is driven by several core JavaScript functions defined in `fragments/govcon-navigation-client/fragments/portal-navigation/index.js`. It retrieves CSRF tokens through `getCsrfToken`, issues HTTP requests via `getApiData`, evaluates data presence using `hasValue` and `processValue`, and computes percentage-based metrics through `calculateCompleteness`. It deliberately delegates asset bundling, server-side routing, and persistent storage to the host portal platform and underlying container services.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph UI["Portal Navigation Fragment"]
-        Index["index.js"]
-        Token["getCsrfToken"]
-        Fetch["getApiData"]
-        Validate["hasValue / processValue"]
-        Calc["calculateCompleteness"]
+    subgraph Fragment["Portal Navigation Fragment"]
+        IndexJS["index.js"]
+        TokenFn["getCsrfToken"]
+        FetchFn["getApiData"]
+        CalcFn["calculateCompleteness"]
+        ValFn["hasValue & processValue"]
+        IndexJS --> TokenFn
+        IndexJS --> FetchFn
+        IndexJS --> CalcFn
+        CalcFn --> ValFn
     end
-    
-    Index -->|retrieves token| Token
-    Index -->|makes HTTP GET| Fetch
-    Index -->|validates inputs| Validate
-    Validate -->|feeds| Calc
 ```
 
-1. `index.js` acts as the primary entry point for the fragment, coordinating UI rendering and helper function execution.
-2. `getCsrfToken` queries the DOM via `document.getElementById` to secure cross-site request forgery tokens.
-3. `getApiData` performs `fetch` requests against runtime-determined endpoints using credential-preserving options.
-4. `hasValue` and `processValue` inspect strings, arrays, and objects to determine if data is present.
-5. `calculateCompleteness` aggregates validated fields to compute completion statistics.
+1. `index.js` acts as the main entry point for the fragment runtime.
+2. `getCsrfToken` inspects the document to supply security headers for requests.
+3. `getApiData` performs HTTP `GET` operations against dynamic endpoints using the `fetch` API.
+4. `calculateCompleteness` and `processValue` inspect incoming data structures to evaluate completion metrics using `hasValue`.
 
 ## How It Is Built
 
-The fragment is built from a collection of five primary files located in `fragments/govcon-navigation-client/fragments/portal-navigation`: `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. The logic is centralized in `index.js`, which defines the functions responsible for data fetching, validation, and metrics calculation.
+The fragment is built from a standard set of front-end source files located in `fragments/govcon-navigation-client/fragments/portal-navigation`, including `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. 
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph Files["Folder Structure"]
-        CFG["configuration.json"]
-        FJS["fragment.json"]
-        CSS["index.css"]
+    subgraph BuildStructure["Portal Navigation Files"]
         HTML["index.html"]
+        CSS["index.css"]
         JS["index.js"]
+        Config["fragment.json & configuration.json"]
+        HTML --> JS
+        CSS --> HTML
+        Config --> JS
     end
-    
-    JS -->|styled by| CSS
-    JS -->|renders into| HTML
-    CFG -->|configures| FJS
 ```
 
-### Core Functions
+### Main Functions and Components
 
-`getCsrfToken` inspects the Document Object Model to locate security tokens. It calls `document.getElementById` to retrieve a hidden token element, throwing an error if neither `Liferay.authToken` nor the `#token` element is available.
-
-`getApiData` accepts a `url` and `apiName` parameter, invoking the global `fetch` API with `method: 'GET'`, `credentials: 'same-origin'`, and `cache: 'no-store'`. It returns the resulting Promise for consumption by the UI components.
-
-`hasValue` checks whether a given parameter contains valid data. It handles strings using `value.trim`, arrays via `Array.isArray`, and objects through `Object.keys`, returning boolean status indicators.
-
-`calculateCompleteness` iterates over object keys using `Object.keys(data).forEach` and `Math.round` to compute completion percentages, returning an object containing `percentage`, `totalFields`, and `completedFields`.
-
-`processValue` evaluates complex objects by extracting their keys with `Object.keys` and iterating over them using `keys.forEach` in conjunction with `hasValue`.
+- `getCsrfToken`: Calls `document.getElementById` to locate a hidden token element in the DOM. If the token is missing, it throws an error indicating that the CSRF token is unavailable from Liferay auth headers or element `#token`, and otherwise returns the extracted token string.
+- `getApiData`: Accepts parameters `url` and `apiName`, invoking the global `fetch` function with `method: 'GET'`, `credentials: 'same-origin'`, and `cache: 'no-store'` to retrieve dynamic data from the backend.
+- `hasValue`: Inspects input parameters using `value.trim`, `Array.isArray`, and `Object.keys` to determine whether strings, arrays, or objects contain non-empty data, returning a boolean status.
+- `calculateCompleteness`: Iterates over keys in a data object using `Object.keys` and `forEach`, passing fields through value-processing checks and using `Math.round` to derive a percentage score alongside total and completed field counts.
+- `processValue`: Takes a value parameter and evaluates nested properties via `Object.keys`, `keys.forEach`, and `hasValue` to support recursive data inspection.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-participant Browser as Browser Host
-participant Frag as Portal Navigation
-participant DOM as Document / DOM
-participant API as Runtime Endpoint
-
-Browser->>Frag: Load fragment on page
-Frag->>DOM: getCsrfToken() checks #token
-DOM-->>Frag: Return token element
-Frag->>API: getApiData(url) GET request
-API-->>Frag: Return JSON payload
-Frag->>Frag: calculateCompleteness(data)
-Frag-->>Browser: Render navigation UI
+    participant Host as Host Page
+    participant JS as index.js
+    participant DOM as DOM / Token Element
+    participant API as Endpoint (dynamic)
+    Host->>JS: Render fragment
+    JS->>DOM: getCsrfToken()
+    DOM-->>JS: Return token
+    JS->>API: getApiData(url, apiName)
+    API-->>JS: Return JSON payload
+    JS->>JS: calculateCompleteness(data)
+    JS-->>Host: Render navigation & metrics
 ```
 
-1. The browser host loads the fragment into the page markup.
-2. `getCsrfToken` queries the DOM for authentication tokens required for secure operations.
-3. `getApiData` executes an asynchronous `GET` request to a dynamic URL endpoint with same-origin credentials.
-4. `calculateCompleteness` processes the returned data structures to evaluate completion metrics.
-5. The fragment renders the final navigation state into the user interface.
+1. The host page loads the fragment, triggering execution of `index.js`.
+2. The script calls `getCsrfToken` to query the DOM for the security token element.
+3. Once the token is acquired, `getApiData` sends a `GET` request to the dynamic endpoint URL.
+4. The endpoint responds with data, which `calculateCompleteness` processes to evaluate metric percentages before final rendering.
 
 ## Dependencies and Data
 
-The fragment interacts with dynamic backend endpoints during its lifecycle. The table below details its external connection points.
+The fragment interacts with dynamic endpoints at runtime and relies on sibling UI components within the same collection.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| Dynamic endpoint | Retrieves navigational configuration and state data at runtime | GET `(dynamic)` | endpoint built at runtime |
+| Dynamic API Endpoint | Fetches navigational configuration and portal state data | `GET` `(dynamic)` | endpoint built at runtime |
 
-The fragment also relies on sibling frontend components within the [Fragments directory](../../index.mdx), specifically [GovCon Header](./govcon-header.mdx), [Portal Footer](./portal-footer.mdx), and [Reset Password](./reset-password.mdx), to maintain layout and navigation consistency across the portal.
+The unit also relies on shared styling and structural conventions defined in the [Fragments directory](../../index.mdx), and coordinates alongside sibling components like [GovCon Header](./govcon-header.mdx), [Portal Footer](./portal-footer.mdx), and [Reset Password](./reset-password.mdx).
 
 ## Build and Deployment
 
-The fragment is packaged as a standard frontend client extension unit defined by `fragment.json` and `configuration.json`. It relies on local CSS styling (`index.css`) and HTML markup (`index.html`) alongside the primary JavaScript module (`index.js`). Build and deployment operations bundle these assets for delivery through the platform's client extension framework.
+The fragment is packaged as part of the `govcon-navigation-client` collection. Its layout and configuration are defined by `fragment.json` and `configuration.json`, while visual styling and markup are contained within `index.css` and `index.html`. It is deployed as a front-end client extension module within the portal architecture.
 
 ## How this page connects
 
@@ -141,6 +131,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Endpoint routing and server implementation | handled by a different module (endpoint built at runtime) | [Fragments directory](../../index.mdx) |
-| Authentication token issuance | set per environment by the deployment platform | Platform Identity Provider configuration |
-| Styling variables and theme tokens | held in data files or the database rather than in code | `index.css` |
+| Backend API implementation | handled by a different module | endpoint built at runtime |
+| Authentication and token issuance | handled by the platform rather than by this unit | configuration.json |

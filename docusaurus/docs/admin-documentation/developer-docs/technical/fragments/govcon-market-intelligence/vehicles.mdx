@@ -2,109 +2,98 @@
 id: "vehicles"
 title: "Vehicles"
 sidebar_position: 68
-description: "This page explains how the Vehicles frontend unit renders vehicle market intelligence data and communicates with backend services."
+description: "The Vehicles frontend component renders contract vehicle intelligence data, handles saved and shared filters, and coordinates with backend grid services."
 ---
 
 ## What This Unit Does
 
-The Vehicles frontend unit provides a specialized interface component within the `govcon-market-intelligence` collection for browsing and filtering government contracting vehicle records. Users see a structured grid or view populated with vehicle data, dropdown selectors for saved and shared filters, and toggle controls to refine search criteria. The unit translates user interactions into dynamic filter selections and data table cell formatting, allowing engineers to deliver rich market intelligence views directly inside host portal pages.
+The Vehicles component is a frontend user interface unit within the govcon-market-intelligence collection, designed to present and interact with government contract vehicle data. It provides users with a structured grid interface where contract keys, titles, and award amounts are formatted and displayed. Users can interact with filter controls, select criteria, and manage saved or shared filter configurations directly from the page.
 
-It exists to bridge the gap between end users and backend market intelligence datasets, serving as a dedicated visualization and filtering surface within the broader market intelligence portal. The unit relies on client-side script execution and DOM manipulation libraries to manage dropdown states, render currency values, and build dynamic hyperlinks for contract keys and titles. It does not handle user authentication state directly or persist filter configurations to long-term storage on its own.
+It exists to bridge the gap between users seeking market intelligence and backend data services, operating as an interactive widget within the portal layout. It relies heavily on DOM manipulation libraries and asynchronous requests to populate dropdowns and tables.
 
-How it works at a glance centers on its core script file, `fragments/govcon-market-intelligence/vehicles/index.js`, which exposes initialization success callbacks, filter fetching functions, and data table renderers. When loaded, the component executes initial setup routines that check user sign-in status, populate saved and shared filter dropdown lists via asynchronous requests, and initialize filter components. It relies heavily on backend REST services to supply filter options and recommended criteria.
+The unit works by initializing filter queries on load, binding selection events, and formatting tabular data fields such as converting award totals into standard USD currency strings. It delegates all heavy data retrieval and filtering logic to backend services rather than processing raw datasets locally.
 
-It deliberately leaves low-level data persistence, user session management, and server-side route handling to backend modules and the underlying platform. The unit focuses entirely on presentation, DOM event handling, and client-side formatting.
+The Vehicles component deliberately leaves data persistence, authentication token generation, and server-side filtering execution to external backend modules, focusing purely on client-side rendering and user interactions.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph UI["Vehicles UI Unit"]
-        HTML["index.html"] --> JS["index.js"]
-        CSS["index.css"] --> HTML
-        CFG["configuration.json"] --> JS
-        DESC["fragment.json"] --> JS
-    end
-    subgraph Service["Backend REST Layer"]
-        JS -->|POST fetchRecommendedFilters| REST["nl-govcon-grid-rest-service"]
-        JS -->|POST fetchSavedFilter| REST
-        JS -->|POST fetchSharedFilter| REST
-    end
+    UI["Vehicles Fragment UI"] -->|fetches recommended filters| RS["nl-govcon-grid-rest-service"]
+    UI -->|fetches saved filters| RS
+    UI -->|fetches shared filters| RS
+    UI -->|renders links| IDV["Contract IDV Pages"]
 ```
 
-1. The component layout is structured by `index.html` and styled via `index.css`.
-2. Runtime behavior is governed by `index.js`, alongside `configuration.json` and `fragment.json` descriptors.
-3. The script initiates HTTP requests to fetch recommended filters, saved filters, and shared filters.
-4. Requests are handled by the [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) module.
+1. The **Vehicles Fragment UI** initializes upon page load and calls the backend service.
+2. It requests recommended filters, saved filter lists, and shared filter lists from **nl-govcon-grid-rest-service**.
+3. It renders interactive table columns with custom formatters linking to contract key and title pages.
 
 ## How It Is Built
 
-The unit is organized around a set of modular JavaScript functions and DOM helper interactions located in `fragments/govcon-market-intelligence/vehicles/index.js`. These functions manage filter dropdown population, UI element toggling, and table cell formatting for financial figures and contract links.
+The implementation resides in `fragments/govcon-market-intelligence/vehicles/index.js`, alongside configuration and styling assets (`configuration.json`, `fragment.json`, `index.css`, `index.html`). The script contains specialized functions for managing UI state, executing AJAX requests, and formatting grid cell values.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart LR
-    subgraph Functions["Vehicles Script Functions"]
-        Init["Success Callback Init"] --> FetchSaved["fetchSavedFilter"]
-        Init --> FetchShared["fetchSharedFilter"]
-        Init --> AddFilter["vehiclesAddFilter"]
-        FetchSaved --> Ajax1["$.ajax POST fetchSavedFilter"]
-        FetchShared --> Ajax2["$.ajax POST fetchSharedFilter"]
-        Select["selectSearchCriteria"] --> DOM1[".vehicles-btn-toggel text"]
-        Render1["render contract_key"] --> Link1["Anchor /idv/idv-key"]
-        Render2["render contract_title"] --> Link2["Anchor /idv/idv-key"]
-        Render3["render total_award"] --> Convert["convertToUSDFormat"]
+    subgraph Initialization["Initialization & Filters"]
+        SF["success"] --> FSB["fetchSavedFilter"]
+        SF --> FSH["fetchSharedFilter"]
+        SF --> VAF["vehiclesAddFilter"]
+        FSB --> AJAX1["$.ajax /fetchSavedFilter"]
+        FSH --> AJAX2["$.ajax /fetchSharedFilter"]
+    end
+    subgraph UIInteraction["User Interaction & Rendering"]
+        SSC["selectSearchCriteria"] --> DOM1[".vehicles-btn-toggel"]
+        RND["render (award amounts)"] --> USD["convertToUSDFormat"]
     end
 ```
 
-### Core Functions and Renderers
+### Core Functions and Handlers
 
-- `selectSearchCriteria`: Updates the search toggle button text with the selected criteria string using jQuery selector calls.
-- `fetchSavedFilter`: Clears the `#savedFilterList` DOM element, creates a blank option element, and issues an asynchronous `$.ajax` POST request to retrieve saved filters.
-- `fetchSharedFilter`: Empties the `#sharedFilterList` element and issues an asynchronous `$.ajax` POST request to retrieve shared filters.
-- `render` (Contract Key & Title): Generates HTML anchor tags pointing to `/idv/idv-key/${meta.contract_key}` and `/idv/idv-key/${meta.contract_title}` based on metadata fields.
-- `render` (Total Award): Formats award values by invoking `convertToUSDFormat` and wrapping the result in a tooltip span, falling back to `--` when data is absent.
+- `selectSearchCriteria`: Updates the toggle button text with the selected criteria string using DOM element queries.
+- `fetchSavedFilter`: Clears the `#savedFilterList` container, creates a blank option element, and issues an AJAX POST request to retrieve saved user filters.
+- `fetchSharedFilter`: Clears the `#sharedFilterList` container and issues an AJAX POST request to retrieve shared filter configurations.
+- `success`: Acts as a callback handler that processes response items, initializes select2 dropdown plugins for saved or shared filters, checks user sign-in status via `themeDisplay.isSignedIn`, and triggers initial filter loads.
+- `error`: Catches AJAX or configuration retrieval errors and logs them to `console.error`.
+- `render`: Formats table columns, generating anchor links for contract keys (`/idv/idv-key/${meta.contract_key}`) and titles (`/idv/idv-key/${meta.contract_title}`), and transforming raw award values into USD strings via `convertToUSDFormat`.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Browser as Browser Page
-    participant JS as Vehicles JS
-    participant REST as nl-govcon-grid-rest-service
+    participant User as Browser / User
+    participant Frag as Vehicles Fragment
+    participant Svc as nl-govcon-grid-rest-service
 
-    Browser->>JS: Load Fragment and Execute Init
-    JS->>JS: Check themeDisplay.isSignedIn
-    JS->>REST: POST fetchSavedFilter
-    REST-->>JS: Return saved filter items
-    JS->>JS: Populate #savedFilterList with select2
-    JS->>REST: POST fetchSharedFilter
-    REST-->>JS: Return shared filter items
-    JS->>JS: Populate #sharedFilterList with select2
-    JS->>JS: Invoke vehiclesAddFilter
+    User->>Frag: Loads page containing fragment
+    Frag->>Svc: POST /fetchRecommendedFilters
+    Frag->>Svc: POST /fetchSavedFilter
+    Frag->>Svc: POST /fetchSharedFilter
+    Svc-->>Frag: Returns filter items and configuration
+    Frag->>User: Renders dropdowns and formatted grid rows
 ```
 
-1. The host page loads the fragment, triggering the initialization success callback.
-2. The script checks user sign-in status and kicks off asynchronous retrieval of saved and shared filters.
-3. The [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) endpoint processes the requests and returns filter items.
-4. Dropdown elements (`#savedFilterList` and `#sharedFilterList`) are populated and enhanced with select2 UI controls.
-5. Default filter parameters are applied via `vehiclesAddFilter`.
+1. The browser loads the fragment, triggering the success initialization function.
+2. The script checks user authentication and invokes `fetchSavedFilter` and `fetchSharedFilter`.
+3. Asynchronous AJAX calls are dispatched to `nl-govcon-grid-rest-service` to retrieve filter options.
+4. Upon receiving responses, the UI populates dropdown elements using select2 plugins and renders table cells with currency formatting and anchor links.
 
 ## Dependencies and Data
 
-The unit interacts with backend endpoints to retrieve recommended filters and user filter preferences. It relies on the [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) module to serve these payloads.
+The Vehicles component depends on backend REST endpoints provided by [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) to populate filter lists and retrieve grid metadata. It also interacts with sibling page forms and UI components within the same collection.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) | Fetches recommended grid filters | `POST /o/nl-govcon-grid-rest-service/v1.0/fetchRecommendedFilters` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
-| [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) | Retrieves user saved filter configurations | `ANY /o/nl-govcon-grid-rest-service/v1.0/fetchSavedFilter` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
-| [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) | Retrieves shared filter configurations | `ANY /o/nl-govcon-grid-rest-service/v1.0/fetchSharedFilter` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) | Fetches recommended filter configurations for the Vehicles grid | POST `/o/nl-govcon-grid-rest-service/v1.0/fetchRecommendedFilters` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) | Retrieves saved filter items for user sessions | ANY `/o/nl-govcon-grid-rest-service/v1.0/fetchSavedFilter` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) | Retrieves shared filter items for team collaboration | ANY `/o/nl-govcon-grid-rest-service/v1.0/fetchSharedFilter` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
 
-The unit also interacts with sibling fragments within the `govcon-market-intelligence` collection, such as [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), and [Awards-details](./awards-details.mdx), sharing common layout patterns and navigation pathways defined in the [Fragments directory](../index.mdx).
+The component also references several sibling fragments for navigation and related views, including [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), and [Agency](./awards.mdx).
 
 ## Build and Deployment
 
-The unit is packaged as a standard frontend component bundle within the `fragments/govcon-market-intelligence/vehicles` directory. It consists of five primary files: `fragment.json` for component metadata, `configuration.json` for editable properties, `index.html` for markup structure, `index.css` for styling, and `index.js` for client-side interactivity and API integration. Deployment is managed by the host platform's fragment importer, which reads the component descriptor during build and synchronization phases.
+The unit is packaged as a Liferay portal fragment within the `govcon-market-intelligence` collection. It consists of standard web assets: `index.html` for markup, `index.css` for styling, `index.js` for client-side behavior, and metadata descriptors `fragment.json` and `configuration.json`. Deployment is handled by the platform's fragment management tooling.
 
 ## How this page connects
 
@@ -142,6 +131,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Server-side filter processing logic | Handled by a different module (name and link it) | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
-| Authentication token generation and validation | Enforced by the platform rather than by this unit | Platform security configuration |
-| Fragment packaging and import workflows | Created at build or deploy time | Fragment deployment descriptors |
+| Backend service implementation and database queries | Handled by a different module [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) | `../../modules/govcon360/nl-govcon-grid-rest-service.mdx` |
+| Portal authentication tokens and session state | Enforced by the platform rather than by this unit | Liferay platform session configuration |
+| Sibling UI fragments and page layouts | Managed as separate frontend units in the collection | [Fragments directory](../index.mdx) |

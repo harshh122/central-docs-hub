@@ -2,100 +2,85 @@
 id: "homepagesections"
 title: "HomePageSections"
 sidebar_position: 16
-description: "The HomePageSections frontend unit renders modular page sections and processes background images using local DOM utility functions."
+description: "This page explains the structure, runtime behavior, and integration points of the HomePageSections UI fragment."
 ---
 
 ## What This Unit Does
 
-The HomePageSections frontend unit delivers modular presentation blocks for landing and entry pages within the platform's user interface. It provides visitors with structured visual sections, organizing content layout through customizable presentation templates. From the user point of view, it renders styled sections and adjusts image styling dynamically based on container layout requirements.
+The `HomePageSections` unit is a reusable user interface component belonging to the `common-fragment` collection. From the user's point of view, it provides specialized section layouts on the main landing page, organizing visual content and background imagery to deliver a structured browsing experience. It exists to encapsulate layout and presentation logic into a modular package that can be composed and rendered within host pages of the platform.
 
-This component exists to standardize home page layouts across the platform, bridging host page containers with visual content blocks. It sits inside the common-fragment collection and relies on local asset files to define its visual presentation and runtime behavior. It is used directly by host pages that assemble modular view fragments.
-
-At a glance, the unit works through a combination of markup templates in `index.html`, style sheets in `index.css`, descriptor files like `fragment.json` and `configuration.json`, and client-side logic in `index.js`. The JavaScript runtime handles DOM inspection and background adaptation through internal helper functions, while configuration files dictate customizable options for the fragment builder.
-
-This unit deliberately does not handle backend data retrieval, direct authentication checks, or persistent data storage; those responsibilities are left to host pages, shared platform SDKs, and backend services.
+The unit works by combining markup, styling, configuration metadata, and client-side JavaScript to handle element styling and image presentation. It relies on local DOM manipulation scripts to adjust background elements based on source attributes. It deliberately leaves complex state management, data persistence, and routing concerns to the host application and backend services rather than handling them directly within the fragment.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph Files["HomePageSections Files"]
-        HTML["index.html"]
-        CSS["index.css"]
-        JS["index.js"]
-        Config["configuration.json & fragment.json"]
-    end
-    
-    HTML -->|rendered by| Host["Host Page"]
-    CSS -->|styled by| HTML
-    JS -->|manipulates| HTML
-    Config -->|configures| Host
+  subgraph HomePageSections["HomePageSections Fragment"]
+    HTML["index.html"] --> JS["index.js"]
+    CSS["index.css"] --> HTML
+    Cfg["configuration.json"] --> Frag["fragment.json"]
+  end
 ```
 
-1. `index.html` provides the structural markup rendered within the host page.
-2. `index.css` applies visual styling to the markup elements.
-3. `index.js` contains client-side logic for DOM manipulation, such as `applyBg`.
-4. `configuration.json` and `fragment.json` supply metadata and customizable parameters for the fragment builder.
+1. `index.html` provides the foundational markup structure for the fragment.
+2. `index.css` applies the visual styles and layout rules.
+3. `configuration.json` and `fragment.json` supply metadata and configuration options for deployment.
+4. `index.js` executes client-side behavior, specifically containing the `applyBg` function.
 
 ## How It Is Built
 
-The HomePageSections component is structured as a standard frontend fragment comprising markup, styling, metadata descriptors, and a client-side script. The file set in `fragments/common-fragment/HomePageSections` includes `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`.
-
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-    subgraph Script["index.js Logic"]
-        Func["applyBg function"]
-        Attr["img.getAttribute"]
-        Closest["img.closest"]
-        Flow["src = img.getAttribute('src')"]
-        
-        Func -->|calls| Attr
-        Func -->|calls| Closest
-        Func -->|executes| Flow
-    end
-```
+The unit is structured around a standard set of frontend descriptor files and a primary script file. The folder contains five key files: `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. 
 
 ### Main Parts and Functions
 
-- `applyBg`: A client-side function defined in `index.js` that inspects image elements, retrieves source attributes via `img.getAttribute`, and traverses DOM ancestors using `img.closest` to apply background styling dynamically.
-- Configuration Descriptors: `configuration.json` and `fragment.json` define the editable properties and structural metadata required by the platform fragment engine when rendering the unit.
-- Presentation Assets: `index.html` and `index.css` establish the layout skeleton and visual presentation rules for the rendered section blocks.
-
-## When It Runs
+- `index.js`: The primary entry point for client-side logic in the fragment. It defines the `applyBg` function, which inspects image elements, calls `img.closest` to find parent containers, and retrieves source attributes via `img.getAttribute` to dynamically adjust background presentations.
+- `fragment.json` and `configuration.json`: Configuration descriptors that define how the platform discovers, registers, and renders the fragment within page layouts.
+- `index.html` and `index.css`: Provide the markup and styling definitions that dictate the visual appearance of the home page sections.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Browser as Browser Runtime
-    participant DOM as Document Object Model
-    participant Script as index.js (applyBg)
-    
-    Browser->>DOM: Load fragment HTML and CSS
-    DOM->>Script: Execute initialization script
-    Script->>DOM: Call img.closest and img.getAttribute
-    DOM-->>Script: Return source attribute and parent element
-    Script-->>Browser: Apply background styling
+  participant Host as Host Page
+  participant DOM as Fragment DOM
+  participant Script as index.js (applyBg)
+  
+  Host->>DOM: Renders fragment markup
+  DOM->>Script: Triggers initialization
+  Script->>DOM: Calls img.getAttribute and img.closest
+  DOM-->>Script: Returns attribute and parent context
+  Script-->>DOM: Applies background styling
 ```
 
-1. The browser runtime loads the fragment markup (`index.html`) and associated stylesheet (`index.css`) into the host page.
-2. The initialization script (`index.js`) executes upon DOM readiness.
-3. The `applyBg` function calls `img.getAttribute` and `img.closest` to inspect target image elements and their containers.
-4. The DOM returns the requested attribute values and ancestor references to the script.
-5. The script applies the corresponding background styling adjustments to complete the visual presentation.
+1. The host page renders the fragment markup into the document object model.
+2. The initialization lifecycle triggers the script execution.
+3. The `applyBg` function queries the DOM, invoking `img.getAttribute` to read source paths and `img.closest` to locate containing elements.
+4. The script processes the retrieved DOM information and updates the background presentation accordingly.
+
+## When It Runs
+
+The `HomePageSections` fragment executes client-side logic when loaded into a host web page rendered by the platform. The `applyBg` function runs during the component lifecycle to process image elements present in the fragment's markup. When no trigger event or asynchronous hook is captured in the source, execution is handled directly by the browser upon DOM insertion.
 
 ## Dependencies and Data
 
-The HomePageSections unit operates as a self-contained visual fragment and does not execute direct REST API calls or backend queries through its own code. It relies entirely on the host page and the surrounding fragment container for data provisioning and rendering context.
+The unit operates as a self-contained presentation fragment within the frontend architecture. It does not invoke direct backend endpoints or communicate with external services through `callsEndpoints`. Instead, it relies on static assets, structural configuration files, and sibling UI fragments for broader layout composition.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| Host Page Container | Provides rendering context and configuration properties | Not applicable | [Fragments directory](../index.mdx) |
+| Associated entries | Relies on sibling fragment for related content presentation | Not applicable | [Associated entries](./associated-entries.mdx) |
+| Business Types | Relies on sibling fragment for categorizing business entities | Not applicable | [Business Types](./business-types.mdx) |
+| Cards | Relies on sibling fragment for card-based UI layouts | Not applicable | [Cards](./cards.mdx) |
+| Common Functions | Relies on sibling fragment for shared utility logic | Not applicable | [Common Functions](./common-functions.mdx) |
+| Comparison Image | Relies on sibling fragment for side-by-side image comparison | Not applicable | [Comparison Image](./comparison-image.mdx) |
+| Confirmation Before Removal | Relies on sibling fragment for removal dialogs | Not applicable | [Confirmation Before Removal](./confirmation-before-removal.mdx) |
+| ContactFormSubmit | Relies on sibling fragment for contact form processing | Not applicable | [ContactFormSubmit](./contactformsubmit.mdx) |
+| Convert to US date format | Relies on sibling fragment for date formatting utilities | Not applicable | [Convert to US date format](./convert-to-us-date-format.mdx) |
+| Convert to USD format | Relies on sibling fragment for currency formatting utilities | Not applicable | [Convert to USD format](./convert-to-usd-format.mdx) |
+| Cookie Floating Icon | Relies on sibling fragment for cookie consent widgets | Not applicable | [Cookie Floating Icon](./cookie-floating-icon.mdx) |
 
-The unit interacts with several sibling fragments and common tools within the platform. Developers can reference related components such as [Associated entries](./associated-entries.mdx), [Business Types](./business-types.mdx), [Cards](./cards.mdx), [Common Functions](./common-functions.mdx), [Comparison Image](./comparison-image.mdx), [Confirmation Before Removal](./confirmation-before-removal.mdx), [ContactFormSubmit](./contactformsubmit.mdx), [Convert to US date format](./convert-to-us-date-format.mdx), [Convert to USD format](./convert-to-usd-format.mdx), and [Cookie Floating Icon](./cookie-floating-icon.mdx) for patterns on UI layout and helper utility usage.
+The unit is managed through the [Fragments directory](../index.mdx), which governs the registration and organization of all frontend fragment assets.
 
 ## Build and Deployment
 
-The unit is packaged as a standard client extension fragment within the `common-fragment` collection. It is built and deployed via the platform's fragment packaging tooling, which reads `fragment.json` to register the component's markup, styles, and script entry points for inclusion in site templates.
+The fragment is packaged as a standard frontend component bundle containing its configuration descriptors, HTML markup, stylesheets, and JavaScript source. It is deployed as part of the theme or fragment collection in the platform's content management layer, where `fragment.json` and `configuration.json` dictate its runtime availability.
 
 ## How this page connects
 
@@ -114,5 +99,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Fragment builder runtime execution | Enforced by the platform rather than by this unit | [Fragments directory](../index.mdx) |
-| Host page layout placement | Handled by site templates and page editor configurations | `configuration.json` |
+| Runtime styling application | Handled by browser rendering engine and CSS rules | `index.css` |
+| Fragment registration metadata | Managed by platform schema definitions | `fragment.json` |
+| Component configuration options | Defined by deployment-specific site settings | `configuration.json` |

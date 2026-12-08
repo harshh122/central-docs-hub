@@ -1,98 +1,95 @@
 ---
 id: "govcon-user-management"
 title: "govcon-user-management"
-sidebar_position: 27
-description: "The govcon-user-management client extension provides user administration, seat allocation, role updates, and invitation management capabilities."
+sidebar_position: 26
+description: "The govcon-user-management client extension provides user administration, seat allocation, and profile management capabilities within the frontend."
 ---
 
 ## What This Unit Does
 
-The `govcon-user-management` client extension is a React-based custom element (`govcon-user-management`) that provides comprehensive user administration capabilities within the platform. Users see an administrative interface for viewing user profiles, managing seat capacity and billing contracts, sending and revoking user invitations, assigning roles, and toggling user account statuses (active, inactive, or deactivated).
+The `govcon-user-management` unit is a custom element frontend client extension that provides comprehensive user administration, seat capacity tracking, role assignment, and profile modification capabilities. From an end-user perspective, administrators and authorized personnel use this interface to invite new users, inspect seat utilization, modify user names and permissions, and deactivate or reactivate accounts.
 
-It exists as a custom element frontend module to deliver dynamic, client-side administration tools that communicate directly with platform endpoints. It relies on shared UI component libraries and custom hooks to maintain consistent styling and behavior across the portal.
+It exists to streamline organizational access control directly within the platform's user interface, sitting as a self-contained web component package under `client-extensions/govcon/govcon-user-management`. It is packaged and consumed by host pages requiring administrative governance over organizational accounts.
 
-The extension works through a modular component architecture centered around `UserManagementPage.tsx`, which delegates rendering between the main user table (`UserManagement.tsx`), detailed user profiles (`UserManagementDetails.tsx`), and inline form enhancements (`user-information-edit.tsx`). It coordinates data fetching and mutations through `UserManagementService.ts`, which handles asynchronous HTTP requests (`GET`, `PATCH`, `PUT`, `POST`) using the host platform's authentication token.
+The extension works at a glance through three main pillars: `UserManagementPage` which acts as the top-level router and profile loader, `UserManagement` which renders the filterable user table and capacity bars, and `UserManagementDetails` which handles individual user inspection and administrative actions.
 
-This unit deliberately does not manage identity provider authentication directly; instead, it relies on the host platform's runtime configuration and session tokens to authorize requests.
-
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-    Page["UserManagementPage.tsx"] -->|renders| Table["UserManagement.tsx"]
-    Page -->|renders| Details["UserManagementDetails.tsx"]
-    Page -->|renders| Edit["user-information-edit.tsx"]
-    Table -->|renders| Modal["InviteUserModal.tsx"]
-    Table -->|imports| Service["UserManagementService.ts"]
-    Details -->|imports| Service
-    Edit -->|imports| Service
-```
-
-1. **UserManagementPage.tsx**: Acts as the root container, loading the logged-in user profile and controlling view switching between list, details, and edit modes.
-2. **UserManagement.tsx**: Renders the filterable and sortable user table, action menus, and triggers the `InviteUserModal.tsx` component.
-3. **UserManagementDetails.tsx**: Manages deep inspection of individual user records, admin slot assignments, and seat billing metrics.
-4. **UserManagementService.ts**: Provides centralized API wrapper functions for interacting with backend user management and capacity endpoints.
-
-## How It Built
-
-The module is structured as a TypeScript React application packaged as a custom element. It utilizes Vite for bundling and asset generation, mapping output files into static structures as defined in `client-extension.yaml`.
+It deliberately leaves low-level authentication token issuance, session persistence, and backend database integrity checks to the host platform and underlying APIs, focusing exclusively on presentation, form validation, and transactional requests against user management endpoints.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    Index["src/index.tsx"] -->|connectedCallback| Root["React Root"]
-    Root -->|renders| Page["UserManagementPage.tsx"]
-    Page -->|calls service| Api["UserManagementService.ts"]
-    Api -->|fetch request| Backend["Runtime Endpoints"]
+    Index["src/index.tsx"] --> Page["UserManagementPage.tsx"]
+    Page --> Table["UserManagement.tsx"]
+    Page --> Details["UserManagementDetails.tsx"]
+    Page --> Edit["user-information-edit.tsx"]
+    Table --> Invite["InviteUserModal.tsx"]
+    Edit --> Upgrade["UpgradeAccountStatusModal.tsx"]
 ```
 
-### Key Components and Modules
+The bootstrap routine starts in `src/index.tsx`, which mounts the web component and initializes the React root. From there, `UserManagementPage` determines whether to display the main user table, the detailed user view, or the user information editor. Supporting modals such as `InviteUserModal` and `UpgradeAccountStatusModal` handle bulk invitations, admin privileges, and payment or capacity upgrade flows.
 
-- **`src/index.tsx`**: Entry point that establishes the custom element lifecycle, waits for runtime configuration and access tokens, and mounts the React root container.
-- **`src/services/UserManagementService.ts`**: Contains asynchronous API functions (`getCurrentUserAccount`, `getUserManagementUsers`, `updateUserManagementUserRoles`, `createUserManagementUser`, etc.) that execute authenticated `fetch` requests.
-- **`src/elements/user-management/UserManagement.tsx`**: Implements user search, role/status filtering, sorting, and action dropdowns using Clay UI components.
-- **`src/elements/user-management/InviteUserModal.tsx`**: Manages email batch parsing, admin access toggling, seat capacity validation, and invitation submissions.
-- **`src/elements/user-management/UserManagementDetails.tsx`**: Handles granular user property updates, admin permission checks, and company seat billing summaries.
-- **`src/utils/apiLoader.ts`**: Installs a global fetch interceptor and UI blocker to manage loading states during asynchronous network calls.
-- **`src/utils/govconFormEnhancements.ts`**: Enhances select elements with Select2 integration and deduplicates inline form validation errors.
+## How It Is Built
+
+The extension is structured around modular React components supported by centralized API service wrappers and DOM enhancement utilities. 
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    UI["React Components"] --> Service["UserManagementService.ts"]
+    UI --> Loader["apiLoader.ts"]
+    UI --> Enhancements["govconFormEnhancements.ts"]
+    Service --> API["Dynamic REST Endpoints"]
+```
+
+Data flows from the React components down into `UserManagementService.ts`, which issues asynchronous fetch requests to backend endpoints using the Liferay authentication token. Global loading states are managed via `apiLoader.ts`, while form selectors and validation error deduplication are handled by `govconFormEnhancements.ts`.
+
+### Core Modules and Functions
+
+- **`UserManagementPage`**: Located in `src/elements/user-management/UserManagementPage.tsx`, this component manages view switching between list, details, and edit modes, and loads the logged-in user profile via `loadMyProfile`.
+- **`UserManagement`**: Located in `src/elements/user-management/UserManagement.tsx`, this component renders the filterable user table, search inputs, pagination controls, seat capacity indicators, and status filters. It calls `getUserManagementUsers` and `getCurrentUserAccount`.
+- **`UserManagementDetails`**: Located in `src/elements/user-management/UserManagementDetails.tsx`, this component manages individual user profiles, showing roles, edit modals, and billing contract details by invoking `getUserManagementUserDetails`, `getCompanyUserCapacity`, and `getActiveBillingContracts`.
+- **`UserManagementService`**: Located in `src/services/UserManagementService.ts`, this file groups all HTTP communication functions (`liferayGet`, `createUserManagementUser`, `updateUserManagementUserRoles`, `deactivateUserManagementUser`, `reactivateUserManagementUser`) using standard `fetch` with credential inclusion.
+- **`apiLoader`**: Located in `src/utils/apiLoader.ts`, this utility intercepts fetch requests to display an active loading indicator and block conflicting click events during network operations.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Element as src/index.tsx
-    participant Page as UserManagementPage.tsx
-    participant Service as UserManagementService.ts
-    participant Backend as Runtime API
+    participant Index as index.tsx
+    participant Page as UserManagementPage
+    participant Service as UserManagementService
+    participant Backend as REST API
 
-    Element->>Page: connectedCallback / mount root
-    Page->>Service: getUserManagementUserDetails(loggedInUserId)
-    Service->>Backend: GET /o/... (dynamic endpoint)
-    Backend-->>Service: return user profile response
-    Service-->>Page: set state with profile and view mode
-    Page-->>Element: render UserManagement or Details view
+    Index->>Page: connectedCallback / Render
+    Page->>Service: loadMyProfile()
+    Service->>Backend: liferayGet(CURRENT_USER_ENDPOINT)
+    Backend-->>Service: User Profile Data
+    Service-->>Page: Return Account Details
+    Page->>Page: Set userManagementView state
 ```
 
-1. The custom element attaches to the DOM via `connectedCallback` in `src/index.tsx`.
-2. `waitForAccessToken` resolves authentication prerequisites before rendering the React tree.
-3. `UserManagementPage` mounts and executes `loadMyProfile`, calling `getUserManagementUserDetails` via `UserManagementService.ts`.
-4. The service performs an authenticated `GET` request to retrieve user profile data and determines the initial view mode.
+When the custom element is attached to the DOM, `src/index.tsx` waits for runtime access tokens before mounting `UserManagementPage`. Upon mounting, `UserManagementPage` triggers `loadMyProfile`, which queries the backend service to establish current user permissions and render the appropriate administrative views.
 
 ## Dependencies and Data
 
-The extension communicates entirely with dynamic runtime endpoints via `UserManagementService.ts`. It also integrates with peer client extensions such as [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), and [govcon-dashboard](./govcon-dashboard.mdx).
+The extension communicates with dynamic backend REST endpoints through asynchronous HTTP operations. It relies on standard browser fetch calls wrapped with Liferay authentication headers.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| Dynamic API | Retrieves current user account and permission briefs | GET | endpoint built at runtime |
-| Dynamic API | Updates user name attributes | PATCH | endpoint built at runtime |
-| Dynamic API | Modifies user role assignments | PUT | endpoint built at runtime |
-| Dynamic API | Deactivates or reactivates user accounts | POST | endpoint built at runtime |
-| Dynamic API | Creates new user records and invitations | POST | endpoint built at runtime |
+| `UserManagementService` | Fetches current user profile data | GET `(dynamic)` | endpoint built at runtime |
+| `UserManagementService` | Retrieves organizational user lists and details | GET `(dynamic)` | endpoint built at runtime |
+| `UserManagementService` | Updates user names and roles | PATCH / PUT `(dynamic)` | endpoint built at runtime |
+| `UserManagementService` | Deactivates or reactivates user accounts | POST `(dynamic)` | endpoint built at runtime |
+| `UserManagementService` | Creates new users and checks capacity | POST / GET `(dynamic)` | endpoint built at runtime |
+
+The component relies heavily on external UI packages such as `@clayui/button`, `@clayui/drop-down`, and `@package/ui` for styled interface primitives, alongside `@tanstack/react-query` for query handling and React state hooks.
 
 ## Build and Deployment
 
-The extension is defined by `client-extension.yaml` with the configuration key `govcon-user-management`. It uses ES modules and maps its friendly URL and HTML element name to `govcon-user-management`. During the build phase, Vite bundles the application assets into static output directories ready for platform deployment.
+The project is built as a custom element bundle configured via `vite.config.ts` and `client-extension.yaml`. The build process compiles the TypeScript source files into standard ECMAScript modules and bundles assets into a static output directory (`.vite` assembled into `static`).
+
+The extension can be integrated alongside related administrative frontend extensions such as [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-company-information](./govcon-company-information.mdx), and [govcon-dashboard](./govcon-dashboard.mdx) within the [Client Extensions directory](../index.mdx).
 
 ## How this page connects
 
@@ -128,6 +125,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Backend Endpoint Implementation | handled by a different module | Client Extensions directory |
-| Authentication Tokens and Secrets | set per environment by the deployment platform, not in the code | [cf-turnstile-global-js](./cf-turnstile-global-js.mdx) |
-| Company and Seat Data Persistence | held in data files or the database rather than in code | [govcon-company-information](./govcon-company-information.mdx) |
+| Backend API Route Implementation | handled by a different module | [Client Extensions directory](../index.mdx) |
+| Authentication Token Generation | handled by a different module | [cf-turnstile-global-js](./cf-turnstile-global-js.mdx) |
+| Deployment Environment Variables | set per environment by the deployment platform, not in the code | deployment configuration |

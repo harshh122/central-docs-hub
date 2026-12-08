@@ -2,55 +2,51 @@
 id: "get-api-master-v1-recipient"
 title: "GET /api/master/v1/recipient"
 sidebar_position: 6
-description: "Retrieve the Recipient master list with optional typeahead search and pagination."
+description: "Retrieve Recipient master list endpoint for GovCon API."
 ---
 
 Back to [Method Overview](./get-overview.mdx) | [API Overview](../../master-apis-overview.mdx)
 
-## `GET /api/master/v1/recipient`
+## Endpoints
 
-Retrieves the list of recipients.
+### GET `/api/master/v1/recipient`
 
-- **Summary:** Retrieve Recipient master list
-- **Base Path:** `https://nl-govcon-agency-api-qa-internal.nlproducts.net`
-- **Authentication:** Required (`auth_required: true`)
-- **Tag:** Master APIs
+Retrieves the list of recipients. With search_option CONTAINS, STARTS_WITH, PREFIX, FUZZY, PHRASE or ALL the keyword is a typeahead search: the last word matches as a prefix, words may contain typos, a full UEI matches exactly, and results are ranked best first with larger award totals ahead. EXACT, ENDS_WITH and the other options keep their literal SQL meaning. page (0-based) and limit page the results; without a limit up to 1000 rows are returned. If no keyword is provided, the recipients with the largest award totals come first.
 
-### Description
+| Property | Value |
+| :--- | :--- |
+| Authentication | Required (`true`) |
+| Base path | `https://nl-govcon-agency-api-qa-internal.nlproducts.net` |
 
-Retrieves the list of recipients. With `search_option` set to `CONTAINS`, `STARTS_WITH`, `PREFIX`, `FUZZY`, `PHRASE`, or `ALL`, the `keyword` parameter performs a typeahead search: the last word matches as a prefix, words may contain typos, a full UEI matches exactly, and results are ranked best first with larger award totals ahead.
-
-`EXACT`, `ENDS_WITH`, and the other options keep their literal SQL meaning.
-
-`page` (0-based) and `limit` paginate the results; without a `limit`, up to 1000 rows are returned. If no `keyword` is provided, the recipients with the largest award totals come first.
-
-### Parameters
+#### Parameters
 
 | Name | Location | Type | Required | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `keyword` | `query` | `string` | No | Search term or full UEI used to filter recipients. |
-| `search_option` | `query` | `string` | No | Search matching mode (e.g., `CONTAINS`, `STARTS_WITH`, `PREFIX`, `FUZZY`, `PHRASE`, `ALL`, `EXACT`, `ENDS_WITH`). |
-| `page` | `query` | `integer(int32)` | No | Zero-based page index for pagination. |
-| `limit` | `query` | `integer(int32)` | No | Maximum number of rows to return (defaults to up to 1000 if omitted). |
+| `keyword` | query | string | No | Search keyword for recipient filtering |
+| `search_option` | query | string | No | Search matching behavior (`CONTAINS`, `STARTS_WITH`, `PREFIX`, `FUZZY`, `PHRASE`, `ALL`, `EXACT`, `ENDS_WITH`) |
+| `page` | query | integer(int32) | No | 0-based page index for pagination |
+| `limit` | query | integer(int32) | No | Maximum number of rows to return (up to 1000) |
 
-### Request Body
+#### Response
 
-This `GET` endpoint does not accept a request body.
-
-### Response
-
-- **Schema:** `Wrapper`
+| Status | Description | Schema |
+| :--- | :--- | :--- |
+| `200 OK` | Successfully retrieved recipient master list | `Wrapper` |
+| `500 Internal Server Error` | Internal server error | `Error` |
 
 ```json
 {
-  "data": [],
-  "message": "Success",
-  "status": 200
+  "content": [
+    {
+      "recipientId": "string",
+      "recipientName": "string",
+      "uei": "string",
+      "awardTotal": 0.00
+    }
+  ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 1,
+  "totalPages": 1
 }
 ```
-
-### Error Codes
-
-| Status Code | Description |
-| :--- | :--- |
-| `500` | Internal server error |

@@ -2,107 +2,95 @@
 id: "agency-vendors"
 title: "Agency Vendors"
 sidebar_position: 9
-description: "Agency Vendors is a frontend component within the GovCon market intelligence collection that manages vendor data, partner accounts, and grid filtering."
+description: "Agency Vendors is a market intelligence frontend component that displays vendor grids, formats award details, and manages partner accounts."
 ---
 
 ## What This Unit Does
 
-The Agency Vendors component is a specialized frontend UI fragment residing in the `govcon-market-intelligence` collection under `fragments/govcon-market-intelligence/agency-vendors`. It provides users with interactive vendor listings, formatting for vendor metadata such as UEI numbers, award counts, and total obligations, and tools to interact with market intelligence grids. Users see structured vendor data tables enriched with modal triggers, copy utilities, and action buttons for managing relationships.
+Agency Vendors is a frontend UI component within the `govcon-market-intelligence` collection that renders vendor data, formats metrics such as award counts and total obligations, and interacts with backend services to manage partner accounts and fetch recommended filters. Users see tabular lists of vendors associated with government agencies, complete with location information icons, award totals, and controls for adding or removing partner relationships.
 
-This component exists to bridge user actions in the market intelligence dashboard with backend services and commerce endpoints. It sits in the frontend presentation layer of the platform, directly serving market intelligence analysts and procurement professionals who need to inspect agency vendors, view subsidiary details, and promote vendors into partner accounts or lead pipelines. It coordinates closely with sibling units like [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), and [Add As Lead](./add-as-lead.mdx) to offer consistent data management across the suite.
+This component exists to bridge the gap between raw government contracting data and the user interface, serving analysts and procurement professionals who monitor vendor performance and agency spend within the market intelligence workspace. It relies on local formatting helper functions to sanitize strings, validate values, and render interactive elements before dispatching requests to backend application endpoints.
 
-At a glance, the unit works through a central JavaScript controller (`fragments/govcon-market-intelligence/agency-vendors/index.js`) that defines data formatting helpers, template renderers, and asynchronous API handlers. It leverages utility functions such as `vendorHasValue`, `vendorEscapeAttr`, and `vendorPopulateTemplate` to sanitize and construct DOM fragments safely, while specialized `render` functions format financial obligations and vendor identifiers. It deliberately avoids handling persistent data storage or server-side business logic itself, delegating those responsibilities entirely to backend REST modules and platform commerce services.
+The implementation relies on client-side JavaScript functions located in `fragments/govcon-market-intelligence/agency-vendors/index.js`, alongside layout templates, styles, and descriptor files (`configuration.json`, `fragment.json`, `index.css`, `index.html`). It leaves heavy data aggregation, authentication token issuance, and persistent storage management to the platform runtime and backend modules.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph Client["Agency Vendors Fragment"]
-        UI["UI & DOM Templates"]
-        JS["index.js Controller"]
-        FMT["Formatting & Helpers"]
-    end
-    subgraph Backends["Platform & Custom Modules"]
-        RS["nl-govcon-grid-rest-service"]
-        AC["headless-commerce-admin-account"]
-    end
-    UI -->|triggers actions| JS
-    JS -->|uses| FMT
-    JS -->|POST fetchRecommendedFilters| RS
-    JS -->|POST/DELETE accounts| AC
+subgraph UI["Agency Vendors Component"]
+  IndexJS["index.js (Logic & Renderers)"] --> Format["Value & String Formatters"]
+  IndexJS --> ApiClient["API Interactions"]
+end
+
+subgraph Backend["Platform & Services"]
+  ApiClient -->|POST| GridService["nl-govcon-grid-rest-service"]
+  ApiClient -->|POST / DELETE| Commerce["headless-commerce-admin-account"]
+end
 ```
 
-The diagram above illustrates how the Agency Vendors fragment divides its responsibilities between client-side DOM templates, local JavaScript helper functions, and external backend interactions. User interface actions invoke controller methods in `index.js`, which format data locally or issue network requests to remote services.
+1. `index.js` initializes the component logic, exposing rendering functions for vendor attributes, UEI codes, award counts, and monetary totals.
+2. Formatters and helper utilities such as `vendorHasValue`, `vendorEscapeAttr`, and `buildVendorInfoIcon` process raw item records for safe DOM insertion.
+3. API interaction handlers (`vendorFetchRecommendedFilters`, `vendorAddPartner`, `vendorRemovePartner`) execute network calls against backend endpoints using credentials provided by the host environment.
 
 ## How It Is Built
 
-The unit is structured around five core files located in `fragments/govcon-market-intelligence/agency-vendors/`: `index.js`, `index.html`, `index.css`, `fragment.json`, and `configuration.json`. The JavaScript controller defines data validation routines, string escaping, template interpolation, and API integration methods.
-
-### Core Functions and Helpers
-
-- `vendorHasValue(v)` checks whether a given value is neither empty string, undefined, nor null, returning a boolean.
-- `vendorEscapeAttr(str)` sanitizes strings for safe inclusion in HTML attributes by replacing ampersands, quotes, and apostrophes.
-- `vendorPopulateTemplate(template, item)` interpolates token placeholders within a template string using regular expression matching.
-- `vendorResolveKeywordMatchType(label)` inspects filter label strings and resolves them to match strategies such as `starts_with`, `ends_with`, `exact`, or `contains`.
-- `buildVendorInfoIcon(meta)` and `buildParentVendorIcon(meta)` construct location strings from address fields and return HTML markup containing modal triggers for subsidiary data tables.
-- `render(m)` overrides handle specific column data rendering, checking value availability, formatting currency with `convertToUSDFormat`, and wrapping names with copy utilities and link URLs.
+The component is structured around a central JavaScript controller script that defines data formatters, template renderers, and asynchronous API calls. It reads configuration parameters and HTML markup defined in the same fragment folder.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph Core["index.js Runtime"]
-        VAL["vendorHasValue"]
-        ESC["vendorEscapeAttr"]
-        TMP["vendorPopulateTemplate"]
-        ICO["buildVendorInfoIcon"]
-        RND["render Functions"]
-    end
-    VAL -->|guards| RND
-    ESC -->|sanitizes| TMP
-    ICO -->|builds markup| RND
+subgraph Script["fragments/govcon-market-intelligence/agency-vendors/index.js"]
+  Validation["vendorHasValue / vendorEscapeAttr"] --> Template["vendorPopulateTemplate"]
+  Template --> Renderers["render (Name, UEI, Awards, Obligation)"]
+  Renderers --> InfoIcons["buildVendorInfoIcon / buildParentVendorIcon"]
+end
 ```
 
-The flowchart above outlines the internal helper relationships within the JavaScript controller, showing how validation, escaping, and icon generation feed into the rendering pipeline.
+### Core Functions and Formatters
+
+- `vendorHasValue(v)` checks whether a given value is non-empty, defined, and not null, returning a boolean status.
+- `vendorEscapeAttr(str)` sanitizes strings to prevent injection by replacing special HTML characters (`&`, `"`, `'`) with their corresponding entity codes.
+- `vendorPopulateTemplate(template, item)` merges data item properties into template placeholder strings using regular expression matching.
+- `vendorResolveKeywordMatchType(label)` evaluates filter labels to determine whether matching should use `starts_with`, `ends_with`, `exact`, or `contains` rules.
+- `buildVendorInfoIcon(meta)` and `buildParentVendorIcon(meta)` assemble location summary strings from address metadata and return an interactive HTML span element.
+- `render(m)` functions handle specific column formatting, invoking helper utilities to display recipient names with link wrappers, UEI identifiers, award counts, and USD-formatted total obligations.
 
 ## When It Runs
+
+The component executes within the client browser context when the host page containing the `agency-vendors` fragment loads. Upon initialization, it evaluates template structures, registers event handlers, and populates grid elements. When user actions trigger data requirements or partner management operations, asynchronous fetch requests are dispatched using the session authentication token (`Liferay.authToken`).
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant User as User / Browser
-    participant Frag as Agency Vendors Fragment
-    participant GridSvc as nl-govcon-grid-rest-service
-    participant CommSvc as headless-commerce-admin-account
+participant Browser as Browser UI
+participant Fragment as Agency Vendors Fragment
+participant GridSvc as nl-govcon-grid-rest-service
+participant Commerce as Account Admin API
 
-    User->>Frag: Loads page containing vendor fragment
-    Frag->>GridSvc: POST fetchRecommendedFilters
-    GridSvc-->>Frag: Returns recommended filter configuration
-    User->>Frag: Clicks add partner action
-    Frag->>CommSvc: POST accounts (create account)
-    CommSvc-->>Frag: Confirms account creation
-    User->>Frag: Triggers remove partner action
-    Frag->>CommSvc: DELETE accounts/{accountId}
-    CommSvc-->>Frag: Confirms deletion
+Browser->>Fragment: Load fragment on page
+Fragment->>GridSvc: POST fetchRecommendedFilters
+GridSvc-->>Fragment: Return recommended filter options
+Browser->>Fragment: Trigger add/remove partner action
+Fragment->>Commerce: POST / DELETE accounts API
+Commerce-->>Fragment: Confirm account modification
 ```
 
-1. **Initialization and Filtering:** When a user loads the host page, the fragment executes initialization scripts and invokes `vendorFetchRecommendedFilters` via a POST request to the [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) to retrieve recommended grid filters.
-2. **Partner Management:** When a user interacts with partner addition controls, `vendorAddPartner` issues a POST request to the commerce accounts endpoint to provision a new account record.
-3. **Partner Removal:** When a user invokes removal actions, `vendorRemovePartner` executes a DELETE request against the commerce accounts endpoint using the specific account identifier.
+1. The browser loads the fragment, initializing rendering functions and evaluating data templates against incoming item records.
+2. The component calls `vendorFetchRecommendedFilters` via a POST request to retrieve grid filter configurations.
+3. User interactions with partner accounts invoke `vendorAddPartner` or `vendorRemovePartner` to update account relationships via the commerce administration interface.
 
 ## Dependencies and Data
 
-The Agency Vendors component interacts with external REST endpoints and relies on sibling fragments within the market intelligence directory. Network operations are executed via standard `fetch` calls utilizing platform authentication tokens (`Liferay.authToken`).
+The component communicates with external REST endpoints to retrieve filter definitions and manage partner accounts. It operates alongside several sibling fragments within the platform interface, such as [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency](./awards.mdx), [Awards-details](./awards-details.mdx), and [Become Affiliate Form](./become-affiliate-form.mdx).
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| fetchRecommendedFilters | Retrieves recommended filter definitions for the vendor grid | POST `/o/nl-govcon-grid-rest-service/v1.0/fetchRecommendedFilters` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
-| vendorAddPartner | Provisions a new partner or account record in commerce administration | POST `/o/headless-commerce-admin-account/v1.0/accounts` | headless-commerce-admin-account |
-| vendorRemovePartner | Deletes an existing partner or account record by identifier | DELETE `/o/headless-commerce-admin-account/v1.0/accounts/${accountId}` | headless-commerce-admin-account |
-
-The component also references several sibling fragments for navigation and workflow continuity, including [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Awards](./awards.mdx), [Awards-details](./awards-details.mdx), and [Become Affiliate Form](./become-affiliate-form.mdx).
+| `nl-govcon-grid-rest-service` | Fetches recommended filter definitions for the vendor grid. | POST `/o/nl-govcon-grid-rest-service/v1.0/fetchRecommendedFilters` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| Account Admin API | Creates new commerce account partner associations. | POST `/o/headless-commerce-admin-account/v1.0/accounts` | not matched to a documented module |
+| Account Admin API | Removes existing commerce account partner associations. | DELETE `/o/headless-commerce-admin-account/v1.0/accounts/{accountId}` | not matched to a documented module |
 
 ## Build and Deployment
 
-The unit is packaged as a standard Liferay component fragment. It is defined by `fragment.json` and styled via `index.css`, with markup defined in `index.html` and behavior driven by `index.js`. Configuration parameters are exposed through `configuration.json`. It is deployed as part of the [Fragments directory](../index.mdx) package within the platform's frontend client extension architecture.
+The unit is packaged as a Liferay client extension fragment within the `govcon-market-intelligence` collection. It consists of five primary files located in `fragments/govcon-market-intelligence/agency-vendors/`: `configuration.json` for component settings, `fragment.json` for metadata definitions, `index.css` for styling rules, `index.html` for the structural template, and `index.js` for client-side execution logic. Deployment is handled by the platform packaging tools during the workspace build phase.
 
 ## How this page connects
 
@@ -142,6 +130,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Server-side filter processing logic | handled by a different module (name and link it) | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
-| Commerce account schema and database storage | held in data files or the database rather than in code | Data Architecture section |
-| Runtime authentication token injection | enforced by the platform rather than by this unit | Platform deployment configuration |
+| Authentication and token generation | Handled by the platform runtime and identity provider | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| Commerce account backend implementation | Owned by external commerce administration services | Platform API documentation |
+| Fragment styling details | Defined in CSS stylesheets rather than JavaScript logic | `fragments/govcon-market-intelligence/agency-vendors/index.css` |

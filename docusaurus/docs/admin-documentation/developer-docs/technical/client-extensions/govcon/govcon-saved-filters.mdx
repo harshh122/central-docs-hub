@@ -1,88 +1,121 @@
 ---
 id: "govcon-saved-filters"
 title: "govcon-saved-filters"
-sidebar_position: 24
-description: "The govcon-saved-filters client extension provides a React-based custom element for managing, editing, and sharing saved data filters."
+sidebar_position: 23
+description: "The govcon-saved-filters client extension provides a React-based custom element for managing, editing, and sharing custom saved filters within the platform."
 ---
 
 ## What This Unit Does
 
-The `govcon-saved-filters` client extension provides a rich React-based custom element that allows users to create, manage, edit, and share custom data filters within the platform. Users interact with this interface to organize their search criteria, configure pagination, and share specific filter configurations with colleagues across the organization.
+The `govcon-saved-filters` client extension provides a React-based custom element (`govcon-saved-filters`) that allows users to manage, edit, and share custom saved filter configurations. End users interact with this extension to organize their filter views, switch between personal and shared tabs, update filter parameters using specialized form components, and share filter sets with colleagues via dedicated modals. 
 
-The unit exists as a frontend client extension (`govcon-saved-filters`) packaged as a custom element and mounted directly into host pages. It relies on platform authentication tokens and communicates with backend headless endpoints to persist and retrieve filter definitions.
+This unit exists as a frontend client extension packaged via Vite and mounted dynamically into host pages via standard web component lifecycle methods. It relies on runtime authentication tokens provided by the host environment and communicates with backend services to fetch and persist filter definitions.
 
-At a glance, the unit operates through several key layers: a custom element bootstrap in `src/index.tsx`, a master dashboard table component (`ManageFilterListDataTable`) with subcomponents like `SavedFilterList` and `FilterEditor`, and a calendar bridge (`src/elements/saved-filters/savedFilterCalendar.ts`) that enhances date inputs with date-picker capabilities.
+The extension is structured around a central page component (`SavedFiltersPage`) that delegates rendering and state management to several sub-components like `ManageFilterListDataTable`, `SavedFilterList`, and `FilterEditor`. It also bundles a calendar bridge (`savedFilterCalendar.ts`) to integrate specialized date range picker widgets into form inputs and an API loader utility (`apiLoader.ts`) to intercept fetch requests and display global loading indicators.
 
-This extension deliberately focuses on client-side filter composition and user management; server-side data persistence, user role synchronization, and general platform routing are handled by backend modules and the host environment.
+This unit deliberately avoids handling backend persistence logic or token generation directly, leaving those responsibilities to the headless services and host portal environment.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    Index["src/index.tsx"] -->|renders| Page["SavedFiltersPage.tsx"]
-    Page -->|renders| Manager["ManageFilterListDataTable"]
-    Manager -->|renders| List["SavedFilterList"]
-    Manager -->|renders| Editor["FilterEditor"]
-    Manager -->|renders| ShareModal["SharePeopleModal"]
-    Editor -->|uses| CalendarBridge["savedFilterCalendar.ts"]
-    Index -->|installs| ApiLoader["apiLoader.ts"]
+  Index["src/index.tsx"] -->|mounts| Page["SavedFiltersPage.tsx"]
+  Page -->|renders| Manager["ManageFilterListDataTable"]
+  Manager -->|renders| List["SavedFilterList"]
+  Manager -->|renders| Editor["FilterEditor"]
+  Manager -->|renders| Modal["SharePeopleModal"]
+  Editor -->|uses| Calendar["savedFilterCalendar.ts"]
+  Index -->|installs| Loader["apiLoader.ts"]
 ```
+
+1. `src/index.tsx` initializes the custom element, waits for runtime access tokens, and mounts `SavedFiltersPage.tsx`.
+2. `SavedFiltersPage.tsx` renders `ManageFilterListDataTable` as the primary orchestrator for tabs, sorting, and pagination.
+3. `ManageFilterListDataTable` toggles between `SavedFilterList` for overview tables and `FilterEditor` for modifying individual filter rows.
+4. `SharePeopleModal` manages user permissions and sharing states alongside `FilterEditor`.
+5. `savedFilterCalendar.ts` and `apiLoader.ts` provide DOM bridging and fetch interception utilities across the runtime lifecycle.
 
 ## How It Is Built
 
-The source codebase consists of eight files, including React components, utility modules, and styling integrations. The modular component structure separates listing concerns, editing workflows, and sharing modals into dedicated files.
-
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart LR
-    Host["Host Page"] -->|mounts element| CE["govcon-saved-filters"]
-    CE -->|fetches data| API["/o/nl-data-headless/v1.0/filters"]
-    CE -->|renders UI| ReactComps["React Components"]
+flowchart TD
+  subgraph Components["UI Components"]
+    SFP["SavedFiltersPage"]
+    MFDT["ManageFilterListDataTable"]
+    SFL["SavedFilterList"]
+    FE["FilterEditor"]
+    FR["FilterRow"]
+    VS2["ValueSelect2"]
+    SPM["SharePeopleModal"]
+  end
+  subgraph Utilities["Utilities & Bridges"]
+    SFC["savedFilterCalendar.ts"]
+    AL["apiLoader.ts"]
+  end
+  MFDT -->|renders| SFL
+  MFDT -->|renders| FE
+  MFDT -->|renders| SPM
+  FE -->|renders| FR
+  FR -->|renders| VS2
+  FE -->|uses| SFC
+  SFP -->|uses| AL
 ```
 
-### Core Frontend Components and Utilities
+The extension is implemented in TypeScript using React and bundled through Vite. The primary entry point registers the custom element and manages Shadow DOM root rendering.
 
-- `SavedFiltersPage`: The top-level component that wraps the dashboard table and establishes the primary view.
-- `ManageFilterListDataTable`: Manages state for filter lists, active tabs, editing modes, and sharing modals.
-- `FilterEditor`: Provides the form interface for modifying filter criteria, parameters, and field selections.
-- `savedFilterCalendar.ts`: Installs and configures date-picker functionality for filter date fields.
-- `apiLoader.ts`: Intercepts fetch requests and manages global API loading spinners and click blockers.
+### SavedFiltersPage and ManageFilterListDataTable
+
+`SavedFiltersPage` serves as the top-level container exporting the primary React component. It mounts `ManageFilterListDataTable`, which maintains local state for filtering criteria, pagination parameters, active tabs (`mine` versus `shared`), and modal visibility.
+
+### FilterEditor and FilterRow
+
+`FilterEditor` handles the creation and modification of filter parameters. It maintains state for grid keys, field definitions, and rows. Each row is rendered using `FilterRow` and `ValueSelect2`, which manage type-specific operators and multi-value selectors.
+
+### savedFilterCalendar.ts
+
+The `savedFilterCalendar.ts` module exports `installSavedFilterCalendarBridge`, a function that observes DOM mutations and binds external daterangepicker libraries onto inputs with the `.custom-calendar-input` class. It manages custom panel rendering, day name translations, and React input value dispatching.
+
+### apiLoader.ts
+
+The `apiLoader.ts` module exports `installApiLoader`, `beginApiLoader`, and `endApiLoader`. It wraps the global `fetch` API to track active requests, toggle global loading classes on the document body, and intercept click events during active requests to prevent duplicate submissions.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Browser as Browser Host
-    participant Index as src/index.tsx
-    participant Page as SavedFiltersPage
-    participant API as nl-data-headless
+participant Host as Host Page / DOM
+participant Index as index.tsx
+participant Loader as apiLoader.ts
+participant Page as SavedFiltersPage
+participant API as nl-data-headless
 
-    Browser->>Index: Custom element connectedCallback
-    Index->>Index: prepareRuntimeConfiguration (waitForAccessToken)
-    Index->>Page: Render SavedFiltersPage
-    Page->>API: GET /o/nl-data-headless/v1.0/filters
-    API-->>Page: Return filter list items
-    Page-->>Browser: Render filter dashboard UI
+Host->>Index: connectedCallback()
+Index->>Loader: installApiLoader()
+Index->>Index: prepareRuntimeConfiguration()
+Index->>Page: createRoot().render()
+Page->>API: GET /o/nl-data-headless/v1.0/filters
+API-->>Page: Return saved filters list
 ```
 
-1. The custom element lifecycle triggers `connectedCallback` inside `src/index.tsx`.
-2. `prepareRuntimeConfiguration` waits for access tokens and environment availability.
-3. The root React component `SavedFiltersPage` mounts and initializes state via `ManageFilterListDataTable`.
-4. Requests are dispatched to retrieve filter data from headless endpoints, managed by `apiLoader.ts`.
+1. The host page mounts the custom element, triggering `connectedCallback` in `src/index.tsx`.
+2. `src/index.tsx` initializes the API loader utility and waits for access tokens via `prepareRuntimeConfiguration`.
+3. Once tokens are confirmed, the React root renders `SavedFiltersPage`.
+4. `SavedFiltersPage` initiates a `GET` request to retrieve saved filters from the headless data module.
 
 ## Dependencies and Data
 
-The extension communicates with backend endpoints to fetch and persist filter configurations. It relies on shared utility functions and headless endpoints provided by backend modules.
+The component relies on external React and ReactDOM libraries alongside internal utility modules. It communicates with backend headless services to fetch filter definitions and user configurations.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| `nl-data-headless` | Retrieves and manages saved filter records and shared filter definitions | GET `(dynamic)`, ANY `/o/nl-data-headless/v1.0/filters` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+| `/o/nl-data-headless/v1.0/filters` | Fetches saved filter configurations and shared filter items | `GET` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+| `dynamic` | Executes dynamic runtime data queries during filter editing | `GET` | endpoint built at runtime |
 
-The unit also relies on external packages including `react`, `react-dom`, and build tooling like `vite`. Sibling client extensions in the workspace include [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), and [govcon-dashboard](./govcon-dashboard.mdx), alongside the [Client Extensions directory](../index.mdx).
+The component also integrates with sibling client extensions in the platform directory, including [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), and [govcon-dashboard](./govcon-dashboard.mdx) through shared portal navigation and asset bundles.
 
 ## Build and Deployment
 
-The extension is defined by `client-extension.yaml` and built using Vite. The build process packages the custom element output and bundles static assets as specified in the configuration. Runtime configuration and authentication headers are provided by the surrounding platform container.
+The extension is configured via `client-extension.yaml` and `package.json`. It builds using Vite, assembling output assets into the static distribution directory defined by `.vite`. Configuration properties map the custom element name `govcon-saved-filters` to its friendly URL mapping.
 
 ## How this page connects
 
@@ -121,5 +154,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Authentication tokens and Liferay session state | Provided at runtime by the host Liferay platform environment | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
-| Backend filter storage schema and database persistence | Handled by backend headless modules and object definitions | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+| Authentication tokens and session validation | provided by the host portal runtime environment rather than client extension code | nl-keycloak |
+| Backend filter data schema and persistence rules | owned by the headless module rather than the frontend client extension | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |

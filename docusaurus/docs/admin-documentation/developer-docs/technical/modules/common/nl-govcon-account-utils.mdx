@@ -1,122 +1,93 @@
 ---
 id: "nl-govcon-account-utils"
 title: "nl-govcon-account-utils"
-sidebar_position: 4
-description: "The nl-govcon-account-utils module provides centralized account resolution and role-based access validation utilities across the platform."
+sidebar_position: 3
+description: "The nl-govcon-account-utils module provides shared account context resolution, authorization evaluation, and custom data querying utilities."
 ---
 
 ## What This Module Does
 
-The `nl-govcon-account-utils` module provides centralized account resolution, role inspection, and access evaluation utilities for backend services across the platform. It exists to encapsulate complex business logic regarding user permissions, account associations, organizational memberships, and enterprise record mapping, ensuring consistent security checks in modules such as [nl-keycloak](./nl-keycloak.mdx), [nl-provisioning](./nl-provisioning.mdx), [nl-business-development](../govcon360/nl-business-development.mdx), and [nl-data-headless](../govcon360/nl-data-headless.mdx). 
+The `nl-govcon-account-utils` module provides shared account context resolution, authorization evaluation, and data querying utilities for the platform. It serves as a foundational library that other business domains and common modules rely on to manage user accounts, check access permissions against specific business entities, and execute queries against data entries.
 
-The module works at a glance through three primary architectural layers: the top-level facade `AccountUtils`, the access evaluator `AccountAccessChecker`, and the internal resolvers and query builders such as `InternalStaffAccountResolver` and `LocalObjectEntryQuery`. Together, these components inspect user contexts, query local object entries, and enforce read and write permissions against business accounts. It deliberately leaves underlying HTTP transport handling, session cookie management, and Keycloak token generation to other modules, focusing purely on permission logic and account context resolution.
+The module sits in the common layer of the codebase and is utilized by several downstream modules, including [nl-keycloak](./nl-keycloak.mdx), [nl-provisioning](./nl-provisioning.mdx), [nl-business-development](../govcon360/nl-business-development.mdx), and [nl-data-headless](../govcon360/nl-data-headless.mdx). By centralizing account context logic and access checks, it ensures consistent security evaluations and data retrieval patterns across the entire system.
+
+At a glance, the module operates through three main pillars: access checking via `AccountAccessChecker`, high-level utility helpers in `AccountUtils`, and data entry querying through `LocalObjectEntryQuery`. These components coordinate with underlying platform services to inspect users, roles, and account records.
+
+The module deliberately avoids handling HTTP request routing or direct authentication handshake protocols; those concerns are left to ingress services and identity providers, allowing `nl-govcon-account-utils` to focus purely on permission evaluation and account data access.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    AU[AccountUtils] -->|delegates to| AAC[AccountAccessChecker]
-    AU -->|delegates to| ISAR[InternalStaffAccountResolver]
-    ISAR -->|queries via| LOEQ[LocalObjectEntryQuery]
-    AAC -->|uses DTOs| AR["AccessRequest / AccessResult"]
+    subgraph Core["Account Utils Core"]
+        AU[AccountUtils] --> AAC[AccountAccessChecker]
+    LOEQ[LocalObjectEntryQuery]
+        AAC --> AR[AccessRequest]
+        AAC --> ARes[AccessResult]
     MP[MatchPolicy]
+    end
 ```
 
-1. `AccountUtils` serves as the primary entry point for callers needing account identifiers, role checks, and context resolution.
-2. `AccountAccessChecker` evaluates fine-grained read and write permissions based on configurable roles and bypass policies.
-3. `InternalStaffAccountResolver` resolves enterprise accounts, organization memberships, and internal staff readers.
-4. `LocalObjectEntryQuery` handles database querying for custom object entries using predicates and model mapping.
+The diagram above illustrates the internal structure of the account utility components. `AccountUtils` orchestrates high-level checks by delegating access rules to `AccountAccessChecker`, while utilizing `LocalObjectEntryQuery` for data retrieval, supported by the data transfer records `AccessRequest`, `AccessResult`, and `MatchPolicy`.
 
 ## How It Works
 
-The internal structure of `nl-govcon-account-utils` is organized around component classes and data transfer objects that work together to validate security boundaries. 
+The internal structure consists of core service components and request/result data structures that work together to evaluate permissions and query data.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph Services["Core Components"]
-        AU[AccountUtils]
-        AAC[AccountAccessChecker]
-        ISAR[InternalStaffAccountResolver]
-        LOEQ[LocalObjectEntryQuery]
+    subgraph Services["Services"]
+        AccountUtils["AccountUtils"]
+        AccountAccessChecker["AccountAccessChecker"]
+        LocalObjectEntryQuery["LocalObjectEntryQuery"]
     end
     subgraph DTOs["Data Transfer Objects"]
-        AReq[AccessRequest]
-        ARes[AccessResult]
-        MP[MatchPolicy]
+        AccessRequest["AccessRequest"]
+        AccessResult["AccessResult"]
+        MatchPolicy["MatchPolicy"]
     end
-    AU -->|injects| AAC
-    AU -->|injects| ISAR
-    AAC -->|injects| AReq
-    AAC -->|injects| ARes
-    ISAR -->|injects| LOEQ
-    AReq -->|uses| MP
+    AccountUtils -->|injects| AccountAccessChecker
+    AccountAccessChecker -->|inspects| AccessRequest
+    AccountAccessChecker -->|returns| AccessResult
+    AccessRequest -->|uses| MatchPolicy
 ```
 
-### AccountUtils
+The flowchart above outlines the structural relationships between the utility classes and their supporting data objects, showing how validation requests flow into access checkers and yield structured results.
 
-`AccountUtils` is an annotated component class (`nl.govcon.account.AccountUtils`) that injects `AccountEntryLocalService`, `AccountAccessChecker`, `InternalStaffAccountResolver`, and `UserLocalService`. It exposes high-level helpers such as `canManageClients(User user)`, `getUserAccountContext(long companyId, long userId)`, and `isAdmin(User user)` to determine user privileges across target companies and account contexts.
+### Core Classes
 
-### AccountAccessChecker
-
-`AccountAccessChecker` is an annotated component class (`nl.govcon.account.internal.AccountAccessChecker`) responsible for evaluating read and write access requests. It injects `RoleLocalService`, `UserLocalService`, and `AccountEntryLocalService`. Its key methods include `checkReadAccess(AccessRequest request)` and `checkWriteAccess(AccessRequest request)` which throw exceptions on failure, as well as `evaluateReadAccess` and `evaluateWriteAccess` which return an `AccessResult`.
-
-### InternalStaffAccountResolver
-
-`InternalStaffAccountResolver` is an annotated component class (`nl.govcon.account.internal.InternalStaffAccountResolver`) that resolves account entities and internal organization memberships. It injects `AccountAccessChecker`, `AccountEntryLocalService`, `AccountEntryUserRelLocalService`, `ConfigurationAdmin`, `LocalObjectEntryQuery`, `ObjectDefinitionLocalService`, `ObjectEntryLocalService`, and `OrganizationLocalService`. Key methods include `resolve(String accountERC)` and `isInternalStaffReader(User user)`.
-
-### LocalObjectEntryQuery
-
-`LocalObjectEntryQuery` is an annotated component class (`nl.govcon.account.LocalObjectEntryQuery`) providing fluent querying over custom object definitions. It injects `ObjectEntryLocalService`, `ObjectFieldLocalService`, `Portal`, and `UserLocalService`. Key methods include `list(ObjectDefinition definition, Predicate predicate, int start, int end, OrderByExpression order)`, `count`, and `toDTO(ObjectEntryModel entry)`.
+- **`AccountAccessChecker`**: Injected with `RoleLocalService`, `UserLocalService`, and `AccountEntryLocalService`, this component evaluates read and write access (`checkReadAccess`, `checkWriteAccess`, `evaluateReadAccess`, `evaluateWriteAccess`), verifies roles and administrative privileges (`hasAdministratorRole`, `hasBypassRole`, `hasGovcon360UserRole`, `hasCompanyRole`), and resolves primary business accounts (`resolvePrimaryBusinessAccount`).
+- **`AccountUtils`**: Acts as the primary facade for callers, injecting `AccountEntryLocalService`, `AccountAccessChecker`, and `UserLocalService`. It provides methods such as `canManageClients`, `canManageCompanyUsers`, `canResetCompanyUserPassword`, `getPrimaryUserAccountId`, `getUserAccountContext`, `getUserAccountIds`, `hasGovcon360UserAccountWriteAccess`, and `resolveAccountERCContext`.
+- **`LocalObjectEntryQuery`**: Injected with `ObjectEntryLocalService`, `ObjectFieldLocalService`, `Portal`, and `UserLocalService`. It provides custom querying capabilities against data definitions, exposing methods like `count`, `list`, `text`, `number`, `flag`, and `toDTO`.
+- **`AccessRequest`**: A record defining parameters for access evaluation, holding company identifiers, user identifiers, allowed regular roles, bypass roles, administrative write permissions, and match policies.
+- **`AccessResult`**: A record representing the outcome of an access evaluation, providing factory methods `granted` and `denied` as well as an `assertGranted` method.
 
 ## When It Runs
 
-The classes within this module operate as on-demand service components invoked synchronously by upstream modules during REST API requests, token validation hooks, and data provisioning routines. They do not maintain background threads or scheduled tasks.
-
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-sequenceDiagram
-    participant Caller as Upstream Module
-    participant AU as AccountUtils
-    participant AAC as AccountAccessChecker
-    participant ISAR as InternalStaffAccountResolver
-
-    Caller->>AU: getUserAccountContext(companyId, userId)
-    AU->>ISAR: resolve(accountERC)
-    ISAR-->>AU: AccountLocation
-    AU->>AAC: evaluateReadAccess(request)
-    AAC-->>AU: AccessResult
-    AU-->>Caller: AccountContext
-```
-
-1. An upstream module invokes a method on `AccountUtils` such as `getUserAccountContext`.
-2. `AccountUtils` queries internal resolvers or access checkers to inspect user roles and organization mappings.
-3. `AccountAccessChecker` or `InternalStaffAccountResolver` executes permission evaluations and queries underlying services.
-4. The resolved context or access result is returned to the calling module.
+The components in `nl-govcon-account-utils` do not run as independent background daemons or scheduled jobs. Instead, they execute synchronously on-demand when other modules invoke their public methods during user request processing, API handling, or data synchronization workflows.
 
 ## Dependencies and Consumers
 
-The module relies on underlying platform services for user, role, organization, and object entry management, and exposes its DTOs and utility components to several platform domains.
+The module is a shared library consumed by multiple platform components. It depends on standard platform persistence and user services while exposing its utility classes to other modules.
 
 | From | To | What flows | Why |
 | :--- | :--- | :--- | :--- |
-| `nl-govcon-account-utils` | [nl-keycloak](./nl-keycloak.mdx) | Account metadata and roles | Validates user scopes and account bindings during authentication workflows |
-| `nl-govcon-account-utils` | [nl-provisioning](./nl-provisioning.mdx) | Account resolution helpers | Resolves target business accounts and organization mappings during user provisioning |
-| `nl-govcon-account-utils` | [nl-business-development](../govcon360/nl-business-development.mdx) | Access policies and DTOs | Enforces read and write permission boundaries in business development workflows |
-| `nl-govcon-account-utils` | [nl-data-headless](../govcon360/nl-data-headless.mdx) | Query helpers and account context | Restricts headless API query results based on user account memberships |
+| [nl-keycloak](./nl-keycloak.mdx) | nl-govcon-account-utils | Account context and role checks | Validates user account mappings during authentication and token processing |
+| [nl-provisioning](./nl-provisioning.mdx) | nl-govcon-account-utils | Account utility functions | Resolves user account IDs and permissions during provisioning operations |
+| [nl-business-development](../govcon360/nl-business-development.mdx) | nl-govcon-account-utils | Access verification and queries | Checks business workspace access and queries entity data |
+| [nl-data-headless](../govcon360/nl-data-headless.mdx) | nl-govcon-account-utils | Account context and access rules | Enforces data access policies for headless API requests |
 
-External frameworks utilized include Spring-like dependency injection annotations (`Component`), OSGi service registries, and testing utilities via JUnit (`AccountAccessCheckerTest`).
+External frameworks utilized include standard service component annotations and persistence abstractions for querying object entries.
 
 ## Interfaces and Configuration
 
-This utility module exposes Java service interfaces and records rather than public REST endpoints. Its behavior can be influenced via configuration admin services injected into `InternalStaffAccountResolver` for organization naming and default company settings.
+The module exposes its functionality entirely through Java APIs rather than HTTP endpoints. Other modules interact with it by injecting `AccountUtils`, `AccountAccessChecker`, or `LocalObjectEntryQuery` into their respective services.
 
-- `nl.govcon.account.dto.AccessRequest`: Record encapsulating company ID, user ID, allowed regular roles, bypass roles, admin write flags, and match policies.
-- `nl.govcon.account.dto.AccessResult`: Record representing granted or denied access outcomes with diagnostic reasons.
-- `nl.govcon.account.dto.MatchPolicy`: Enumeration defining matching strategies for role evaluation.
+Configuration behavior relies on role definitions, account entity structures, and matching policies passed dynamically via `AccessRequest` instances rather than static configuration files.
 
 ## Things to Know Before Changing It
 
-Changes to method signatures in `AccountUtils` or `AccountAccessChecker` directly impact upstream modules like [nl-keycloak](./nl-keycloak.mdx), [nl-provisioning](./nl-provisioning.mdx), [nl-business-development](../govcon360/nl-business-development.mdx), and [nl-data-headless](../govcon360/nl-data-headless.mdx). When modifying access evaluation logic, ensure unit tests in `AccountAccessCheckerTest` are updated to cover new match policies, bypass roles, and administrative write overrides.
+Changes to `AccountAccessChecker` or `AccountUtils` impact all consuming modules across both common and domain-specific areas (such as Keycloak integration, provisioning, business development, and headless data services). Modifying permission evaluation signatures or changing how primary business accounts are resolved can alter security boundaries across the platform.
 
 ## How this page connects
 
@@ -150,7 +121,7 @@ flowchart LR
 
 ### Related pages
 
-Other pages in the same group: [nl-analytics](./nl-analytics.mdx), [nl-batch-deployment-manager](./nl-batch-deployment-manager.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-instance-batch](./nl-instance-batch.mdx), [nl-james-service](./nl-james-service.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx), [nl-overrides](./nl-overrides.mdx).
+Other pages in the same group: [nl-analytics](./nl-analytics.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-james-service](./nl-james-service.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx), [nl-overrides](./nl-overrides.mdx), [nl-provisioning](./nl-provisioning.mdx), [provisioning-rest-services](./provisioning-rest-services.mdx).
 
 Back to the [Modules directory](../index.mdx).
 
@@ -161,6 +132,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Keycloak realm mappings and token exchanges | handled by a different module | [nl-keycloak](./nl-keycloak.mdx) |
-| User provisioning event subscribers | handled by a different module | [nl-provisioning](./nl-provisioning.mdx) |
-| Custom object definitions and schemas | held in data files or the database rather than in code | Platform Object Definitions |
+| Role and Permission Definitions | Managed in the runtime platform database and administrative UI rather than in source code | Platform administration settings |
+| Identity Provider Integration Details | Handled externally by [nl-keycloak](./nl-keycloak.mdx) | [nl-keycloak](./nl-keycloak.mdx) documentation |

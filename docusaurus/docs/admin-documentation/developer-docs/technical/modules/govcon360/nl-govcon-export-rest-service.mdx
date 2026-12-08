@@ -2,145 +2,142 @@
 id: "nl-govcon-export-rest-service"
 title: "nl-govcon-export-rest-service"
 sidebar_position: 10
-description: "The nl-govcon-export-rest-service module provides backend REST endpoints and background task processing for exporting GovCon data files."
+description: "The nl-govcon-export-rest-service module provides REST endpoints and background task execution for exporting data sets within the Govcon platform."
 ---
 
 ## What This Module Does
 
-The `nl-govcon-export-rest-service` module is a backend service component within the GovCon360 domain that provides robust export capabilities. It exposes REST API contracts centered around `ExportResource`, allowing clients to request data exports in formats such as CSV, Excel, and PDF. In addition to serving synchronous requests, the module handles asynchronous long-running export jobs through custom background task processors, ensuring that resource-heavy operations do not block web threads.
+The `nl-govcon-export-rest-service` module is a backend service component that provides RESTful API contracts and background processing capabilities for exporting data sets within the Govcon platform. It allows users to request and generate data exports in formats such as CSV, Excel, and PDF, managing both synchronous validation and asynchronous generation through background tasks.
 
-This module sits in the backend processing tier of the GovCon platform, acting as a bridge between client extensions—such as `govcon-clause-library`—and underlying data repositories. It relies on shared utility and provisioning modules to fetch account data, resolve authorization contexts, and interact with data lakes.
+The module exists to offload resource-intensive data extraction tasks from synchronous HTTP request-response cycles, ensuring the platform remains responsive while compiling large datasets. It sits inside the `govcon360` domain alongside modules like [nl-govcon-grid-rest-service](./nl-govcon-grid-rest-service.mdx) and [nl-business-development](./nl-business-development.mdx), serving frontend and client extensions such as [govcon-clause-library](../../client-extensions/govcon/govcon-clause-library.mdx).
 
-The module operates primarily through three key architectural parts: `ExportResourceImpl` which handles incoming REST calls and validates requests, `BatchAPIService` which coordinates batch data retrieval and external API communications, and `GovconExportBackgroundTask` which manages the asynchronous execution of export jobs. 
+At a glance, the module operates through a primary REST resource (`ExportResourceImpl`), an asynchronous task runner (`GovconExportBackgroundTask`), and a batch processing and formatting pipeline (`BatchAPIService` and various `EntityExportFormatter` implementations) that handle data retrieval and formatting.
 
-This module deliberately delegates raw persistence infrastructure and user interface rendering to host platform services and frontend extensions, focusing strictly on export orchestration, data formatting, and task lifecycle management.
+The module deliberately leaves underlying persistence schema definitions, frontend rendering, and direct user-interface layout management to other parts of the platform, focusing purely on export logic, formatting rules, and API endpoints.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    Client["Client Extensions (govcon-clause-library)"] -->|calls REST| Resource["ExportResourceImpl"]
-    Resource -->|validates & delegates| Task["GovconExportBackgroundTask"]
-    Resource -->|fetches pages| Batch["BatchAPIService"]
-    Task -->|formats records| Formatter["ExportFactoryFormatter"]
-    Formatter -->|applies rules| FormattersImpl["EntityExportFormatters"]
+    Client["Client Extension / UI"] -->|HTTP REST| Resource["ExportResourceImpl"]
+    Resource -->|Queues Task| Task["GovconExportBackgroundTask"]
+    Task -->|Fetches Data| Batch["BatchAPIService"]
+    Formatter["ExportFactoryFormatter"]
 ```
 
-1. **Client Request**: The `govcon-clause-library` client extension triggers an export request against the REST endpoints exposed by `ExportResourceImpl`.
-2. **Resource Validation**: `ExportResourceImpl` checks user permissions and request parameters using configuration providers and utility classes.
-3. **Background Execution**: Long-running exports are handed off to `GovconExportBackgroundTask`, which invokes `BatchAPIService` to fetch paginated data records.
-4. **Data Formatting**: Retrieved records are processed through `ExportFactoryFormatter` and specialized formatters like `VendorEntityExportFormatter` before being saved or returned.
+1. **Client / UI**: Initiates export requests against the endpoints exposed by `ExportResourceImpl`.
+2. **Resource**: `ExportResourceImpl` validates requests and delegates long-running generation to the background task executor.
+3. **Task**: `GovconExportBackgroundTask` processes the export asynchronously using batch execution.
+4. **Batch & Formatter**: `BatchAPIService` gathers data from internal or external sources, while `ExportFactoryFormatter` maps records via domain-specific formatters.
 
 ## How It Works
 
-The internal structure of the module is organized around resource endpoints, background execution handlers, formatters, and configuration providers. 
+The internal structure of the module revolves around resource endpoints, background task execution, configuration providers, and a formatter registry pattern. The classes operate independently as OSGi components, interacting through injected services rather than sequential call chains.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph RESTLayer["REST Layer"]
+    subgraph ResourceLayer["Resource & API Layer"]
         ERI["ExportResourceImpl"]
     end
+
     subgraph ExecutionLayer["Execution & Batch Layer"]
         GEBT["GovconExportBackgroundTask"]
         BAS["BatchAPIService"]
     end
+
     subgraph FormattingLayer["Formatting & Caching Layer"]
         EFF["ExportFactoryFormatter"]
-        PLCP["PickListCacheProvider"]
+        PLC["PickListCacheProvider"]
     end
-    subgraph ConfigLayer["Configuration Layer"]
-        ECP["ExportConfigurationProvider"]
-    end
+
     ERI -->|injects| BAS
-    ERI -->|injects| ECP
     GEBT -->|injects| BAS
     GEBT -->|injects| EFF
-    EFF -->|binds| FormatterImpl["EntityExportFormatters"]
-    PLCP -->|cached by| VEff["VendorEntityExportFormatter"]
+    EFF -->|binds| DEF["DefaultEntityExportFormatter"]
+    VEF["VendorEntityExportFormatter"]
+    VEF -->|injects| PLC
 ```
 
 ### ExportResourceImpl
-`ExportResourceImpl` extends `BaseExportResourceImpl` and serves as the primary JAX-RS / OpenAPI resource component (`ExportResource`). It injects `BatchAPIService`, `ExportConfigurationProvider`, local service managers, and `ObjectEntryManagerRegistry`. Its key methods include `export(ExportRequest exportRequest)`, `getExportFiles(...)`, and `deleteExportFile(Long exportId)`, which manage the lifecycle of export requests and retrieve generated file information.
+`ExportResourceImpl` extends `BaseExportResourceImpl` and is annotated as an OSGi Component. It exposes the `ExportResource` API contract to handle HTTP requests for export creation, retrieval of export files, and deletion. It injects `BatchAPIService`, `ExportConfigurationProvider`, and various local services to validate user permissions, verify export constraints, and interact with company structures. Key methods include `export(ExportRequest exportRequest)` returning a `Response`, `getExportFiles(String search, String status, String sort_field, String sort_order, Pagination pagination)` returning a `Page<ExportFileInfo>`, and `deleteExportFile(Long exportId)` returning a `Response`.
 
 ### BatchAPIService
-`BatchAPIService` is a component responsible for executing batch queries and communicating with external or internal endpoints. It injects `CompanyLocalService`, `AccountMasterService`, `AccountEntryLocalService`, `LayoutSetLocalService`, and `ExportConfigurationProvider`. Key methods such as `fetchSinglePage(...)` and `getGridJson(String gridKey)` handle data pagination, OAuth2 token acquisition, and HTTP request execution against Liferay and datalake services.
+`BatchAPIService` is an OSGi Component responsible for executing batch data fetches from internal services, Liferay endpoints, or external gateways. It injects `CompanyLocalService`, `AccountMasterService`, `AccountEntryLocalService`, `LayoutSetLocalService`, and `ExportConfigurationProvider`. Key methods include `fetchSinglePage(String urlEndPoint, String apiHttpMethod, JSONObject request, int pageNumber, int batchSize, long companyId, long groupId)` returning a `JSONObject`, and `getGridJson(String gridKey)` returning a `JSONObject`.
 
 ### GovconExportBackgroundTask
-`GovconExportBackgroundTask` extends `BaseBackgroundTaskExecutor` to execute asynchronous export jobs. It injects `BatchAPIService` and `ExportFactoryFormatter`. Its `execute(BackgroundTask backgroundTask)` method orchestrates the background processing flow, retrieving request payloads and generating export files asynchronously.
+`GovconExportBackgroundTask` extends `BaseBackgroundTaskExecutor` to perform asynchronous export generation. It injects `BatchAPIService` and `ExportFactoryFormatter` to orchestrate data retrieval and output formatting. Key methods include `execute(BackgroundTask backgroundTask)` returning a `BackgroundTaskResult`, and `getRequestJson(BackgroundTask backgroundTask, String key)` returning a `JSONObject`.
 
 ### ExportFactoryFormatter
-`ExportFactoryFormatter` manages the dynamic binding and resolution of entity export formatters. It uses OSGi `@Reference` annotations in `bindEntityExportFormatter` and `unbindEntityExportFormatter` to collect implementations of `EntityExportFormatter` and exposes `getFormatter(String entityType)` to retrieve the appropriate formatter for a given dataset.
+`ExportFactoryFormatter` is an OSGi Component that maintains a registry of entity export formatters. It uses OSGi `@Reference` annotations in `bindEntityExportFormatter` and `unbindEntityExportFormatter` to dynamically collect implementations of `EntityExportFormatter`. Its primary method `getFormatter(String entityType)` returns the appropriate `EntityExportFormatter` for a given entity type.
 
 ### PickListCacheProvider
-`PickListCacheProvider` utilizes Liferay's `MultiVMPool` alongside `ListTypeDefinitionLocalService` and `ListTypeEntryLocalService` to cache and provide picklist mappings (`getBusinessMap()`) for value formatting across export records.
+`PickListCacheProvider` is an OSGi Component that manages cached picklist definitions and business maps. It injects `MultiVMPool`, `ListTypeDefinitionLocalService`, and `ListTypeEntryLocalService`. Its key method `getBusinessMap()` returns a `Map<String,String>` of cached codes and values.
 
 ## When It Runs
 
-Runtime execution in this module is driven by lifecycle activation, incoming REST requests, and asynchronous background task execution.
+The module executes during application startup, lifecycle activation, and upon receiving HTTP requests or background task triggers.
 
 | Trigger | Class | What starts it |
 | :--- | :--- | :--- |
-| startup or lifecycle | `ExportConfigurationProvider` | OSGi component activation and configuration property updates |
-| startup or lifecycle | `PickListCacheProvider` | OSGi component activation and cache initialization |
-| incoming request | `ExportFormatterUtil` | Invoked during data formatting for incoming export payloads |
-| request filter | `GovconExportUtil` | Invoked during filter construction for export queries |
+| startup or lifecycle | `ExportConfigurationProvider` | OSGi component activation and configuration updates |
+| startup or lifecycle | `PickListCacheProvider` | OSGi container startup and cache initialization |
+| incoming request | `ExportFormatterUtil` | Invoked during data formatting operations |
+| request filter | `GovconExportUtil` | Invoked during request filtering and validation |
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Client as govcon-clause-library
+    participant Client as Client Extension
     participant Resource as ExportResourceImpl
     participant Task as GovconExportBackgroundTask
     participant Batch as BatchAPIService
-    
+
     Client->>Resource: POST /export (ExportRequest)
     Resource->>Resource: _validateExportRequest()
-    Resource->>Task: Queue background export task
-    Resource-->>Client: Return 200 OK / Task Accepted
+    Resource->>Task: Queue background task
+    Resource-->>Client: Return 200 Response / Task Info
     Note over Task: Background thread starts execution
     Task->>Batch: fetchSinglePage()
-    Batch-->>Task: Return batch records JSON
-    Task->>Task: Format records and write export file
+    Batch-->>Task: Return JSONObject page data
 ```
 
-1. **Client Submission**: The `govcon-clause-library` client sends a POST request to the export resource.
-2. **Validation & Queuing**: `ExportResourceImpl` validates user permissions and request parameters, then spawns or queues a background execution task.
-3. **Async Processing**: `GovconExportBackgroundTask` runs asynchronously, calling `BatchAPIService` to fetch data pages in batches.
-4. **File Generation**: The fetched records are formatted and compiled into the requested export file format.
+1. **Client to Resource**: The client extension sends a POST request to initiate an export.
+2. **Validation**: `ExportResourceImpl` validates the request parameters and permissions.
+3. **Task Queuing**: The resource queues a background task and returns an initial response to the client.
+4. **Asynchronous Execution**: `GovconExportBackgroundTask` executes asynchronously, invoking `BatchAPIService` to fetch paginated data.
 
 ## Dependencies and Consumers
 
-This module depends on core provisioning, API helper, and datalake services to resolve accounts and execute remote calls. It also serves endpoints consumed by frontend client extensions.
+The module relies on several core provisioning and API helper packages to function within the platform ecosystem. It depends on [nl-provisioning](../common/nl-provisioning.mdx) because it uses packages that module defines, [nl-govcon-api-helper](./nl-govcon-api-helper.mdx) for API gateway connectivity utilities, and [nl-govcon-datalake](./nl-govcon-datalake.mdx) for datalake integration helpers.
+
+It is consumed by [govcon-clause-library](../../client-extensions/govcon/govcon-clause-library.mdx), which calls the endpoints served by this module to execute and download data exports.
 
 | From | To | What flows | Why |
 | :--- | :--- | :--- | :--- |
-| `nl-govcon-export-rest-service` | [nl-provisioning](../common/nl-provisioning.mdx) | Provisioning packages and account master services | Uses packages defined by the provisioning module to manage account entities and provisioning states. |
-| `nl-govcon-export-rest-service` | [nl-govcon-api-helper](./nl-govcon-api-helper.mdx) | API gateway helper utilities | Utilizes helper utilities for gateway communication and request routing. |
-| `nl-govcon-export-rest-service` | [nl-govcon-datalake](./nl-govcon-datalake.mdx) | Datalake service utilities | Relies on datalake service integration to fetch analytical and reporting datasets. |
-| `govcon-clause-library` | `nl-govcon-export-rest-service` | REST requests and export configurations | Calls endpoints served by this module to generate and download clause export files. |
-
-The module also maintains sibling references to domain modules such as [nl-business-development](./nl-business-development.mdx), [nl-data-headless](./nl-data-headless.mdx), [nl-govcon-admin](./nl-govcon-admin.mdx), [nl-govcon-api-admin](./nl-govcon-api-admin.mdx), [nl-govcon-common-service](./nl-govcon-common-service.mdx), [nl-govcon-common-utilities-upgrade](./nl-govcon-common-utilities-upgrade.mdx), [nl-govcon-grid-rest-service](./nl-govcon-grid-rest-service.mdx), and [nl-govcon-layout-provider](./nl-govcon-layout-provider.mdx) within the [Modules directory](../index.mdx).
-
-External frameworks utilized by the module include Liferay OSGi component models, JAX-RS REST annotations, and Declarative Services.
+| `nl-govcon-export-rest-service` | [nl-provisioning](../common/nl-provisioning.mdx) | Account and provisioning data structures | Uses packages this module defines |
+| `nl-govcon-export-rest-service` | [nl-govcon-api-helper](./nl-govcon-api-helper.mdx) | API gateway utility calls | Uses packages this module defines |
+| `nl-govcon-export-rest-service` | [nl-govcon-datalake](./nl-govcon-datalake.mdx) | Datalake access utility calls | Uses packages this module defines |
+| [govcon-clause-library](../../client-extensions/govcon/govcon-clause-library.mdx) | `nl-govcon-export-rest-service` | HTTP export requests and responses | Calls an endpoint this module serves |
 
 ## Interfaces and Configuration
 
-The module exposes the `ExportResource` API contract and provides DTO models including `ExportFileInfo`, `ExportRequest`, and `ExportTaskInfo`. 
+The module exposes the `ExportResource` API contract and provides configuration options via declarative configuration definitions.
 
-Configuration is managed via OSGi Meta-Type Definitions defined in `ExportConfiguration`:
-- `defaultServiceEmail`: Default email address for service notifications.
-- `govconAdminRole`: Role name required for administrative export privileges.
-- `isCsvExportEnable`, `isExcelExportEnable`, `isPdfExportEnable`: Feature flags enabling respective export formats.
-- `maxExportLimitForCsv`, `maxExportLimitForExcel`, `maxExportLimitForPDF`: Maximum row/record limits per export type.
-- `liferayOAuth2ApplicationName`, `liferayOAuth2ClientId`, `liferayOAuth2ClientSecret`: OAuth2 credentials for secure inter-service communication.
+### REST Endpoints
+- **Export Request**: `POST /v1.0/export` - Accepts an `ExportRequest` DTO and triggers an asynchronous export task.
+- **Get Export Files**: `GET /v1.0/export-files` - Retrieves a paginated list of `ExportFileInfo` records matching search and status criteria.
+- **Delete Export File**: `DELETE /v1.0/export-files/{exportId}` - Deletes a specific export file entry.
 
-Configuration files include `rest-config.yaml`, `rest-openapi.yaml`, and associated OSGi properties files located under `src/main/resources/OSGI-INF/liferay/rest/v1_0/`.
+### Configuration Properties
+- `rest-config.yaml` / `rest-openapi.yaml`: Define REST application routing and OpenAPI metadata.
+- `export.properties` / `openapi.properties`: Configure OSGi REST component properties and documentation descriptors.
+- `ExportConfiguration` (OSGi OCD): Defines runtime settings including export enablement flags (`isCsvExportEnable`, `isExcelExportEnable`, `isPdfExportEnable`), maximum export limits (`maxExportLimitForCsv`, `maxExportLimitForExcel`, `maxExportLimitForPDF`), default service email, and the administrator role name.
 
 ## Things to Know Before Changing It
 
-- **Authentication & OAuth2**: `BatchAPIService` dynamically fetches OAuth2 applications and generates Liferay access tokens based on company IDs and configuration properties. Modifying auth resolution logic will impact cross-service batch requests.
-- **Background Task Coupling**: `ExportResourceImpl` directly initializes and interacts with `GovconExportBackgroundTask`. Changes to background task payload structures require corresponding updates in both classes.
-- **Dynamic Formatters**: `ExportFactoryFormatter` relies on OSGi service tracking to bind `EntityExportFormatter` implementations (such as `VendorEntityExportFormatter` and prospector formatters). Adding new export entity types requires registering a new component implementing `EntityExportFormatter`.
+- **Formatter Binding**: Adding a new export format requires implementing `EntityExportFormatter` and registering it as an OSGi Component so that `ExportFactoryFormatter` can bind it dynamically.
+- **Background Execution**: Export tasks run asynchronously via `GovconExportBackgroundTask`. Changes to export payloads or generation logic must account for background execution constraints and proper status reporting.
+- **Consumer Impact**: The [govcon-clause-library](../../client-extensions/govcon/govcon-clause-library.mdx) client extension depends directly on the API contracts exposed here; breaking changes to DTO models (`ExportRequest`, `ExportFileInfo`, `ExportTaskInfo`) will impact frontend export workflows.
 
 ## How this page connects
 
@@ -185,5 +182,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Runtime export file storage location and retention policies | Managed by Liferay Document Library and platform storage configuration | Document Library configuration and [nl-govcon-admin](./nl-govcon-admin.mdx) |
-| Environment-specific OAuth2 client secrets and endpoint URLs | Set per environment by the deployment platform, not in the code | OSGi system settings and deployment configuration files |
+| OAuth2 Client Credentials and Token Generation | set per environment by the deployment platform, not in the code | `BatchAPIService` and platform credential store settings |
+| Document Library Storage Folders and Permissions | held in data files or the database rather than in code | `GovconExportUtil` file entry methods and Liferay Document Library documentation |
+| OSGi Component Declarations and Wiring | enforced by the platform rather than by this unit | OSGi DS annotations in `ExportResourceImpl` and related classes |

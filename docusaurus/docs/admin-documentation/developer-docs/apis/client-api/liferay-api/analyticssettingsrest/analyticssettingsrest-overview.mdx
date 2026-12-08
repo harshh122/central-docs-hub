@@ -2,7 +2,7 @@
 id: "analyticssettingsrest-overview"
 title: "AnalyticsSettingsRest Overview"
 sidebar_position: 1
-description: "High-level overview and architecture for the AnalyticsSettingsRest API module."
+description: "High-level overview and configuration for the AnalyticsSettingsRest API module."
 ---
 
 | Property | Value |
@@ -15,40 +15,36 @@ description: "High-level overview and architecture for the AnalyticsSettingsRest
 
 ```mermaid
 flowchart TD
-    subgraph Caller["Caller (Client Application)"]
-        Client["Client Request"]
+    subgraph Caller["API Caller"]
+        Client["Client Application"]
     end
 
     subgraph Gateway["API Gateway & Auth"]
-        Auth["Token Validation & Auth"]
+        Auth["OAuth / Token Authentication"]
     end
 
-    subgraph Controller["Controller Layer"]
-        Ctrl["AnalyticsSettingsRest Controller"]
+    subgraph ServiceLayer["Global REST API"]
+        Controller["AnalyticsSettingsRest Controller"]
+        Service["Business Logic Service"]
     end
 
-    subgraph Service["Service Layer"]
-        Svc["Analytics Settings Service"]
+    subgraph Database["Data Tier"]
+        DB[("Analytics Database")]
     end
 
-    subgraph DB["Database / External Store"]
-        Store[("Analytics Store")]
-    end
-
-    Client --> Auth
-    Auth --> Ctrl
-    Ctrl --> Svc
-    Svc --> Store
-    Store --> Svc
-    Svc --> Ctrl
-    Ctrl --> Client
+    Client -->|HTTPS Request| Auth
+    Auth -->|Authenticates| Controller
+    Controller -->|Processes| Service
+    Service -->|Queries & Updates| DB
+    DB -->|Returns Data| Service
+    Service -->|Response| Client
 ```
 
 ## Configuration
 
-- `Authentication`: Required (OAuth 2.0 / Bearer Token)
-- `Content-Type`: `application/json`
-- `Base URL`: `https://asponte-stg.nlproducts.net/o`
+- **Base URL**: `https://asponte-stg.nlproducts.net/o`
+- **Authentication**: Required (Bearer token or configured API authentication)
+- **Headers**: `Content-Type: application/json`, `Accept: application/json`
 
 ## Data
 
@@ -70,7 +66,7 @@ The API references the following data schemas:
 
 ## Method Overviews
 
-For detailed endpoint documentation, please refer to the following method overviews:
+For detailed endpoint listings and parameter specifications, please review the individual method overviews:
 
 - [GET Overview](./endpoints/get/get-overview.mdx)
 - [POST Overview](./endpoints/post/post-overview.mdx)

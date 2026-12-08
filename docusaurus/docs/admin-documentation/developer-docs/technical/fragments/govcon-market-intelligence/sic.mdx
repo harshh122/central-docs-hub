@@ -2,103 +2,84 @@
 id: "sic"
 title: "SIC"
 sidebar_position: 57
-description: "This page explains the SIC fragment in the govcon-market-intelligence collection, detailing its functions, UI rendering, and export capabilities."
+description: "This page explains the SIC UI fragment within the govcon-market-intelligence collection, detailing its rendering functions, export features, and file structure."
 ---
 
 ## What This Unit Does
 
-The SIC fragment is a frontend user interface component belonging to the `govcon-market-intelligence` collection, located under `fragments/govcon-market-intelligence/sic`. From a user's perspective, this unit provides specialized market intelligence views centered around Standard Industrial Classification (SIC) data, enabling stakeholders to search criteria, view structured industry information within grids, and export reports.
+The SIC UI fragment provides users with interactive interface elements to explore, select, and export Standard Industrial Classification data within the govcon-market-intelligence collection. It exists to support market intelligence workflows by displaying tabular industry classifications, handling user search criteria toggles, and formatting columns for grid presentation. Users interact with this fragment on host pages to filter records and generate document exports. 
 
-It exists to give government contracting teams an interactive way to filter and analyze industry classifications and related agency data within the broader platform. It sits directly within the page layout system as a rendering fragment, interacting with user inputs and handling client-side data operations.
-
-The unit works through a set of JavaScript functions defined in `index.js`, alongside markup (`index.html`), styling (`index.css`), and metadata configurations (`configuration.json` and `fragment.json`). Key capabilities include criteria selection, tabular column rendering for codes, offices, and industry titles, and data export routines.
-
-This unit deliberately does not implement backend persistence, server-side search indexing, or direct database queries; those responsibilities are left to backend services and upstream data layers.
+At a glance, the unit works through a main JavaScript implementation in `fragments/govcon-market-intelligence/sic/index.js`, which defines selection handlers, column renderers, and data retrieval functions alongside styling and configuration assets. It deliberately leaves backend data storage, authentication, and routing responsibilities to the host page and platform services.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  UI["SIC Fragment UI"] -->|selects criteria| SC["selectSearchCriteria"]
-  UI -->|renders columns| RC["Render Functions"]
-  UI -->|triggers export| EX["Export Routines"]
-  EX -->|fetches dataset| FA["fetchAllData"]
-  FA -->|supplies data| PDF["exportAllToPDF"]
-  FA -->|supplies data| Excel["exportAllToExcel"]
+    Host["Host Page / UI Container"] -->|loads| Frag["SIC Fragment"]
+    Frag -->|index.js| Logic["Selection & Export Logic"]
+    Frag -->|configuration.json| Config["Fragment Configuration"]
+    Logic -->|fetchAllData| Export["PDF & Excel Export"]
 ```
 
-The flowchart above illustrates the primary functional paths within the SIC fragment:
-1. `SIC Fragment UI`: The user interacts with buttons and tables rendered by the fragment.
-2. `selectSearchCriteria`: Updates toggle button text based on user input.
-3. `Render Functions`: Formats specific data attributes such as codes, offices, and industry titles for table views.
-4. `Export Routines`: Initiates export workflows via `exportAllToPDF` and `exportAllToExcel`.
-5. `fetchAllData`: Acts as the internal data provider callback for export operations.
+1. **Host Page / UI Container**: Mounts the fragment within the govcon-market-intelligence collection interface.
+2. **SIC Fragment**: Packages the visual component using HTML, CSS, configuration descriptors, and core script logic.
+3. **Selection & Export Logic**: Handles user interactions such as search criteria selection, error handling via `console.error`, and column data rendering.
+4. **PDF & Excel Export**: Retrieves dataset records through `fetchAllData` to generate downloadable documents.
 
 ## How It Is Built
 
-The SIC fragment is packaged as a standard frontend component containing layout descriptors, stylesheets, and client-side scripts. The internal logic is organized around DOM manipulation, rendering formatters, and export callbacks.
+The fragment is structured around several key functions defined in `fragments/govcon-market-intelligence/sic/index.js` and supported by folder files including `configuration.json`, `fragment.json`, `index.css`, and `index.html`. Data flows from user interactions through selection and rendering handlers to export generators.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart LR
-  HTML["index.html"] --> JS["index.js"]
-  CSS["index.css"] --> HTML
-  Config["fragment.json / configuration.json"] --> JS
-  JS --> |"exports"| Export["PDF & Excel Export"]
+    User["User Interaction"] -->|selectSearchCriteria| Toggle["Toggle Button Update"]
+    Dataset["Dataset"] -->|fetchAllData| PDF["exportAllToPDF"]
+    Dataset -->|fetchAllData| Excel["exportAllToExcel"]
 ```
 
-### Core Functions and Handlers
+### Main Functions and Renderers
 
-The JavaScript source file `fragments/govcon-market-intelligence/sic/index.js` defines several functions that govern UI interactions and data formatting:
-
-- `selectSearchCriteria(criteria)`: Accepts criteria as a parameter, updating the toggle button text via selector manipulation.
-- `success(response)`: Handles successful asynchronous responses.
-- `error(xhr, status, error)`: Handles failures by logging descriptive error messages via `console.error`.
-- `render(data, type, meta)`: Implements multiple variants to format table columns, returning `meta.code`, `meta.office`, `meta.industryTitle`, or dynamic column names, falling back to `"N/A"`.
-- `fetchAllData(callback)`: Executes the provided callback function with available dataset references (`sicData`).
-- `exportAllToPDF()`: Calls `fetchAllData` to package current records into a PDF export format.
-- `exportAllToExcel()`: Calls `fetchAllData` to package current records into an Excel export format.
+- **`selectSearchCriteria`**: Accepts a `criteria` parameter and updates the toggle button text using jQuery selectors (`$(".sic-btn-toggel").text(criteria)`).
+- **`success`**: Accepts a `response` parameter to handle successful data retrieval operations.
+- **`error`**: Accepts `xhr`, `status`, and `error` parameters, logging fetch issues via `console.error("Error fetching SIC column config:", error)`.
+- **`render` (Code, Office, Industry Title, and Dynamic Column)**: Multiple overloaded or sequential `render` functions accept `data`, `type`, and `meta` parameters, returning `meta.code`, `meta.office`, `meta.industryTitle`, or dynamic column values (`meta[item.columnName]`), falling back to `"N/A"`.
+- **`fetchAllData`**: Accepts a `callback` function and passes `sicData` into it.
+- **`exportAllToPDF` and `exportAllToExcel`**: Trigger `fetchAllData` to package and export all available records into PDF or Excel formats respectively.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-  participant User as User
-  participant UI as SIC UI
-  participant JS as index.js
-  participant Export as Export Utility
-
-  User->>UI: Select search criteria
-  UI->>JS: selectSearchCriteria(criteria)
-  JS-->>UI: Update toggle button text
-  User->>UI: Request PDF or Excel export
-  UI->>JS: exportAllToPDF() / exportAllToExcel()
-  JS->>Export: fetchAllData(callback)
-  Export-->>JS: Return sicData
-  JS-->>UI: Generate download package
+    participant User as User
+    participant UI as SIC Fragment
+    participant Script as index.js
+    participant Exporter as Export Service
+    
+    User->>UI: Interacts with search criteria toggle
+    UI->>Script: selectSearchCriteria(criteria)
+    User->>UI: Requests export (PDF/Excel)
+    UI->>Script: exportAllToPDF() / exportAllToExcel()
+    Script->>Exporter: fetchAllData(callback)
+    Exporter-->>Script: Returns sicData
 ```
 
-The sequence diagram above traces the runtime execution of user-driven interactions:
-1. `User`: Interacts with the interface by selecting criteria or requesting file exports.
-2. `SIC UI`: Captures the DOM event and invokes corresponding handler functions in `index.js`.
-3. `index.js`: Executes criteria updates or delegates export requests.
-4. `Export Utility`: Gathers dataset records through `fetchAllData` and completes the export workflow.
+1. **User Interaction**: The user clicks a search criteria toggle or requests an export action on the rendered UI fragment.
+2. **Selection Handling**: The script executes `selectSearchCriteria` to update button labels.
+3. **Data Export Initiation**: The export functions `exportAllToPDF` or `exportAllToExcel` invoke `fetchAllData`.
+4. **Data Retrieval**: `fetchAllData` executes the provided callback with `sicData`.
 
 ## Dependencies and Data
 
-The SIC fragment relies on local layout files, configuration descriptors, and frontend libraries. 
+The fragment relies on local folder files and client-side utility functions without direct endpoint calls registered in the metadata. It is part of the govcon-market-intelligence collection alongside sibling components such as [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), and [Awards-details](./awards-details.mdx).
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| `configuration.json` | Defines configurable component properties | Local file read | Local file system |
-| `fragment.json` | Declares fragment metadata and resources | Local file read | Local file system |
-| `index.css` | Provides styling rules for the fragment | DOM stylesheet injection | Local file system |
-
-The fragment maintains contextual proximity with several sibling components within the `govcon-market-intelligence` collection, as defined in its relationship map. Developers can reference related views such as [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), and [Awards-details](./awards-details.mdx), or return to the [Fragments directory](../index.mdx).
+| No direct backend call | This fragment processes local data via callback functions (`fetchAllData`) rather than direct endpoint requests. | N/A | not matched to a documented module |
 
 ## Build and Deployment
 
-The unit is structured as a client-side fragment package. It is built and deployed as part of the platform's frontend fragment bundle using the metadata defined in `fragment.json`. Local styling and script execution rely on the runtime container hosting the fragment collection.
+The fragment is built and deployed as part of the `govcon-market-intelligence` collection using its root descriptor `fragment.json` and configuration file `configuration.json`. Local styling and structure are defined in `index.css` and `index.html`.
 
 ## How this page connects
 
@@ -117,6 +98,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Backend API routing and data endpoints | Handled by backend modules rather than frontend fragment scripts | [Fragments directory](../index.mdx) |
-| Authentication and session propagation | Enforced by the platform rather than by this unit | [AboutUs PageForm](./aboutus-pageform.mdx) |
-| Environment-specific export styles | Set per environment by the deployment platform | `configuration.json` |
+| Backend data schemas and SIC table definitions | held in data files or the database rather than in code | Data Architecture section |
+| Environment-specific export styles or branding | set per environment by the deployment platform | deployment configuration |
+| Host page layout and container routing | handled by a different module | [Fragments directory](../index.mdx) |

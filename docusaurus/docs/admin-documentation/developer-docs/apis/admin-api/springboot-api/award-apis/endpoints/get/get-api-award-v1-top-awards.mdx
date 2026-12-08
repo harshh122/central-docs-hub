@@ -2,10 +2,16 @@
 id: "get-api-award-v1-top-awards"
 title: "GET /api/award/v1/top/awards"
 sidebar_position: 3
-description: "Retrieve top awards by recipient UEI."
+description: "Retrieve top awards via the GovCon API."
 ---
 
 Back to [Method Overview](./get-overview.mdx) | [API Overview](../../award-apis-overview.mdx)
+
+| Property | Value |
+| :--- | :--- |
+| Deployed as | GovCon API |
+| Endpoints | 1 |
+| Base path | `https://nl-govcon-agency-api-qa-internal.nlproducts.net` |
 
 ## Endpoints
 
@@ -13,21 +19,18 @@ Back to [Method Overview](./get-overview.mdx) | [API Overview](../../award-apis-
 
 Get top awards
 
-| Property | Value |
-| :--- | :--- |
-| **Authentication Required** | `true` |
-| **Response Schema** | `Wrapper` |
+**Authentication:** Required (`Bearer` Token or API Key)
 
 #### Parameters
 
 | Name | Location | Type | Required | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `uei` | query | `string` | **Yes** | recipient uei |
+| `uei` | query | string | true | recipient uei |
 
 #### Request Example
 
 ```http
-GET /api/award/v1/top/awards?uei=SAMPLEUEI1234 HTTP/1.1
+GET /api/award/v1/top/awards?uei=ABC123XYZ456 HTTP/1.1
 Host: nl-govcon-agency-api-qa-internal.nlproducts.net
 Authorization: Bearer <token>
 ```
@@ -36,14 +39,27 @@ Authorization: Bearer <token>
 
 ```json
 {
-  "success": true,
-  "status": 200,
-  "data": [
-    {
-      "awardId": "AWARD-001",
-      "title": "Sample Top Award",
-      "amount": 1500000.00
-    }
-  ]
+  "status": "success",
+  "data": {
+    "topAwards": [
+      {
+        "awardId": "AWD-2023-001",
+        "title": "Enterprise Cloud Migration",
+        "amount": 1500000.00,
+        "recipient": {
+          "uei": "ABC123XYZ456",
+          "name": "Acme Federal Solutions"
+        }
+      }
+    ]
+  }
 }
 ```
+
+#### Error Codes
+
+| Status Code | Description |
+| :--- | :--- |
+| `400 Bad Request` | Missing or invalid `uei` query parameter. |
+| `401 Unauthorized` | Authentication credentials missing or invalid. |
+| `500 Internal Server Error` | An unexpected error occurred on the server. |

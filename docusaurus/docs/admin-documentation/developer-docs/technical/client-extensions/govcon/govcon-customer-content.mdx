@@ -2,119 +2,98 @@
 id: "govcon-customer-content"
 title: "govcon-customer-content"
 sidebar_position: 10
-description: "Explores the govcon-customer-content client extension, detailing its React components, data services, and integration with the host environment."
+description: "The govcon-customer-content client extension provides customer profile selection and navigation for the government contracting interface."
 ---
 
 ## What This Unit Does
 
-The `govcon-customer-content` client extension is a packaged frontend custom element designed to render a customer content widget within the portal interface. It provides users with an interactive interface to search, select, and manage customer profiles and view associated menu links. The unit delivers a rich React-based experience bundled as a custom element that mounts directly into the host DOM.
+The `govcon-customer-content` client extension provides a custom element that renders a customer profile selection widget within the government contracting interface. It allows users to search through client profiles, select a specific customer organization, and persist that selection in navigation state or query parameters for downstream features.
 
-This unit exists as a specialized client extension within the portal architecture to deliver localized customer data management capabilities. It sits alongside other extensions such as [govcon-dashboard](./govcon-dashboard.mdx) and [govcon-company-information](./govcon-company-information.mdx), consuming platform services to fetch and display profile records. 
+This frontend unit exists to bridge user profile interactions with backend client data, serving as a primary context selector for government contracting workflows. It runs as a packaged Web Component mounted into host pages, utilizing React and TanStack React Query for state management and asynchronous data fetching.
 
-At a glance, the unit works by bootstrapping a React root inside a custom element lifecycle method (`connectedCallback`), managing local component state with React hooks, and querying client profile endpoints through dedicated service wrappers. It handles asynchronous data retrieval via React Query while integrating with global window utilities for fetching and jQuery interactions.
-
-This unit deliberately avoids managing server-side persistence or business logic routing directly; instead, it delegates data mutations and storage operations to backend services accessed via HTTP.
+The unit relies on `src/index.tsx` to bootstrap the custom element via `createRoot`, renders through `src/App.tsx` and `CustomerContent`, and fetches data via `CustomerContentService.ts` using `GovConService.ts`. It does not handle authentication token issuance, server-side business logic execution, or persistent database storage, leaving those responsibilities to the host platform and backend services.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph Host["Host Environment"]
-        DOM["Custom Element DOM"]
-    end
-    subgraph Extension["govcon-customer-content"]
-        Idx["src/index.tsx"]
-        App["src/App.tsx"]
-        CC["src/elements/customer-content/customer-content.tsx"]
-        Svc["src/services/CustomerContentService.ts"]
-        Fetch["src/services/GovConService.ts"]
-    end
-    DOM -->|mounts| Idx
-    Idx -->|renders| App
-    App -->|renders| CC
-    CC -->|calls| Svc
-    Svc -->|calls| Fetch
+  Index["src/index.tsx"] -->|renders| App["src/App.tsx"]
+  App -->|renders| CustomerContent["CustomerContent Component"]
+  CustomerContent -->|calls useQuery| Service["CustomerContentService.ts"]
+  Service -->|calls customFetch| Fetch["GovConService.ts"]
 ```
 
-1. The host DOM triggers the `connectedCallback` method in `src/index.tsx`, which mounts the React application root.
-2. `src/App.tsx` renders the primary `CustomerContent` component defined in `src/elements/customer-content/customer-content.tsx`.
-3. The component uses React Query to invoke `fetchClientProfiles` from `src/services/CustomerContentService.ts`.
-4. The service layer utilizes `customFetch` in `src/services/GovConService.ts` to execute HTTP requests against the backend.
+1. `src/index.tsx` initializes the custom element lifecycle via `connectedCallback` and mounts the React application.
+2. `src/App.tsx` acts as the root React container, rendering the main `CustomerContent` component.
+3. `CustomerContent` manages selected client state and initiates queries through `CustomerContentService.ts`.
+4. `CustomerContentService.ts` wraps client profile retrieval around `GovConService.ts`'s `customFetch` utility.
 
 ## How It Is Built
 
-The unit is structured around a set of React components, hooks, and service utility modules. The core interface is encapsulated in `src/elements/customer-content/customer-content.tsx`, which defines multiple functional components including `CustomerContent`, `ClientSelect`, `ClientSearch`, and `MenuLinks`.
+The extension is structured around React components, hooks, and wrapper service utilities. The primary UI elements include `CustomerContent`, `ClientSelect`, `ClientSearch`, and `MenuLinks`.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph Components["React Components"]
-        CC["CustomerContent"]
-        CSel["ClientSelect"]
-        CSrch["ClientSearch"]
-        ML["MenuLinks"]
-    end
-    subgraph Services["Services & Utilities"]
-        CCS["CustomerContentService"]
-        GCS["GovConService"]
-    end
-    CC -->|renders| CSel
-    CC -->|renders| ML
-    CSel -->|renders| CSrch
-    CC -->|queries via| CCS
-    CCS -->|calls| GCS
+  CC["CustomerContent"] -->|renders| CS["ClientSelect"]
+  CC -->|renders| ML["MenuLinks"]
+  CS -->|renders| CSearch["ClientSearch"]
+  CS -->|uses select2Ready| Timer["window.setTimeout check"]
+  CSearch -->|uses ref & state| Outside["handleClickOutside"]
 ```
 
-### Component Structure and Responsibilities
+### CustomerContent
 
-- **`CustomerContent`**: Acts as the main container component. It manages the `selectedClient` state and orchestrates data fetching using `useQuery` with the query key `['customer-content-client-profiles']`.
-- **`ClientSelect`**: Handles select dropdown functionality, coordinating with jQuery/Select2 integrations via layout effects and timeout checks (`check`, `hasSelect2`, `getJQuery`).
-- **`ClientSearch`**: Provides an interactive search input with dropdown filtering. It maintains `isOpen` and `searchText` state, computes `filteredClients` via `useMemo`, and listens for outside clicks (`handleClickOutside`).
-- **`MenuLinks`**: Renders navigation or action links associated with the active customer context, utilizing `buildAccountHref` to construct query-parameterized URLs.
-- **`CustomerContentService`**: Exposes `fetchClientProfiles`, which wraps `customFetch` to retrieve client records with predefined parameters (`accountType: 'ALL'`, `page: 1`, `pageSize: 200`).
-- **`GovConService`**: Provides `customFetch` and `withQuery` helper functions. It handles query string serialization, request execution via `window.fetch` or `window.Liferay.Util.fetch`, and error handling for non-ok HTTP responses.
+The `CustomerContent` component serves as the top-level feature component defined in `src/elements/customer-content/customer-content.tsx`. It tracks the `selectedClient` state and invokes TanStack Query's `useQuery` via `queryFn` to load client profiles. It also handles menu navigation through `handleMenuNavigation`, appending account references to URL search parameters.
+
+### ClientSelect and ClientSearch
+
+`ClientSelect` manages readiness for enhanced select components, utilizing `useLayoutEffect`, `useEffect`, and a periodic timeout check (`check`) to detect select2 availability in the browser window. It delegates search and filtering functionality to `ClientSearch`, which maintains `isOpen` and `searchText` states to filter clients via `useMemo` and handle click-outside events via `handleClickOutside`.
+
+### Services
+
+`CustomerContentService.ts` exports `fetchClientProfiles`, which executes an asynchronous request using an `AbortSignal` to retrieve client profile items. `GovConService.ts` provides `customFetch` and `withQuery` utilities to serialize request parameters, execute `window.fetch` or `window.Liferay.Util.fetch`, and parse JSON responses or throw formatted errors.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-  participant DOM as Custom Element
-  participant App as App.tsx
+  participant Host as Host Page
+  participant Index as src/index.tsx
   participant CC as CustomerContent
   participant Svc as CustomerContentService
-  participant API as GovConService
+  participant Fetch as GovConService
 
-  DOM->>App: connectedCallback() mounts root
-  App->>CC: Renders CustomerContent
-  CC->>Svc: useQuery triggers fetchClientProfiles()
-  Svc->>API: customFetch() with query parameters
-  API-->>Svc: Returns ClientProfileResponse
-  Svc-->>CC: Supplies ClientProfile[] array
-  CC->>CC: Updates component state & renders ClientSelect
+  Host->>Index: connectedCallback()
+  Index->>CC: Render App and CustomerContent
+  CC->>Svc: fetchClientProfiles(signal)
+  Svc->>Fetch: customFetch(parameters)
+  Fetch-->>CC: Return ClientProfile[]
+  CC-->>Host: Render ClientSelect and MenuLinks
 ```
 
-1. The custom element attaches to the DOM, invoking `connectedCallback` in `src/index.tsx` to initialize the React root.
-2. The `App` component renders `CustomerContent`, which immediately initiates a query via React Query.
-3. `CustomerContent` calls `fetchClientProfiles` in `CustomerContentService.ts`.
-4. `CustomerContentService` delegates the HTTP request to `customFetch` in `GovConService.ts`.
-5. Upon receiving the payload, the component updates its state and renders the `ClientSelect` and `MenuLinks` child components.
+1. The host page loads the custom element and triggers `connectedCallback`, mounting the root React component via `src/index.tsx`.
+2. `CustomerContent` mounts and immediately executes its `useQuery` hook, calling `queryFn` in `src/elements/customer-content/customer-content.tsx`.
+3. `fetchClientProfiles` calls `customFetch` in `src/services/GovConService.ts` with parameters for account type, page size, and query signal.
+4. Upon receiving the profile array, `CustomerContent` renders `ClientSelect` and `MenuLinks`, allowing the user to search and select a client organization.
 
 ## Dependencies and Data
 
-The component relies on external packages for UI rendering, state management, and tooling, while interacting with backend services through configured fetch wrappers.
+The extension interacts with backend APIs through `customFetch` and integrates with sibling client extensions through shared navigation patterns and configuration descriptors.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| `CustomerContentService` | Fetches client profile records from the backend | `fetchClientProfiles` | not matched to a documented module |
-| `GovConService` | Executes authenticated HTTP requests and query parameter serialization | `customFetch` | not matched to a documented module |
-| `@tanstack/react-query` | Manages asynchronous server state caching and querying | `useQuery` | External Library |
-| `react` | Provides component lifecycle hooks and rendering primitives | `useState`, `useEffect`, `useMemo` | External Library |
+| `govcon-company-information` | Sibling extension reference | N/A | [govcon-company-information](./govcon-company-information.mdx) |
+| `govcon-dashboard` | Sibling extension reference | N/A | [govcon-dashboard](./govcon-dashboard.mdx) |
+| `govcon-clause-library` | Sibling extension reference | N/A | [govcon-clause-library](./govcon-clause-library.mdx) |
+| `govcon-ai-settings` | Sibling extension reference | N/A | [govcon-ai-settings](./govcon-ai-settings.mdx) |
+| `govcon-features-settings` | Sibling extension reference | N/A | [govcon-features-settings](./govcon-features-settings.mdx) |
 
-External dependencies declared in `package.json` include `@eslint/js`, `@tanstack/react-query`, `@vitejs/plugin-react`, `eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`, `globals`, `path`, `react`, `react-dom`, `typescript-eslint`, `url`, and `vite`.
+External framework dependencies defined in `package.json` include React, ReactDOM, TanStack React Query, and Vite plugins for building and linting.
 
 ## Build and Deployment
 
-The client extension is configured via `client-extension.yaml` with the key `customer-content`, utilizing custom element configuration (`htmlElementName: "govcon-customer-content"`, `useESM: true`). The build process assembles output files from `.vite` into the `static` directory as specified in the assembly rules.
+The extension is defined by `client-extension.yaml` with the configuration key `customer-content`, mapping to the custom element HTML tag `govcon-customer-content` and using ECMAScript modules (`useESM: true`). The build process assembles output files from `.vite` into `static` as specified in the configuration array.
 
 ## How this page connects
 
@@ -122,7 +101,7 @@ This section shows where this client extension sits in the wider system: what it
 
 ### Related pages
 
-Other pages in the same group: [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-dashboard](./govcon-dashboard.mdx), [govcon-email-sender](./govcon-email-sender.mdx).
+Other pages in the same group: [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-dashboard](./govcon-dashboard.mdx), [govcon-features-settings](./govcon-features-settings.mdx).
 
 Back to the [Client Extensions directory](../index.mdx).
 
@@ -133,6 +112,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Backend REST Endpoint Implementation | Handled by a different module (server-side services) | [Client Extensions directory](../index.mdx) |
-| Environment-specific API base URLs | Set per environment by the deployment platform | Deployment configuration |
-| Authentication token injection | Enforced by the platform rather than by this unit | [govcon-ai-settings](./govcon-ai-settings.mdx) |
+| Environment-specific API base URLs and authentication headers | Set per environment by the deployment platform, not in the code | Host platform configuration |
+| Server-side persistence of selected customer context | Handled by backend modules and APIs rather than this client extension | [Client Extensions directory](../index.mdx) |

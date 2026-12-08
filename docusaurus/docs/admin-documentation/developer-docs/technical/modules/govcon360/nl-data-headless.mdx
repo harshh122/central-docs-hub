@@ -2,102 +2,135 @@
 id: "nl-data-headless"
 title: "nl-data-headless"
 sidebar_position: 3
-description: "The nl-data-headless module provides REST APIs for grid metadata, saved filters, shared filter management, and dynamic data query execution."
+description: "The nl-data-headless module provides REST APIs for grid metadata, saved filters, and sharing configurations within the GovCon360 platform."
 ---
 
 ## What This Module Does
 
-The `nl-data-headless` module provides a comprehensive suite of headless REST services and utility components designed to power dynamic user interface grids, user filter preferences, saved filter states, and filter sharing capabilities across the platform. It exposes four primary API contracts—`FiltersResource`, `GridMetadataResource`, `SavedFilterResource`, and `SharedFilterResource`—which collectively handle data filtering, grid layout metadata, personal and shared filter persistence, and notification dispatches when filters are shared with other users.
+The `nl-data-headless` module provides headless REST endpoints and data services that power dynamic grids, saved filter preferences, and filter sharing capabilities across the GovCon360 platform. It exposes API contracts such as `FiltersResource`, `GridMetadataResource`, `SavedFilterResource`, and `SharedFilterResource` to handle client queries, user preferences, and metadata configurations.
 
-Sitting within the backend services layer of the platform, this module acts as an intermediary between frontend client extensions and fragments, such as [govcon-saved-filters](../../client-extensions/govcon/govcon-saved-filters.mdx) and [DatatableList](../../fragments/govcon/datatablelist.mdx), and the underlying object persistence stores. It provides the structured DTO models necessary for clients to render dynamic tables, manage personal columns, and handle search criteria.
+The module exists to bridge frontend client extensions and fragments with backend object definitions and enterprise account structures. It is utilized by user-facing client extensions and page fragments to render data tables, manage custom views, and distribute filter configurations among team members.
 
-The module operates primarily through REST endpoints triggered by incoming HTTP requests. Its internal architecture relies on resource implementation classes that delegate to platform object services, account utilities, and notification providers. Key collaborators include `FiltersResourceImpl` for filter evaluations, `GridMetadataResourceImpl` for resolving layout metadata and user overrides, `SavedFilterResourceImpl` for filter CRUD operations, and `SharedFilterResourceImpl` for multi-user filter sharing and notification delivery.
+At a glance, the module operates through four primary resource implementations: `FiltersResourceImpl` manages filter queries and picklist options; `GridMetadataResourceImpl` processes grid definitions, sorting, and user preference overrides; `SavedFilterResourceImpl` handles the creation, updating, and deletion of user-specific filters; and `SharedFilterResourceImpl` coordinates filter sharing, email notifications, and user permission validations.
 
-This module does not handle direct front-end rendering or client-side state management; those concerns are delegated entirely to consuming client extensions and UI fragments. Furthermore, low-level authentication token issuance and platform-wide security policy definitions are managed externally by the host runtime environment.
+This module deliberately delegates underlying account resolution and notification dispatching to shared platform services rather than implementing custom account management logic or mail servers directly.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    Client["Client Extensions & Fragments"] -->|HTTP REST| API["REST API Contracts"]
-    API --> FR["FiltersResourceImpl"]
-    API --> GM["GridMetadataResourceImpl"]
-    API --> SF["SavedFilterResourceImpl"]
-    API --> SR["SharedFilterResourceImpl"]
-    FR --> UTIL["FilterShareUtil & GridOverrideUtil"]
-    GM --> UTIL
-    SF --> UTIL
-    SR --> UTIL
+    subgraph Client["Client Tier"]
+        CE["Client Extensions & Fragments"]
+    end
+    subgraph Headless["nl-data-headless Module"]
+        GM["GridMetadataResourceImpl"]
+        FR["FiltersResourceImpl"]
+        SR["SavedFilterResourceImpl"]
+        SF["SharedFilterResourceImpl"]
+    end
+    subgraph Shared["Platform Services"]
+        AC["nl-govcon-account-utils"]
+        NT["nl-govcon-notification"]
+    end
+    CE -->|HTTP REST| GM
+    CE -->|HTTP REST| FR
+    CE -->|HTTP REST| SR
+    CE -->|HTTP REST| SF
+    GM -->|queries records| AC
+    SR -->|queries records| AC
+    SF -->|dispatches alerts| NT
 ```
 
-1. Incoming requests from frontend clients and UI fragments hit the REST API contracts exposed by the module.
-2. The request is routed to the appropriate resource implementation class (`FiltersResourceImpl`, `GridMetadataResourceImpl`, `SavedFilterResourceImpl`, or `SharedFilterResourceImpl`).
-3. Resource implementations utilize utility classes like `FilterShareUtil` and `GridOverrideUtil` to process query parameters, parse JSON structures, and apply user preferences.
-4. Data is persisted or retrieved via injected platform services and account utility helpers.
+1. Client extensions and page fragments send HTTP REST requests to the `nl-data-headless` resource components.
+2. Resource implementations such as `GridMetadataResourceImpl` and `SavedFilterResourceImpl` invoke `nl-govcon-account-utils` to resolve local object queries and account contexts.
+3. `SharedFilterResourceImpl` utilizes `nl-govcon-notification` to send email notifications and user alerts when filters are shared.
 
 ## How It Works
 
-The internal structure of the `nl-data-headless` module centers around resource implementation classes that extend base generated classes, alongside helper utilities and security components. Because these components are invoked as part of request processing, they operate collaboratively rather than in a strict sequential pipeline.
+The internal structure of `nl-data-headless` consists of JAX-RS resource classes, utility helpers, and a custom permission checker. These components work together to parse requests, enforce security rules, and transform object entries into domain Data Transfer Objects (DTOs).
 
-**Components.** The analysis records no relationships between these parts, so they are listed instead of drawn.
-
-| Group | Components |
-| :--- | :--- |
-| Resource Implementations | `FiltersResourceImpl`, `GridMetadataResourceImpl`, `SavedFilterResourceImpl`, `SharedFilterResourceImpl` |
-| Utilities & Security | `FilterShareUtil`, `GridJsonUtil`, `GridOverrideUtil`, `LiberalPermissionChecker` |
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    subgraph Resources["Resource Components"]
+        FRImpl[FiltersResourceImpl]
+        GMImpl[GridMetadataResourceImpl]
+        SRImpl[SavedFilterResourceImpl]
+        SFImpl[SharedFilterResourceImpl]
+    end
+    subgraph Utilities["Utilities & Security"]
+        GSU[GridShareUtil]
+        GJU[GridJsonUtil]
+        GOU[GridOverrideUtil]
+        LPC[LiberalPermissionChecker]
+    end
+    FRImpl -->|uses| GSU
+    GMImpl -->|uses| GJU
+    GMImpl -->|uses| GOU
+    SFImpl -->|uses| GSU
+```
 
 ### FiltersResourceImpl
-`FiltersResourceImpl` extends `BaseFiltersResourceImpl` and is annotated as an OSGi `Component`. It injects services such as `ObjectEntryManagerRegistry`, `ObjectDefinitionLocalService`, `ObjectEntryLocalService`, `ObjectFieldLocalService`, `UserLocalService`, `AccountUtils`, and `HttpServletRequest`. It provides methods such as `_buildDynamicTable`, `_buildSharedFilterItemFromOlsEntries`, and `_resolveReadContext` to evaluate and structure filter responses.
+`FiltersResourceImpl` extends `BaseFiltersResourceImpl` and is annotated as a Component. It injects `ObjectEntryManagerRegistry`, `ObjectDefinitionLocalService`, `ObjectEntryLocalService`, `ObjectFieldLocalService`, `UserLocalService`, `AccountUtils`, and `HttpServletRequest`. Its methods process filter criteria, build dynamic tables, and retrieve shared filter items.
 
 ### GridMetadataResourceImpl
-`GridMetadataResourceImpl` extends `BaseGridMetadataResourceImpl` and is annotated as a `Component`. It injects `LocalObjectEntryQuery`, `ObjectEntryLocalService`, `ObjectDefinitionLocalService`, and `AccountUtils`. It implements methods such as `_applyGuestOverrides`, `_applyUserPreferences`, `_buildDataSourceConfig`, and `_buildDisplayConfiguration` to assemble grid definitions and merge user preference overrides.
+`GridMetadataResourceImpl` extends `BaseGridMetadataResourceImpl` and is annotated as a Component. It injects `LocalObjectEntryQuery`, `ObjectEntryLocalService`, `ObjectDefinitionLocalService`, and `AccountUtils`. It builds data source configurations, display settings, and export parameters while applying user and guest preference overrides.
 
 ### SavedFilterResourceImpl
-`SavedFilterResourceImpl` extends `BaseSavedFilterResourceImpl` and manages filter persistence. It injects `LocalObjectEntryQuery`, `ObjectDefinitionLocalService`, `ObjectEntryLocalService`, `ObjectFieldLocalService`, and `AccountUtils`. It exposes endpoints and handler methods such as `createFilter`, `deleteFilter`, `updateSharedFilter`, and `_requireOwnedFilter` to ensure users only modify filters they own.
+`SavedFilterResourceImpl` extends `BaseSavedFilterResourceImpl` and is annotated as a Component. It injects `LocalObjectEntryQuery`, `ObjectDefinitionLocalService`, `ObjectEntryLocalService`, `ObjectFieldLocalService`, and `AccountUtils`. It exposes methods such as `createFilter`, `deleteFilter`, and `updateSharedFilter` to manage user filter persistence.
 
 ### SharedFilterResourceImpl
-`SharedFilterResourceImpl` extends `BaseSharedFilterResourceImpl` and handles the sharing of saved filters with other users or accounts. It injects notification services including `EmailNotificationService` and `UserNotificationService`, alongside account relationship services. Key methods include `_sendShareEmail`, `_sendShareNotification`, `_requireUnsharePermission`, and `_syncSharedFlag`.
+`SharedFilterResourceImpl` extends `BaseSharedFilterResourceImpl` and is annotated as a Component. It injects `LocalObjectEntryQuery`, `ObjectDefinitionLocalService`, `ObjectEntryLocalService`, `AccountEntryLocalService`, `AccountEntryUserRelLocalService`, `UserLocalService`, `AccountUtils`, `EmailNotificationService`, and `UserNotificationService`. It handles filter sharing permissions, bulk user resolution, and email notifications.
 
-### Utility and Security Components
-Utility classes such as `FilterShareUtil`, `GridJsonUtil`, and `GridOverrideUtil` handle JSON parsing, deep merging of preference objects, and role map construction. Additionally, `LiberalPermissionChecker` implements the platform `PermissionChecker` interface to support permissive permission evaluation during headless operations.
+### Utility Classes
+`FilterShareUtil`, `GridJsonUtil`, `GridOverrideConstants`, and `GridOverrideUtil` provide helper functions for deep-merging JSON configurations, extracting picklist keys, parsing property maps, and applying column and table preference overrides. `LiberalPermissionChecker` implements the `PermissionChecker` interface to support permissive permission evaluations during headless operations.
 
 ## When It Runs
 
-The module components execute during runtime request filtering when client applications and UI fragments invoke the corresponding REST APIs. 
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant Client as Client Extension
+    participant Resource as Resource Implementation
+    participant Account as AccountUtils
+    participant DB as Object Entry Service
+    Client->>Resource: HTTP Request (GET / POST)
+    Resource->>Account: Resolve Read Context / Query
+    Account-->>Resource: Account Context
+    Resource->>DB: Query / Mutate Object Entries
+    DB-->>Resource: Object Entries / Metadata
+    Resource-->>Client: JSON Response (DTO)
+```
 
-| Trigger | Class | What starts it |
-| :--- | :--- | :--- |
-| request filter | `FiltersResourceImpl` | Incoming HTTP request to the filters resource endpoints |
-| request filter | `GridMetadataResourceImpl` | Incoming HTTP request for grid metadata and layout configuration |
-| request filter | `SavedFilterResourceImpl` | Incoming HTTP request for creating, updating, or deleting saved filters |
-| request filter | `SharedFilterResourceImpl` | Incoming HTTP request for sharing filters or managing filter share permissions |
-| request filter | `GridOverrideUtil` | Invocation during grid metadata resolution to apply user preference overrides |
+1. A client extension or fragment initiates an HTTP request targeting one of the module's REST resources.
+2. The resource implementation intercepts the request and resolves the account context using `AccountUtils`.
+3. The component queries or updates object definitions and entries via local services.
+4. The processed data is mapped to DTO models and returned to the client as a JSON response.
 
 ## Dependencies and Consumers
 
-This module depends on common utility and notification modules to perform account resolution and dispatch notifications. It also serves multiple client extensions and UI fragments across the platform.
+The module depends on shared common packages to handle account queries and notification delivery. Specifically, it relies on [nl-govcon-account-utils](../common/nl-govcon-account-utils.mdx) for object entry query utilities and account context resolution, and on [nl-govcon-notification](../common/nl-govcon-notification.mdx) for dispatching email and user notifications during filter sharing workflows.
+
+The module is consumed by multiple client extensions and page fragments that invoke its REST endpoints to render data grids and manage user filters. These consumers include [govcon-clause-library](../../client-extensions/govcon/govcon-clause-library.mdx), [govcon-manageFilterList](../../client-extensions/govcon/govcon-managefilterlist.mdx), [govcon-saved-filters](../../client-extensions/govcon/govcon-saved-filters.mdx), [DatatableList](../../fragments/govcon/datatablelist.mdx), and [DatatableList](../../fragments/govcon-market-intelligence/datatablelist.mdx).
 
 | From | To | What flows | Why |
 | :--- | :--- | :--- | :--- |
-| `nl-data-headless` | [nl-govcon-account-utils](../common/nl-govcon-account-utils.mdx) | Account context and query objects | Resolves user accounts and executes local object entry queries |
-| `nl-data-headless` | [nl-govcon-notification](../common/nl-govcon-notification.mdx) | Notification payloads and email templates | Sends emails and user notifications when filters are shared |
-| [govcon-clause-library](../../client-extensions/govcon/govcon-clause-library.mdx) | `nl-data-headless` | HTTP REST requests | Calls an endpoint this module serves |
-| [govcon-manageFilterList](../../client-extensions/govcon/govcon-managefilterlist.mdx) | `nl-data-headless` | HTTP REST requests | Calls an endpoint this module serves |
-| [govcon-saved-filters](../../client-extensions/govcon/govcon-saved-filters.mdx) | `nl-data-headless` | HTTP REST requests | Calls an endpoint this module serves |
-| [DatatableList](../../fragments/govcon/datatablelist.mdx) | `nl-data-headless` | HTTP REST requests | Calls an endpoint this module serves |
-| [DatatableList](../../fragments/govcon-market-intelligence/datatablelist.mdx) | `nl-data-headless` | HTTP REST requests | Calls an endpoint this module serves |
+| nl-data-headless | [nl-govcon-account-utils](../common/nl-govcon-account-utils.mdx) | Query objects and account data | Uses packages this module defines |
+| nl-data-headless | [nl-govcon-notification](../common/nl-govcon-notification.mdx) | Notification payloads and requests | Uses packages this module defines |
+| [govcon-clause-library](../../client-extensions/govcon/govcon-clause-library.mdx) | nl-data-headless | HTTP REST requests | Calls an endpoint this module serves |
+| [govcon-manageFilterList](../../client-extensions/govcon/govcon-managefilterlist.mdx) | nl-data-headless | HTTP REST requests | Calls an endpoint this module serves |
+| [govcon-saved-filters](../../client-extensions/govcon/govcon-saved-filters.mdx) | nl-data-headless | HTTP REST requests | Calls an endpoint this module serves |
+| [DatatableList](../../fragments/govcon/datatablelist.mdx) | nl-data-headless | HTTP REST requests | Calls an endpoint this module serves |
+| [DatatableList](../../fragments/govcon-market-intelligence/datatablelist.mdx) | nl-data-headless | HTTP REST requests | Calls an endpoint this module serves |
 
 ## Interfaces and Configuration
 
-The module defines several OpenAPI and property configuration files within its implementation project structure to configure its REST endpoints and Open API specifications:
+The module exposes four primary API contracts (`FiltersResource`, `GridMetadataResource`, `SavedFilterResource`, and `SharedFilterResource`) supported by YAML definitions and properties files located in `modules/govcon360/nl-data-headless/nl-data-headless-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/`.
 
-- `modules/govcon360/nl-data-headless/nl-data-headless-impl/rest-config.yaml`
-- `modules/govcon360/nl-data-headless/nl-data-headless-impl/rest-openapi.yaml`
-- `modules/govcon360/nl-data-headless/nl-data-headless-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/filters.properties`
-- `modules/govcon360/nl-data-headless/nl-data-headless-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/grid-metadata.properties`
-- `modules/govcon360/nl-data-headless/nl-data-headless-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/openapi.properties`
-- `modules/govcon360/nl-data-headless/nl-data-headless-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/saved-filter.properties`
-- `modules/govcon360/nl-data-headless/nl-data-headless-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/saved-filter.properties`
-- `modules/govcon360/nl-data-headless/nl-data-headless-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/shared-filter.properties`
+Configuration files include `rest-config.yaml`, `rest-openapi.yaml`, and properties files (`filters.properties`, `grid-metadata.properties`, `openapi.properties`, `saved-filter.properties`, and `shared-filter.properties`) which configure the REST application paths and openapi settings under the `COMMON` environment.
+
+## Things to Know Before Changing It
+
+Modifying resource signatures or DTO models in this module directly impacts client extensions and fragments that consume these endpoints. Changes to `FiltersResourceImpl`, `GridMetadataResourceImpl`, `SavedFilterResourceImpl`, or `SharedFilterResourceImpl` must maintain backwards compatibility with existing UI components such as `DatatableList` and `govcon-saved-filters`. Furthermore, altering permission checks in `LiberalPermissionChecker` will affect data visibility rules across headless operations.
 
 ## How this page connects
 
@@ -151,5 +184,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Environment configuration and secrets | set per environment by the deployment platform, not in the code | Deployment configuration |
-| Database schema definitions and object storage | held in data files or the database rather than in code | Data Architecture section |
+| Runtime deployment and OSGi bundle configuration | packaged and deployed as part of the platform build | deployment configuration |
+| Enterprise database schemas and table definitions | managed by the host platform object engine | Data Architecture section |

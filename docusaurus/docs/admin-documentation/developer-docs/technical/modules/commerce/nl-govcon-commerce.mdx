@@ -2,116 +2,131 @@
 id: "nl-govcon-commerce"
 title: "nl-govcon-commerce"
 sidebar_position: 3
-description: "This page explains the nl-govcon-commerce module, its custom commerce order validators, headless delivery resources, and request interceptors."
+description: "The nl-govcon-commerce module provides headless commerce extensions, custom order validation, and specialized resource endpoints for the commerce domain."
 ---
 
 ## What This Module Does
 
-The `nl-govcon-commerce` module is a backend Java module that extends the platform's commerce and headless order capabilities. It provides custom business logic for order validation, extends headless REST endpoints for company billing contacts and contracts, and resolves custom order fields and document attachments. The module acts as an extension layer that bridges core commerce services with custom business requirements for government contracting orders, availability checks, and subscription handling.
+The `nl-govcon-commerce` module provides headless commerce extensions, custom order validation rules, and specialized resource endpoints for the commerce domain. It exists to extend the standard e-commerce capabilities with tailored functionality—such as company billing contacts, billing contracts, placed order lookups by external reference code, and custom field filtering for orders. It sits within the commerce domain layer of the platform, interacting directly with core commerce services and headless delivery mechanisms to serve administrative and client-facing frontends.
 
-It exists to support specialized order validation rules and expose tailored headless APIs for client applications. The module integrates directly into the platform's commerce pipeline and JAX-RS runtime, collaborating with sibling modules such as [govcon-billing-cron](./govcon-billing-cron.mdx) to manage billing workflows. It sits within the backend module tier of the platform architecture, serving inbound HTTP requests and intercepting order processing routines.
+At a glance, the module is organized around three key architectural responsibilities: JAX-RS resource endpoints for orders and billing (`DefaultCompanyBillingContactsResource`, `DefaultCompanyBillingContractsResource`, `PlacedOrderByExternalReferenceCodeResource`), request and response filters for company context and custom fields (`DefaultCompanyBillingContactsRequestFilter`, `DefaultCompanyRequestFilter`, `DefaultCompanyWriterInterceptor`, `OrderAttachmentsWriterInterceptor`, `OrderCustomFieldsFilter`), and order validators implementing domain rules (`CustomAvailabilityCommerceOrderValidatorImpl`, `CustomSubscriptionCommerceOrderValidatorImpl`). It also relies on helper resolvers like `CommerceOrderCustomFieldsResolver` and state holders like `DefaultCompanyContext`.
 
-How it works at a glance centers around three primary architectural roles: custom commerce order validators implementing `CommerceOrderValidator`, JAX-RS REST resource classes handling company billing and placed orders, and request/writer filters that manage default company contexts and custom field filtering. These components work together to intercept incoming API payloads, enforce business constraints, and enrich responses with document attachments and custom field data.
+This module deliberately leaves general tenant provisioning, low-level database schema management, and general web presentation rendering to the core platform and frontend applications, focusing exclusively on backend commerce API extensions and validation rules.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart LR
-    subgraph REST["REST Resources & Filters"]
-        R1["DefaultCompanyBillingContactsResource"]
-        R2["PlacedOrderByExternalReferenceCodeResource"]
-        F1["OrderCustomFieldsFilter"]
-        F2["DefaultCompanyBillingContactsRequestFilter"]
+    subgraph Resources["REST Resource Endpoints"]
+        BC["DefaultCompanyBillingContactsResource"]
+        BCT["DefaultCompanyBillingContractsResource"]
+        ERC["PlacedOrderByExternalReferenceCodeResource"]
     end
-    subgraph Validators["Commerce Order Validators"]
-        V1["CustomAvailabilityCommerceOrderValidatorImpl"]
-        V2["CustomSubscriptionCommerceOrderValidatorImpl"]
+    subgraph Validators["Domain Validators"]
+        AV["CustomAvailabilityCommerceOrderValidatorImpl"]
+        SV["CustomSubscriptionCommerceOrderValidatorImpl"]
     end
-    subgraph Resolvers["Resolvers & Interceptors"]
-        SR["CommerceOrderCustomFieldsResolver"]
-        AI["OrderAttachmentsWriterInterceptor"]
+    subgraph Filters["Filters & Interceptors"]
+        CF["OrderCustomFieldsFilter"]
+        RF["DefaultCompanyRequestFilter"]
+        W["OrderAttachmentsWriterInterceptor"]
     end
-    
-    F1 -->|uses resolver| SR
+    subgraph Resolvers["Resolvers & Context"]
+        CR["CommerceOrderCustomFieldsResolver"]
+        DC["DefaultCompanyContext"]
+    end
+    CF -->|uses| CR
+    RF -->|sets| DC
 ```
 
-The diagram above illustrates the internal component grouping of the `nl-govcon-commerce` module. It deliberately leaves out underlying platform runtime container details, database persistence schemas, and third-party library internals, focusing strictly on the custom Java classes implemented within this codebase.
+* `DefaultCompanyBillingContactsResource`, `DefaultCompanyBillingContractsResource`, and `PlacedOrderByExternalReferenceCodeResource` handle incoming HTTP requests for billing contacts, contracts, and orders.
+* `CustomAvailabilityCommerceOrderValidatorImpl` and `CustomSubscriptionCommerceOrderValidatorImpl` validate order items against inventory and subscription rules.
+* `OrderCustomFieldsFilter` and `DefaultCompanyRequestFilter` intercept requests to inject custom query handling and tenant context.
+* `CommerceOrderCustomFieldsResolver` and `DefaultCompanyContext` support the filters and resources by resolving custom fields and managing execution context.
 
 ## How It Works
 
-The module is structured around headless resource endpoints, order validation rule implementations, and JAX-RS provider interceptors. Each component registers as a component within the runtime container and handles specific lifecycle phases of commerce transactions and API requests.
+The module integrates into the platform as a collection of OSGi components, JAX-RS endpoints, and service implementations. The internal structure separates API endpoints from validation logic and filter interceptors, ensuring clean separation of concerns when processing commerce transactions.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart LR
-    Req["Incoming HTTP Request"] --> Filt["ContainerRequestFilter"]
-    Res["JAX-RS Resource"]
-    Svc["Injected Local Services"]
-    Inter["WriterInterceptor"]
-    Out["Outgoing Response"]
+flowchart TD
+    subgraph Core["nl-govcon-commerce OSGi Components"]
+        API["Headless Resource Classes"]
+        V["Commerce Order Validators"]
+        F["JAX-RS Filters & Interceptors"]
+    end
+    API -->|injects| Services["Platform Local Services"]
+    InvServices["Inventory & Language Services"]
+    F -->|injects| ReqServices["Request & Company Services"]
 ```
 
-### Key Classes and Responsibilities
+### Resource Classes
 
-- **`DefaultCompanyBillingContactsResource`**: Implements headless REST endpoints under component path annotations to manage company billing contacts and contracts. It injects local services such as `UserLocalService`, `AccountEntryLocalService`, and `ObjectEntryLocalService` to perform CRUD operations on dynamic data entries.
-- **`PlacedOrderByExternalReferenceCodeResource`**: Exposes endpoints for retrieving placed orders and order items by external reference codes. It handles custom field filtering, pagination, and localized user context resolution.
-- **`CustomAvailabilityCommerceOrderValidatorImpl`**: Implements the `CommerceOrderValidator` interface to validate product availability and inventory booked quantities during order placement and item validation.
-- **`CustomSubscriptionCommerceOrderValidatorImpl`**: Implements `CommerceOrderValidator` to enforce subscription-specific validation rules and localized messaging during checkout.
-- **`OrderCustomFieldsFilter`**: Implements `ContainerRequestFilter` to intercept order-related requests, parsing custom query filters and translating them through `CommerceOrderCustomFieldsResolver` into expando-backed ID sets.
-- **`OrderAttachmentsWriterInterceptor`**: Implements `WriterInterceptor` to extract document library attachments associated with commerce orders and inject them into outgoing response payloads.
+* **`DefaultCompanyBillingContactsResource`**: Implements endpoints for managing company billing contacts via methods such as `getCompanyBillingContactsPage`, `postCompanyBillingContact`, `patchCompanyBillingContact`, and `deleteCompanyBillingContact`. It injects local services including `RoleLocalService`, `UserLocalService`, `AccountEntryLocalService`, `ObjectDefinitionLocalService`, `ObjectEntryLocalService`, `ObjectFieldLocalService`, `ObjectRelationshipLocalService`, and `Portal`.
+* **`DefaultCompanyBillingContractsResource`**: Exposes company billing contracts through `getCompanyBillingContractsPage`, injecting `CPDefinitionLocalService`, account services, and object services.
+* **`PlacedOrderByExternalReferenceCodeResource`**: Retrieves placed orders and items via methods such as `getCompanyPlacedOrder`, `getCompanyPlacedOrdersPage`, and `getCompanyPlacedOrderItemsPage`. It injects `CompanyLocalService`, factory classes for item and order resources, `Portal`, and user/role services.
+
+### Validators and Resolvers
+
+* **`CustomAvailabilityCommerceOrderValidatorImpl`**: Implements `CommerceOrderValidator` to validate order items and quantities against inventory availability using `CommerceInventoryBookedQuantityLocalService`, `CPAvailabilityChecker`, and `Language`.
+* **`CustomSubscriptionCommerceOrderValidatorImpl`**: Implements `CommerceOrderValidator` for subscription orders using `Language` to retrieve localized validation messages.
+* **`CommerceOrderCustomFieldsResolver`**: Resolves custom order fields using `ExpandoColumnLocalService`, `ExpandoTableLocalService`, and `ExpandoValueLocalService` to find order IDs matching specific criteria.
+
+### Filters and Interceptors
+
+* **`OrderCustomFieldsFilter`**: Implements `ContainerRequestFilter` to parse and rewrite order filter queries by interacting with `CommerceOrderCustomFieldsResolver`.
+* **`OrderAttachmentsWriterInterceptor`**: Implements `WriterInterceptor` to attach document library metadata and URLs to order responses using `CommerceOrderService`, `DLAppService`, and `DLURLHelper`.
+* **`DefaultCompanyRequestFilter` & `DefaultCompanyBillingContactsRequestFilter`**: Implement `ContainerRequestFilter` to enforce default company contexts, depending internally on `DefaultCompanyContext`.
+* **`DefaultCompanyWriterInterceptor`**: Implements `WriterInterceptor` using `DefaultCompanyContext`.
+* **`DefaultCompanyContext`**: Manages execution state and context restoration for default company requests.
 
 ## When It Runs
 
-The module components execute during two primary runtime triggers: incoming HTTP requests to headless REST endpoints and JAX-RS request/response filter chains. 
+The components in this module are triggered by external HTTP requests to headless APIs and by internal commerce validation lifecycles during order placement.
 
 | Trigger | Class | What starts it |
 | :--- | :--- | :--- |
-| incoming request | `DefaultCompanyBillingContactsResource` | An HTTP client calling billing contact or contract REST endpoints |
-| incoming request | `DefaultCompanyBillingContractsResource` | An HTTP client querying company billing contracts |
-| incoming request | `PlacedOrderByExternalReferenceCodeResource` | An HTTP client querying placed orders by external reference code |
-| request filter | `DefaultCompanyBillingContactsRequestFilter` | Container request filtering for billing contact endpoints |
-| request filter | `DefaultCompanyRequestFilter` | Container request filtering for default company scoping |
-| request filter | `OrderCustomFieldsFilter` | Container request filtering on order endpoints with custom field queries |
-| request filter | `DefaultCompanyWriterInterceptor` | Outgoing message interception for company context |
-| request filter | `OrderAttachmentsWriterInterceptor` | Outgoing message interception to append document library attachments |
+| incoming request | `DefaultCompanyBillingContactsResource` | An HTTP request targeting company billing contact endpoints |
+| incoming request | `DefaultCompanyBillingContractsResource` | An HTTP request targeting company billing contract endpoints |
+| incoming request | `PlacedOrderByExternalReferenceCodeResource` | An HTTP request targeting order lookup endpoints |
+| request filter | `PlacedOrderByExternalReferenceCodeResource` | Container request processing for order references |
+| request filter | `DefaultCompanyBillingContactsRequestFilter` | JAX-RS filter chain execution for billing contact requests |
+| request filter | `DefaultCompanyRequestFilter` | JAX-RS filter chain execution for company requests |
+| request filter | `DefaultCompanyWriterInterceptor` | JAX-RS writer interception for company responses |
+| request filter | `OrderAttachmentsWriterInterceptor` | JAX-RS writer interception for order responses |
+| request filter | `OrderCustomFieldsFilter` | JAX-RS filter chain execution for order queries |
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
     participant Client as HTTP Client
     participant Filter as OrderCustomFieldsFilter
-    participant Resource as PlacedOrderByExternalReferenceCodeResource
     participant Resolver as CommerceOrderCustomFieldsResolver
-    
-    Client->>Filter: GET /orders?filter=customField
+    participant Resource as PlacedOrderByExternalReferenceCodeResource
+    Client->>Filter: HTTP GET /orders?filter=...
     Filter->>Resolver: findOrderIds(companyId, fieldName, target)
     Resolver-->>Filter: Set<Long> orderIds
-    Filter-->>Resource: Forwards rewritten request
-    Resource-->>Client: Returns filtered order page
+    Filter->>Resource: Forward rewritten request
+    Resource-->>Client: Page<PlacedOrder> response
 ```
+
+1. The HTTP client sends an order query request intercepted by `OrderCustomFieldsFilter`.
+2. The filter delegates to `CommerceOrderCustomFieldsResolver` to look up matching order IDs via custom fields.
+3. The rewritten request is passed to `PlacedOrderByExternalReferenceCodeResource`.
+4. The resource returns the paginated placed orders response to the client.
 
 ## Dependencies and Consumers
 
-The module relies on core platform headless infrastructure, commerce service APIs, and expando persistence frameworks. It interacts directly with sibling modules in the architecture to fulfill cross-cutting requirements.
+The `nl-govcon-commerce` module interacts with other modules in the platform to execute billing cron operations and headless request flows.
 
 | From | To | What flows | Why |
 | :--- | :--- | :--- | :--- |
-| `nl-govcon-commerce` | [govcon-billing-cron](./govcon-billing-cron.mdx) | Service coordination | Collaborates on scheduled billing and subscription management tasks |
-| `nl-govcon-commerce` | [Modules directory](../index.mdx) | Platform integration | Registers REST endpoints and OSGi components within the host platform runtime |
-
-External frameworks and libraries utilized include JAX-RS for REST resource definitions and container filters, OSGi Declarative Services annotations for component registration, and platform-specific local services (`UserLocalService`, `CommerceOrderService`, `ExpandoValueLocalService`).
+| `nl-govcon-commerce` | [govcon-billing-cron](./govcon-billing-cron.mdx) | Contract and billing data references | Coordinates billing processes and cron schedules with commerce contracts |
+| `nl-govcon-commerce` | [Modules directory](../index.mdx) | Module structure and routing | Registers module navigation and metadata within the platform architecture |
 
 ## Interfaces and Configuration
 
-The module exposes several headless REST resource paths and configuration resolvers. 
-
-- **REST Endpoints**: Exposes endpoints under JAX-RS `@Path` annotations for company billing contacts, billing contracts, and placed orders by external reference code supporting GET, POST, PATCH, and DELETE operations.
-- **Configuration Files**: Relies on OSGi component properties and container request filters to manage execution priorities and default company contexts.
-
-## Things to Know Before Changing It
-
-- Changing method signatures on headless resource classes like `DefaultCompanyBillingContactsResource` or `PlacedOrderByExternalReferenceCodeResource` directly alters the contract of published REST APIs consumed by external frontend clients.
-- Modifying custom order validators (`CustomAvailabilityCommerceOrderValidatorImpl` or `CustomSubscriptionCommerceOrderValidatorImpl`) affects the checkout and order placement validation pipeline globally across commerce channels.
-- Request filters rely heavily on execution priority ordering; modifying `@Priority` annotations on interceptors such as `OrderCustomFieldsFilter` can alter the sequence of request rewriting and context restoration.
+The module exposes JAX-RS REST endpoints configured via `@Path`, `@GET`, `@POST`, `@PATCH`, and `@DELETE` annotations across its resource classes. It also registers OSGi components and provider filters using `@Component`, `@Provider`, and `@Priority` annotations. Configuration relies on standard platform property mechanisms and custom expando fields resolved through `CommerceOrderCustomFieldsResolver`.
 
 ## How this page connects
 
@@ -130,6 +145,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Scheduled billing cron jobs | Handled by a different module (name and link it) | [govcon-billing-cron](./govcon-billing-cron.mdx) |
-| Database schema and table definitions | Held in data files or the database rather than in code | Data Architecture section |
-| Runtime environment properties and credentials | Set per environment by the deployment platform, not in the code | Deployment configuration |
+| Environment-specific API base URLs | set per environment by the deployment platform, not in the code | deployment configuration |
+| Database schema tables for custom objects and expando fields | held in data files or the database rather than in code | Data Architecture section |
+| Runtime deployment descriptors and OSGi bundle configurations | created at build or deploy time | build configuration files |

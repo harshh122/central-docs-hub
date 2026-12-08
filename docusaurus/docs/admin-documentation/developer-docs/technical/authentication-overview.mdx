@@ -2,100 +2,107 @@
 id: "authentication-overview"
 title: "Authentication Overview"
 sidebar_position: 4
-description: "Explains how the platform handles identity, OpenID Connect sign-in, OAuth2 client access, and role synchronization across modules and extensions."
+description: "Authentication Overview explains the platform's trust model, sign-in flows, token validation, and role synchronization components."
 ---
 
-The authentication architecture provides single sign-on, session lifecycle management, and API authorization for portal users and backend services. It connects the host portal to an external identity provider using OpenID Connect (OIDC) while also managing OAuth2 applications for headless batch jobs and client extensions.
+The authentication and identity subsystem provides enterprise-grade OpenID Connect (OIDC) and SAML federation, single sign-on (SSO) routing, and automated role synchronization. It establishes the trust boundaries for user sessions across the platform, bridging host runtime security with external identity providers.
 
-This capability sits at the entry point of the platform, serving both interactive users signing into tenant portals and automated services calling headless APIs. By centralizing identity federation and role synchronization, it ensures that user access and tenant-specific branding remain consistent across the portal and its underlying services.
+It exists to enforce secure access control across all domains, coordinating identity federation between the platform core and tenant-specific identity providers. It sits between incoming client requests, the [nl-login](./modules/common/nl-login.mdx) authentication flows, the [nl-keycloak](./modules/common/nl-keycloak.mdx) identity management layer, and the tenant [nl-provisioning](./modules/common/nl-provisioning.mdx) engine.
 
-At a glance, the system relies on three core backend modules: [nl-login](./modules/common/nl-login.mdx) handles browser redirects, OIDC callbacks, and login/logout lifecycle hooks; [nl-keycloak](./modules/common/nl-keycloak.mdx) manages the connection to the identity provider, realm configuration, and role synchronization; and [nl-provisioning](./modules/common/nl-provisioning.mdx) orchestrates tenant SSO provisioning and OAuth2 scope configuration.
+At a glance, it operates through three primary mechanisms: request and redirect filters that intercept unauthenticated sessions (`OidcLoginRedirectAction`, `Govcon360RedirectFilter`), callback and token processors that validate assertions (`OidcCallbackResultFilter`), and background synchronizers that propagate roles (`RoleSyncScheduler`, `RoleSyncService`).
 
-The platform delegates actual credential verification, password policies, and token issuance to the external identity provider. Environment-specific secrets, client credentials, and runtime URLs are owned by the deployment platform rather than stored in the source code.
+This subsystem deliberately delegates credential storage and primary password hashing to external identity provider realms, leaving token generation and session lifecycle management to the underlying runtime container and Keycloak infrastructure.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    User["Portal User"] -->|accesses| Portal["Host Portal (nl-login)"]
-    Portal -->|redirects for OIDC| IdP["Identity Provider (Keycloak)"]
-    IdP -->|returns callback| Portal
-    Portal -->|manages realms & roles| KC["Keycloak Integration (nl-keycloak)"]
-    KC -->|syncs realms & users| IdP
-    Ext["Client Extensions & Batch Jobs"] -->|uses OAuth2| Portal
+    subgraph Client["Client Tier"]
+        Browser["Browser Request"]
+    end
+    subgraph Routing["Routing and Filters"]
+        Redirect["OidcLoginRedirectAction"]
+        Callback["OidcCallbackResultFilter"]
+    end
+    subgraph Identity["Identity Management"]
+        Keycloak["Keycloak Realm Integration"]
+        RoleSync["RoleSyncService"]
+    end
+    subgraph Provisioning["Provisioning"]
+        ProvService["B2BSsoProvisioningService"]
+    end
+    Browser -->|Unauthenticated| Redirect
+    Redirect -->|OIDC Request| Keycloak
+    Keycloak -->|Callback Token| Callback
+    Callback -->|Sync Roles| RoleSync
+    Callback -->|Provision Tenant| ProvService
 ```
 
-1. **Portal User** accesses the **Host Portal**, where components in `nl-login` intercept unauthenticated requests or login actions.
-2. **Host Portal** redirects the browser to the **Identity Provider** for OIDC authentication.
-3. **Identity Provider** authenticates the user and returns an OIDC callback to the **Host Portal**.
-4. **Keycloak Integration** (`nl-keycloak`) communicates with the **Identity Provider** to manage realms, clients, and role synchronization.
-5. **Client Extensions & Batch Jobs** authenticate against the **Host Portal** using OAuth2 application configurations.
+1. **Browser Request**: An unauthenticated user requests a protected resource or portal URL.
+2. **OidcLoginRedirectAction**: The login redirect filter intercepts the request and challenges the user with an OIDC authentication challenge.
+3. **Keycloak Realm Integration**: The request is routed to Keycloak for identity verification and credential exchange.
+4. **OidcCallbackResultFilter**: Upon successful authentication, the callback filter processes the returned token assertion.
+5. **RoleSyncService & B2BSsoProvisioningService**: Background services and post-login actions synchronize user roles and provision tenant resources.
 
 ## Sign-In Flow
-
-Interactive user sign-in is coordinated by filters, action commands, and lifecycle hooks in [nl-login](./modules/common/nl-login.mdx), working alongside the external identity provider.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Browser as User Browser
+    participant User as Browser User
     participant Filter as OidcLoginRedirectAction
-    participant IdP as Identity Provider
+    participant IdP as Keycloak Identity Provider
     participant Callback as OidcCallbackResultFilter
-    participant Lifecycle as PostLoginLifecycleAction
-
-    Browser->>Filter: Requests protected portal page
-    Filter->>IdP: Redirects to OIDC login URL
-    IdP-->>Browser: Prompts for credentials
-    Browser->>IdP: Submits credentials
-    IdP-->>Callback: Returns OIDC callback
-    Callback->>Lifecycle: Triggers post-login lifecycle
-    Lifecycle-->>Browser: Completes session and redirects
+    participant Provision as ProvisionPostLoginUtil
+    User->>Filter: Request protected page
+    Filter->>IdP: Redirect to OIDC authorization endpoint
+    IdP-->>User: Present login challenge
+    User->>IdP: Submit credentials
+    IdP-->>Callback: Return authorization code / token callback
+    Callback->>Provision: Execute post-login provisioning and actions
+    Provision-->>User: Grant access to session
 ```
 
-1. **OidcLoginRedirectAction** intercepts unauthenticated requests and uses `OidcProviderResolver`, `OidcRedirectPolicy`, and `OidcRedirectState` to determine the target identity provider and build the redirect.
-2. **Identity Provider** handles user credential verification and, upon success, redirects the browser back to the portal callback endpoint.
-3. **OidcCallbackResultFilter** processes the OIDC callback response and handles any `OidcLoginError` states.
-4. **PostLoginLifecycleAction** runs after authentication succeeds, executing post-login tasks such as `ProvisioningPostLoginUtil` and `RoleSyncPostLoginAction` before the user reaches their destination.
+1. **Request protected page**: The user visits a restricted portal URL, which is intercepted by `OidcLoginRedirectAction` and `Govcon360RedirectFilter`.
+2. **Redirect to OIDC authorization endpoint**: The filter constructs the OIDC redirect parameters via `OidcLogoutURLBuilder` and `OidcProviderResolver`, sending the user to Keycloak.
+3. **Present login challenge**: Keycloak renders the authentication interface or handles federated login.
+4. **Submit credentials**: The user provides valid credentials or completes external IdP challenges.
+5. **Return authorization code**: Keycloak redirects back to the platform with an authorization code or token payload captured by `OidcCallbackResultFilter`.
+6. **Execute post-login provisioning**: `PostLoginLifecycleAction`, `RoleSyncPostLoginAction`, and `ProvisioningPostLoginUtil` run to sync roles, set up tenant settings, and establish the user session.
 
 ## Token and Session Validation
 
-Once a user signs in, session state and redirects are managed by portal filters and lifecycle actions. `OidcLogoutFilter`, `OidcLogoutURLBuilder`, and `PreLogoutLifecycleAction` in [nl-login](./modules/common/nl-login.mdx) coordinate session termination and back-channel or front-channel logout redirects to the identity provider. `HomeURLFilter` and `Govcon360RedirectFilter` manage post-authentication routing within the portal.
+Token validation and session establishment rely on coordinated filter chains and service connectors. When requests arrive with bearer tokens or session cookies, filters such as `HomeURLFilter` and `OidcLogoutFilter` evaluate session validity against configured realms.
 
-For non-interactive workloads, such as batch jobs and backend extensions, authentication relies on OAuth2 headless server and user-agent applications. `OAuth2Service` and `OAuth2ServiceImpl` in [nl-provisioning](./modules/common/nl-provisioning.mdx) manage OAuth2 application registrations, while `GovconOAuth2ScopeConfiguration` and `GovconOAuth2ScopeConfigurationProvider` define the scopes available to those clients.
+When validation fails or users sign out, `OidcLogoutURLBuilder` constructs proper termination URLs to clear tokens across both the host platform and the external identity provider. Exceptions during token exchange or service calls are caught by `KeycloakExceptionMapper` and wrapped in `KeycloakServiceException` to ensure uniform error handling.
 
 ## Authorization and Roles
 
-Role and permission management spans both the identity provider and the host portal. Within [nl-keycloak](./modules/common/nl-keycloak.mdx), the `nl-keycloak-oidc-core` module keeps portal roles aligned with the identity provider through three independent mechanisms:
+Authorization rules and role assignments are synchronized between external identity provider groups and internal platform roles. 
 
-- **Login-time synchronization**: `RoleSyncPostLoginAction` updates user roles when a user signs in.
-- **Scheduled synchronization**: `RoleSyncScheduler` periodically invokes `RoleSyncService` (`RoleSyncServiceImpl`) to reconcile roles in the background.
-- **Model-driven updates**: `UserRoleModelListener` reacts to role changes on user models in the portal.
-
-For tenant-level access, `B2BSsoProvisioningService` (`B2BSsoProvisioningServiceImpl`) and `TenantFirstLoginAction` in [nl-provisioning](./modules/common/nl-provisioning.mdx) handle initial tenant setup and SSO provisioning. `CustomerPortalObjectPermissionModelListener` and navigation menu listeners (`BaseNavigationMenuModelListener`, `PrivateNavigationMenuModelListener`, `PublicNavigationMenuModelListener`) enforce object and menu visibility permissions.
+The background synchronization process is governed by `RoleSyncScheduler`, which invokes `RoleSyncService` and `RoleSyncServiceImpl` based on `RoleSyncConfiguration` settings. Event-driven role updates are also dispatched through `RoleSyncEventApplication` and applied during user logins via `RoleSyncPostLoginAction`.
 
 ## Components Involved
 
-The components below act as independent entry points, filters, listeners, and services across the authentication lifecycle.
+The authentication and provisioning subsystem comprises independent extension points, REST endpoints, filters, and schedulers deployed across modular bundles.
 
 | Component | Role in the flow | Page |
 | :--- | :--- | :--- |
-| `OidcLoginRedirectAction`, `OidcCallbackResultFilter`, `OidcLogoutFilter` | Handle OIDC login redirects, callback processing, and logout flows | [nl-login](./modules/common/nl-login.mdx) |
-| `PostLoginLifecycleAction`, `PreLogoutLifecycleAction` | Execute portal lifecycle hooks on sign-in and sign-out | [nl-login](./modules/common/nl-login.mdx) |
-| `NLB2BLoginMVCActionCommand`, `NLLoginB2BPortlet` | Provide B2B login portlet and action handling | [nl-login](./modules/common/nl-login.mdx) |
-| `KeycloakAuth`, `KeycloakConnection`, `KeycloakUtil` | Manage authenticated connections to the Keycloak server | [nl-keycloak](./modules/common/nl-keycloak.mdx) |
-| `OidcConnectionService`, `RoleSyncService`, `RoleSyncScheduler` | Manage OIDC connections and synchronize user roles | [nl-keycloak](./modules/common/nl-keycloak.mdx) |
-| `B2BSsoProvisioningService`, `OAuth2Service`, `TenantFirstLoginAction` | Provision tenant SSO and manage OAuth2 applications | [nl-provisioning](./modules/common/nl-provisioning.mdx) |
-| `govcon-sso-setup`, `govcon-user-management` | Custom elements for configuring SSO and managing users in the UI | [govcon-sso-setup](./client-extensions/govcon/govcon-sso-setup.mdx) |
-| `govcon-login-history-batch`, `govcon-user-invite-object-batch` | Batch extensions authenticated as OAuth2 headless servers | [govcon-login-history-batch](./client-extensions/govcon/govcon-login-history-batch.mdx) |
-| `nl-marketing-accelerator-backend`, `nl-virtual-assistant-backend` | Backend extensions configured as OAuth2 user-agent applications | [nl-marketing-accelerator-backend](./client-extensions/marketing-accelerator/nl-marketing-accelerator-backend.mdx) |
+| `B2BSsoProvisioningService` | Manages B2B single sign-on tenant provisioning | [nl-keycloak](./modules/common/nl-keycloak.mdx) |
+| `OidcLoginRedirectAction` | Intercepts unauthenticated requests and triggers OIDC redirect | [nl-login](./modules/common/nl-login.mdx) |
+| `OidcCallbackResultFilter` | Processes incoming OIDC callback responses and tokens | [nl-login](./modules/common/nl-login.mdx) |
+| `RoleSyncService` | Synchronizes external identity roles with internal definitions | [nl-keycloak](./modules/common/nl-keycloak.mdx) |
+| `RoleSyncScheduler` | Periodically triggers background role synchronization jobs | [nl-keycloak](./modules/common/nl-keycloak.mdx) |
+| `OidcLogoutFilter` | Handles user session termination and logout redirection | [nl-login](./modules/common/nl-login.mdx) |
+| `Govcon360RedirectFilter` | Redirects users according to GOVCON360 routing rules | [nl-login](./modules/common/nl-login.mdx) |
+| `TenantFirstLoginAction` | Executes initial provisioning tasks upon a user's first login | [nl-keycloak](./modules/common/nl-keycloak.mdx) |
 
 ## Supporting Endpoints and Configuration
 
-Several REST resources and configuration interfaces support identity management and SSO setup:
+Authentication behavior is governed by modular OSGi configurations and REST resource endpoints that expose realm, client, and user management capabilities.
 
-- **Keycloak REST APIs** ([nl-keycloak](./modules/common/nl-keycloak.mdx)): `RealmResource`, `ClientResource`, `IdentityProviderResource`, `OidcConnectionResource`, `RoleResource`, `GroupResource`, `UserResource`, and `UserProfileResource` expose endpoints for managing realms, OIDC connections, and users.
-- **SSO Provisioning APIs** ([nl-provisioning](./modules/common/nl-provisioning.mdx)): `OidcSsoIdentityProviderRequest` and `SamlSsoIdentityProviderRequest` in `nl-sso-provisioning-rest-api` define payloads for configuring tenant SSO providers.
-- **Configuration Interfaces**: `OidcLoginRedirectConfiguration`, `ProvisioningPostLoginConfiguration`, `NlKeycloakConfiguration`, `NlKeycloakRealmConfiguration`, `RoleSyncConfiguration`, `B2BSsoProvisioningConfiguration`, and `GovconOAuth2ScopeConfiguration` define the configurable properties for each module.
+- **`NlKeycloakConfiguration` & `NlKeycloakRealmConfiguration`**: Define Keycloak server connection parameters, realm names, client identifiers, and secrets.
+- **`SsoConfiguration` & `OidcLoginRedirectConfiguration`**: Control SSO toggle states, default redirect policies, and fallback error routes such as `OidcLoginError`.
+- **`OidcConnectionResource`**: Provides REST endpoints for managing OIDC connections and identity provider mappings programmatically.
 
 ## Authentication Components
 These classes come from the login, Keycloak, OIDC and provisioning modules. The analysis has no call graph, so they are listed as independent components with the trigger type the code declares, not as an ordered sequence.
@@ -105,7 +112,6 @@ These classes come from the login, Keycloak, OIDC and provisioning modules. The 
 | `B2BSsoProvisioningService` | `nl-client-provisioning-core` | component |
 | `B2BSsoProvisioningServiceImpl` | `nl-client-provisioning-core` | component |
 | `BaseNavigationMenuModelListener` | `nl-client-provisioning-core` | model listener (extends BaseModelListener) |
-| `CustomerPortalObjectPermissionModelListener` | `nl-client-provisioning-core` | model listener (extends BaseModelListener) |
 | `GovconOAuth2ScopeConfiguration` | `nl-client-provisioning-core` | component |
 | `GovconOAuth2ScopeConfigurationProvider` | `nl-client-provisioning-core` | component |
 | `OAuth2Service` | `nl-client-provisioning-core` | component |
@@ -125,11 +131,11 @@ These classes come from the login, Keycloak, OIDC and provisioning modules. The 
 | `OidcConnectionService` | `nl-keycloak-oidc-core` | component |
 | `OidcConnectionServiceImpl` | `nl-keycloak-oidc-core` | component |
 | `RoleSyncConfiguration` | `nl-keycloak-oidc-core` | component |
+| `RoleSyncEventApplication` | `nl-keycloak-oidc-core` | component |
 | `RoleSyncPostLoginAction` | `nl-keycloak-oidc-core` | lifecycle action (implements LifecycleAction) |
 | `RoleSyncScheduler` | `nl-keycloak-oidc-core` | scheduler / dispatch task (implements SchedulerJobConfiguration) |
 | `RoleSyncService` | `nl-keycloak-oidc-core` | component |
 | `RoleSyncServiceImpl` | `nl-keycloak-oidc-core` | component |
-| `UserRoleModelListener` | `nl-keycloak-oidc-core` | model listener (extends BaseModelListener) |
 | `OidcConnectionResource` | `nl-keycloak-oidc-rest-api` | component |
 | `BaseOidcConnectionResourceImpl` | `nl-keycloak-oidc-rest-impl` | component |
 | `NlKeycloakOidcRestApplication` | `nl-keycloak-oidc-rest-impl` | component |
@@ -201,7 +207,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Token expiry times and refresh policies | Owned by the external identity provider rather than the portal code | Identity provider realm configuration |
-| OAuth2 client secrets and Keycloak credentials | Set per environment by the deployment platform, not in the code | Deployment configuration |
-| Password policies and MFA enforcement | Enforced by the identity provider rather than by these modules | Identity provider realm configuration |
-| Role-to-permission mappings for specific business objects | Held in data files or the database rather than in code | [Data Architecture](./data-architecture.mdx) |
+| External Identity Provider settings | set per environment by the deployment platform, not in the code | Keycloak administrative console |
+| Client secrets and TLS certificates | held in data files or the database rather than in code | Deployment configuration |
+| Session timeout durations | enforced by the platform rather than by this unit | Container session configuration |

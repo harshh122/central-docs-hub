@@ -2,89 +2,101 @@
 id: "text-area"
 title: "Text area"
 sidebar_position: 7
-description: "This page explains the structure and runtime behavior of the Text area input fragment within the government contracting form collection."
+description: "The text area fragment provides a multiline input field with character length validation, error messaging, and internationalization support."
 ---
 
 ## What This Unit Does
 
-The Text area frontend fragment provides a multi-line text input component equipped with dynamic character length validation, localization support, and real-time error styling. It renders within form views to capture descriptive user input while enforcing length constraints and providing immediate feedback when limits are exceeded. The unit exists inside the government contracting form fragments collection to standardize data entry and validation behavior across user interfaces.
+The text area fragment provides users with an interactive, multiline form input field capable of enforcing character limits, managing validation states, and supporting localized input values. It belongs to the `govcon-form-fragments` collection within the frontend architecture, serving as a reusable building block for forms that require formatted or long-form user text. 
 
-It works at a glance by initializing DOM event listeners on the text area element, monitoring keyboard and input events via functions such as `main` and `onInputKeyup`, and adjusting CSS classes and helper text through `enableLengthWarning` and `disableLengthWarning`. Localization management relies on `getDefaultLanguageValue` and `getOrCreateTranslationInput` to handle multi-language form entries seamlessly. It deliberately leaves form submission, server-side data persistence, and global routing to the host application and backend services.
+The unit works by initializing event listeners on the input element, observing keyup and change actions, and dynamically updating CSS classes on surrounding wrapper elements to display error messages or length warnings. It relies on DOM manipulation functions and platform localization hooks such as `Liferay.on` to synchronize state when users switch languages.
+
+The fragment does not handle server-side persistence or direct database storage; instead, it manages client-side DOM states and interacts with hidden translation inputs for multilingual form submission.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    Main["main"] -->|initializes| EventListeners["Textarea Event Listeners"]
-    EventListeners -->|triggers| Keyup["onInputKeyup"]
-    Keyup -->|calls| Enable["enableLengthWarning"]
-    Keyup -->|calls| Disable["disableLengthWarning"]
-    Main -->|calls| Lang["getDefaultLanguageValue"]
-    Lang -->|calls| Create["getOrCreateTranslationInput"]
+    Main["main()"] -->|initializes| EventListeners["Event Listeners"]
+    Main -->|calls| EnableWarning["enableLengthWarning()"]
+    EventListeners -->|triggers on keyup| KeyupHandler["onInputKeyup()"]
+    KeyupHandler -->|toggles| WarningState["disableLengthWarning() / enableLengthWarning()"]
+    Main -->|manages translations via| Translation["getDefaultLanguageValue() / getOrCreateTranslationInput()"]
 ```
 
-The diagram above illustrates how the entry point `main` wires up event listeners and delegates validation and translation duties to specialized helper functions.
+The diagram above illustrates the high-level initialization and execution flow of the text area fragment. The `main` function bootstraps the component, sets up DOM event listeners, and invokes initial warning checks, while translation helpers manage hidden inputs for localization.
 
 ## How It Is Built
 
-The fragment is structured around a central JavaScript controller located in `fragments/govcon-form-fragments/fragments/text-area/index.js`, accompanied by configuration descriptors and styling files within the same folder. The folder files include `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. 
+The fragment is structured around a central JavaScript controller located at `fragments/govcon-form-fragments/fragments/text-area/index.js`, alongside companion files including `configuration.json`, `fragment.json`, `index.css`, and `index.html`. 
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph Files["Folder Structure"]
-        Config["configuration.json"]
-        Frag["fragment.json"]
-        Html["index.html"]
-        Css["index.css"]
-        Js["index.js"]
+    subgraph UI["DOM Elements"]
+        Textarea["textarea"]
+        FormGroup["formGroup"]
+        LengthInfo["lengthInfo"]
+        LengthWarning["lengthWarning"]
     end
-    Js -->|configures layout| Html
-    Config -->|defines settings| Js
+    subgraph Functions["Script Functions"]
+        Main["main"] -->|adds listeners| Textarea
+        OnKeyup["onInputKeyup"] -->|calls| EnableWarn["enableLengthWarning"]
+        OnKeyup -->|calls| DisableWarn["disableLengthWarning"]
+        EnableWarn -->|updates classes| FormGroup
+        EnableWarn -->|updates classes| LengthInfo
+        EnableWarn -->|updates classes| LengthWarning
+    end
 ```
 
-The components inside the script interact with the Document Object Model to manage validation states and dynamic input elements.
+The internal structure separates concern between DOM observation, validation state toggling, and input translation management.
 
-### Key Functions and Methods
+### Functions and Methods
 
-- `main`: Serves as the primary entry point. It sets initial attributes, attaches event listeners for `keyup`, `input`, and `change`, and listens for locale changes via the global event bus.
-- `onInputKeyup`: Handles keyboard events on the text area, removing existing error messages and evaluating whether character length thresholds require warning states.
-- `enableLengthWarning`: Applies CSS error classes such as `has-error` and `text-danger` to the form group and displays warning text retrieved from data attributes.
-- `disableLengthWarning`: Removes error classes and hides warning indicators when input lengths return to valid ranges.
-- `getDefaultLanguageValue`: Retrieves the default language identifier using the theme display and obtains the corresponding translation input.
-- `getOrCreateTranslationInput`: Locates an existing translation input element by its identifier or creates a new input element and appends it to the text area parent node.
+- **`main`**: Bootstraps the fragment by setting initial attributes on the text area, registering keyup, input, and change event listeners, and subscribing to platform localization events via `Liferay.on('localizationSelect:localeChanged', ...)` to handle language switches.
+- **`onInputKeyup`**: Handles keyup events (`event`) on the input by removing existing error messages and evaluating whether to enable or disable length warnings.
+- **`enableLengthWarning`**: Adds error styling classes such as `has-error` and `text-danger` to the form group and length information containers while removing accessibility screen-reader hiding classes from warning text retrieved via `lengthWarningText.getAttribute('data-error-message')`.
+- **`disableLengthWarning`**: Clears error classes from the form group and length containers, applies valid messaging via `lengthWarningText.getAttribute('data-valid-message')`, and adjusts screen reader visibility classes.
+- **`getDefaultLanguageValue`**: Retrieves the default language identifier using `themeDisplay.getDefaultLanguageId()` and fetches or creates the corresponding translation input.
+- **`getOrCreateTranslationInput`**: Accepts a `languageId` parameter, attempts to locate an existing DOM element by ID, or creates a new `input` element and appends it to the text area's parent node.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant User as User / Page
+    participant User as User / Browser
     participant Main as main()
-    participant Event as textarea event
-    participant Val as onInputKeyup()
-    
-    User->>Main: Fragment loads on page
-    Main->>Event: Attaches keyup, input, change listeners
-    User->>Event: Types into text area
-    Event->>Val: Fires keyup event
-    Val->>Val: Evaluates character length and toggles warnings
+    participant Listener as onInputKeyup()
+    participant Validator as enableLengthWarning()
+
+    User->>Main: Fragment loads and executes
+    Main->>Main: Sets attributes & adds event listeners
+    User->>Listener: Types into textarea (keyup / input)
+    Listener->>Validator: Evaluates length and constraints
+    Validator-->>User: Updates DOM classes & error visibility
 ```
 
-The sequence above outlines the lifecycle from fragment initialization to user interaction. When the host page renders the fragment, the `main` function executes to set up event listeners on the text element. Subsequent user keystrokes trigger `onInputKeyup`, which dynamically invokes length warning routines based on configured thresholds.
+The sequence diagram above demonstrates the lifecycle from fragment initialization to user interaction. When the page loads, `main` executes to bind listeners. Subsequent user typing triggers `onInputKeyup`, which invokes validation functions to update visual indicators in real time.
 
 ## Dependencies and Data
 
-This fragment operates as a self-contained client-side UI component and does not execute direct REST API requests or invoke backend service endpoints. It relies on standard browser DOM APIs, the global `Liferay` event emitter for localization changes, and theme display configurations to manage multi-language input values.
+The text area fragment operates entirely on the client side and manages DOM state directly. It does not invoke external backend REST endpoints or services directly through `callsEndpoints`. 
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| No backend endpoints | The fragment operates entirely on the client side for DOM manipulation and local form validation. | None | Not matched to a documented module |
+| No backend endpoint | Operates as a pure client-side form fragment | N/A | Not applicable |
 
-Developers can explore related form components in the collection, such as [Custom CheckBox](./custome-checkbox.mdx), [Input Suggestion Disabler](./input-suggestion-disabler.mdx), [Phone Number with Country Code](./phone-number-with-country-code.mdx), [Pick List DropDown](./pick-list-dropdown.mdx), [Select Date And Time](./select-date-and-time.mdx), and [Validated Text Input](./validated-text-input.mdx), or return to the [Fragments directory](../../index.mdx).
+The fragment relies on sibling fragments within the `govcon-form-fragments` collection for building complete forms. It coordinates with related input components such as [Custom CheckBox](./custome-checkbox.mdx), [Input Suggestion Disabler](./input-suggestion-disabler.mdx), [Phone Number with Country Code](./phone-number-with-country-code.mdx), [Pick List DropDown](./pick-list-dropdown.mdx), [Select Date And Time](./select-date-and-time.mdx), and [Validated Text Input](./validated-text-input.mdx). Navigation back to the parent directory is available via [Fragments directory](../../index.mdx).
 
 ## Build and Deployment
 
-The unit is packaged as a standard Liferay client extension fragment. It is built using the fragment development tooling, bundling `fragment.json`, `configuration.json`, `index.html`, `index.css`, and `index.js` into a deployable module. Deployment and asset minification are handled by the platform build system.
+The fragment is packaged as part of the `govcon-form-fragments` collection. It is built using the workspace tooling and deployed via standard frontend fragment packaging descriptors (`fragment.json` and `configuration.json`). Local styling is encapsulated within `index.css`, and markup structure is defined in `index.html`.
+
+## Things to Know Before Changing It
+
+- Modifying CSS class names (`has-error`, `text-danger`, `sr-only`) in `index.js` requires matching updates in `index.css` to preserve validation styling and screen reader behavior.
+- The localization subscription relies on global `Liferay.on` events; altering event signatures will break multi-language synchronization.
+- DOM node relationships (such as `textarea.parentNode`) assume a specific HTML structure defined in `index.html`.
 
 ## How this page connects
 
@@ -103,5 +115,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Fragment styling and layout rules | Defined in style and markup files rather than in JavaScript logic | `index.css` and `index.html` |
-| Fragment metadata and configuration schemas | Managed through declarative descriptor files | `fragment.json` and `configuration.json` |
+| Fragment packaging and styling rules | Defined by fragment metadata files rather than JavaScript logic | `fragment.json` and `configuration.json` |
+| Form submission handling | Managed by parent form containers or host pages outside this fragment | Host page or form container implementation |

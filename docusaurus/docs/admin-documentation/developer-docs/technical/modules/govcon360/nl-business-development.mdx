@@ -2,104 +2,123 @@
 id: "nl-business-development"
 title: "nl-business-development"
 sidebar_position: 2
-description: "Detailed technical documentation for the nl-business-development module covering account relationships, contact management, lead finders, and enrichment workflows."
+description: "The nl-business-development module provides government contracting business development capabilities including account relationships, contacts, lead generation, procurement notices, recompetes, and SAM.gov solicitations."
 ---
 
 ## What This Module Does
 
-The `nl-business-development` module provides core business capability implementations for government contracting (`GovCon360`), handling lead generation, procurement notices, account relationships, contact management, and recompete tracking. It exposes multiple API contracts including `AccountRelationshipResource`, `ContactResource`, `LeadResource`, `ProcurementNoticeResource`, `RecompeteResource`, and `SamGovSolicitationResource` to serve frontend client extensions and fragments.
+The `nl-business-development` module provides comprehensive government contracting (GovCon) business development capabilities, including account relationship management, contact tracking, lead finding, procurement notices, recompetes, and SAM.gov solicitations. It exposes multiple API contracts such as `AccountRelationshipResource`, `ContactResource`, `LeadResource`, `ProcurementNoticeResource`, `RecompeteResource`, and `SamGovSolicitationResource` to support downstream client extensions and UI fragments.
 
-This module sits within the backend services layer of the GovCon360 platform. It relies on shared utility packages such as [nl-govcon-account-utils](../common/nl-govcon-account-utils.mdx), [nl-james-service](../common/nl-james-service.mdx), and [nl-provisioning](../common/nl-provisioning.mdx) to resolve account contexts, handle email parsing, and provision client services. It is consumed heavily by client extensions like [govcon-lead-finder](../../client-extensions/govcon/govcon-lead-finder.mdx) and [govcon-dashboard](../../client-extensions/govcon/govcon-dashboard.mdx).
+It exists as a core functional module within the platform to aggregate federal procurement data, manage pipeline leads, and synchronize vendor or agency intelligence. Client extensions and user interface widgets rely on its REST endpoints to render dashboards, lead finders, and detail views.
 
-The module operates through a combination of headless REST resource implementations, scheduled enrichment refresh tasks, and background index post-processors. Key services such as `LeadFinderServiceImpl` and `AccountRelationshipServiceImpl` execute complex search queries against search engine indices, while `EnrichmentDebugResource` exposes administrative tooling to diagnose pipeline health and reindex records.
+At a glance, the module operates through several primary components: resource implementation classes that handle incoming REST requests, core domain services that orchestrate business logic and object entry queries, and scheduled tasks that refresh enrichment data.
 
-Runtime configuration values, deployment secrets, and environment-specific database parameters are owned entirely by the deployment platform and are not documented here.
+This module does not handle generic platform user management or low-level database connection pooling, leaving those responsibilities to the host runtime platform and shared utilities.
 
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-    ClientApps["Client Extensions & UI Fragments"] -->|HTTP REST| RESTResources["REST Resources Layer"]
-    BusinessServices["Business Services Layer"]
-    SearchEngine["Search Engine & Document Service"]
-    Schedulers["Refresh Schedulers"]
-```
+**Components.** The analysis records no relationships between these parts, so they are listed instead of drawn.
 
-1. **Client Extensions & UI Fragments**: Frontend extensions like `govcon-lead-finder` and UI fragments invoke REST endpoints provided by the module.
-2. **REST Resources Layer**: Components such as `LeadResourceImpl`, `AccountRelationshipResourceImpl`, and `ContactResourceImpl` receive incoming requests and validate access via `AccountUtils`.
-3. **Business Services Layer**: Services like `LeadFinderServiceImpl` and `AccountRelationshipServiceImpl` process search criteria and execute domain logic.
-4. **Search Engine & Document Service**: Interactions with `EnrichmentDocumentService` and search helpers fetch enriched documents and records.
-5. **Refresh Schedulers**: Schedulers such as `CapabilityRefreshScheduler` and `AccountRelationshipRefreshScheduler` trigger automated background syncs.
+| Group | Components |
+| :--- | :--- |
+| REST Resource Layer | `AccountRelationshipResourceImpl`, `ContactResourceImpl`, `LeadResourceImpl`, `ProcurementNoticeResourceImpl`, `RecompeteResourceImpl`, `SamGovSolicitationResourceImpl`, `EnrichmentDebugResource` |
+| Core Domain Services | `AccountRelationshipServiceImpl`, `ContactServiceImpl`, `LeadFinderServiceImpl`, `MarketIntelService`, `CapabilityEnrichmentService` |
+| Refresh Schedulers | `AccountRelationshipRefreshScheduler`, `ContactRefreshScheduler`, `CapabilityRefreshScheduler` |
+
+1. **REST Resource Layer**: Exposes versioned endpoints for accounts, contacts, leads, procurement notices, recompetes, and SAM.gov solicitations.
+2. **Core Domain Services**: Implements business rules, query building, audit logging, and data enrichment integration.
+3. **Refresh Schedulers**: Periodically executes background sync tasks to keep cached enrichment data up to date.
 
 ## How It Works
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart LR
-    SubRes["EnrichmentDebugResource"] -->|Delegates to| SubServ["EnrichmentDebugService"]
-    SubServ -->|Uses| SubDoc["EnrichmentDocumentService"]
-    LeadRes["LeadResourceImpl"]
-    LeadServ["LeadFinderServiceImpl"]
-    AccountRes["AccountRelationshipResourceImpl"]
-    AccountServ["AccountRelationshipServiceImpl"]
-    ContactRes["ContactResourceImpl"]
-    ContactServ["ContactServiceImpl"]
+    subgraph InternalStructure["Module Internal Structure"]
+    AC[AccountRelationshipResourceImpl]
+    AS[AccountRelationshipServiceImpl]
+    CC[ContactResourceImpl]
+    CS[ContactServiceImpl]
+    LC[LeadResourceImpl]
+    LFS[LeadFinderServiceImpl]
+        LC -->|injects| MIS[MarketIntelService]
+        ED[EnrichmentDebugResource] -->|injects| EDS[EnrichmentDebugService]
+        ED -->|injects| EBCS[EnrichmentBypassConfigurationService]
+    end
+
+    subgraph Support["Shared Support"]
+        PIR[ProcessingIndexReader]
+        BDA[BusinessDevelopmentAuditService]
+    end
+
+    AS -->|uses| BDA
+    CS -->|uses| BDA
 ```
 
-The internal structure of `nl-business-development` is organized around domain-specific resource classes and underlying service implementations. `EnrichmentDebugResource` interacts with `EnrichmentDebugService` to provide operational metrics and live probing. `LeadResourceImpl` delegates querying to `LeadFinderServiceImpl`. `AccountRelationshipResourceImpl` relies on `AccountRelationshipServiceImpl`, and `ContactResourceImpl` delegates to `ContactServiceImpl`.
+The module separates public HTTP endpoints from internal domain logic. Resource implementations receive web requests, validate parameters, and delegate execution to backing services.
 
-### Key Classes and Services
+### AccountRelationshipResourceImpl
+Extends `BaseAccountRelationshipResourceImpl` and injects `AccountUtils` and `AccountRelationshipService`. It handles REST operations for account relationships, including searching, existence checks, and deletion.
 
-- **`AccountRelationshipResourceImpl`**: Extends `BaseAccountRelationshipResourceImpl` and injects `AccountUtils` and `AccountRelationshipService` to manage account relationship endpoints and search bodies.
-- **`ContactResourceImpl`**: Extends `BaseContactResourceImpl` and injects `AccountUtils` and `ContactService` to handle contact existence, search, and retrieval by upstream contact identifiers.
-- **`LeadResourceImpl`**: Extends `BaseLeadResourceImpl` and injects `LeadFinderService`, `MarketIntelService`, and `ProspectorCountsService` to aggregate pipeline counts and execute procurement, recompete, and SAM.gov searches.
-- **`LeadFinderServiceImpl`**: Implements `LeadFinderService` and injects `ObjectDefinitionLocalService` to construct faceted search queries, action date ranges, and workspace enrichment mappings.
-- **`EnrichmentDebugResource`**: Component annotated with `@Path` that injects `EnrichmentDebugAccess`, `EnrichmentDebugService`, and `EnrichmentBypassConfigurationService` to expose administrative endpoints for health checks, live probing, and bypass configuration.
+### ContactResourceImpl
+Extends `BaseContactResourceImpl` and injects `AccountUtils` and `ContactService`. It manages contact retrieval, enrichment mapping, search queries, and existence validation.
+
+### LeadResourceImpl
+Extends `BaseLeadResourceImpl` and injects `AccountUtils`, `LeadFinderService`, `ConfigurationProvider`, `ProspectorCountsService`, `ProspectorCountsCache`, and `MarketIntelService`. It processes lead procurement searches and calculates prospector counts.
+
+### ProcurementNoticeResourceImpl
+Extends `BaseProcurementNoticeResourceImpl` and injects `AccountUtils`, `ProcurementNoticeService`, `UserLocalService`, `ObjectDefinitionLocalService`, `ObjectFieldLocalService`, and `ObjectEntryLocalService`. It manages procurement notice creation, competitor lookups, and batch synchronization.
+
+### RecompeteResourceImpl
+Extends `BaseRecompeteResourceImpl` and injects object service layers, `ProcessingIndexReader`, `AccountUtils`, `RecompeteService`, and `UserLocalService`. It retrieves recompete records by reference and coordinates processing search states.
+
+### SamGovSolicitationResourceImpl
+Extends `BaseSamGovSolicitationResourceImpl` and injects object service local services, `ProcessingIndexReader`, `AccountUtils`, `SamGovApiService`, and `SamGovService`. It handles SAM.gov solicitation searches, existence checks, and batch ingestion requests.
 
 ## When It Runs
 
-Runtime execution is governed by incoming HTTP requests against REST resources, scheduled background tasks, and model listeners.
-
 | Trigger | Class | What starts it |
 | :--- | :--- | :--- |
-| incoming request | `EnrichmentDebugResource` | HTTP GET/POST calls to the debug and reindex endpoints |
-| request filter | `LeadResourceImpl`, `ContactServiceImpl`, `LeadFinderServiceImpl` | Security and account context resolution during REST API execution |
-| schedule | `AccountRelationshipRefreshScheduler`, `CapabilityRefreshScheduler`, `ContactRefreshScheduler` | Periodic background task execution for data enrichment and refreshing |
-| startup or lifecycle | `EnrichmentDebugService`, `RecompeteServiceImpl`, `BaseEnrichmentIndexPostProcessor` | Bundle activation and component initialization |
-| event or listener | `LeadObjectEntryFacetCacheListener`, `ObjectDefinitionEnrichmentModelListener` | Liferay model listener events upon object entry creation, update, or removal |
+| Incoming Request | `EnrichmentDebugResource` | HTTP requests targeting the enrichment debug endpoints |
+| Request Filter | `LeadResourceImpl`, `ContactServiceImpl`, `LeadFinderServiceImpl` | Runtime filters handling user queries and context resolution |
+| Schedule | `AccountRelationshipRefreshScheduler`, `CapabilityRefreshScheduler`, `ContactRefreshScheduler` | Background dispatch tasks executing periodic data refreshes |
+| Startup / Lifecycle | `EnrichmentDebugService`, `RecompeteServiceImpl` | Component activation hooks initializing caches and services |
+| Event / Listener | `LeadObjectEntryFacetCacheListener`, `ObjectDefinitionEnrichmentModelListener` | Model listeners reacting to object entry creation and removal |
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant Client as Client Extension / UI
+    participant Resource as LeadResourceImpl
+    participant Service as LeadFinderServiceImpl
+    participant Store as Object Entry Store
+
+    Client->>Resource: POST /lead-procurement-search
+    Resource->>Service: Build search query and pagination
+    Service->>Store: Execute search and fetch documents
+    Store-->>Service: Return matching records
+    Service-->>Resource: Return LeadPageResponse
+    Resource-->>Client: HTTP 200 with lead items
+```
 
 ## Dependencies and Consumers
 
-The module depends on shared infrastructure and account utility packages to perform client provisioning, email parsing, and API gateway helper functions. If these dependencies are missing, compilation fails or runtime context resolution throws exceptions.
+This module depends on several shared platform packages to provide common utilities, security checks, and API helper functions. Specifically, it relies on [nl-govcon-account-utils](../common/nl-govcon-account-utils.mdx) for account context resolution, [nl-james-service](../common/nl-james-service.mdx) for underlying service integrations, [nl-provisioning](../common/nl-provisioning.mdx) for client provisioning details, and [nl-govcon-api-helper](./nl-govcon-api-helper.mdx) for API gateway connectivity.
+
+It is actively consumed by numerous client extensions and UI fragments across the platform. For instance, extensions such as [govcon-clause-library](../../client-extensions/govcon/govcon-clause-library.mdx), [govcon-dashboard](../../client-extensions/govcon/govcon-dashboard.mdx), [govcon-lead-finder](../../client-extensions/govcon/govcon-lead-finder.mdx), and [govcon-procurement-notice-detail](../../client-extensions/govcon/govcon-procurement-notice-detail.mdx) invoke endpoints served by this module to display business data. Similarly, UI fragments including [awards-details](../../fragments/govcon/awards-details.mdx), [contract-vehicle-details](../../fragments/govcon/contract-vehicle-details.mdx), [DatatableList](../../fragments/govcon/datatablelist.mdx), [vendor-details](../../fragments/govcon/vendor-details.mdx), and the market intelligence fragments ([Add As Account Relationship](../../fragments/govcon-market-intelligence/add-as-account-relationship.mdx), [Add As Lead](../../fragments/govcon-market-intelligence/add-as-lead.mdx), [Agency Details](../../fragments/govcon-market-intelligence/agency-details.mdx), [Awards-details](../../fragments/govcon-market-intelligence/awards-details.mdx), [Contract Number Details](../../fragments/govcon-market-intelligence/contract-vehicle-details.mdx), [DatatableList](../../fragments/govcon-market-intelligence/datatablelist.mdx), [Solicitation Detail Page](../../fragments/govcon-market-intelligence/solicitation-detail-page.mdx), and [Vendor Details](../../fragments/govcon-market-intelligence/vendor-details.mdx)) rely directly on its REST services.
 
 | From | To | What flows | Why |
 | :--- | :--- | :--- | :--- |
-| `nl-business-development` | [nl-govcon-account-utils](../common/nl-govcon-account-utils.mdx) | Account contexts and utility methods | Resolves portal account mappings and security context |
-| `nl-business-development` | [nl-james-service](../common/nl-james-service.mdx) | James user management services | Creates and configures email parser users |
-| `nl-business-development` | [nl-provisioning](../common/nl-provisioning.mdx) | Client details and service provisioning | Retrieves company banner and provisioning details |
-| `nl-business-development` | [nl-govcon-api-helper](./nl-govcon-api-helper.mdx) | API gateway helper utilities | Facilitates external API integration requests |
-
-### Downstream Consumers
-
-Numerous frontend client extensions and UI fragments invoke endpoints served by this module:
-- Client extensions: [govcon-clause-library](../../client-extensions/govcon/govcon-clause-library.mdx), [govcon-dashboard](../../client-extensions/govcon/govcon-dashboard.mdx), [govcon-lead-finder](../../client-extensions/govcon/govcon-lead-finder.mdx), [govcon-procurement-notice-detail](../../client-extensions/govcon/govcon-procurement-notice-detail.mdx).
-- Fragments: [awards-details](../../fragments/govcon/awards-details.mdx), [contract-vehicle-details](../../fragments/govcon/contract-vehicle-details.mdx), [DatatableList](../../fragments/govcon/datatablelist.mdx), [vendor-details](../../fragments/govcon/vendor-details.mdx), [Add As Account Relationship](../../fragments/govcon-market-intelligence/add-as-account-relationship.mdx), [Add As Lead](../../fragments/govcon-market-intelligence/add-as-lead.mdx), [Agency Details](../../fragments/govcon-market-intelligence/agency-details.mdx), [Awards-details](../../fragments/govcon-market-intelligence/awards-details.mdx), [Solicitation Detail Page](../../fragments/govcon-market-intelligence/solicitation-detail-page.mdx).
+| `nl-business-development` | [nl-govcon-account-utils](../common/nl-govcon-account-utils.mdx) | Account context and resolution data | Uses packages this module defines |
+| `nl-business-development` | [nl-james-service](../common/nl-james-service.mdx) | Service integration payloads | Uses packages this module defines |
+| `nl-business-development` | [nl-provisioning](../common/nl-provisioning.mdx) | Company and provisioning details | Uses packages this module defines |
+| `nl-business-development` | [nl-govcon-api-helper](./nl-govcon-api-helper.mdx) | API gateway helper methods | Uses packages this module defines |
+| [govcon-clause-library](../../client-extensions/govcon/govcon-clause-library.mdx) | `nl-business-development` | HTTP requests | Calls an endpoint this module serves |
+| [govcon-dashboard](../../client-extensions/govcon/govcon-dashboard.mdx) | `nl-business-development` | HTTP requests | Calls an endpoint this module serves |
+| [govcon-lead-finder](../../client-extensions/govcon/govcon-lead-finder.mdx) | `nl-business-development` | HTTP requests | Calls an endpoint this module serves |
+| [govcon-procurement-notice-detail](../../client-extensions/govcon/govcon-procurement-notice-detail.mdx) | `nl-business-development` | HTTP requests | Calls an endpoint this module serves |
 
 ## Interfaces and Configuration
 
-The module defines multiple REST API contracts using OpenApi definitions and OSGi properties files located across submodules such as `nl-account-relationship`, `nl-contact`, `nl-lead-finder`, `nl-lead-prospector-configuration-rest`, and `nl-procurement-notices`.
-
-Key configuration files include:
-- `modules/govcon360/nl-business-development/nl-account-relationship/nl-account-relationship-impl/rest-config.yaml`
-- `modules/govcon360/nl-business-development/nl-contact/nl-contact-impl/rest-config.yaml`
-- `modules/govcon360/nl-business-development/nl-lead-finder/nl-lead-finder-impl/rest-config.yaml`
-- `modules/govcon360/nl-business-development/nl-lead-prospector-configuration-rest/nl-lead-prospector-configuration-rest-impl/rest-config.yaml`
-- `modules/govcon360/nl-business-development/nl-procurement-notices/nl-procurement-notices-impl/rest-config.yaml`
-
-## Things to Know Before Changing It
-
-- Modifying DTO models such as `AccountRelationship`, `Contact`, or `LeadSearchBody` requires updating corresponding resource implementations and frontend consumer types.
-- Changes to `AccountUtils` integration will affect request context resolution across all resource implementations in this module.
-- Background schedulers depend on configuration helpers; altering enrichment configurations requires validating the corresponding OCD interface definitions.
+The module exposes multiple API contracts and relies on properties and YAML configuration files located within its sub-modules. Key configuration files include `rest-config.yaml`, `rest-openapi.yaml`, and OSGi configuration properties files for accounts, contacts, lead finder, configuration rest, and procurement notices.
 
 ## How this page connects
 
@@ -178,6 +197,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Deployment Topologies & Environment Secrets | set per environment by the deployment platform, not in the code | Deployment configuration files |
-| Persistent Storage Schema & Object Definitions | held in data files or the database rather than in code | Database migration scripts and Liferay Object definitions |
-| Runtime Logging & Metrics Output | enforced by the platform rather than by this unit | Platform logging framework configuration |
+| Database schema and object definitions | Created at build or deploy time | Host platform object definition manager |
+| External API credentials and endpoints | Set per environment by the deployment platform | Deployment configuration settings |
+| Runtime scheduling intervals | Handled by a different module | OSGi configuration properties files in `src/main/resources/OSGI-INF/liferay/rest/v1_0/` |

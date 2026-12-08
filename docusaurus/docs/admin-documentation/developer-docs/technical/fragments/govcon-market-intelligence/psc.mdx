@@ -2,88 +2,86 @@
 id: "psc"
 title: "PSC"
 sidebar_position: 51
-description: "This page explains the PSC fragment within the govcon-market-intelligence collection, detailing its data table rendering, asynchronous data loading, and export functions."
+description: "This page explains the PSC fragment within the GovCon Market Intelligence collection, detailing its user interface, data loading flows, and export capabilities."
 ---
 
 ## What This Unit Does
 
-The PSC fragment provides an interactive data table interface within the government contracting market intelligence collection, allowing users to view, filter, and inspect Product Service Code (PSC) records. It displays data retrieved from remote backend endpoints and manages user interactions through tabular pagination and column configurations.
+The PSC fragment is a specialized frontend component residing within the `govcon-market-intelligence` collection that provides users with a tabular view and export tools for Product Service Code (PSC) market intelligence data. From a user's point of view, it presents a dynamic data grid where market research data can be filtered, sorted, paginated, and reviewed through company name links. It exists to give procurement and market analysis teams direct visibility into federal procurement categories without requiring direct database queries.
 
-It exists to give analysts a structured, searchable view of procurement and service code datasets directly inside the host portal. Users and administrative dashboards rely on it to review code listings and export records for offline reporting.
-
-At a glance, it operates through a core initialization script (`fragments/govcon-market-intelligence/psc/index.js`), an HTML structure (`index.html`), and styling definitions (`index.css`), supported by configuration files (`configuration.json` and `fragment.json`). The script handles asynchronous API calls, manages loading indicator visibility, and processes PDF, Excel, and print export utilities.
-
-It deliberately leaves authentication token management, routing, and global layout rendering to the host application framework, focusing strictly on table data presentation and client-side export features.
-
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-    UI["index.html Table View"] -->|initializes| JS["index.js Controller"]
-    JS -->|fetches data via POST| API["External PSC Endpoint"]
-    JS -->|renders rows into| Table["DOM Table Elements"]
-    JS -->|exports via plugins| Export["PDF, Excel, and Print Tools"]
-```
-
-The diagram above illustrates the structural relationship between the UI markup, the core JavaScript controller, the external data endpoint, and the export utilities. The controller fetches dataset entries, populates the Document Object Model, and coordinates document generation actions.
-
-## How It Is Built
-
-The implementation relies on modular client-side assets housed within the fragment directory. The primary logic is concentrated in `fragments/govcon-market-intelligence/psc/index.js`, which exposes several specialized functions for data handling and lifecycle management.
+The unit works by orchestrating asynchronous data retrieval, table rendering callbacks, and document generation utilities. Key functions include asynchronous table loading, pre-draw and post-draw lifecycle management, and client-side formatting. It leaves complex data aggregation, authentication token issuance, and persistent storage management to external APIs and backend services.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart LR
-    Load["loadPSCData"] -->|parses JSON| TableBuild["DOM Table Construction"]
-    Draw["fnDrawCallback"] -->|toggles loaders| Info["Update Entry Count"]
-    ExportPDF["pscExportToPDF"] -->|builds document| SavePDF["pdf.save"]
-    ExportExcel["pscExportToExcel"] -->|builds workbook| SaveExcel["XLSX.writeFile"]
-    ExportPrint["pscPrintData"] -->|opens window| PrintWin["win.print"]
+    UI["PSC UI Container"] --> LD["loadPSCData"]
+    LD -->|fetches| API["External PSC API"]
+    UI --> PD["preDrawCallback"]
+    UI --> FD["fnDrawCallback"]
+    UI --> IC["initComplete"]
+    UI --> EX["Export Tools"]
+    EX --> PDF["pscExportToPDF"]
+    EX --> XL["pscExportToExcel"]
+    EX --> PR["pscPrintData"]
+```
+
+The diagram above illustrates the main functional divisions of the PSC unit. The user interface triggers data loading via `loadPSCData`, handles lifecycle events through `preDrawCallback`, `fnDrawCallback`, and `initComplete`, and provides export functions including `pscExportToPDF`, `pscExportToExcel`, and `pscPrintData`.
+
+## How It Built
+
+The unit is structured around a set of JavaScript functions and DOM manipulation routines defined in `fragments/govcon-market-intelligence/psc/index.js`, accompanied by configuration and layout files stored in `fragments/govcon-market-intelligence/psc/`.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    IndexHTML["index.html"] --> IndexJS["index.js"]
+    IndexJS --> LoadFunc["loadPSCData"]
+    IndexJS --> DrawCallbacks["fnDrawCallback / preDrawCallback"]
+    IndexJS --> ExportUtils["pscExportToPDF / pscExportToExcel / pscPrintData"]
+    Config["configuration.json / fragment.json"] --> IndexJS
 ```
 
 ### Core Functions
 
-- `loadPSCData`: An asynchronous function accepting `columnConfiguration`, `columnGrids`, and `token` parameters. It executes a `POST` request to fetch dataset entries, handles errors using `try/catch`, and dynamically builds table headers.
-- `fnDrawCallback`: Manages post-draw operations, hides loading indicators via jQuery (`$(".loader_area").css`), extracts pagination metadata using `api.page.info()`, and updates the status text at `#table_info`.
-- `initComplete`: Handles final initialization tasks, hiding loaders and scheduling deferred setup callbacks with `setTimeout`.
-- `pscExportToPDF`: Maps dataset keys and rows using `pdf.autoTable` and triggers a download of `psc_data.pdf`.
-- `pscExportToExcel`: Verifies data availability, initializes a workbook via `XLSX.utils.book_new()`, appends sheet data, and writes `psc_data.xlsx`.
-- `pscPrintData`: Opens a new browser window, writes formatted HTML tables containing the dataset, and initiates the browser print dialog.
+- **`loadPSCData`**: Asynchronously fetches PSC records from `https://api.nlproducts.net/api/misc/v1/psc?page=0&limit=3000` using the `fetch` API, manages loader visibility, parses the JSON response, and builds the dynamic table header configuration.
+- **`fnDrawCallback`**: Manages post-draw operations by hiding the loader area, computing table pagination info via the DataTable API, updating the table info text, and binding click handlers to company name links.
+- **`pscExportToPDF`**: Converts loaded dataset entries into a printable PDF document layout using `pdf.autoTable` and triggers a browser save action for `psc_data.pdf`.
+- **`pscExportToExcel`**: Validates the presence of data, constructs a new workbook via `XLSX.utils.book_new`, appends a JSON-to-sheet worksheet, and saves `psc_data.xlsx`.
+- **`pscPrintData`**: Opens a dedicated print window, serializes table headers and rows into an HTML table format, and initiates the browser print dialog.
 
 ## When It Runs
-
-The runtime sequence begins when the host application mounts the fragment. Loading indicators appear immediately, followed by asynchronous data retrieval and table construction.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Host as Host Page
-    participant JS as index.js
-    participant API as External Service
-    participant DOM as Table DOM
+    participant User as User / Host Page
+    participant UI as PSC Fragment
+    participant API as External PSC API
 
-    Host->>JS: Mount fragment & invoke loadPSCData
-    JS->>DOM: Display loader (.loader_area)
-    JS->>API: POST /api/misc/v1/psc?page=0&limit=3000
-    API-->>JS: Return JSON dataset & columns
-    JS->>DOM: Build headers & populate #pscTable
-    JS->>DOM: Hide loader (.loader_area) & run fnDrawCallback
+    User->>UI: Open PSC fragment view
+    UI->>UI: preDrawCallback (show loader)
+    UI->>API: POST loadPSCData (page=0, limit=3000)
+    API-->>UI: Return PSC JSON payload
+    UI->>UI: Render table headers and rows
+    UI->>UI: initComplete & fnDrawCallback (hide loader, bind links)
+    UI-->>User: Display interactive data grid
 ```
 
-The sequence diagram details the lifecycle from initial mounting and loader activation to data retrieval, DOM population, and loader dismissal.
+The sequence above outlines the lifecycle of the PSC fragment when loaded by a host page. First, `preDrawCallback` displays the loader area. Then, `loadPSCData` executes an asynchronous POST request to fetch up to 3,000 records. Upon receiving the response, headers and rows are injected into the DOM, after which `initComplete` and `fnDrawCallback` hide the loader and bind interactive click handlers to company name links.
 
 ## Dependencies and Data
 
-The fragment communicates with external REST services to retrieve its primary dataset and relies on helper libraries for document generation and spreadsheet creation.
+The unit communicates with external endpoints to retrieve dataset payloads required for grid rendering.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| PSC Dataset Endpoint | Fetches procurement service code records for tabular display and filtering. | POST `https://api.nlproducts.net/api/misc/v1/psc?page=0&limit=3000` | external service |
+| External PSC API | Fetches raw Product Service Code dataset for grid display and export | POST `https://api.nlproducts.net/api/misc/v1/psc?page=0&limit=3000` | external service |
 
-In addition to backend endpoints, the fragment relies on standard browser DOM APIs, jQuery for element selection and manipulation, and external libraries (`pdfmake`/`autoTable` and `xlsx`) for export functions.
+The unit also interacts with sibling fragments within the platform collection. Navigation and reference links are established with related modules such as [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), and [Agency](./awards.mdx), alongside the root [Fragments directory](../index.mdx).
 
 ## Build and Deployment
 
-The fragment is packaged as a standard client-side component within the govcon market intelligence collection. It is defined by `fragment.json` and customized via `configuration.json`, allowing the host portal to discover and render it dynamically at runtime.
+The PSC fragment is packaged as a standard component unit containing five core files within its folder path: `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. It relies on host platform tooling to bundle and deploy frontend assets into the marketplace or dashboard environment.
 
 ## How this page connects
 
@@ -119,6 +117,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Authentication token issuance and validation | Handled by the host platform rather than by this unit | [AboutUs PageForm](./aboutus-pageform.mdx) |
-| Backend API routing and database persistence | Owned by external services and the server-side architecture | [Fragments directory](../index.mdx) |
-| Global portal styling rules | Defined in host application stylesheets rather than fragment CSS | [Accounts](./accounts.mdx) |
+| API Authentication and Token Issuance | Handled by the host platform authentication layer rather than this fragment | [Fragments directory](../index.mdx) |
+| Backend API Routing and Business Logic | Owned by the external API provider rather than this frontend bundle | External service documentation |
+| Persistent Database Storage | Maintained in backend data stores outside the scope of client-side scripts | Data Architecture section |

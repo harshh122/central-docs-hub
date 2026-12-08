@@ -2,69 +2,55 @@
 id: "integrations-overview"
 title: "Integrations Overview"
 sidebar_position: 5
-description: "This page explains the integration landscape, REST applications, and communication boundaries across the platform."
+description: "This page explains the integration landscape of the platform, including REST applications, shared SDK packages, and external frontend extensions."
 ---
 
 ## Integration Landscape
 
-The integrations architecture defines how backend modules, client extensions, and shared packages exchange data, execute batch routines, and expose REST APIs across the platform. It provides the connectivity layer that links user-facing custom elements with core business logic, administrative services, and external endpoints. This landscape enables modular components to communicate securely without tightly coupling their underlying codebases.
-
-The integration layer sits between frontend client extensions and backend REST applications, serving as the primary bridge for data exchange and service orchestration. It is utilized by custom elements, site initializers, and administrative utilities to fetch configurations, process background jobs, and synchronize state.
-
-At a glance, the integration mechanisms rely on three primary components: registered headless and custom REST applications that expose domain endpoints, shared SDK and UI service wrappers that standardize HTTP requests, and scheduled batch extensions that handle background synchronization. It deliberately avoids managing low-level network routing or transport-layer encryption, leaving those concerns to the underlying deployment platform and ingress controllers.
+The integrations overview documents how the platform connects its backend services, REST applications, shared SDK packages, and frontend client extensions. It serves as the central map for communication boundaries across the repository, showing how data and requests flow between headless endpoints, administrative backends, and user-facing modules. The integration architecture bridges server-side modules—such as [nl-keycloak](./modules/common/nl-keycloak.mdx), [nl-provisioning](./modules/common/nl-provisioning.mdx), and [nl-business-development](./modules/govcon360/nl-business-development.mdx)—with client-side elements and shared JavaScript packages like `packages/sdk` and `packages/ui`.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph Frontend["Frontend Client Extensions"]
-        CE["Custom Elements & Widgets"]
+    subgraph Frontend["Client Extensions & UI"]
+        CE["Client Extensions"]
+        UI["Packages UI"]
     end
-    subgraph Shared["Shared Packages"]
-        SDK["packages/sdk"]
-        UI["packages/ui"]
+    subgraph SDK["Shared SDK"]
+        SDKPkg["Packages SDK"]
     end
-    subgraph Backend["Backend REST Applications"]
-        REST["REST Endpoints (/o/*, /govcon-client-rest, etc.)"]
+    subgraph Backend["REST Applications & Modules"]
+        RA["REST Applications"]
+        KC["Keycloak & Provisioning"]
     end
-    subgraph External["External Services"]
-        EXT["External APIs & Cron Services"]
-    end
-    CE -->|uses| SDK
-    CE -->|uses| UI
-    SDK -->|fetches| REST
-    UI -->|fetches| REST
-    REST -->|integrates| EXT
+    CE -->|calls SDK| SDKPkg
+    UI -->|fetches data| RA
+    SDKPkg -->|HTTP requests| RA
+    RA -->|syncs with| KC
 ```
 
-1. Frontend client extensions initiate user interactions and render UI components through widgets and custom elements.
-2. Shared packages (`packages/sdk` and `packages/ui`) intercept calls and wrap HTTP fetch operations to communicate with backend services.
-3. Backend REST applications process requests via standardized base URIs and resource controllers.
-4. External services and cron applications synchronize periodic data feeds and external API payloads with the platform.
+1. **Client Extensions & UI**: User-facing modules and custom elements initiate requests through client-side code and shared packages.
+2. **Packages SDK**: Provides centralized utility methods, fetching wrappers, and object service helpers to standardize backend communication.
+3. **REST Applications**: Exposes specific base URIs and endpoints (such as `/govcon-client-rest`, `/nl-keycloak-oidc-rest`, and `/provisioning-rest-services`) to handle business logic and data persistence.
+4. **Keycloak & Provisioning**: Manages identity, access control, and user provisioning across the platform integration boundary.
 
 ## Integration Flows
 
+### SDK and Fetch Integration
+The shared SDK layer (`packages/sdk`) and UI layer (`packages/ui`) interact with core platform services by executing authenticated HTTP requests against headless and custom REST applications. For instance, `packages/sdk/src/ObjectService.js` delegates network operations to `packages/sdk/src/LiferayService.js#liferayFetch`, which executes endpoints such as `/o/object-admin/v1.0/object-definitions` and `/o/headless-admin-user/v1.0/roles/${id}`. Similarly, UI form viewers utilize `packages/ui/src/form/services.js#fetchGovCon` to query backend services using configured base URLs.
+
 ### REST Application Endpoints
-
-Backend modules expose numerous REST applications that provide domain-specific capabilities to the platform. These applications handle tasks ranging from account management and user provisioning to AI chat integration and log management. Each application registers a specific base URI under which its resources are accessible.
-
-For developers interacting with these APIs, requests are typically routed through the helper utilities defined in [nl-govcon-api-helper](./modules/govcon360/nl-govcon-api-helper.mdx) or standardized through the SDK. The integration layer ensures that authentication tokens and session headers accompany outbound requests.
-
-### Batch and Cron Synchronization
-
-Scheduled integrations and batch extensions run asynchronously to maintain data consistency across instances. Units such as `govcon-billing-cron` and various object batch extensions execute periodic tasks by communicating with headless servers and remote data stores. 
-
-These batch processes rely on environment configurations and scheduled triggers to execute data imports without blocking user-facing request threads. When failures occur during batch runs, error logs are routed to the central log management services.
+The backend exposes numerous REST applications that serve external clients and frontend extensions. Key modules such as `nl-keycloak-oidc-rest-impl`, `nl-sso-provisioning-rest-impl`, and `nl-govcon-export-rest-service-impl` register distinct base URIs to handle authorization, data export, and tenant provisioning. These endpoints work alongside client extensions like `govcon-billing-cron` and `govcon360-site-initializer` to execute background synchronization and scheduled operations.
 
 ## Configuration Touchpoints
 
-Integration behavior is controlled through specific configuration parameters, environment variables, and descriptor files. While runtime credentials and environment-specific endpoints are managed by the deployment platform, developers configure local integration touchpoints through standard property files and client extension descriptors.
-
-- `apiBaseUrl`: Defines the target root for REST service requests originating from frontend components and shared UI packages.
-- `oAuthApplicationHeadlessServer`: Configures server-to-server OAuth trust relationships for batch extensions and automated cron jobs.
-- `externalReferenceCode`: Used across object definitions and resource lookups to reliably reference entities without relying on auto-incremented primary keys.
+Integration behavior is governed by environment settings and configuration properties across modules and client extensions. The primary touchpoints include:
+- `apiBaseUrl`: Defines the target root for REST service requests issued by frontend components and UI form services.
+- `p_auth`: Parameter used in legacy JSONWS calls such as `/api/jsonws/group/get-groups` to authenticate requests.
+- `externalReferenceCode` (ERC): Utilized by object services and provisioning modules to resolve definitions, folders, and form schemas.
 
 ## REST API Inventory
-26 JAX-RS applications were found, one per row, with the base path each is served under.
+25 JAX-RS applications were found, one per row, with the base path each is served under.
 | Module | Application | Base URI |
 | :--- | :--- | :--- |
 | `govcon-client-rest-impl` | `GovconClientRestApplication` | `/govcon-client-rest` |
@@ -77,14 +63,13 @@ Integration behavior is controlled through specific configuration parameters, en
 | `nl-govcon-export-rest-service-impl` | `NlGovconExportRestServiceApplication` | `/nl-govcon-export-rest-service` |
 | `nl-govcon-grid-rest-service-impl` | `NlGovconGridRestServiceApplication` | `/nl-govcon-grid-rest-service` |
 | `nl-govcon-notification-rest-impl` | `NlGovconNotificationRestApplication` | `/nl-govcon-notification-rest` |
-| `nl-instance-batch-console` | `NlInstanceBatchApplication` | `/nl-instance-batch` |
 | `nl-keycloak-client-rest-impl` | `NlKeycloakClientRestApplication` | `/nl-keycloak-client-rest` |
+| `nl-keycloak-oidc-core` | `RoleSyncEventApplication` | no base URI in the analysis |
 | `nl-keycloak-oidc-rest-impl` | `NlKeycloakOidcRestApplication` | `/nl-keycloak-oidc-rest` |
 | `nl-keycloak-realm-rest-impl` | `NlKeycloakRealmRestApplication` | `/nl-keycloak-realm-rest` |
 | `nl-keycloak-user-rest-impl` | `NlKeycloakUserRestApplication` | `/nl-keycloak-user-rest` |
 | `nl-kubernetes-ingress-rest-impl` | `NlKubernetesIngressRestApplication` | `/nl-kubernetes-ingress-rest` |
 | `nl-lead-finder-impl` | `NlLeadFinderApplication` | `/nl-lead-finder` |
-| `nl-lead-prospector-configuration-rest-impl` | `NlLeadProspectorConfigurationRestApplication` | `/nl-lead-prospector-configuration-rest` |
 | `nl-marketing-accelerator-impl` | `NlMarcomPageMetadataApplication` | `/nl-marketing-accelerator` |
 | `nl-procurement-notices-impl` | `NlProcurementNoticesApplication` | `/nl-procurement-notices` |
 | `nl-recompetes-impl` | `NlRecompetesApplication` | `/nl-recompetes` |
@@ -101,6 +86,7 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Runtime credentials and API keys | Set per environment by the deployment platform, not in the code | Deployment configuration and secret manager |
-| External third-party API payloads | Chosen at runtime or owned by another service or vendor | External vendor documentation |
-| Ingress routing and TLS termination | Enforced by the platform rather than by this unit | [Infrastructure Overview](./infrastructure-overview.mdx) |
+| External API credentials and OAuth secrets | set per environment by the deployment platform, not in the code | [Authentication Overview](./authentication-overview.mdx) |
+| Network firewall and ingress routing rules | enforced by the platform rather than by this unit | [Infrastructure Overview](./infrastructure-overview.mdx) |
+| Database connection strings and pool sizing | held in data files or the database rather than in code | [Data Architecture](./data-architecture.mdx) |
+| Client extension deployment descriptors | created at build or deploy time | [Client Extensions](./client-extensions/index.mdx) |

@@ -2,116 +2,107 @@
 id: "awards"
 title: "Agency"
 sidebar_position: 10
-description: "The Agency awards user interface fragment provides data grids, account administration controls, and filter management for government contracting intelligence."
+description: "The Agency fragment component renders award intelligence data, handles filter criteria, and communicates with backend grid services and commerce accounts."
 ---
 
 ## What This Unit Does
 
-The Agency awards frontend component provides a specialized interface within the government contracting market intelligence collection for exploring, filtering, and managing agency awards data. Users interact with tabular displays, search criteria selectors, and dynamic filter rows to narrow down complex market intelligence records, while administrative functions allow direct account creation and deletion from within the view.
+The Agency fragment is a frontend component belonging to the `govcon-market-intelligence` collection. It provides users with an interactive interface for exploring government contract awards, managing search filters, and linking award entities directly into commerce accounts. The unit renders inside host pages to present structured market intelligence data, allowing users to execute searches, clear filters, and trigger dynamic layouts based on selected criteria.
 
-The unit exists as a packaged frontend fragment located in `fragments/govcon-market-intelligence/awards`, relying on standard container files including `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. It sits alongside sibling interface components such as [Accounts](./accounts.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), and [Awards-details](./awards-details.mdx) under the [Fragments directory](../index.mdx).
+The fragment exists to bridge the gap between user-driven market intelligence queries and backend service endpoints. It sits within the frontend presentation tier, relying on underlying REST services to fetch recommended filter parameters and perform administrative actions on accounts. Users interact with its controls to refine award data tables and manage account relationships seamlessly.
 
-At a glance, the unit operates through a set of client-side JavaScript functions that manage table reloads, DOM manipulation via jQuery, and asynchronous HTTP communication with backend services. It escapes output strings securely, coordinates radio button layouts, and communicates with commerce and grid REST endpoints to fetch recommended parameters or promote records.
-
-This unit deliberately avoids owning server-side persistence, token issuance, or business validation logic, delegating those responsibilities entirely to headless platform APIs and backend modules.
+The unit works by combining DOM manipulation functions, event handlers, and asynchronous HTTP requests. Its core logic revolves around initializing filter rows, reloading list view tables, escaping attributes for safety, and orchestrating account creation or deletion through remote endpoints. 
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph UI["Agency Awards Fragment"]
-        HTML["index.html"]
-        JS["index.js"]
-        CSS["index.css"]
-    end
-    subgraph Services["Backend Services"]
-        GridSvc["nl-govcon-grid-rest-service"]
-        CommerceAPI["Headless Commerce Admin Account"]
-    end
-    HTML -->|renders view| JS
-    CSS -->|styles view| HTML
-    JS -->|fetches recommended filters| GridSvc
-    JS -->|creates/deletes accounts| CommerceAPI
+  UI["User Interface Controls"] -->|triggers| JS["index.js Script Logic"]
+  JS -->|fetches filters| RS["nl-govcon-grid-rest-service"]
+  JS -->|manages accounts| CA["headless-commerce-admin-account"]
+  JS -->|reloads data| DT["listViewTable"]
 ```
 
-1. `index.html` defines the DOM layout and container elements for the awards grid and filtering controls.
-2. `index.css` applies styling rules specific to the agency awards layout and toggle components.
-3. `index.js` executes event handling, table reloads, string escaping, and API interactions.
-4. `nl-govcon-grid-rest-service` supplies recommended filter configurations via POST requests.
-5. `Headless Commerce Admin Account` handles administrative account persistence via commerce endpoints.
+1. **User Interface Controls**: Users interact with search criteria dropdowns, radio buttons, and filter reset buttons in `index.html`.
+2. **index.js Script Logic**: Functions such as `filterResults`, `clearFilters`, `addAsAccount`, and `deleteAccount` process user input and manage asynchronous communication.
+3. **nl-govcon-grid-rest-service**: Endpoint invoked via POST to retrieve recommended filter parameters (`fetchRecommendedFilters`).
+4. **headless-commerce-admin-account**: Platform API invoked via POST to create commerce accounts (`accounts`).
+5. **listViewTable**: Data table component reloaded via AJAX calls when filter operations occur.
+
+The unit deliberately leaves data persistence, authentication token generation, and server-side business validation to the host platform and backend services, focusing solely on user interface rendering, local event handling, and direct REST interaction.
 
 ## How It Is Built
 
-The internal architecture of the fragment centers on `index.js`, which orchestrates data rendering, user interactions, and lifecycle management for search and filter elements. 
+The fragment is structured around a set of standard component files located in `fragments/govcon-market-intelligence/awards`. These include `fragment.json` for metadata, `configuration.json` for UI settings, `index.html` for markup structure, `index.css` for styling, and `index.js` for client-side behavior.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart LR
-    subgraph Core["Core Script Functions"]
-        Esc["escapeAttr"]
-        GridCtrl["filterResults / resetResults"]
-        Filters["clearFilters / addFilter / updateLayout"]
-        AccountMgr["addAsAccount / deleteAccount"]
-        UIState["selectSearchCriteria / handleRadioChange"]
-    end
-    GridCtrl -->|reloads table| Table["listViewTable"]
-    Filters -->|modifies DOM| DOM["Filter Container Rows"]
-    AccountMgr -->|invokes API| Endpoints["REST Endpoints"]
-    UIState -->|toggles visibility| Toggle["UI Elements"]
+flowchart TD
+  subgraph FragmentFiles["Fragment Files"]
+    HTML["index.html"]
+    CSS["index.css"]
+    CFG["configuration.json"]
+    FJSON["fragment.json"]
+  end
+  subgraph ScriptLogic["Script Logic (index.js)"]
+    Escape["escapeAttr"]
+    Acct["addAsAccount / deleteAccount"]
+    Filter["filterResults / clearFilters / updateLayout"]
+    UI["selectSearchCriteria / handleRadioChange"]
+  end
+  HTML --> ScriptLogic
+  CFG --> FragmentFiles
+  FJSON --> FragmentFiles
 ```
 
-### Core Functions and Responsibilities
+### Script Components and Functions
 
-- `escapeAttr` takes a string parameter `str` and returns a sanitized string with replaced HTML special characters (`&`, `"`, `'`), preventing injection vulnerabilities during rendering inferred from the name and implementation.
-- `deleteAccount` accepts an `accountId`, triggers a removal confirmation prompt (`window.confirmBeforeRemoval`), and performs an asynchronous DELETE request against a dynamic URL.
-- `addAsAccount` takes an `element` parameter, parses integer values, and executes a POST request to create new commercial accounts via the platform headless API.
-- `filterResults` and `resetResults` both trigger data reloads on the underlying `listViewTable` instance to update displayed records.
-- `clearFilters` queries the DOM for filter container rows and resets criteria values using helper functions.
-- `getRequestKeyName` maps requested field names using an internal lookup dictionary.
-- `selectSearchCriteria` updates toggle button text selectors using jQuery elements.
-- `handleRadioChange` hides update and delete filter buttons and updates the layout state.
-- `updateLayout` manages filter JSON payloads, toggles button visibility, and refreshes filter row elements in the DOM.
+- `escapeAttr`: Takes a string parameter `str` and sanitizes special characters (`&`, `"`, `'`) to prevent injection vulnerabilities during DOM updates.
+- `addAsAccount`: An asynchronous function that accepts an `element` parameter, parses identifiers, and sends a `POST` request to the platform commerce administration endpoint.
+- `deleteAccount`: An asynchronous function taking an `accountId`, prompting the user via `window.confirmBeforeRemoval`, and executing a `DELETE` request in a `try/catch` block.
+- `filterResults` and `resetResults`: Functions that trigger `listViewTable.ajax.reload()` to refresh tabular award data.
+- `clearFilters`: Locates the container element `agency-filter-container-rows`, queries filter rows, resets inputs using `addFilter`, and clears active selections.
+- `selectSearchCriteria` and `handleRadioChange`: DOM helper functions that update toggle button text and control the visibility of update and delete filter action buttons.
+- `updateLayout`: Manages filter JSON application, toggling button visibility and iterating over filter rows.
 
 ## When It Runs
+
+The fragment initializes when loaded into a host page supporting the `govcon-market-intelligence` collection. Its script functions execute in response to direct user interactions, such as clicking filter buttons, submitting award data as accounts, or confirming account deletions.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant User as User / Browser
-    participant JS as index.js
-    participant GridSvc as nl-govcon-grid-rest-service
-    participant CommerceAPI as Headless Commerce Admin Account
-
-    User->>JS: Interacts with filters or table
-    JS->>GridSvc: POST fetchRecommendedFilters
-    GridSvc-->>JS: Returns recommended filter criteria
-    User->>JS: Triggers account creation
-    JS->>CommerceAPI: POST accounts
-    CommerceAPI-->>JS: Account created response
-    User->>JS: Triggers account removal
-    JS->>JS: window.confirmBeforeRemoval()
-    JS-->>User: Deletion completed
+  participant User as User
+  participant UI as Fragment DOM
+  participant JS as index.js
+  participant Svc as Backend REST Service
+  User->>UI: Click filter or account action
+  UI->>JS: Invoke handler (e.g. addAsAccount / filterResults)
+  JS->>Svc: Send fetch request (POST / DELETE)
+  Svc-->>JS: Return response data
+  JS-->>UI: Reload table or update layout
 ```
 
-1. The user initiates a filter or search action, prompting `index.js` to communicate with backend services.
-2. The script executes a POST request to `${window.location.origin}/o/nl-govcon-grid-rest-service/v1.0/fetchRecommendedFilters` to retrieve appropriate filter parameters.
-3. When account promotion is requested, `addAsAccount` sends a POST payload to `${window.location.origin}/o/headless-commerce-admin-account/v1.0/accounts`.
-4. When account removal is requested, `deleteAccount` confirms the action with the user and issues a DELETE request to the dynamic endpoint.
+1. **User**: Initiates an action on the fragment interface, such as filtering award data or adding an entity as an account.
+2. **Fragment DOM**: Captures the event and forwards execution to the corresponding script function in `index.js`.
+3. **index.js**: Executes validation, string escaping, or asynchronous `fetch` calls against configured REST endpoints.
+4. **Backend REST Service**: Processes the payload or parameters and returns the operation result.
+5. **Fragment DOM**: Reloads the list view table or updates button visibility based on the response.
 
 ## Dependencies and Data
 
-The fragment relies on external REST endpoints and platform services to function. Communication with the grid intelligence service is routed through [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx).
+The fragment communicates with external endpoints and relies on backend services to populate filter options and manage commerce records. 
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| `nl-govcon-grid-rest-service` | Fetches recommended filter options for the agency awards grid view | POST `${window.location.origin}/o/nl-govcon-grid-rest-service/v1.0/fetchRecommendedFilters?p_auth=${Liferay.authToken}` | [nl-govcon-grid-net-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
-| Dynamic Endpoint | Deletes existing account records upon user confirmation | DELETE (dynamic) | endpoint built at runtime |
-| Headless Commerce Admin Account | Creates new merchant or administrative accounts from selected agency entities | POST `${window.location.origin}/o/headless-commerce-admin-account/v1.0/accounts?p_auth=${Liferay.authToken}` | headless-commerce-admin-account |
+| `nl-govcon-grid-rest-service` | Fetches recommended filter options for the awards grid. | POST `/o/nl-govcon-grid-rest-service/v1.0/fetchRecommendedFilters` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| Dynamic Endpoint | Deletes an existing account record based on runtime parameters. | DELETE (dynamic) | endpoint built at runtime |
+| Commerce Admin Account API | Creates new commerce accounts from award entities. | POST `/o/headless-commerce-admin-account/v1.0/accounts` | `headless-commerce-admin-account` |
 
-The fragment also maintains navigation and contextual relationships with several sibling components within the same collection, including [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), and [Awards-details](./awards-details.mdx).
+The unit also interacts with sibling fragments within the collection, including [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Awards-details](./awards-details.mdx), and [Become Affiliate Form](./become-affiliate-form.mdx).
 
 ## Build and Deployment
 
-The unit is packaged as a standard Liferay frontend fragment bundle containing HTML markup, cascading style sheets, configuration metadata in `configuration.json` and `fragment.json`, and client-side logic in `index.js`. It deploys directly into the portal frontend repository structure and executes within the browser runtime under authenticated sessions authenticated via `Liferay.authToken`.
+The unit is packaged as a standard Liferay fragment component directory (`fragments/govcon-market-intelligence/awards`) containing `fragment.json`, `configuration.json`, `index.html`, `index.css`, and `index.js`. It is deployed as part of the fragment collection and rendered dynamically within page layouts managed by the platform.
 
 ## How this page connects
 
@@ -153,6 +144,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Authentication tokens and session lifecycle | set per environment by the deployment platform, not in the code | nl-keycloak |
-| Server-side grid data processing | handled by a different module | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
-| Commerce account entity schema | held in data files or the database rather than in code | Data Architecture section |
+| Authentication tokens (`Liferay.authToken`) | Set per environment by the deployment platform, not in the code | Platform session configuration |
+| Table initialization logic (`listViewTable`) | Handled by external grid libraries loaded in the host page | [Fragments directory](../index.mdx) |

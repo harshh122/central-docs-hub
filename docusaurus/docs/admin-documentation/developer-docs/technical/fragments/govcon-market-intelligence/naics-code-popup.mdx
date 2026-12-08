@@ -2,89 +2,105 @@
 id: "naics-code-popup"
 title: "Naics Code Popup"
 sidebar_position: 41
-description: "The Naics Code Popup fragment renders hierarchical industry classification data and handles modal interactions within market intelligence pages."
+description: "The Naics Code Popup fragment renders hierarchical NAICS classification trees and fetches hierarchy data for government contract market intelligence."
 ---
 
 ## What This Unit Does
 
-The Naics Code Popup is a user interface component within the `govcon-market-intelligence` collection that displays hierarchical North American Industry Classification System (NAICS) data. From the user's point of view, clicking a classification code triggers a modal dialog that fetches, organizes, and presents the industry hierarchy tree alongside details and fallback error states. The unit exists to give market intelligence analysts immediate insight into industry taxonomy groupings directly from entity and solicitation views, integrating cleanly with the broader host application framework.
+The Naics Code Popup is a user interface component within the `govcon-market-intelligence` collection that renders detailed NAICS (North American Industry Classification System) code hierarchies inside modal dialogs. From the user's point of view, clicking a classification code opens a structured tree view displaying ancestor codes, the currently selected NAICS entry, and child nodes, allowing analysts to inspect industry classifications visually.
 
-At a glance, the unit works by invoking modal initialization routines, querying a remote classification endpoint with authentication headers, parsing JSON response payloads, and building recursive Document Object Model (DOM) node trees. It relies on standard browser fetch interfaces and error card generators when requests fail or yield empty sets. It deliberately leaves authentication token provisioning, routing, and global layout management to the host application runtime rather than managing sessions locally.
+It exists to provide contextual classification details within market intelligence workflows, helping users understand industry categories and relationships. It sits in the frontend component layer of the application, relying on authentication tokens to retrieve classification trees and rendering them dynamically into DOM containers.
+
+The unit works by orchestrating modal visibility, calling an external hierarchy API endpoint via an asynchronous fetch wrapper, building hierarchical DOM nodes recursively, and handling error states with interactive retry buttons. It deliberately leaves authentication token issuance, styling definitions beyond base layout, and global routing to the host application and platform services.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    User["User Interaction"] -->|clicks code| ModalFn["classificationNaicsinfoModalFn"]
-    ModalFn -->|hides modals| Hide["hideAllModals"]
-    ModalFn -->|calls API| FetchFn["getNaicsHierarchy"]
-    FetchFn -->|gets token| Token["window.getAccessToken"]
-    FetchFn -->|GET request| Endpoint["/api/misc/v1/naics/hierarchy"]
-    Endpoint -->|parses JSON| TreeBuilder["buildNaicsHierarchyTree"]
-    TreeBuilder -->|builds nodes| NodeHtml["buildNodeHtml"]
-    TreeBuilder -->|builds children| Children["buildChildren"]
-    FetchFn -.->|on error| ErrorCard["showNaicsPopupErrorCard"]
+    subgraph UI["DOM & User Interaction"]
+        Modal["classificationNaicsinfoModalFn"]
+        TreeBuilder["buildNaicsHierarchyTree"]
+        ErrorCard["showNaicsPopupErrorCard"]
+    end
+    subgraph Net["Network & Auth"]
+        Auth["window.getAccessToken"]
+        Fetch["getNaicsHierarchy"]
+    end
+    Modal -->|calls| Fetch
+    Fetch -->|requests token| Auth
+    Fetch -->|parses JSON| TreeBuilder
+    Fetch -.->|catches error| ErrorCard
 ```
 
-1. The user interacts with a classification code element, triggering `classificationNaicsinfoModalFn` with the target element dataset.
-2. Active modals are hidden before `getNaicsHierarchy` requests classification records using an access token fetched from the global window context.
-3. The response JSON is handed off to `buildNaicsHierarchyTree`, which iterates through ancestors and children using helper functions `buildNodeHtml` and `buildChildren` to render the tree.
-4. If network or data parsing errors occur, `showNaicsPopupErrorCard` renders an error card with a retry handler linked to `onTryAgain`.
+The diagram above illustrates the high-level flow of the fragment: modal activation triggers a network request authenticated via the window context, which either populates the tree builder or hands off control to the error card handler.
 
 ## How It Is Built
 
-The unit is structured around a core set of asynchronous JavaScript functions located in `fragments/govcon-market-intelligence/naics-code-popup/index.js`, alongside supporting styling and markup files in the same folder (`configuration.json`, `fragment.json`, `index.css`, `index.html`). 
+The fragment is structured around a set of modular JavaScript functions located in `fragments/govcon-market-intelligence/naics-code-popup/index.js`, supported by configuration files, templates, and styles within the fragment directory.
 
-### Core Functions and Responsibilities
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph Functions["Fragment Functions"]
+        Entry["classificationNaicsinfoModalFn"]
+        API["getNaicsHierarchy"]
+        Tree["buildNaicsHierarchyTree"]
+        Nodes["buildNodeHtml & buildChildren"]
+        Err["showNaicsPopupErrorCard"]
+    end
+    Entry -->|invokes| API
+    API -->|returns data| Tree
+    Tree -->|calls| Nodes
+    API -.->|failure| Err
+    Err -->|on retry| Entry
+```
 
-- **`classificationNaicsinfoModalFn(element)`**: Serves as the primary entry point, hiding existing dialogs, calling `getNaicsHierarchy` with the dataset code, and passing valid responses to `buildNaicsHierarchyTree` or displaying an error card when data is absent.
-- **`getNaicsHierarchy(naicsCode)`**: Asynchronously fetches classification hierarchy details from `${apiBaseUrl}/api/misc/v1/naics/hierarchy?page=0&limit=10&naicsCode=${naicsCode}` using `window.getAccessToken()` for authorization headers, parsing the JSON or catching exceptions to trigger error handling.
-- **`buildNaicsHierarchyTree(responseData)`**: Queries the DOM container `#naicsPopUpHierarchy .NaicsInfoTree`, sorts ancestors, and generates hierarchical markup using helper builders.
-- **`buildNodeHtml(code, description, level, innerHtml, isLeaf, isCurrent)`**: Returns an HTML template string representing an individual node container with appropriate active classes.
-- **`buildChildren(nodes)`**: Maps over node arrays and joins their serialized HTML representations.
-- **`showNaicsPopupErrorCard(...)`**: Configures and injects fallback error cards into designated container IDs, attaching retry event listeners.
-- **`onTryAgain()`**: Wraps retry execution by re-invoking `window.classificationNaicsinfoModalFn(element)`.
+### Main Functions and Components
+
+- **`classificationNaicsinfoModalFn`**: Asynchronous function taking an `element` parameter. It hides all existing modals, retrieves dataset codes, calls `getNaicsHierarchy`, and triggers `buildNaicsHierarchyTree` or `showNaicsPopupErrorCard` depending on the presence of data.
+- **`getNaicsHierarchy`**: Asynchronous function taking a `naicsCode` parameter. It obtains an access token via `window.getAccessToken`, executes a `fetch` request against the hierarchical API endpoint, parses the response, and handles network or parsing exceptions using `console.error` and `showNaicsPopupErrorCard`.
+- **`buildNaicsHierarchyTree`**: Processes the response data, sorts ancestors, and generates HTML structures for tree nodes using helper functions before updating the document DOM.
+- **`buildNodeHtml`**: Pure utility function taking `code`, `description`, `level`, `innerHtml`, `isLeaf`, and `isCurrent` to produce template markup for individual tree nodes.
+- **`buildChildren`**: Maps over child node arrays to generate combined inner HTML strings.
+- **`showNaicsPopupErrorCard`**: Configures and injects error notification cards into designated containers with customizable titles, messages, and retry event listeners.
+- **`onTryAgain`**: Callback function that re-invokes `window.classificationNaicsinfoModalFn` when a user clicks the retry button on an error card.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant User as User
-    participant Modal as Modal Fn
-    participant API as getNaicsHierarchy
-    participant DOM as DOM Tree Builder
+participant User as User / Host Page
+participant Modal as classificationNaicsinfoModalFn
+participant API as getNaicsHierarchy
+participant Token as window.getAccessToken
+participant DOM as buildNaicsHierarchyTree
 
-    User->>Modal: Click classification code element
-    Modal->>API: getNaicsHierarchy(code)
-    API->>API: window.getAccessToken()
-    API->>API: fetch(${apiBaseUrl}/api/misc/v1/naics/hierarchy)
-    alt Successful Response
-        API-->>Modal: JSON response data
-        Modal->>DOM: buildNaicsHierarchyTree(responseData)
-        DOM-->>User: Rendered hierarchy tree
-    else Error or Empty Data
-        API-->>Modal: Catch exception / empty set
-        Modal->>DOM: showNaicsPopupErrorCard()
-        DOM-->>User: Rendered error card with retry
-    end
+User->>Modal: Click classification code element
+Modal->>Modal: hideAllModals()
+Modal->>API: getNaicsHierarchy(element.dataset.code)
+API->>Token: window.getAccessToken()
+Token-->>API: returns bearer token
+API->>API: fetch(${apiBaseUrl}/api/misc/v1/naics/hierarchy)
+API-->>Modal: returns responseData
+Modal->>DOM: buildNaicsHierarchyTree(responseData)
+DOM-->>User: renders interactive tree in modal
 ```
 
-The sequence begins when a user initiates a view action on a classification code. The modal runner fetches security tokens and queries the backend endpoint. Upon receiving data, the DOM builder constructs the tree view. If an error or empty payload is encountered, the error card handler displays a fallback interface allowing the user to retry via `onTryAgain`.
+The sequence diagram above outlines the runtime lifecycle from user interaction to DOM rendering. When a classification element is clicked, modals reset, an access token is acquired, hierarchy data is fetched from the backend, and the tree structure is rendered into the target container.
 
 ## Dependencies and Data
 
-The unit depends on external REST endpoints for fetching industry hierarchies and relies on global window functions provided by the host environment.
+The fragment interacts with external endpoints and relies on browser globals for authentication and modal management.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| NAICS Hierarchy API | Fetches industry classification tree nodes and metadata | `GET ${apiBaseUrl}/api/misc/v1/naics/hierarchy?page=0&limit=10&naicsCode=${naicsCode}` | external service |
-| Window Context | Provides access tokens and modal management callbacks | `window.getAccessToken`, `window.classificationNaicsinfoModalFn` | host environment |
+| NAICS Hierarchy API | Fetches the tree structure and metadata for a given classification code | GET `${apiBaseUrl}/api/misc/v1/naics/hierarchy?page=0&limit=10&naicsCode=${naicsCode}` | external service |
 
-The component also maintains sibling relationships with other market intelligence views such as [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), and [Agency (Awards)](./awards.mdx). It shares design patterns with the common fragment [Naics Code Popup (common-fragment)](../common-fragment/naics-code-popup.mdx), and links back to the [Fragments directory](../index.mdx).
+The unit also relies on host environment functions including `window.getAccessToken`, `window.classificationNaicsinfoModalFn`, and `hideAllModals`.
 
 ## Build and Deployment
 
-The fragment is packaged as a standard frontend component containing configuration metadata (`fragment.json`, `configuration.json`), styling (`index.css`), markup (`index.html`), and client-side logic (`index.js`). It is bundled and deployed via the platform's client extension pipeline.
+The fragment is packaged as part of the `govcon-market-intelligence` collection within the fragments directory. It is structured around five core files: `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. It is deployed as a dynamic frontend component loaded by the host platform.
 
 ## How this page connects
 
@@ -122,5 +138,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| API Gateway routing and authentication validation | Handled by the backend platform and API gateway rather than client-side fragment code | [Naics Code Popup (common-fragment)](../common-fragment/naics-code-popup.mdx) |
-| Styling variables and theme tokens | Defined in shared global design stylesheets rather than local fragment CSS | `index.css` |
+| Authentication token generation | Issued by the identity provider runtime rather than in code | [AboutUs PageForm](./aboutus-pageform.mdx) |
+| Backend hierarchy service implementation | Owned by the external API service rather than this frontend unit | [Fragments directory](../index.mdx) |

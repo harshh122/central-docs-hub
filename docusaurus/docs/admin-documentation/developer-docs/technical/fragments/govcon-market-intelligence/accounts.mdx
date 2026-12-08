@@ -2,76 +2,82 @@
 id: "accounts"
 title: "Accounts"
 sidebar_position: 3
-description: "This page explains the Accounts frontend component under the govcon-market-intelligence collection, its structure, API calls, and table rendering."
+description: "The Accounts fragment renders account lists within the market intelligence collection using dynamic data tables and REST endpoints."
 ---
 
 ## What This Unit Does
 
-The Accounts unit is a client-side fragment component housed within the `govcon-market-intelligence` collection. From the user's point of view, it provides a dedicated interface to view, search, paginate, and remove account records inside a tabular layout. Users can inspect account information, trigger row-level deletions, and interact with custom search and pagination controls that wrap around a dynamic data grid.
+The Accounts fragment is a user interface component belonging to the govcon-market-intelligence collection. It provides users with a comprehensive view of account records, enabling them to inspect account lists, search and paginate through records, view detailed item metadata, and remove entries when necessary. 
 
-This unit exists to surface market intelligence account data directly within pages that render the `govcon-market-intelligence` collection. It relies on standard browser fetch capabilities to communicate with dynamic endpoints, leaving backend persistence, authentication, and routing to the host application and platform infrastructure.
+This unit exists to display and manage market intelligence account data within the broader portal experience. It sits on the frontend presentation layer, fetching account datasets asynchronously and rendering them inside an interactive tabular interface for business users.
 
-The unit is structured around an HTML template, a Cascading Style Sheet file, a component descriptor, configuration settings, and a core JavaScript bundle (`fragments/govcon-market-intelligence/accounts/index.js`). At a glance, it operates by fetching account records via HTTP GET requests, populating a table via client-side grid libraries, and attaching custom event handlers for search, jump-to navigation, and record deletion.
+The unit operates by fetching records through dynamic REST API endpoints, initializing and managing a client-side data table library, and attaching event listeners for search inputs, page jumps, row rendering, and record deletion. It relies entirely on runtime-configured endpoints and does not manage its own persistent database storage or server-side routing logic.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    UI["index.html & UI controls"] -->|initializes| JS["index.js (Accounts Script)"]
-    JS -->|fetches data| API["Dynamic API Endpoint"]
-    JS -->|renders rows| DT["DataTable Instance"]
-    DT -->|attaches handlers| EV["Delete & Search Handlers"]
+  UI["User Interface (HTML / CSS)"] -->|loads script| JS["JavaScript Controller (index.js)"]
+  JS -->|fetches data| API["Dynamic API Endpoint"]
+  JS -->|populates| DT["DataTable Component"]
+  DT -->|renders rows| UI
 ```
 
-The diagram above illustrates how the HTML presentation layer initializes the core JavaScript logic, which subsequently retrieves data from dynamic API endpoints, feeds a table rendering engine, and binds interactive event handlers to user controls.
+1. The User Interface (`index.html` and `index.css`) loads the primary script when the page is accessed.
+2. The JavaScript Controller (`index.js`) issues asynchronous requests to the dynamic API endpoint.
+3. Retrieved account payloads are passed into the DataTable initialization routines.
+4. The DataTable component updates the Document Object Model with rendered rows, pagination, and interactive controls.
 
 ## How It Is Built
 
-The implementation code is located in `fragments/govcon-market-intelligence/accounts`, accompanied by `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. The JavaScript source defines several key functions that manage data retrieval, table lifecycle events, and custom user interface controls.
+The fragment is structured around a central JavaScript controller located at `fragments/govcon-market-intelligence/accounts/index.js`, accompanied by markup, styling, configuration, and descriptor assets. The folder contains five primary files: `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`.
 
-### Core Functions and Responsibilities
+### Main Functions and Components
 
-- `fetchAccounts`: Issues HTTP GET requests to the dynamic `apiUrl` to retrieve account datasets, handling response parsing and error catches.
-- `populateDataTable`: Destroys existing table instances if active, initializes a responsive data grid via `$('#accountsTable').DataTable()`, manages loader visibility, and handles error states using notification libraries.
-- `render`: Implements custom column renderers for table cells, producing markup for delete buttons, account detail links, and tag lists.
-- `initComplete`: Executes once the data grid finishes initialization, hiding loading overlays and invoking `initializeCustomControls`, `initJumpTo`, `updateCustomInfo`, and `attachDeleteHandlers`.
-- `drawCallback`: Runs whenever the table is redrawn, adjusting column widths, updating pagination info texts, and re-attaching delete handlers.
-- `initJumpTo`: Sets up pagination jump-to inputs and click triggers within the `.jump-to-wrapper` container.
-- `initializeCustomControls`: Binds keyup, change, and click event listeners to search inputs, length selectors, and pagination controls.
+- `fetchAccounts`: Issues an HTTP GET request to the dynamic API endpoint to retrieve account records, handling response parsing and error catches.
+- `populateDataTable`: Accepts account arrays, destroys existing table instances on `#accountsTable`, initializes a responsive DataTable with a page length of 20, and manages loading spinners or toastr error notifications on failure.
+- `initComplete`: Executes once the table initialization finishes, removing loader elements and triggering custom control setups, jump navigation, info updates, and delete handlers.
+- `drawCallback`: Adjusts column widths, extracts page metadata, updates the table info text container, and re-attaches delete handlers and custom pagination controls on every table redraw.
+- `initializeCustomControls`: Binds event listeners to search inputs, length selectors, and pagination buttons (`#accountsTable_previous` and `#accountsTable_next`) to keep custom UI elements synchronized with the DataTable state.
+- `initJumpTo`: Configures the jump-to-page input field and go button inside `.jump-to-wrapper` to allow direct page navigation.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant User as Browser User
-    participant HTML as index.html
-    participant JS as index.js
-    participant API as API Endpoint
-    
-    User->>HTML: Loads page containing fragment
-    HTML->>JS: Executes index.js lifecycle
-    JS->>API: fetchAccounts() / GET apiUrl
-    API-->>JS: Returns account records
-    JS->>HTML: populateDataTable() renders grid
-    HTML-->>User: Displays interactive account table
+  participant UI as User Interface
+  participant JS as index.js
+  participant API as Dynamic Endpoint
+  participant DT as DataTable
+
+  UI->>JS: Fragment mounts and executes
+  JS->>API: GET accounts data
+  API-->>JS: Returns account records
+  JS->>DT: populateDataTable(accounts)
+  DT-->>UI: Renders table rows and triggers initComplete
 ```
 
-The sequence above details the runtime lifecycle of the Accounts component. When a user opens a host page containing the fragment, the script initializes, requests account data from the runtime endpoint, populates the tabular view upon successful retrieval, and presents the interactive grid to the user.
+1. The User Interface mounts the fragment, triggering the execution of `index.js`.
+2. The script calls `fetchAccounts` to request data from the dynamic API endpoint.
+3. The endpoint returns the account dataset back to the controller script.
+4. The controller invokes `populateDataTable`, supplying the account records to initialize the interactive table view.
+5. The DataTable renders the rows into the DOM and executes `initComplete` to finalize custom UI controls and handlers.
 
 ## Dependencies and Data
 
-The unit interacts with backend endpoints dynamically built at runtime. The table below outlines these interactions based on the code configuration.
+The unit communicates with backend services exclusively through dynamic API calls defined in its configuration. It does not maintain direct dependencies on sibling frontend modules, but resides alongside other components in the [Fragments directory](../index.mdx).
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| `apiUrl` | Retrieves the list of accounts to populate the data grid | GET `apiUrl` | endpoint built at runtime |
-| `apiUrl` | Deletes a specific account record when triggered by the user | DELETE `apiUrl` | endpoint built at runtime |
+| Dynamic API | Retrieves account records for display | GET / apiUrl | endpoint built at runtime |
+| Dynamic API | Deletes selected account entries | DELETE / apiUrl | endpoint built at runtime |
+| Dynamic API | Fetches filtered account subsets | GET / apiUrl | endpoint built at runtime |
 
-Beyond direct endpoint calls, the fragment relies on DOM manipulation libraries and styling sheets defined within its folder structure (`index.css`, `index.html`, `configuration.json`, and `fragment.json`). It also shares navigational context with sibling components in the same collection, such as [AboutUs PageForm](./aboutus-pageform.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), [Awards-details](./awards-details.mdx), and [Become Affiliate Form](./become-affiliate-form.mdx).
+The fragment also interacts with third-party client libraries for table manipulation (`datatables.net`) and notification feedback (`toastr`), operating within the host portal's runtime environment.
 
 ## Build and Deployment
 
-The Accounts unit is packaged as a client-side fragment component within the `govcon-market-intelligence` collection under the `Fragments directory` ([Fragments directory](../index.mdx)). It is built using standard frontend asset files and is governed by its `fragment.json` and `configuration.json` descriptors.
+The unit is packaged as a frontend fragment using standard descriptor and configuration files (`fragment.json` and `configuration.json`). It is bundled and deployed through the platform's fragment management tooling into the target portal workspace.
 
 ## How this page connects
 
@@ -107,6 +113,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Backend endpoint implementation | handled by a different module | [Fragments directory](../index.mdx) |
-| Environment-specific API base URLs | set per environment by the deployment platform | deployment configuration |
-| Authentication tokens and session validation | enforced by the platform rather than by this unit | platform security configuration |
+| Endpoint Routing and Security | Set per environment by the deployment platform, not in the code | The deployment configuration or [Fragments directory](../index.mdx) |
+| Server-Side Database Schema | Held in data files or the database rather than in code | Data Architecture section |
+| Portal Navigation and Layout | Enforced by the platform rather than by this unit | Sibling components such as [AboutUs PageForm](./aboutus-pageform.mdx) or [Agency Details](./agency-details.mdx) |

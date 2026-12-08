@@ -7,9 +7,7 @@ description: "Retrieve year-wise total obligation for a parent award PIID."
 
 Back to [Method Overview](./get-overview.mdx) | [API Overview](../../award-apis-overview.mdx)
 
-## Endpoints
-
-### GET `/api/award/v1/yearly-obligation-by-parent`
+## GET `/api/award/v1/yearly-obligation-by-parent`
 
 Get year-wise total obligation for a parent award PIID i.e. contract_number.
 
@@ -18,30 +16,50 @@ Get year-wise total obligation for a parent award PIID i.e. contract_number.
 | **Authentication** | Required |
 | **Response Schema** | `DataList` |
 
-#### Query Parameters
+### Parameters
 
-| Parameter | Type | Required | Description |
-| :--- | :--- | :--- | :--- |
-| `parent_award_pi_id` | `string` | **Yes** | Parent Award PIID |
-| `page` | `integer(int32)` | No | Page number |
-| `limit` | `integer(int32)` | No | Results per page |
+| Name | Location | Type | Required | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `parent_award_pi_id` | query | string | **Yes** | Parent Award PIID |
+| `page` | query | integer(int32) | No | Page number for pagination |
+| `limit` | query | integer(int32) | No | Number of records per page |
 
-#### Response Example
+### Request Example
+
+```http
+GET /api/award/v1/yearly-obligation-by-parent?parent_award_pi_id=CONT12345&page=1&limit=10 HTTP/1.1
+Host: nl-govcon-agency-api-qa-internal.nlproducts.net
+Authorization: Bearer <token>
+```
+
+### Response Example
 
 ```json
 {
-  "success": true,
-  "status": 200,
-  "message": "Success",
+  "status": "success",
   "data": [
     {
-      "fiscal_year": 2023,
-      "total_obligation": 1250000.00
+      "fiscal_year": "2023",
+      "total_obligation": 1500000.00
     },
     {
-      "fiscal_year": 2024,
-      "total_obligation": 750000.50
+      "fiscal_year": "2024",
+      "total_obligation": 2300000.50
     }
-  ]
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 10,
+    "total_records": 2
+  }
 }
 ```
+
+### Error Codes
+
+| Status Code | Description |
+| :--- | :--- |
+| `400 Bad Request` | Missing or invalid `parent_award_pi_id` query parameter. |
+| `401 Unauthorized` | Missing or expired authentication token. |
+| `404 Not Found` | The specified parent award PIID could not be found. |
+| `500 Internal Server Error` | An unexpected error occurred while calculating yearly obligations. |

@@ -1,153 +1,121 @@
 ---
 id: "nl-log-management"
 title: "nl-log-management"
-sidebar_position: 9
-description: "The nl-log-management module provides administrative log viewing, streaming previews, and file downloads within the platform."
+sidebar_position: 8
+description: "The nl-log-management module provides backend log file inspection, streaming, and frontend terminal rendering capabilities."
 ---
 
 ## What This Module Does
 
-The `nl-log-management` module provides administrative log viewing, streaming previews, and file downloads within the platform. It offers platform operators a dedicated interface to browse log files, tail active log output, inspect historical log files by date, and download individual or zipped ranges of log files directly from the hosting environment.
+The `nl-log-management` module provides administrative log file inspection, searching, streaming, and download capabilities. It exposes a management interface that allows authorized administrators to view platform logs in real time, filter log streams by severity level or text pattern, and export individual log files or compressed archives spanning a date range.
 
-The module sits within the platform's common utility and administrative boundary, serving administrators and omni-role operators who require diagnostic insight into platform runtime behavior. It integrates with the host container's administrative panel app framework to expose its user interface.
+The module exists as a common administrative utility that plugs into the platform panel app registry. It serves system administrators and operators who need to diagnose runtime issues without directly accessing host file systems. It sits alongside other operational utilities in the common modules directory.
 
-The module works by combining server-side resource commands and utility classes with a rich client-side terminal interface. Server-side classes such as `LogManagementPortlet` and resource commands handle security authorization and file streaming, while client-side scripts manage terminal rendering via ANSI colorization, log fetching, auto-refresh intervals, and UI controls.
+At a glance, the module operates through two distinct layers. On the backend, a set of Java classes (`LogManagementPortlet`, resource commands, and utility helpers) validates user roles against configuration definitions, locates log files on disk, and streams file content or chunked previews over HTTP. On the frontend, a collection of JavaScript modules (`terminal-manager.js`, `log-renderer.js`, `ansi-colorizer.js`, and `log-fetcher.js`) initializes an in-browser terminal emulator, polls for log chunks, parses ANSI escape sequences and log levels, and handles user controls.
 
-This module deliberately does not perform log aggregation across external clusters or ship logs to external telemetry backends; those concerns are handled by infrastructure-level log shipping agents outside this unit.
-
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-    UI[Frontend Client Scripts] -->|fetches streams| RC[Resource Commands]
-    RC -->|reads configuration| CFG[LogManagementConfiguration]
-    RC -->|checks access via| CHK[LogManagementAccessChecker]
-    RC -->|reads log files via| UTIL[LogsUtil]
-    UTIL -->|accesses file system| FS[("Log Storage")]
-```
-
-* Frontend Client Scripts make asynchronous HTTP requests to retrieve log content and preview streams.
-* Resource Commands (`LogDownloadMVCResourceCommand`, `LogRangeDownloadMVCResourceCommand`) intercept incoming requests and validate permissions.
-* `LogManagementConfiguration` supplies directory paths, chunk sizes, and TTL caching options.
-* `LogManagementAccessChecker` and `RoleUtil` verify whether the requesting user holds administrative roles.
-* `LogsUtil` performs file system operations such as tailing, searching, and zipping log files.
-
-## How It Works
-
-The internal structure of `nl-log-management` is split between Java backend services that manage security and file I/O, and modular client-side JavaScript files that handle terminal rendering and polling loops. 
+This module does not handle identity authentication or user credential management directly; it relies instead on host platform role checks via `LogManagementAccessChecker` and `RoleUtil`.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart LR
-    subgraph Backend["Backend Components"]
-        P[LogManagementPortlet]
-        RC1[LogDownloadMVCResourceCommand]
-        RC2[LogRangeDownloadMVCResourceCommand]
-        AC[LogManagementAccessChecker]
-        U[LogsUtil]
+    subgraph Frontend["Frontend Client (Xterm & JS)"]
+        UI["ui-controls.js"]
+        Fetch["log-fetcher.js"]
+        Rend["log-renderer.js"]
+        Term["terminal-manager.js"]
+        Color["ansi-colorizer.js"]
     end
-
-    subgraph Frontend["Frontend Scripts"]
-        M[main.js]
-        F[log-fetcher.js]
-        R[log-renderer.js]
-        T[terminal-manager.js]
+    subgraph Backend["Backend Services (Java)"]
+        Portlet["LogManagementPortlet"]
+        Cmd["LogDownloadMVCResourceCommand"]
+        Util["LogsUtil"]
+        Access["LogManagementAccessChecker"]
     end
-
-    P -->|injects| AC
-    RC1 -->|injects| AC
-    RC2 -->|injects| AC
-    RC1 -->|uses| U
-    RC2 -->|uses| U
+    Fetch -->|GET request| Cmd
+    Cmd -->|uses| Util
+    Cmd -->|validates via| Access
 ```
 
-### Backend Components
+The diagram above illustrates the separation between the frontend browser scripts and the backend Java resource handlers. The frontend components coordinate fetching and rendering, while the backend components enforce access policies and read log files from the host disk.
 
-* `LogManagementPortlet`: Extends `MVCPortlet` to render the primary administrative UI view, injecting services such as `LogManagementAccessChecker` and `ConfigurationProvider`.
-* `LogDownloadMVCResourceCommand`: Implements `MVCResourceCommand` to serve single log file downloads and live streaming previews using offset tracking and chunk sizing.
-* `LogRangeDownloadMVCResourceCommand`: Implements `MVCResourceCommand` to stream zipped archives of log files across specified date ranges.
-* `LogManagementAccessChecker`: Verifies user permissions against configured role names via `RoleLocalService` and `UserLocalService`.
-* `LogsUtil`: Provides core file system helper methods, including `findTailStart`, `listLogFiles`, `writeFromOffsetTo`, and `writeTailTo`.
+## How It Works
 
-### Frontend Components
+The backend of the module is structured around Apache Felix component declarations and Liferay MVC portlet extension points. `LogManagementPortlet` extends `MVCPortlet` and coordinates with `LogManagementPanelApp` to register the application within the system control panel. When resource requests arrive for streaming or downloading, `LogDownloadMVCResourceCommand` and `LogRangeDownloadMVCResourceCommand` intercept the execution, check permissions via `LogManagementAccessChecker`, and delegate file reading operations to `LogsUtil`.
 
-* `ansi-colorizer.js`: Parses and colorizes log output lines based on log levels and ANSI escape codes.
-* `log-fetcher.js`: Manages asynchronous `fetch` requests, response decompression, and preview URL generation.
-* `log-renderer.js`: Interacts with the terminal instance to write lines, handle scrolling state, and redraw filtered output.
-* `terminal-manager.js`: Initializes the terminal emulator, loading fit and WebGL add-ons and managing resize observers.
-* `ui-controls.js`: Controls auto-refresh timers, pause/resume states, and status visibility.
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph BackendJava["Java Component Structure"]
+        Portlet["LogManagementPortlet"]
+        Panel["LogManagementPanelApp"]
+        Cmd1["LogDownloadMVCResourceCommand"]
+        Cmd2["LogRangeDownloadMVCResourceCommand"]
+        Checker["LogManagementAccessChecker"]
+        Util["LogsUtil"]
+        Role["RoleUtil"]
+        Config["LogManagementConfiguration"]
+    end
+    Portlet -->|injects| Checker
+    Cmd1 -->|injects| Checker
+    Cmd1 -->|injects| Config
+    Cmd2 -->|injects| Checker
+    Checker -->|uses| Role
+    Cmd1 -->|uses| Util
+    Cmd2 -->|uses| Util
+```
+
+### Key Backend Classes
+
+- **`LogManagementPortlet`**: Extends `MVCPortlet` and is annotated as a Component. It initializes portlet lifecycle handling and injects `LogManagementAccessChecker`, `ConfigurationProvider`, and portal services to render the main administrative view.
+- **`LogDownloadMVCResourceCommand`**: Implements `MVCResourceCommand` to serve single log file downloads and incremental preview chunks. It injects `LogManagementAccessChecker` and `ConfigurationProvider` to verify permissions and read chunk limits.
+- **`LogRangeDownloadMVCResourceCommand`**: Implements `MVCResourceCommand` to package multiple log files within a date range into a downloadable ZIP archive, respecting configured size and file count limits.
+- **`LogManagementAccessChecker`**: Provides authorization logic through `hasAccess` and `userHasResourceAccess`, evaluating user roles against criteria defined in `LogManagementConfiguration`.
+- **`LogsUtil`**: Provides static utility methods such as `listLogFiles`, `resolveLogFileByDate`, `findTailStart`, and `writeFromOffsetTo` for interacting with the host filesystem and extracting log segments.
+- **`LogManagementConfiguration`**: Defines OSGi configuration attributes including allowed role names, default preview lines, log file suffixes, and chunk size limits.
 
 ## When It Runs
 
-The module executes in response to lifecycle activation and incoming HTTP requests from administrators.
+Runtime execution is triggered during portlet initialization, user navigation to the panel application, and incoming HTTP resource requests from the browser client.
 
 | Trigger | Class | What starts it |
 | :--- | :--- | :--- |
-| startup or lifecycle | `LogManagementPortlet` | Container activation of the OSGi component |
-| startup or lifecycle | `LogFileInfo` | Instantiation during file listing operations |
-| incoming request | `LogsUtil` | Invocation by resource commands during file read requests |
+| Startup or lifecycle | `LogManagementPortlet`, `LogFileInfo` | Platform container activation and portlet registration |
+| Incoming request | `LogsUtil`, `LogDownloadMVCResourceCommand` | Administrator requests for log previews, downloads, or ZIP archives |
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-participant Admin as Administrator
-participant Portlet as LogManagementPortlet
-participant RC as LogDownloadMVCResourceCommand
-participant Checker as LogManagementAccessChecker
-participant Util as LogsUtil
+    participant Browser as Browser Client
+    participant Cmd as LogDownloadMVCResourceCommand
+    participant Checker as LogManagementAccessChecker
+    participant Util as LogsUtil
 
-Admin->>Portlet: Request log management view
-Portlet->>Checker: hasAccess(user, companyId, config)
-Checker-->>Portlet: returns true/false
-Portlet-->>Admin: Render administrative UI
-Admin->>RC: Request log preview/download
-RC->>Checker: userHasResourceAccess(...)
-Checker-->>RC: authorized
-RC->>Util: resolveLogFileByName(...)
-Util-->>RC: File reference
-RC-->>Admin: Stream log content
+    Browser->>Cmd: GET log preview request
+    Cmd->>Checker: userHasResourceAccess(...)
+    Checker-->>Cmd: access granted
+    Cmd->>Util: resolveLogFileByName(...) / writeFromOffsetTo(...)
+    Util-->>Cmd: log file stream
+    Cmd-->>Browser: stream chunk response
 ```
 
-* Administrator navigates to the log management portlet, triggering permission checks.
-* Upon authorization, the UI loads the terminal interface.
-* When requesting a preview or download, resource commands validate access and utilize utility methods to stream file data back to the client.
+The sequence diagram above traces an incoming preview request. The browser client invokes the resource command, which validates user permissions via `LogManagementAccessChecker` before requesting file content from `LogsUtil` and streaming the response back to the client.
 
 ## Dependencies and Consumers
 
-The module interacts with platform utilities and administrative services to authenticate users and expose panel applications. It relies on `nl-keycloak` for authentication token validation and coordinates with sibling modules within the common domain.
+The module operates as an independent administrative utility within the common domain. Its internal classes rely on platform configuration providers and service registries. 
 
-| From | To | What flows | Why |
-| :--- | :--- | :--- | :--- |
-| `LogManagementPortlet` | [nl-keycloak](./nl-keycloak.mdx) | Authentication context | Validates user identity and active session tokens |
-| `LogManagementPortlet` | [nl-govcon-panel](./nl-govcon-panel.mdx) | Panel application registration | Exposes the log management view inside the administrative panel |
-| `LogManagementPortlet` | [nl-analytics](./nl-analytics.mdx) | Operational context | Shares common logging and administrative patterns |
-
-* `LogManagementPanelApp` extends `BasePanelApp` to register the portlet under the platform's control panel navigation structure.
-* External frameworks include Liferay MVC portlet APIs, OSGi component annotations, and standard Servlet HTTP request/response handling.
+- **`nl-analytics`**, **`nl-govcon-account-utils`**, **`nl-govcon-notification`**, **`nl-govcon-panel`**, **`nl-james-service`**, **`nl-keycloak`**, **`nl-login`**, **`nl-overrides`**, **`nl-provisioning`**, and **`provisioning-rest-services`**: Listed as sibling modules in the common domain but do not have direct code dependencies on log management execution.
 
 ## Interfaces and Configuration
 
-The module exposes backend resource commands and configuration definitions that govern its runtime behavior.
+The module exposes administrative portlet URLs and resource command endpoints for fetching log lists, previewing tail lines, downloading individual files, and exporting date-range archives. Behaviour is governed by OSGi configuration properties defined in `LogManagementConfiguration`.
 
-### Configuration Properties
-
-The `LogManagementConfiguration` interface defines OSGi configuration properties accessible via the platform's configuration provider:
-
-* `allowedRoleNames`: Array of role names permitted to access log management features.
-* `defaultPreviewLines`: Initial number of lines loaded during a preview request.
-* `liferayHomeDirectory`: Base directory path for resolving log file locations.
-* `listCacheTtlSeconds`: Time-to-live duration for caching log file listings.
-* `logFileSuffix`: File extension or suffix identifying valid log files.
-* `logsDirName`: Directory name where log files are stored relative to the home path.
-* `maxPreviewChunkBytes`: Maximum byte size for individual preview chunks.
-* `maxRangeZipBytes`: Maximum allowed size for generated range zip archives.
-* `maxRangeZipFiles`: Maximum number of files permitted in a range zip export.
-* `previewRefreshIntervals`: Available auto-refresh interval options for live streaming.
+- **Configuration Definition (`LogManagementConfiguration`)**: Controls parameters such as `allowedRoleNames`, `defaultPreviewLines`, `liferayHomeDirectory`, `logsDirName`, `logFileSuffix`, `maxPreviewChunkBytes`, `maxRangeZipBytes`, `maxRangeZipFiles`, and `previewRefreshIntervals`.
+- **Portlet Keys (`LogManagementPortletKeys`)**: Defines constant identifiers for the portlet application.
 
 ## Things to Know Before Changing It
 
-* File system access relies heavily on the `liferayHomeDirectory` and `logsDirName` configurations; modifying these paths requires matching changes in container deployment volumes.
-* Access control checks are strictly enforced via `LogManagementAccessChecker`; omitting checks in new resource commands will expose sensitive server log files to unauthorized users.
-* Client-side scripts depend on modern browser APIs including `ReadableStream`, `TextDecoder`, and `pipeThrough` decompression pipelines.
+Changes to `LogsUtil` or resource command parameter handling directly impact the frontend `log-fetcher.js` and `log-renderer.js` expectations regarding chunk offsets and error messages. Modifying authorization checks in `LogManagementAccessChecker` requires ensuring proper integration with host role management services (`RoleLocalService` and `UserLocalService`).
 
 ## How this page connects
 
@@ -155,7 +123,7 @@ This section shows where this module sits in the wider system: what it relies on
 
 ### Related pages
 
-Other pages in the same group: [nl-analytics](./nl-analytics.mdx), [nl-batch-deployment-manager](./nl-batch-deployment-manager.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-james-service](./nl-james-service.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-login](./nl-login.mdx), [nl-overrides](./nl-overrides.mdx), [nl-provisioning](./nl-provisioning.mdx).
+Other pages in the same group: [nl-analytics](./nl-analytics.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-james-service](./nl-james-service.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-login](./nl-login.mdx), [nl-overrides](./nl-overrides.mdx), [nl-provisioning](./nl-provisioning.mdx), [provisioning-rest-services](./provisioning-rest-services.mdx).
 
 Back to the [Modules directory](../index.mdx).
 
@@ -166,5 +134,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Log file rotation and retention policies | Handled by the underlying logging framework and host operating system rather than application code | Deployment configuration |
-| Actual user role assignments in the database | Managed by the platform identity and role management services | [nl-keycloak](./nl-keycloak.mdx) |
+| Host filesystem log directory paths | Set per environment by the deployment platform, not in the code | `LogManagementConfiguration` OSGi configuration settings |
+| User role assignments and permission grants | Managed externally by the platform identity system | Host platform administration console and `RoleLocalService` |

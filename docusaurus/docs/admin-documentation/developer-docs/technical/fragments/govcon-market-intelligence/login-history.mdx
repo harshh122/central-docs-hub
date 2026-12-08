@@ -2,96 +2,100 @@
 id: "login-history"
 title: "Login History"
 sidebar_position: 38
-description: "This page explains the Login History frontend fragment unit, its UI script functions, DOM manipulation logic, and integration boundaries."
+description: "This page explains the structure, client-side functions, and layout management logic of the Login History fragment."
 ---
 
 ## What This Unit Does
 
-The Login History fragment provides a user interface component within the `govcon-market-intelligence` collection, allowing users to view, filter, and interact with historical sign-in data. Users see dynamic filter controls and tabular login records formatted with specific metadata fields.
+The Login History fragment is a specialized user interface component within the `govcon-market-intelligence` collection that renders audit and authentication records for platform users. From the user's point of view, it presents structured login tracking information, filtering controls, and detailed data grids showing user identifiers, full names, company associations, and company names. 
 
-This unit exists to present audit and sign-in information cleanly inside the host portal pages. It sits within the frontend presentation layer, depending directly on DOM selection and event handling to manage user filters.
+It exists to provide transparent visibility into platform access within the GovCon Market Intelligence application, sitting directly inside the frontend component layer where users review historical login activity. It relies on a combination of DOM manipulation scripts, jQuery selectors, and asynchronous data callbacks to fetch records from backend services and dynamically update the displayed layout.
 
-How it works at a glance: the unit uses jQuery and native DOM APIs in `fragments/govcon-market-intelligence/login-history/index.js` to toggle filter buttons via `handleRadioChange` and `updateLayout`, while rendering user and company metadata columns through dedicated cell renderers. It delegates data fetching and persistence to external services outside its own script bundle.
+The unit works through a set of core JavaScript functions that handle radio button state changes, layout updates, successful data retrieval responses, and error handling. It formats tabular user metadata using dedicated render functions that ensure missing or empty fields fall back safely to placeholder values.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    UI["Login History Fragment"] --> DOM["DOM Elements"]
-    UI --> JQ["jQuery Selectors"]
-    UI --> RENDER["Metadata Renderers"]
-    DOM --> LAYOUT["updateLayout Function"]
-    JQ --> FILTER["handleRadioChange Function"]
+    UI["Login History UI"] -->|triggers| JS["index.js Script"]
+    JS -->|manages| Layout["Layout & DOM Elements"]
+    JS -->|fetches| API["Headless API"]
+    API -->|returns| Success["Success Callback"]
+    API -->|fails| Error["Error Handler"]
+    Success -->|updates| Layout
 ```
 
-1. The Login History fragment initializes inside the browser and exposes event handlers for user interactions.
-2. The `handleRadioChange` function hides or shows filter action buttons (`#UpdateFilterBtn` and `#DeleteFilterBtn`) and triggers layout updates.
-3. The `updateLayout` function queries matching DOM elements (`.filter-row`) and applies filtering criteria.
-4. Metadata renderers format user, full name, company, and company name attributes for tabular display, falling back to `'N/A'` when fields are empty.
+1. **Login History UI**: The user interacts with form elements and filter controls rendered by the fragment.
+2. **index.js Script**: Captures user input events and manages interactive button visibility.
+3. **Layout & DOM Elements**: Updates container elements, radio buttons, and filter rows based on state.
+4. **Headless API**: Serves login records and audit entries asynchronously.
+5. **Success Callback**: Processes incoming response items and populates the view.
+6. **Error Handler**: Captures transmission or server errors via `console.error`.
 
 ## How It Is Built
 
-The fragment is structured around a set of core JavaScript functions defined in `fragments/govcon-market-intelligence/login-history/index.js`, alongside layout templates and configuration files located in `fragments/govcon-market-intelligence/login-history`.
+The Login History fragment is composed of standard web assets located in `fragments/govcon-market-intelligence/login-history`, including `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. The script layer in `index.js` defines several core functions that orchestrate DOM updates and data formatting.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart LR
-    A["Event Handlers"] --> B["DOM Query & Filters"]
-    B --> C["Layout Updates"]
-    C --> D["Cell Renderers"]
+    subgraph Script["index.js Functions"]
+        HRC["handleRadioChange"] -->|calls| UL["updateLayout"]
+        OC["onchange"] -->|calls| UL
+        SUC["success"] -->|calls| UL
+        SUC -->|calls| AF["addFilter"]
+        ERR["error"]
+        RND["render functions"]
+    end
 ```
 
-### Core Functions and Handlers
+### Core Functions
 
-- `handleRadioChange`: Listens to radio input changes, hides or shows update and delete filter buttons using jQuery selectors, and invokes `updateLayout`.
-- `updateLayout`: Manages `.filter-row` elements in the DOM, toggles filter buttons, and iterates over filter JSON payloads to refresh the view.
-- `success` (data callbacks): Handles successful asynchronous responses by appending new radio division elements and heading containers into the main card element (`.card.cardbgWhite`).
-- `error`: Catches request failures, recording error messages to the console when fetching data from the backend.
-- `render`: Formats specific column cells by checking if metadata attributes (`meta.user`, `meta.userFullName`, `meta.company`, and `meta.companyName`) are populated, returning `'N/A'` otherwise.
+* **`handleRadioChange`**: Accepts an `event` parameter, hides filter buttons (`#UpdateFilterBtn` and `#DeleteFilterBtn`), and invokes `updateLayout` to refresh the visual state.
+* **`updateLayout`**: Takes `filterJson` and `isFilter` parameters, toggles filter button visibility, queries `.filter-row` elements in the DOM, and iterates over filter rows and JSON criteria using `addFilter`.
+* **`success` (Data Callback)**: Processes incoming `response` objects by invoking `addFilter`, refreshing layout structures via `updateLayout`, querying card containers, creating new radio division elements, and iterating over `response.items`.
+* **`error` (Fault Handler)**: Accepts `xhr`, `status`, and `error` parameters, logging transmission issues to the console when fetching data from the backend.
+* **`render` (Data Formatters)**: A series of four formatting functions that evaluate `meta` properties (`user`, `userFullName`, `company`, and `companyName`), returning the valid string or `'N/A'` when values are empty, null, or undefined.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant User as Browser User
-    participant Script as Login History Script
-    participant DOM as DOM / jQuery
-    participant API as External Endpoint
-    User->>Script: Interacts with radio button or filter
-    Script->>DOM: Updates button visibility and rows
-    Script->>API: Requests or receives data
-    API-->>Script: Returns response items
-    Script->>DOM: Renders table cells and containers
+    participant User as User / DOM
+    participant Script as index.js
+    participant API as Headless API
+    User->>Script: Changes radio selection or filter state
+    Script->>Script: handleRadioChange() / onchange()
+    Script->>Script: updateLayout()
+    Script->>API: Requests login records
+    alt Data Fetched Successfully
+        API-->>Script: success(response)
+        Script->>User: Renders cards and filters
+    else Request Fails
+        API-->>Script: error(xhr, status, error)
+        Script->>User: Logs error via console.error
+    end
 ```
 
-1. The user interacts with radio inputs or filter options on the host page.
-2. Event handlers execute `handleRadioChange` or `onchange`, invoking `updateLayout` to modify DOM visibility.
-3. Asynchronous calls return responses that trigger the `success` callback, creating container elements and populating filter rows.
-4. Data tables evaluate the `render` functions for each row to output clean user and company identifiers.
+1. **User / DOM**: The user interacts with filter options or radio buttons on the page.
+2. **index.js**: Event handlers (`handleRadioChange` or `onchange`) intercept the interaction.
+3. **updateLayout**: Prepares the DOM by adjusting button visibility and parsing filter rows.
+4. **Headless API**: Transmits login data records to the component.
+5. **success / error**: Processes the response payload to update the DOM or logs an error to the console.
 
 ## Dependencies and Data
 
-The Login History fragment interacts with surrounding page components and sibling fragments in the portal. It does not declare direct backend endpoint connections within its script definitions, relying instead on host page integration and shared styling.
+The Login History fragment interacts with backend services through asynchronous calls, though direct API endpoint strings are handled dynamically at runtime. It shares design patterns and structural layouts with several related components in the collection.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| AboutUs PageForm | Sibling fragment navigation link | Not specified | Not matched to a documented module |
-| Accounts | Sibling fragment navigation link | Not specified | Not matched to a documented module |
-| Add As Account Relationship | Sibling fragment navigation link | Not specified | Not matched to a documented module |
-| Add As Lead | Sibling fragment navigation link | Not specified | Not matched to a documented module |
-| Add Solicitation | Sibling fragment navigation link | Not specified | Not matched to a documented module |
-| AddUpdateGridColumn | Sibling fragment navigation link | Not specified | Not matched to a documented module |
-| Agency Details | Sibling fragment navigation link | Not specified | Not matched to a documented module |
-| Agency Vendors | Sibling fragment navigation link | Not specified | Not matched to a documented module |
-| Agency | Sibling fragment navigation link | Not specified | Not matched to a documented module |
-| Awards-details | Sibling fragment navigation link | Not specified | Not matched to a documented module |
-| Login History (govcon-public-fragments) | Related public fragment copy | Not specified | [Login History](../govcon-public-fragments/login-history.mdx) |
+| Headless API | Fetches login history records and user metadata | Asynchronous request | Not matched to a documented module |
 
-For further navigation, consult the [Fragments directory](../index.mdx).
+Developers can explore related fragments and sibling pages within the same directory, such as [Accounts](./accounts.mdx), [Agency Details](./agency-details.mdx), [Awards](./awards.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), and [AboutUs PageForm](./aboutus-pageform.mdx). An alternative copy of this unit is also maintained under [Login History (govcon-public-fragments)](../govcon-public-fragments/login-history.mdx). Navigation back to the parent directory is available via the [Fragments directory](../index.mdx).
 
 ## Build and Deployment
 
-The unit is packaged as a Liferay fragment component residing in `fragments/govcon-market-intelligence/login-history`. It consists of five file assets: `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. It is deployed as part of the theme and fragment bundle upload mechanism provided by the host portal platform.
+The fragment is packaged as a standard Liferay fragment bundle containing structural HTML (`index.html`), stylesheet rules (`index.css`), component definitions (`fragment.json`), configuration schemas (`configuration.json`), and client-side logic (`index.js`). It is deployed as part of the frontend component architecture within the Liferay DXP environment.
 
 ## How this page connects
 
@@ -112,5 +116,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Backend persistence and audit data store | Managed by the host platform database rather than frontend script files | Data Architecture section |
-| Authentication tokens and user sessions | Handled by platform identity services | [Login History](../govcon-public-fragments/login-history.mdx) |
+| Liferay Headless API endpoints | Configured externally by the platform backend and runtime environment | Liferay Headless API documentation |
+| Fragment styling and theme variables | Defined in `index.css` and platform theme settings | `fragments/govcon-market-intelligence/login-history/index.css` |
+| Fragment manifest and metadata properties | Defined statically in component descriptors | `fragments/govcon-market-intelligence/login-history/fragment.json` |

@@ -2,138 +2,113 @@
 id: "nl-govcon-admin"
 title: "nl-govcon-admin"
 sidebar_position: 4
-description: "This page explains the structure and capabilities of the nl-govcon-admin module, covering its portlets, resource commands, and datalake integrations."
+description: "The nl-govcon-admin module provides administrative portlet interfaces and resource command handlers for managing scheduler jobs and grid configurations within the GovCon360 platform."
 ---
 
 ## What This Module Does
 
-The `nl-govcon-admin` module is a backend component of the GovCon360 platform that provides administrative portlets and resource command handlers. It delivers administrative capabilities for managing grid configurations, object data, and scheduler tasks within the portal runtime.
+The `nl-govcon-admin` module provides administrative portlets and request handling infrastructure for the GovCon360 platform. It supplies user interface portlets and backend resource commands that handle administrative tasks such as fetching grid columns configurations, retrieving object definitions, and managing scheduler data.
 
-It exists to support administrative workflows and background data synchronization processes, sitting within the modules layer of the platform architecture. It is utilized by portal administrators and automated schedulers to interact with core backend services.
+It exists to centralize administrative control and data retrieval operations required by platform operators, acting as a bridge between portlet-based user interfaces and lower-level data utilities. The module sits within the GovCon360 application layer, relying on portal component frameworks and shared data services to execute its tasks.
 
-The module works by exposing several `MVCResourceCommand` implementations to serve asynchronous resource requests and `MVCPortlet` components (`CaptureScheduler`, `NlGovconAdminPortlet`, and `Schedule`) to render portlet interfaces. It relies heavily on utility classes such as `DatalakeServiceUtil` to fetch and manipulate data, while delegating low-level persistence and external communication to neighboring modules like [nl-govcon-datalake](./nl-govcon-datalake.mdx).
+At a glance, the module operates through three core mechanisms: MVC portlet classes (`NlGovconAdminPortlet`, `CaptureScheduler`, `Schedule`) that render the administrative views, MVC resource command handlers (`FetchGridColumnsConfigurationMVCResourceCommand`, `FetchGridColumnsMVCResourceCommand`, `FetchObjectMVCResourceCommand`, `GetCaptureSchedulerDataMVCResource`, `GetSchedulerDataMVCResource`) that process asynchronous data requests, and utility integrations that query backend data repositories.
 
-This module does not handle client-side rendering logic directly or manage user authentication tokens, leaving those responsibilities to frontend extensions and host platform services.
+The module deliberately does not implement its own persistence tier or raw database connections; instead, it delegates data access operations to shared libraries and services such as [nl-govcon-datalake](./nl-govcon-datalake.mdx).
 
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-    Req["Incoming Request / Schedule"] --> RC["MVCResourceCommand Handlers"]
-    Portlets["MVCPortlet Components"]
-    DL["DatalakeServiceUtil"]
-    DL --> DLModule[nl-govcon-datalake]
-```
+**Components.** The analysis records no relationships between these parts, so they are listed instead of drawn.
 
-The diagram above illustrates the primary flow through the module: incoming requests or scheduled triggers hit the resource command handlers and portlets, which then query the datalake utility layers.
+| Group | Components |
+| :--- | :--- |
+| Portlet UI Layer | `NlGovconAdminPortlet`, `CaptureScheduler`, `Schedule` |
+| Resource Commands | `FetchGridColumnsConfigurationMVCResourceCommand`, `FetchGridColumnsMVCResourceCommand`, `FetchObjectMVCResourceCommand`, `GetCaptureSchedulerDataMVCResource`, `GetSchedulerDataMVCResource` |
+| Data Layer | `DatalakeServiceUtil` |
 
 ## How It Works
 
-The internal structure of `nl-govcon-admin` is organized around portlet entry points and resource command handlers. The components operate independently to process specific administrative actions, coordinate permissions, and interface with data layers.
+The internal structure of `nl-govcon-admin` is organized around portal components and resource command handlers. Portlet classes extend the base portal portlet framework to define administrative views, while resource commands implement specific resource serving endpoints to return dynamic content or configuration data.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart LR
     subgraph Portlets["Portlet Components"]
-        CP["CaptureScheduler"]
-        AP["NlGovconAdminPortlet"]
-        SP["Schedule"]
+        P1[NlGovconAdminPortlet]
+        P2[CaptureScheduler]
+        P3[Schedule]
     end
     subgraph Commands["Resource Commands"]
-        FC["FetchGridColumnsConfigurationMVCResourceCommand"]
-        FG["FetchGridColumnsMVCResourceCommand"]
-        FO["FetchObjectMVCResourceCommand"]
-        GC["GetCaptureSchedulerDataMVCResource"]
-        GS["GetSchedulerDataMVCResource"]
+        C1[FetchGridColumnsConfigurationMVCResourceCommand]
+        C2[FetchGridColumnsMVCResourceCommand]
+        C3[FetchObjectMVCResourceCommand]
+        C4[GetCaptureSchedulerDataMVCResource]
+        C5[GetSchedulerDataMVCResource]
     end
-    subgraph Constants["Constants"]
-        PK["NlGovconAdminPortletKeys"]
+    subgraph Constants["Constants & Helpers"]
+        K[NlGovconAdminPortletKeys]
+        U[DatalakeServiceUtil]
     end
-    CP --> PK
-    AP --> PK
-    SP --> PK
-    FC --> PK
-    FG --> PK
-    FO --> PK
-    GC --> PK
-    GS --> PK
+    P1 -.-> K
+    P2 -.-> K
+    P3 -.-> K
+    C1 --> K
+    C1 --> U
+    C2 --> K
+    C3 --> K
+    C3 --> U
+    C4 --> K
+    C5 --> K
+    C5 --> U
 ```
 
 ### FetchGridColumnsConfigurationMVCResourceCommand
-
-`FetchGridColumnsConfigurationMVCResourceCommand` is an `MVCResourceCommand` component annotated with `@Component`. It implements `serveResource(ResourceRequest resourceRequest, ResourceResponse resourceResponse)` returning a `boolean`, and relies on `NlGovconAdminPortletKeys` and `DatalakeServiceUtil` because it retrieves grid configuration settings from the datalake service.
+Extends the resource command pattern as an OSGi Component implementing `MVCResourceCommand`. It injects `NlGovconAdminPortletKeys` and relies on `DatalakeServiceUtil` to fetch grid columns configuration data. Its `serveResource(ResourceRequest resourceRequest, ResourceResponse resourceResponse)` method returns a `boolean` indicating whether the resource serving completed successfully.
 
 ### FetchGridColumnsMVCResourceCommand
-
-`FetchGridColumnsMVCResourceCommand` is an `MVCResourceCommand` component annotated with `@Component`. It implements `serveResource(ResourceRequest resourceRequest, ResourceResponse resourceResponse)` returning a `boolean`, referencing `NlGovconAdminPortletKeys` to process requests for grid column definitions.
+Registered as an OSGi Component implementing `MVCResourceCommand`. It uses `NlGovconAdminPortletKeys` to scope its execution and handles requests to retrieve grid column definitions for the administrative interface. The `serveResource(ResourceRequest resourceRequest, ResourceResponse resourceResponse)` method returns a `boolean`.
 
 ### FetchObjectMVCResourceCommand
-
-`FetchObjectMVCResourceCommand` is an `MVCResourceCommand` component annotated with `@Component`. It implements `serveResource(ResourceRequest resourceRequest, ResourceResponse resourceResponse)` returning a `boolean`. It uses `NlGovconAdminPortletKeys` and `DatalakeServiceUtil` to fetch underlying object structures for administrative views.
+Implemented as an OSGi Component component supporting `MVCResourceCommand`. It coordinates with `NlGovconAdminPortletKeys` and `DatalakeServiceUtil` to fetch object definitions. The `serveResource(ResourceRequest resourceRequest, ResourceResponse resourceResponse)` method processes the incoming resource request and returns a `boolean`.
 
 ### GetCaptureSchedulerDataMVCResource
-
-`GetCaptureSchedulerDataMVCResource` is an `MVCResourceCommand` component annotated with `@Component`. It implements `serveResource(ResourceRequest resourceRequest, ResourceResponse resourceResponse)` returning a `boolean`. It also provides helper methods including `getAdmin(long companyId)` returning `User`, `getRoleByName(long companyId, String roleStrId)` returning `Role`, and `initializePermissionChecker(long companyId)` returning `void` to enforce proper administrative access control.
+An OSGi Component implementing `MVCResourceCommand` that manages capture scheduler data retrieval. It provides helper methods including `getAdmin(long companyId)` returning a `User`, `getRoleByName(long companyId, String roleStrId)` returning a `Role`, and `initializePermissionChecker(long companyId)` returning `void`. Its `serveResource(ResourceRequest resourceRequest, ResourceResponse resourceResponse)` method returns a `boolean`.
 
 ### GetSchedulerDataMVCResource
-
-`GetSchedulerDataMVCResource` is an `MVCResourceCommand` component annotated with `@Component`. It implements `serveResource(ResourceRequest resourceRequest, ResourceResponse resourceResponse)` returning a `boolean`. Similar to capture scheduler commands, it declares `getAdmin(long companyId)` returning `User`, `getRoleByName(long companyId, String roleStrId)` returning `Role`, and `initializePermissionChecker(long companyId)` returning `void`, alongside utilizing `DatalakeServiceUtil`.
+An OSGi Component implementing `MVCResourceCommand` dedicated to general scheduler data. It includes permission and administrative helper methods: `getAdmin(long companyId)` returning a `User`, `getRoleByName(long companyId, String roleStrId)` returning a `Role`, and `initializePermissionChecker(long companyId)` returning `void`. It utilizes `DatalakeServiceUtil` and returns a `boolean` from `serveResource(ResourceRequest resourceRequest, ResourceResponse resourceResponse)`.
 
 ### CaptureScheduler, NlGovconAdminPortlet, and Schedule
-
-`CaptureScheduler`, `NlGovconAdminPortlet`, and `Schedule` are portlet classes extending `MVCPortlet` and annotated with `@Component`. Each depends internally on `NlGovconAdminPortletKeys` to identify and namespace portlet actions and render parameters.
+These three classes extend `MVCPortlet` as OSGi Components configured with `NlGovconAdminPortletKeys`. They manage the portlet lifecycle, rendering the primary administrative views, scheduling interfaces, and configuration dashboards within the portal container.
 
 ## When It Runs
 
-The module executes in response to incoming HTTP resource requests or scheduled platform events. 
+Runtime execution in `nl-govcon-admin` is event-driven, triggered either by incoming HTTP resource requests targeting the portlet commands or by scheduled task triggers managed by the portal container.
 
 | Trigger | Class | What starts it |
 | :--- | :--- | :--- |
-| incoming request | GetCaptureSchedulerDataMVCResource | A client or portal request targeting capture scheduler resource URLs |
-| incoming request | GetSchedulerDataMVCResource | A client or portal request targeting general scheduler resource URLs |
-| schedule | CaptureScheduler | The platform scheduler invoking registered background execution tasks |
-
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-sequenceDiagram
-    participant Client as Portal Client / Scheduler
-    participant ResCmd as GetSchedulerDataMVCResource
-    participant Datalake as DatalakeServiceUtil
-
-    Client->>ResCmd: serveResource(resourceRequest, resourceResponse)
-    ResCmd->>ResCmd: initializePermissionChecker(companyId)
-    ResCmd->>Datalake: Fetch scheduling data
-    Datalake-->>ResCmd: Return scheduling records
-    ResCmd-->>Client: Respond with resource payload
-```
-
-The sequence diagram above demonstrates how `GetSchedulerDataMVCResource` initializes permission checking for the current company before querying the datalake utility and returning the resource response to the client.
+| incoming request | GetCaptureSchedulerDataMVCResource | A client request querying capture scheduler administrative endpoints |
+| incoming request | GetSchedulerDataMVCResource | A client request querying general scheduler administrative endpoints |
+| schedule | CaptureScheduler | A timer or cron trigger initiating background capture execution |
 
 ## Dependencies and Consumers
 
-The module depends directly on [nl-govcon-datalake](./nl-govcon-datalake.mdx) because it consumes shared utility classes like `DatalakeServiceUtil` for data access operations. If this dependency were removed, resource commands such as `FetchGridColumnsConfigurationMVCResourceCommand`, `FetchObjectMVCResourceCommand`, and `GetSchedulerDataMVCResource` would fail to compile and execute their data retrieval logic.
+The module depends on shared backend services to execute data operations. Specifically, it relies on [nl-govcon-datalake](./nl-govcon-datalake.mdx) through the `DatalakeServiceUtil` utility class to query underlying datalake repositories. Removing this dependency would break grid configuration fetching and scheduler data retrieval commands.
 
-It also shares sibling relationships with several other platform modules, working alongside them within the GovCon360 domain:
-
-| From | To | What flows | Why |
-| :--- | :--- | :--- | :--- |
-| nl-govcon-admin | [nl-govcon-datalake](./nl-govcon-datalake.mdx) | Service calls and data payloads | Uses packages this module defines |
-| nl-govcon-admin | [nl-business-development](./nl-business-development.mdx) | Platform context | Sibling module in the [Modules directory](../index.mdx) |
-| nl-govcon-admin | [nl-data-headless](./nl-data-headless.mdx) | Platform context | Sibling module in the [Modules directory](../index.mdx) |
-| nl-govcon-admin | [nl-govcon-api-admin](./nl-govcon-api-admin.mdx) | Platform context | Sibling module in the [Modules directory](../index.mdx) |
-| nl-govcon-admin | [nl-govcon-api-helper](./nl-govcon-api-helper.mdx) | Platform context | Sibling module in the [Modules directory](../index.mdx) |
-| nl-govcon-admin | [nl-govcon-common-service](./nl-govcon-common-service.mdx) | Platform context | Sibling module in the [Modules directory](../index.mdx) |
-| nl-govcon-admin | [nl-govcon-common-utilities-upgrade](./nl-govcon-common-utilities-upgrade.mdx) | Platform context | Sibling module in the [Modules directory](../index.mdx) |
-| nl-govcon-admin | [nl-govcon-export-rest-service](./nl-govcon-export-rest-service.mdx) | Platform context | Sibling module in the [Modules directory](../index.mdx) |
-| nl-govcon-admin | [nl-govcon-grid-rest-service](./nl-govcon-grid-rest-service.mdx) | Platform context | Sibling module in the [Modules directory](../index.mdx) |
-| nl-govcon-admin | [nl-govcon-layout-provider](./nl-govcon-layout-provider.mdx) | Platform context | Sibling module in the [Modules directory](../index.mdx) |
+The module interacts with several sibling modules within the GovCon360 platform repository as part of the broader application architecture:
+- [nl-business-development](./nl-business-development.mdx)
+- [nl-data-headless](./nl-data-headless.mdx)
+- [nl-govcon-api-admin](./nl-govcon-api-admin.mdx)
+- [nl-govcon-api-helper](./nl-govcon-api-helper.mdx)
+- [nl-govcon-common-service](./nl-govcon-common-service.mdx)
+- [nl-govcon-common-utilities-upgrade](./nl-govcon-common-utilities-upgrade.mdx)
+- [nl-govcon-export-rest-service](./nl-govcon-export-rest-service.mdx)
+- [nl-govcon-grid-rest-service](./nl-govcon-grid-rest-service.mdx)
+- [nl-govcon-layout-provider](./nl-govcon-layout-provider.mdx)
 
 ## Interfaces and Configuration
 
-The module exposes backend OSGi components and resource command handlers mapped through `NlGovconAdminPortletKeys`. It does not define custom public REST endpoints directly within its own package space, instead delegating resource serving through portlet resource URLs. Configuration properties and portlet display settings are managed through standard portlet deployment descriptors and container configuration files.
+The module exposes portlet definitions and MVC resource commands registered via OSGi component annotations. Configuration constants are centralized in `NlGovconAdminPortletKeys`. The resource commands process parameters supplied within `ResourceRequest` objects and stream responses back through `ResourceResponse`.
 
 ## Things to Know Before Changing It
 
-Changes to `DatalakeServiceUtil` invocations inside resource commands will directly impact data retrieval for administrative grids and schedulers. Modifying permission checks in `GetCaptureSchedulerDataMVCResource` or `GetSchedulerDataMVCResource` requires ensuring that admin user and role lookups align with host platform security APIs.
+Changes to `DatalakeServiceUtil` calls within resource commands will directly impact how administrative data is retrieved and displayed. Modifying portlet keys in `NlGovconAdminPortletKeys` requires updating all referencing portlet and resource command components to prevent service registration failures.
 
 ## How this page connects
 
@@ -169,5 +144,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Runtime deployment descriptors and portlet XML settings | Configured via OSGi bundle manifests and portlet XML files | Deployment configuration files in the source tree |
-| Environment-specific datalake connection properties | Set per environment by the deployment platform, not in the code | Host platform configuration |
+| Datalake schema and table definitions | owned by another service or vendor | [nl-govcon-datalake](./nl-govcon-datalake.mdx) |
+| Portlet deployment descriptors and OSGi bundle manifests | created at build or deploy time | build configuration files in the module root |
+| Runtime permissions and role assignment data | held in data files or the database rather than in code | platform identity and access management |

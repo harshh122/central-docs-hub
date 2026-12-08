@@ -2,36 +2,66 @@
 id: "vendor"
 title: "Vendor"
 sidebar_position: 69
-description: "The Vendor frontend fragment renders vendor intelligence data within the govcon-market-intelligence collection."
+description: "The Vendor frontend fragment renders vendor intelligence data and manages partner accounts within the GovCon Market Intelligence collection."
 ---
 
 ## What This Unit Does
 
-The Vendor frontend fragment renders vendor intelligence data, partner relationships, and metadata within the `govcon-market-intelligence` collection. From the user point of view, it displays vendor profiles, identifier details such as UEI and business types, and interactive indicators for subsidiary and address metadata, enabling users to inspect market data and manage partner accounts directly from the interface.
+The Vendor frontend fragment provides users with interactive vendor intelligence features within the GovCon Market Intelligence collection, rendering key vendor attributes such as names, Unique Entity Identifiers (UEI), parent vendor details, and business type classifications. It exists to give procurement professionals and market analysts a structured view of vendor profiles directly inside the host portal, bridging raw government contracting datasets with actionable user interface elements. 
 
-It exists to provide a specialized, interactive UI component inside the platform's portal pages, fetching grid recommendations and executing partner account mutations through standard headless endpoints. Users and client pages rely on it to display structured vendor information and perform account actions.
+The unit operates through client-side JavaScript functions defined in `fragments/govcon-market-intelligence/vendor/index.js`, styling definitions in `index.css`, and layout templates in `index.html`. It communicates with backend services using standard fetch requests authenticated via platform tokens, handling data population, attribute escaping, keyword matching, and partner account lifecycle management.
 
-At a glance, it operates through a set of client-side utility functions that format field values and build modal triggers, alongside asynchronous API interactions that communicate with backend grid services and commerce admin accounts. It leaves data persistence and business logic enforcement to the backing REST endpoints and platform services.
+This fragment deliberately avoids managing server-side database transactions or enforcing security authorization policies locally, leaving those responsibilities to the underlying REST services and the host portal platform.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  subgraph Fragment["Vendor Fragment"]
-    UI["index.html & index.js"]
-    FNS["Formatting & Render Functions"]
-    API["API Interactions"]
-  end
-  UI -->|invokes| FNS
-  UI -->|triggers| API
-  API -->|fetches filters| Svc1["nl-govcon-grid-rest-service"]
-  API -->|manages accounts| Svc2["headless-commerce-admin-account"]
+  Host["Host Portal Page"] -->|loads| Fragment["Vendor Fragment"]
+  Fragment -->|fetches filters| GridService["nl-govcon-grid-rest-service"]
+  Fragment -->|creates/deletes accounts| CommerceAPI["headless-commerce-admin-account"]
+  Fragment -->|renders icons| UI["DOM Elements"]
 ```
 
-The diagram above illustrates the internal structure of the Vendor fragment, separating its presentation and rendering functions from its external API integration layers.
+1. The Host Portal Page loads the Vendor fragment within the GovCon Market Intelligence collection.
+2. The Vendor fragment executes its internal logic to fetch recommended filters from `nl-govcon-grid-rest-service`.
+3. Partner account operations trigger HTTP requests to the `headless-commerce-admin-account` endpoints.
+4. Utility functions format metadata into DOM elements such as info icons and subsidiary tables.
 
 ## How It Is Built
 
-The Vendor unit is built from a collection of frontend source files located in `fragments/govcon-market-intelligence/vendor`, including markup, styling, configuration descriptors, and core JavaScript logic. 
+The Vendor fragment is structured around a set of utility functions, template renderers, and API interaction handlers contained within `fragments/govcon-market-intelligence/vendor/index.js`. It relies on sibling assets packaged in the `fragments/govcon-market-intelligence/vendor` folder, including `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  subgraph Fragment["Vendor Fragment Internals"]
+    Data["API Handlers<br/>(vendorFetchRecommendedFilters, vendorAddPartner, vendorRemovePartner)"]
+    Utils["Text & Validation Utils<br/>(vendorHasValue, vendorEscapeAttr, vendorPopulateTemplate, vendorResolveKeywordMatchType)"]
+    Render["Renderers & Builders<br/>(buildVendorInfoIcon, buildParentVendorIcon, render)"]
+  end
+  Data -->|supplies data| Render
+  Utils -->|normalizes strings| Render
+```
+
+### API Handlers
+- `vendorFetchRecommendedFilters`: Executes a `POST` request to fetch grid filters from the backend grid service using `window.location.origin` and `Liferay.authToken`.
+- `vendorAddPartner`: Executes a `POST` request to create partner accounts via the commerce admin account endpoint.
+- `vendorRemovePartner`: Executes a `DELETE` request to remove partner accounts by account identifier.
+
+### Formatting and Utilities
+- `vendorHasValue`: Checks whether a given value `v` is neither empty, undefined, nor null.
+- `vendorEscapeAttr`: Sanitizes strings by replacing HTML-sensitive characters (`&`, `"`, `'`) with corresponding entity references.
+- `vendorPopulateTemplate`: Replaces placeholder tokens matching `/{(\w+)}/g` within a template string with corresponding item properties.
+- `vendorResolveKeywordMatchType`: Evaluates label strings to determine the appropriate keyword match type (`starts_with`, `ends_with`, `exact`, or `contains`).
+
+### Builders and Renderers
+- `buildVendorInfoIcon`: Accepts metadata `meta`, filters valid address components, joins them into a location string, and returns an HTML info circle span configured with modal triggers.
+- `buildParentVendorIcon`: Similar to `buildVendorInfoIcon`, constructs an info icon span for parent vendor metadata.
+- `render`: Overloaded rendering functions that process vendor records (`m`), handling empty icon states, recipient names, business type codes via `window.getBusinessTypeName`, parent vendor details, and Universal Entity Identifiers (`uei`).
+
+## When It Runs
+
+The fragment initializes when loaded into the host portal environment, executing rendering pipelines to populate vendor tables and UI components. User interactions such as clicking info icons or triggering partner additions dispatch asynchronous fetch requests to backend endpoints.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
@@ -39,43 +69,36 @@ sequenceDiagram
   participant User as Portal User
   participant Frag as Vendor Fragment
   participant GridSvc as nl-govcon-grid-rest-service
-  participant AccountAPI as Commerce Admin Account API
-
-  User->>Frag: Load vendor view & interact
-  Frag->>GridSvc: POST /o/nl-govcon-grid-rest-service/v1.0/fetchRecommendedFilters
-  GridSvc-->>Frag: Recommended filters response
-  User->>Frag: Add or remove partner account
-  Frag->>AccountAPI: POST or DELETE /o/headless-commerce-admin-account/v1.0/accounts
-  AccountAPI-->>Frag: Account mutation result
+  participant Commerce as headless-commerce-admin-account
+  
+  User->>Frag: Load vendor view
+  Frag->>GridSvc: POST /fetchRecommendedFilters
+  GridSvc-->>Frag: Return filter recommendations
+  User->>Frag: Add or remove partner
+  Frag->>Commerce: POST /accounts or DELETE /accounts/{id}
+  Commerce-->>Frag: Confirm account operation
 ```
 
-The sequence above details the runtime lifecycle as the user interacts with the fragment, showing calls to both the custom grid service and the platform commerce account endpoints.
-
-### Core Functions and Rendering
-
-The JavaScript source defines several helper and rendering routines to sanitize and format data fields before injecting them into the DOM:
-- `vendorHasValue(v)` checks that a variable is defined, non-null, and non-empty.
-- `vendorEscapeAttr(str)` escapes special HTML characters in strings to prevent injection issues.
-- `vendorPopulateTemplate(template, item)` replaces placeholders in template strings with corresponding item properties.
-- `vendorResolveKeywordMatchType(label)` resolves keyword match types (`starts_with`, `ends_with`, `exact`, `contains`) based on label strings.
-- `buildVendorInfoIcon(meta)` and `buildParentVendorIcon(meta)` compile address metadata into formatted strings and return HTML strings containing info circle icons with modal triggers.
-- Multiple `render(m)` functions format specific columns such as vendor status icons, business types via `window.getBusinessTypeName`, parent vendor details, and Unique Entity Identifiers (`uei`), falling back to `"N/A"` or empty indicators when values are absent.
+1. The portal user loads the vendor view, prompting the fragment to request recommended filters from `nl-govcon-grid-rest-service`.
+2. The grid service returns filter recommendations to configure the view.
+3. When the user initiates a partner change, the fragment invokes the commerce admin account API via `POST` or `DELETE`.
+4. The commerce platform processes the request and returns confirmation to the fragment.
 
 ## Dependencies and Data
 
-The unit relies on external REST endpoints to retrieve recommended filters and perform partner account mutations. The table below outlines these API interactions and their backing services.
+The Vendor fragment interacts with backend services and relies on platform authentication tokens (`Liferay.authToken`) for secure communication. It coordinates with the `nl-govcon-grid-rest-service` module to retrieve filtering configurations and utilizes commerce admin APIs for partner account management.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| `fetchRecommendedFilters` | Retrieves recommended filter configurations for the Vendor grid | `POST /o/nl-govcon-grid-rest-service/v1.0/fetchRecommendedFilters` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
-| `vendorAddPartner` | Creates new partner accounts in the commerce system | `POST /o/headless-commerce-admin-account/v1.0/accounts` | headless-commerce-admin-account |
-| `vendorRemovePartner` | Deletes existing partner accounts by account identifier | `DELETE /o/headless-commerce-admin-account/v1.0/accounts/${accountId}` | headless-commerce-admin-account |
+| `nl-govcon-grid-rest-service` | Fetches recommended filter sets for vendor grids | POST `${window.location.origin}/o/nl-govcon-grid-rest-service/v1.0/fetchRecommendedFilters?p_auth=${Liferay.authToken}` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| headless-commerce-admin-account | Creates partner accounts in the commerce system | POST `${window.location.origin}/o/headless-commerce-admin-account/v1.0/accounts?p_auth=${Liferay.authToken}` | not matched to a documented module |
+| headless-commerce-admin-account | Removes partner accounts by account ID | DELETE `${window.location.origin}/o/headless-commerce-admin-account/v1.0/accounts/${accountId}?p_auth=${Liferay.authToken}` | not matched to a documented module |
 
-In addition to backend endpoints, the fragment shares collection context with sibling units such as [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), and [Awards-details](./awards-details.mdx), and is mirrored by [Vendor (govcon-public-site-overrides)](../govcon-public-site-overrides/vendor.mdx). It sits within the [Fragments directory](../index.mdx).
+Additional related pages within the GovCon collection include [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), [Awards-details](./awards-details.mdx), and the overridden variant [Vendor (govcon-public-site-overrides)](../govcon-public-site-overrides/vendor.mdx). The parent directory is available at [Fragments directory](../index.mdx).
 
 ## Build and Deployment
 
-The unit is packaged as a standard Liferay fragment bundle containing `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. It is deployed via the site builder and fragment management tooling of the host platform.
+The fragment is packaged as part of the GovCon Market Intelligence collection within the Liferay fragments structure. It is defined by `fragment.json` and styled via `index.css`, utilizing `configuration.json` for editor settings. Deployment is handled by the platform's fragment importer or theme deployment tooling, which packages `index.js`, HTML templates, and styles into the runtime environment.
 
 ## How this page connects
 
@@ -117,6 +140,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Liferay authentication token (`p_auth`) generation | Handled by the host portal runtime platform | Liferay Portal Session Documentation |
-| Business type nomenclature definitions | Provided globally via runtime window helpers (`window.getBusinessTypeName`) | [Accounts](./accounts.mdx) |
-| Server-side grid data processing | Implemented inside the backing module | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| Global business type resolution function (`window.getBusinessTypeName`) | provided by external portal scripts or parent modules | Host theme JavaScript files |
+| Portal authentication token injection (`Liferay.authToken`) | managed at runtime by the host Liferay platform environment | Liferay frontend architecture documentation |
+| Subsidiary table population function (`populateSubsidiariesTable`) | defined externally or in accompanying fragment HTML markup | `index.html` in `fragments/govcon-market-intelligence/vendor` |

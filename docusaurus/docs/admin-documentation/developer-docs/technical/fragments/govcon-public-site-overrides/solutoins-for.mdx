@@ -2,87 +2,99 @@
 id: "solutoins-for"
 title: "SolutionsForPageSections"
 sidebar_position: 3
-description: "This page explains how the SolutionsForPageSections component fragment provides interactive slider and toggle behaviors within public site overrides."
+description: "Detailed technical documentation for the SolutionsForPageSections frontend component fragment within the govcon-public-site-overrides collection."
 ---
 
 ## What This Unit Does
 
-The `SolutionsForPageSections` component fragment, located within the `govcon-public-site-overrides` collection, delivers interactive toggle and slider capabilities for public-facing web pages. From the user's point of view, it renders visual components that respond dynamically to pointer events, touch gestures, and state transitions, allowing visitors to switch between view modes and manipulate slider percentages fluidly.
+The `SolutionsForPageSections` component is an interactive frontend UI fragment residing in the `govcon-public-site-overrides` collection. From the user's point of view, it presents an interactive slider and mode switcher control on public-facing pages, allowing visitors to engage with dynamic percentage-based visual elements and switch between operating modes. It exists to deliver specialized presentation layouts and user interface behaviors that override default site templates for government contracting public pages. 
 
-This unit exists to enhance the presentation tier of the platform's public portal, sitting alongside sibling fragments such as [aboutUsPagesTop](./aboutuspagestop.mdx) and [Vendor](./vendor.mdx) within the [Fragments directory](../index.mdx). It operates as a self-contained frontend component bundle consisting of HTML markup, CSS styling, configuration descriptors, and core client-side JavaScript logic.
-
-The component works by binding user interactions—such as drag operations and mode selection buttons—to mathematical clamping functions and animation loops powered by browser timing APIs. It deliberately isolates its presentation logic from backend data stores, relying entirely on local DOM manipulation and event handlers without performing direct asynchronous network requests.
+The component works client-side by handling drag events, touch inputs, and smooth animations using standard browser APIs. It is packaged with standard frontend configuration files, HTML markup, stylesheets, and JavaScript logic within its source directory. It deliberately avoids handling backend data persistence or authentication itself, leaving those concerns to host pages and backend services.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  User["User / DOM Event"] -->|interacts| Touch["getClientX / onDrag"]
-  Touch -->|updates percentage| Apply["applyPct"]
-  Mode["setMode"] -->|animates| Anim["animateSlider"]
-  Anim -->|drives frames| Frame["frame"]
-  Frame -->|clamps value| Apply
-  Apply -->|updates UI| Dom["DOM Elements"]
+    subgraph UI["SolutionsForPageSections UI"]
+        HTML["index.html"] --> JS["index.js"]
+        CSS["index.css"] --> JS
+        Config["configuration.json & fragment.json"] --> HTML
+    end
 ```
 
-1. The user triggers an interaction via pointer or touch events, captured by `getClientX` and processed through `onDrag`.
-2. The `setMode` function handles mode selection toggles, updating button active states and triggering `animateSlider`.
-3. The `animateSlider` loop uses `performance.now` and `requestAnimationFrame` to pass control to the `frame` function.
-4. The `frame` function computes progress and invokes `applyPct` to clamp values.
-5. The `applyPct` function finalizes the calculated percentage to update the rendered DOM elements.
+1. `index.html` provides the structural markup loaded by the host page.
+2. `index.css` applies styling to format the component layout.
+3. `configuration.json` and `fragment.json` supply metadata and configuration parameters.
+4. `index.js` executes the client-side interaction, touch handling, and animation loops.
 
 ## How It Is Built
 
-The unit is structured around a central JavaScript module in `fragments/govcon-public-site-overrides/solutoins-for/index.js`, supported by structural HTML in `index.html`, styling rules in `index.css`, and metadata files (`configuration.json` and `fragment.json`). 
+The internal architecture of the component revolves around a single JavaScript module (`fragments/govcon-public-site-overrides/solutoins-for/index.js`) that exports helper functions for clamping values, animating state changes, and responding to pointer or touch dragging.
 
-### Core Functions and Helpers
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph ClientJS["Client-Side Functions"]
+        ApplyPct["applyPct"]
+        GetClientX["getClientX"]
+        OnDrag["onDrag"] --> GetClientX
+        OnDrag --> ApplyPct
+        AnimateSlider["animateSlider"] --> Frame["frame"]
+        Frame --> ApplyPct
+        SetMode["setMode"] --> AnimateSlider
+        SetMode --> ApplyPct
+    end
+```
 
-- `applyPct`: Accepts a numeric parameter `p`, constraining it between 0 and 100 using `Math.max` and `Math.min` to ensure valid percentage boundaries.
-- `animateSlider`: Manages smooth visual transitions across a given duration (defaulting to 900 milliseconds) by recording a start timestamp with `performance.now` and scheduling updates via `requestAnimationFrame`.
-- `frame`: Computes animation progress on each frame relative to elapsed time, applying easing calculations with `Math.min` and `Math.pow` before invoking `applyPct` and rescheduling itself.
-- `setMode`: Toggles active CSS class states on left and right control elements (`btnL` and `btnR`) and triggers corresponding slider animations or percentage adjustments with a delay via `setTimeout`.
-- `getClientX`: Normalizes coordinate retrieval across mouse and touch interactions by inspecting `e.touches` or falling back to `e.clientX`.
-- `onDrag`: Captures bounding box dimensions using `box.getBoundingClientRect`, extracts client coordinates, and updates the slider percentage through `applyPct`.
+### Main Functions and Helpers
+
+- `applyPct(p)`: Restricts a given numeric percentage `p` between `0` and `100` using `Math.max` and `Math.min`.
+- `animateSlider(from, to, duration)`: Drives smooth transitions by capturing start times with `performance.now` and scheduling updates via `requestAnimationFrame`.
+- `frame(now)`: Calculates animation progress relative to elapsed time, calls `applyPct`, and loops via `requestAnimationFrame`.
+- `setMode(mode)`: Toggles active CSS classes on control buttons (`btnL` and `btnR`), invokes `animateSlider`, and updates percentage states.
+- `getClientX(e)`: Normalizes pointer input coordinates, extracting `clientX` from touch events or standard mouse events.
+- `onDrag(e)`: Computes bounding client rectangles using `box.getBoundingClientRect`, reads pointer positions via `getClientX`, and recalculates percentage offsets with `applyPct`.
+
+## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-  participant User as User
-  participant DOM as DOM / Event
-  participant Logic as Script Functions
-  participant View as Rendered UI
+    participant User as User / Browser
+    participant JS as index.js
+    participant UI as DOM Elements
 
-  User->>DOM: Touch or Drag Event
-  DOM->>Logic: onDrag(e) / getClientX(e)
-  Logic->>Logic: applyPct(percent)
-  Logic-->>View: Updates Element Styles
-  User->>DOM: Click Mode Button
-  DOM->>Logic: setMode(mode)
-  Logic->>Logic: animateSlider(from, to)
-  Logic-->>View: Transitions Active Classes
+    User->>JS: Interacts with slider or triggers drag
+    JS->>JS: getClientX(e) / onDrag(e)
+    JS->>JS: applyPct(percent)
+    JS->>UI: Updates active classes and layout
+    User->>JS: Changes mode via setMode(mode)
+    JS->>JS: animateSlider(from, to)
+    JS->>JS: requestAnimationFrame(frame)
+    JS-->>UI: Renders smooth transition
 ```
 
-1. The user initiates an interaction with the browser DOM.
-2. Event handlers invoke `onDrag` or `getClientX` to process pointer coordinates.
-3. Clamping and animation functions (`applyPct`, `animateSlider`) compute the updated state.
-4. The user interface reflects the new styles and active button classes.
-
-## When It Runs
-
-The fragment executes entirely within the browser runtime when the host page loads and renders the component markup. It listens for asynchronous user interface triggers such as pointer drags, touch gestures, and button clicks. The runtime behavior relies on browser animation frames and timers rather than server-side orchestration.
+1. The user initiates a drag gesture or clicks a mode selector button on the page.
+2. The browser passes the event to `onDrag` or `setMode`, which reads coordinates using `getClientX`.
+3. Percentage calculations are bounded using `applyPct`.
+4. For animated transitions, `animateSlider` initializes a timer with `performance.now` and starts a `requestAnimationFrame` loop in `frame`.
+5. The DOM updates dynamically to reflect the new state.
 
 ## Dependencies and Data
 
-The fragment operates as a self-contained presentational unit within the frontend layer. It does not initiate direct REST endpoints or backend service calls, functioning independently of database queries or external API integrations.
+The component operates as a self-contained frontend fragment and does not issue direct REST or GraphQL calls through `callsEndpoints`. It relies on sibling components and shared fragment definitions for structural consistency across public pages.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| None | This fragment performs client-side UI animations and DOM manipulation exclusively. | N/A | Not matched to a documented module |
-
-Shared copies of this component are maintained across alternative directory paths, including [SolutionsForPageSections (common-fragment)](../common-fragment/solutoins-for.mdx), [SolutionsForPageSections (govcon-public-fragments)](../govcon-public-fragments/solutoins-for.mdx), and [SolutionsForPageSections (publicfragments)](../publicfragments/solutoins-for.mdx).
+| aboutUsPagesTop | Provides preceding layout structure on related pages | Not applicable | [aboutUsPagesTop](./aboutuspagestop.mdx) |
+| Vendor | Interacts with vendor-specific display modules | Not applicable | [Vendor](./vendor.mdx) |
+| SolutionsForPageSections (common-fragment) | Shares common UI template logic | Not applicable | [SolutionsForPageSections (common-fragment)](../common-fragment/solutoins-for.mdx) |
+| SolutionsForPageSections (govcon-public-fragments) | References shared govcon fragment implementations | Not applicable | [SolutionsForPageSections (govcon-public-fragments)](../govcon-public-fragments/solutoins-for.mdx) |
+| SolutionsForPageSections (publicfragments) | References generic public fragment definitions | Not applicable | [SolutionsForPageSections (publicfragments)](../publicfragments/solutoins-for.mdx) |
+| Fragments directory | Parent directory listing all available UI fragments | Not applicable | [Fragments directory](../index.mdx) |
 
 ## Build and Deployment
 
-The unit is packaged as a frontend fragment bundle defined by `fragment.json` and `configuration.json`. It is compiled and delivered as part of the public site overrides collection, requiring no specialized backend build steps beyond standard frontend asset bundling.
+The component is bundled as part of the frontend fragment collection. Its folder contains `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. These files are packaged and deployed by the host portal build system to render dynamic UI fragments on public-facing pages.
 
 ## How this page connects
 
@@ -103,6 +115,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Host page integration and container layouts | Set per environment by the deployment platform, not in the code | [aboutUsPagesTop](./aboutuspagestop.mdx) |
-| Public site styling rules and CSS variables | Held in style sheets and configuration files rather than in code | `fragments/govcon-public-site-overrides/solutoins-for/index.css` |
-| Fragment metadata and property definitions | Declared in structural descriptor files | `fragments/govcon-public-site-overrides/solutoins-for/fragment.json` |
+| Host page integration and container layouts | Handled by the parent portal templates rather than this fragment code | [aboutUsPagesTop](./aboutuspagestop.mdx) |
+| Global CSS variables and theme styling | Defined in global stylesheet bundles across the frontend application | `fragments/govcon-public-site-overrides/solutoins-for/index.css` |
+| Fragment metadata and property schemas | Configured via static descriptor files | `fragments/govcon-public-site-overrides/solutoins-for/fragment.json` |

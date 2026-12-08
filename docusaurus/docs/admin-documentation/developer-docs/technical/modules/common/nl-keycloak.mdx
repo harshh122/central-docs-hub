@@ -1,118 +1,117 @@
 ---
 id: "nl-keycloak"
 title: "nl-keycloak"
-sidebar_position: 8
-description: "This page explains the structure, services, and REST resources provided by the nl-keycloak platform module for identity and access management."
+sidebar_position: 7
+description: "The nl-keycloak module provides identity and access management integration with Keycloak, exposing REST APIs for realms, clients, users, groups, and OIDC connections."
 ---
 
 ## What This Module Does
 
-The `nl-keycloak` module provides comprehensive identity and access management integration capabilities for the platform. It acts as an integration bridge between the host runtime environment and an external identity provider, enabling the programmatic management of realms, clients, users, groups, roles, branding, and OpenID Connect (OIDC) connections. The module exposes ten distinct REST API contracts including `RealmResource`, `ClientResource`, `UserResource`, `GroupResource`, and `OidcConnectionResource`, allowing external callers and internal administrative tooling to provision and configure authentication domains.
+The `nl-keycloak` module provides comprehensive identity and access management capabilities by integrating the platform with an external identity provider. It serves as the bridge between internal platform services and the identity provider, enabling administrators and automated systems to manage realms, authentication clients, users, groups, roles, and user profile configurations through structured APIs.
 
-This module exists in the common domain to centralize all identity provider interactions, ensuring that tenant realms, Single Sign-On configurations, and role synchronizations are handled uniformly across the platform. It is utilized directly by modules such as [nl-provisioning](./nl-provisioning.mdx) to automate tenant setup, and it relies on supporting modules like [nl-govcon-account-utils](./nl-govcon-account-utils.mdx) and [nl-login](./nl-login.mdx) for account handling and login redirection workflows.
+It exists to centralize identity operations, ensuring that tenant realms, security policies, and user directories remain synchronized across the system. It sits in the common module tier, providing core authentication and provisioning support utilized by features such as [nl-provisioning](./nl-provisioning.mdx), [nl-login](./nl-login.mdx), and [nl-govcon-account-utils](./nl-govcon-account-utils.mdx).
 
-At a glance, the module operates through two primary layers: a set of JAX-RS REST resource implementations that handle incoming HTTP requests and map DTOs, and a core service layer (`ClientServiceImpl`, `RealmServiceImpl`, `UserServiceServiceImpl`, `RoleServiceImpl`, etc.) that executes administrative operations against the identity provider via the `KeycloakAuth` connection manager. In addition, it includes a synchronization engine consisting of `RoleSyncScheduler`, `RoleSyncServiceImpl`, and `UserRoleModelListener` to keep local roles and identity provider roles aligned.
-
-This module deliberately delegates underlying user authentication execution and token issuance to the external identity provider itself, focusing exclusively on administrative provisioning, connection orchestration, and role reconciliation within the platform.
+The module operates through three primary layers: a set of REST resource endpoints that handle incoming API requests, core service implementations that translate these operations into identity provider commands, and connection and synchronization components that manage administrative authentication and periodic role reconciliation. It deliberately delegates actual credential storage, password hashing, and session persistence to the external identity provider while focusing on API orchestration, configuration mapping, and local event synchronization.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart LR
-    subgraph REST["REST Resources Layer"]
+    subgraph REST["REST Endpoints"]
         CR[ClientResourceImpl]
         RR[RealmResourceImpl]
         UR[UserResourceImpl]
+        GR[GroupResourceImpl]
         OR[OidcConnectionResourceImpl]
     end
 
-    subgraph Core["Core Services Layer"]
+    subgraph Core["Core Services"]
         CS[ClientServiceImpl]
         RS[RealmServiceImpl]
         US[UserServiceImpl]
+        GS[GroupServiceImpl]
         OS[OidcConnectionServiceImpl]
         KA[KeycloakAuth]
     end
 
-    CS --> KA
-    RS --> KA
-    US --> KA
+    subgraph External["External Identity Provider"]
+        IDP[("Keycloak Server")]
+    end
+
+    
+    CS -->|uses| KA
+    RS -->|uses| KA
+    US -->|uses| KA
+    GS -->|uses| KA
+    
+    KA -->|HTTP / REST| IDP
 ```
 
-The architecture diagram above illustrates the separation between the REST resource classes, which handle protocol-level concerns and input mapping, and the core service implementations, which consolidate business logic and route administrative calls through the centralized `KeycloakAuth` connection component.
+1. **REST Endpoints**: `ClientResourceImpl`, `RealmResourceImpl`, `UserResourceImpl`, `GroupResourceImpl`, and `OidcConnectionResourceImpl` receive HTTP requests and expose the module's API contracts.
+2. **Core Services**: `ClientServiceImpl`, `RealmServiceImpl`, `UserServiceImpl`, `GroupServiceImpl`, and `OidcConnectionServiceImpl` encapsulate business logic and data mapping.
+3. **Authentication & Communication**: `KeycloakAuth` manages administrative tokens and executes raw requests against the external identity provider store.
 
 ## How It Works
 
-The internal structure of `nl-keycloak` is organized around domain-specific packages that separate REST endpoint definitions from core business logic and configuration interfaces. The module implements twenty-five DTO models (such as `Client`, `TenantRealm`, `User`, `Group`, and `ConnectionRequest`) and configures multiple properties files and OpenAPI YAML specifications across its sub-projects (`nl-keycloak-client-rest`, `nl-keycloak-oidc-rest`, `nl-keycloak-realm-rest`, `nl-keycloak-user-rest`, and `nl-keycloak-core`).
-
-### Key Classes and Components
-
-- **`KeycloakAuth`**: Implements `KeycloakConnection` and manages administrative authentication against the identity provider. It acquires tokens upon startup and modification, executes HTTP requests (`execute`, `executeArray`, `requestChecked`), and provides methods for verifying user passwords.
-- **`ClientServiceImpl`**: Implements `ClientService` to handle client creation, role management, secret retrieval, and session counts within specific realms by communicating through `KeycloakAuth`.
-- **`RealmServiceImpl`**: Implements `RealmService` to manage tenant realms, security configurations, SMTP settings, metadata, and identity provider connections.
-- **`UserServiceImpl`**: Implements `UserService` to handle user creation, bulk operations, group assignments, role mappings, and account status updates.
-- **`RoleSyncServiceImpl`**: Implements `RoleSyncService` to reconcile and synchronize roles between local platform entities and the external identity provider.
-- **`OidcConnectionServiceImpl`**: Implements `OidcConnectionService` to configure OpenID Connect client settings and discovery endpoints per company and realm.
-
-## When It Runs
-
-The module's components execute across several distinct runtime triggers, ranging from bundle startup to scheduled jobs and asynchronous event listeners.
-
-| Trigger | Class | What starts it |
-| :--- | :--- | :--- |
-| startup or lifecycle | `KeycloakAuth`, `RoleSyncServiceImpl` | Initialized by the OSGi container upon bundle activation or configuration modification. |
-| incoming request | `RealmServiceImpl`, `KeycloakUtil`, REST Resources | Triggered by incoming HTTP REST requests matching the `/v1_0/` endpoint patterns. |
-| schedule | `RoleSyncScheduler` | Triggered by the platform scheduler subsystem to run periodic role reconciliation. |
-| event or listener | `UserRoleModelListener` | Triggered asynchronously by database model association changes for user roles. |
+The module's internal structure separates API presentation from core identity provider interaction. Resource classes extend generated base classes to implement specific REST contracts, injecting corresponding core service interfaces to perform actions.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-sequenceDiagram
-    participant Caller as External Caller
-    participant Res as ClientResourceImpl
-    participant Svc as ClientServiceImpl
-    participant Auth as KeycloakAuth
+flowchart LR
+    subgraph Presentation["API Resource Tier"]
+        ClientRes[ClientResourceImpl]
+        RealmRes[RealmResourceImpl]
+        UserRes[UserResourceImpl]
+    end
 
-    Caller->>Res: POST /v1_0/realms/{realmName}/clients
-    Res->>Svc: createRealmClient(...)
-    Svc->>Auth: execute(POST, /admin/realms/{realmName}/clients, body)
-    Auth-->>Svc: JSONObject response
-    Svc-->>Res: ClientDto dto
-    Res-->>Caller: 201 Created (Client)
+    subgraph Services["Core Service Tier"]
+        ClientSvc[ClientServiceImpl]
+        RealmSvc[RealmServiceImpl]
+        UserSvc[UserServiceImpl]
+        KeycloakAuth[KeycloakAuth]
+    end
+
+    subgraph Sync["Synchronization & Schedulers"]
+        RoleSync[RoleSyncServiceImpl]
+        Scheduler[RoleSyncScheduler]
+    end
+
+    
+    ClientSvc -->|KeycloakAuth| KeycloakAuth
+    RealmSvc -->|KeycloakAuth| KeycloakAuth
+    UserSvc -->|KeycloakAuth| KeycloakAuth
 ```
 
-The sequence diagram above demonstrates the lifecycle of a client creation request, showing how an incoming HTTP call hits `ClientResourceImpl`, invokes `ClientServiceImpl`, and delegates the raw HTTP interaction to `KeycloakAuth`.
+### Key Classes
+
+* **`KeycloakAuth`**: Implements `KeycloakConnection` to acquire administrative tokens, manage connection and read timeouts, and execute HTTP operations (`execute`, `executeArray`, `requestChecked`) against the identity provider.
+* **`ClientServiceImpl`**: Implements `ClientService` to create, retrieve, update, and delete clients and client roles within specific realms, injecting `KeycloakAuth`.
+* **`RealmServiceImpl`**: Implements `RealmService` to configure realm metadata, security settings, SMTP configurations, and identity provider connections, injecting `KeycloakAuth` and `ConfigurationProvider`.
+* **`UserServiceImpl`**: Implements `UserService` to manage realm users, bulk operations, user status, group assignments, and role mappings, injecting `KeycloakAuth`.
+* **`RoleSyncServiceImpl`**: Implements `RoleSyncService` to handle role reconciliation, signed event processing, and assignment changes across companies and users, injecting various local services and `KeycloakConnection`.
+
+## When It Runs
+
+The module components are initialized during container startup and respond to incoming requests or scheduled triggers.
+
+| Trigger | Class | What starts it |
+| :--- | :--- | :--- |
+| startup or lifecycle | `KeycloakAuth`, `RoleSyncServiceImpl` | OSGi component activation and configuration property registration |
+| incoming request | `RealmServiceImpl`, `RoleSyncEventApplication`, `KeycloakUtil` | JAX-RS REST requests and webhook endpoint invocations |
+| schedule | `RoleSyncScheduler` | Periodic background job execution for role reconciliation |
 
 ## Dependencies and Consumers
 
-The module interacts with surrounding platform components through defined dependencies and consumer relationships. It relies upon [nl-govcon-account-utils](./nl-govcon-account-utils.mdx) for account-related utilities and [nl-login](./nl-login.mdx) for login redirection configurations. Conversely, it is consumed by [nl-provisioning](./nl-provisioning.mdx) to automatically provision administrative accounts and tenants upon deployment.
+The module depends on core platform utility packages and is consumed by provisioning workflows. 
 
-| From | To | What flows | Why |
-| :--- | :--- | :--- | :--- |
-| `nl-keycloak` | [nl-govcon-account-utils](./nl-govcon-account-utils.mdx) | Utility method calls and account data structures | Supports account management operations in realm SMTP configurations. |
-| `nl-keycloak` | [nl-login](./nl-login.mdx) | OIDC redirect and configuration mappings | Aligns OpenID Connect login flows with tenant authentication requirements. |
-| [nl-provisioning](./nl-provisioning.mdx) | `nl-keycloak` | Provisioning requests, realm data, and user payloads | Automates the creation of realms, clients, and administrative users during startup. |
-
-In addition to these module dependencies, the codebase interacts with sibling modules such as [nl-analytics](./nl-analytics.mdx), [nl-batch-deployment-manager](./nl-batch-deployment-manager.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-james-service](./nl-james-service.mdx), [nl-log-management](./nl-log-management.mdx), and [nl-overrides](./nl-overrides.mdx) as part of the broader shared common services ecosystem.
+* **`nl-govcon-account-utils`**: Relies on account utilities provided by [nl-govcon-account-utils](./nl-govcon-account-utils.mdx) for account-related operations within SMTP and configuration flows.
+* **`nl-login`**: Integrates with [nl-login](./nl-login.mdx) to coordinate OIDC login redirect configurations and authentication hooks.
+* **`nl-provisioning`**: Consumed by [nl-provisioning](./nl-provisioning.mdx) to provision tenants, realms, and users automatically.
 
 ## Interfaces and Configuration
 
-The module exposes ten primary REST API contracts under OSGi JAX-RS whiteboards:
-- `BrandingResource`: Manages realm branding configurations.
-- `ClientResource`: Manages clients, client secrets, and client roles.
-- `GroupResource`: Manages user groups and group memberships.
-- `IdentityProviderResource`: Manages upstream OIDC and SAML identity providers.
-- `OidcConnectionResource`: Manages OIDC connection mappings and verification.
-- `RealmResource`: Manages tenant realms and metadata.
-- `RealmSmtpResource`: Configures realm-level SMTP mail settings.
-- `RoleResource`: Manages realm-level roles.
-- `UserProfileResource`: Manages user profile attributes and grouping configurations.
-- `UserResource`: Manages users, bulk creations, and status toggles.
+The module exposes ten primary API contracts: `BrandingResource`, `ClientResource`, `GroupResource`, `IdentityProviderResource`, `OidcConnectionResource`, `RealmResource`, `RealmSmtpResource`, `RoleResource`, `UserProfileResource`, and `UserResource`.
 
-Configuration is governed by OSGi Declarative Services components implementing `NlKeycloakConfiguration` and `NlKeycloakRealmConfiguration`, with definitions stored in YAML and Java properties files across the sub-projects.
-
-## Things to Know Before Changing It
-
-When modifying service interfaces or DTOs within `nl-keycloak`, developers must ensure that corresponding REST resource implementations and mappers are updated simultaneously to prevent serialization mismatches. Changes to `KeycloakAuth` will impact all administrative service calls across the entire module, as every service implementation depends on it for HTTP communication with the identity provider. Furthermore, because [nl-provisioning](./nl-provisioning.mdx) depends directly on the capabilities provided here, alterations to request signatures or resource paths require corresponding updates in provisioning workflows.
+Configuration is managed via OSGi Declarative Services interfaces (`NlKeycloakConfiguration` and `NlKeycloakRealmConfiguration`), defining properties such as admin client credentials, server URLs, timeout settings, and SMTP parameters.
 
 ## How this page connects
 
@@ -143,7 +142,7 @@ flowchart LR
 
 ### Related pages
 
-Other pages in the same group: [nl-analytics](./nl-analytics.mdx), [nl-batch-deployment-manager](./nl-batch-deployment-manager.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-james-service](./nl-james-service.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx), [nl-overrides](./nl-overrides.mdx), [nl-provisioning](./nl-provisioning.mdx).
+Other pages in the same group: [nl-analytics](./nl-analytics.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-james-service](./nl-james-service.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx), [nl-overrides](./nl-overrides.mdx), [nl-provisioning](./nl-provisioning.mdx), [provisioning-rest-services](./provisioning-rest-services.mdx).
 
 Back to the [Modules directory](../index.mdx).
 
@@ -154,5 +153,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| External Identity Provider runtime state | Managed externally by the running identity provider instance, not stored in the repository code | `modules/common/nl-keycloak/nl-keycloak-test/docker-compose.yml` |
-| Admin credentials and connection secrets | Set per environment by the deployment platform and environment variables | `modules/common/nl-keycloak/nl-keycloak-test/.env.example` |
+| External Identity Provider runtime state | set per environment by the deployment platform, not in the code | `docker-compose.yml` and `.env.example` in `modules/common/nl-keycloak/nl-keycloak-test/` |
+| Administrative credentials and secrets | set per environment by the deployment platform, not in the code | OSGi system configuration or deployment environment variables |

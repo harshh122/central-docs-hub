@@ -2,88 +2,102 @@
 id: "naics-psc-chart"
 title: "Naics Psc Chart"
 sidebar_position: 43
-description: "The Naics Psc Chart frontend fragment renders interactive market intelligence charts using D3.js for government contracting codes."
+description: "The Naics Psc Chart fragment renders market intelligence data visualisations using D3 and jQuery within the govcon-market-intelligence collection."
 ---
 
 ## What This Unit Does
 
-The Naics Psc Chart is a specialized frontend fragment belonging to the `govcon-market-intelligence` collection. From the user's point of view, it delivers visual market intelligence dashboards that display North American Industry Classification System (NAICS) and Product and Service Code (PSC) spending data. Users interact with these charts to analyze government contracting trends, examine spending distributions, and inspect detailed metrics through tooltips.
+The Naics Psc Chart is a frontend UI component that renders interactive market intelligence charts for government contracting data, specifically focusing on NAICS and PSC classifications. Users see structured data visualizations that format large monetary figures into readable scales (billions, millions, and thousands), inspect detailed values through interactive tooltips, and switch between different classification metrics within the market intelligence interface.
 
-It exists to provide rich, data-driven visualizations within the market intelligence workspace, sitting alongside other analytical components in the user interface. It relies on data passed into its rendering lifecycle to draw scaled bar charts for different contracting categories.
+This unit exists as part of the `govcon-market-intelligence` fragment collection to provide visual analytics for government contracting insights. It is loaded by host pages within the platform to present complex financial and classification data in an accessible graphical format, working alongside related UI components such as [Agency Details](./agency-details.mdx) and [Accounts](./accounts.mdx).
 
-The fragment achieves its rendering capabilities through a combination of D3.js scaling and selection functions, dynamic tooltip management, and currency formatting utilities. It leaves data acquisition, backend API routing, and global application state management to host pages and upstream data services.
+The unit works by processing raw dataset inputs through formatting and scaling functions, setting up DOM tooltip containers, and invoking D3 selection methods to draw scaled bar charts into target containers. It does not handle direct backend data fetching or server-side routing; those responsibilities are left to the host application and data provider layers.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    Data["Input Data"] --> Fetch["fetchData()"]
-    Fetch --> Sort["Sort & Slice Data"]
-    Sort --> RenderPSC["renderBaseChart(#pscChart)"]
-    Sort --> RenderNAICS["renderBaseChart(#naicsChart)"]
-    RenderPSC --> Tooltip["initTooltip() & showTooltip()"]
-    RenderNAICS --> Tooltip
+  Host["Host Page / Runtime"] -->|passes data| FetchData["fetchData"]
+  FetchData -->|invokes| RenderChart["renderBaseChart"]
+  RenderChart -->|initializes| Tooltip["initTooltip"]
+  RenderChart -->|formats axes| Formatters["fmtAxis & formatUSD"]
+  Tooltip -->|displays on hover| ShowTooltip["showTooltip"]
 ```
 
-The rendering workflow begins when `fetchData` receives raw market data and an active tab identifier. It sorts and slices the records before dispatching them to `renderBaseChart` for each respective container (`#pscChart` and `#naicsChart`). During chart construction, `initTooltip` injects a tooltip container into the document body, which is subsequently controlled by `showTooltip` during user interactions.
+1. **Host Page / Runtime**: Passes raw dataset records and active tab states into the fragment's entry routines.
+2. **`fetchData`**: Validates input arrays, sorts records, and delegates rendering to appropriate chart instances.
+3. **`renderBaseChart`**: Sets up D3 scale elements, measures container dimensions, and builds the visual bar representation.
+4. **`initTooltip` and `showTooltip`**: Manages DOM creation and event-driven updates for hover tooltips.
+5. **`fmtAxis` and `formatUSD`**: Prepares numeric values and axis tick marks with currency formatting and scale abbreviations.
 
 ## How It Is Built
 
-The fragment is structured around a core JavaScript module (`index.js`) supported by layout (`index.html`), styling (`index.css`), and configuration files (`configuration.json`, `fragment.json`). The code divides responsibilities into formatting, tooltip orchestration, data preparation, and SVG chart generation.
+The fragment is structured around a central JavaScript module (`fragments/govcon-market-intelligence/naics-psc-chart/index.js`) accompanied by markup, styling, and configuration descriptors. Data flows from raw record ingestion through sorting and scaling operations before D3 manipulates the DOM elements.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph UI["Naics Psc Chart UI"]
-        FMT["Formatting Utilities<br/>fmtAxis, formatUSD"]
-        TIP["Tooltip Manager<br/>initTooltip, showTooltip"]
-        DAT["Data Pipeline<br/>fetchData"]
-        DRW["Chart Renderer<br/>renderBaseChart"]
-    end
-    FMT --> DRW
-    TIP --> DRW
-    DAT --> DRW
+  subgraph UI["UI Components"]
+    TooltipEl["#chartBarTooltip"]
+    PscChartEl["#pscChart"]
+    NaicsChartEl["#naicsChart"]
+  end
+  subgraph Logic["JavaScript Functions"]
+  Init["initTooltip"] --> TooltipEl
+  Render["renderBaseChart"] --> PscChartEl
+  Render --> NaicsChartEl
+  Fetch["fetchData"] --> Render
+  Format["formatUSD / fmtAxis"] --> Render
+  TooltipLogic["showTooltip"] --> TooltipEl
+  end
 ```
 
 ### Core Functions
 
-- `fmtAxis`: Accepts a numerical value `v` and formats it into compact billions (`B`), millions (`M`), thousands (`K`), or raw currency strings depending on magnitude using `.toFixed()`.
-- `formatUSD`: Wraps `Intl.NumberFormat` with `en-US` locale and currency style to format exact dollar amounts.
-- `initTooltip`: Appends a `#chartBarTooltip` div element to the document body and returns a D3/jQuery selection configured with absolute positioning and initial hidden state.
-- `showTooltip`: Clears existing hide timers, populates the `#chartBarTooltip` HTML with code descriptions, value counts, and formatted USD amounts, and positions it relative to mouse events.
-- `fetchData`: Evaluates incoming data arrays, applies sorting and slicing callbacks, and triggers `renderBaseChart` for both NAICS and PSC DOM targets.
-- `renderBaseChart`: Selects target containers via D3, clears previous markup, computes domains and maximum values, and appends scaled SVG bar elements.
+- **`fmtAxis`**: Accepts a numeric parameter `v` and converts large numbers into abbreviated currency strings, returning billions (`$X.X B`), millions (`$X.X M`), thousands (`$X.X K`), or raw dollars depending on magnitude.
+- **`formatUSD`**: Accepts a numeric parameter `v` and formats it as a standard U.S. Dollar currency string using `Intl.NumberFormat`.
+- **`initTooltip`**: Creates and appends a `#chartBarTooltip` div element to the document body if it does not exist, configuring absolute positioning and hidden display defaults.
+- **`showTooltip`**: Takes an event, data object `d`, and `typeLabel`, clears existing hide timers, and populates the `#chartBarTooltip` HTML with code descriptions, formatted values, and counts.
+- **`fetchData`**: Accepts `data` and `activeTab`, ensures the input is a valid array, sorts records, and calls `renderBaseChart` for `#pscChart` or `#naicsChart` targets.
+- **`renderBaseChart`**: Accepts `containerId`, `results`, and `config`, clears the container, initializes tooltips, computes D3 linear and band scales, and builds the visual elements.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Page as Host Page
-    participant Data as fetchData
-    participant Chart as renderBaseChart
-    participant Tip as initTooltip
-    Page->>Data: Passes raw dataset & active tab
-    Data->>Data: Sorts and slices records
-    Data->>Chart: Calls renderBaseChart for containers
-    Chart->>Tip: Initializes #chartBarTooltip in DOM
-    Chart-->>Page: Renders SVG bar elements
+  participant Host as Host Page
+  participant Fetch as fetchData
+  participant Render as renderBaseChart
+  participant Tooltip as initTooltip
+  participant D3 as D3 Selection
+  
+  Host->>Fetch: passes dataset and active tab
+  Fetch->>Fetch: validates and sorts data array
+  Fetch->>Render: calls with container ID and config
+  Render->>Tooltip: initializes tooltip container
+  Render->>D3: selects container and computes scales
+  D3-->>Host: renders interactive chart DOM
 ```
 
-The fragment executes when loaded inside its parent market intelligence view. The host page supplies the dataset to `fetchData`, which immediately sorts the items and invokes `renderBaseChart`. The renderer initializes the DOM container, sets up scale functions (`d3.scaleLinear` and `d3.scaleBand`), and populates the visual elements. User hover interactions subsequently trigger `showTooltip` to display detailed metrics.
+1. **Host Page** invokes the fragment initialization by passing dataset arrays and active tab identifiers.
+2. **`fetchData`** validates the data array using `Array.isArray`, sorts the records, and determines whether to target the PSC or NAICS chart container.
+3. **`renderBaseChart`** clears any existing content in the target container and calls **`initTooltip`** to prepare the hover interaction layer.
+4. **`initTooltip`** appends the tooltip element to the document body and returns the jQuery object reference.
+5. **D3 Selection** computes maximum values and applies linear and band scales to render the graphical bars.
 
 ## Dependencies and Data
 
-The fragment operates as a self-contained visualization unit using D3.js and jQuery helpers. It does not invoke direct REST endpoints within its own functions, instead depending on data passed from parent host pages or shared container contexts.
+This fragment operates as a self-contained visualization unit relying on bundled styling (`index.css`), markup structures (`index.html`), and configuration files (`fragment.json`, `configuration.json`). 
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| No direct backend calls | The fragment processes pre-fetched dataset arrays passed directly into its data pipeline functions. | N/A | Not matched to a documented module |
+| none | This fragment processes local runtime data arrays passed by its host page and does not execute direct network requests. | n/a | not matched to a documented module |
 
-Related navigation targets and sibling UI components in the workspace include [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), and [Awards-details](./awards-details.mdx).
+Related UI fragments within the `govcon-market-intelligence` collection can be navigated via the links provided in [Fragments directory](../index.mdx), including [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), and [Agency / Awards](./awards.mdx).
 
 ## Build and Deployment
 
-The unit is packaged as a frontend fragment inside the `govcon-market-intelligence/naics-psc-chart` directory. It is defined by `fragment.json` and styled via `index.css` alongside its template `index.html` and script `index.js`. Build tools consume these assets to bundle the fragment for deployment into the host portal platform.
+The unit is packaged as part of the `govcon-market-intelligence` collection using the repository's fragment build tooling. It is defined by its metadata descriptors (`fragment.json` and `configuration.json`) and style definitions (`index.css`) located inside `fragments/govcon-market-intelligence/naics-psc-chart/`.
 
 ## How this page connects
 
@@ -102,6 +116,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Global state and data provisioning | Provided by the parent host page or upstream market intelligence views rather than this fragment's code | [Fragments directory](../index.mdx) |
-| Styling and theme variables | Defined in `index.css` and platform theme stylesheets | `fragments/govcon-market-intelligence/naics-psc-chart/index.css` |
-| Fragment metadata and properties | Defined in `fragment.json` and `configuration.json` descriptors | `fragments/govcon-market-intelligence/naics-psc-chart/fragment.json` |
+| Host application data retrieval | Data fetching and API queries are handled upstream by the parent page or service rather than inside this visualization fragment. | [Agency Details](./agency-details.mdx) |
+| Styling variables and theme colors | Visual styles and CSS class rules are defined externally in the companion stylesheet and platform theme configuration. | `fragments/govcon-market-intelligence/naics-psc-chart/index.css` |

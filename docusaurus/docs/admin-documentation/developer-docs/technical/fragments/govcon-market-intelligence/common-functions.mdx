@@ -2,91 +2,99 @@
 id: "common-functions"
 title: "Common Functions"
 sidebar_position: 17
-description: "This page explains the reusable interface functions, grid interactions, and backend data fetching routines provided by the Common Functions frontend fragment."
+description: "This page explains the common utility functions used across market intelligence user interface fragments for grid filtering and DOM updates."
 ---
 
 ## What This Unit Does
 
-The Common Functions fragment (`common-functions`) provides a collection of reusable client-side utility functions for user interface interactions, filter management, and asynchronous data retrieval within the `govcon-market-intelligence` collection. From a user's point of view, these helper functions power dynamic UI updates such as selecting search criteria, adjusting delete icon opacities in filter rows, populating templates, and fetching saved or shared grid filters from backend services.
+The Common Functions unit provides a shared library of utility and data-fetching helpers inside the `govcon-market-intelligence` collection. It exists to standardize how interface elements interact with backend grid services, manage dropdown selections, and manipulate Document Object Model states across multiple frontend views. It acts as a supporting layer for user interface pages and components within the market intelligence workspace, allowing developers to reuse standard routines for search criteria selection, filter opacity toggling, template string replacement, and asynchronous filter retrieval.
 
-It exists to centralize common frontend operations across multiple pages and fragments in the platform, preventing code duplication and ensuring consistent behavior when users interact with data grids, dropdown selectors, and search criteria. It sits between page-level UI components and backend REST endpoints, handling asynchronous requests and DOM manipulation.
-
-The unit is structured around several key capabilities: search criteria selection via `selectSearchCriteria`, filter row visual state management via `updateDeleteIconOpacity`, remote filter retrieval via `fetchSavedFilter` and `fetchSharedFilter`, and string template expansion via `populateTemplate`. It relies on the host portal environment to resolve portal URLs and leverages library selectors for DOM interaction.
-
-This unit deliberately does not implement its own persistent storage or authentication checks; it delegates backend communication to remote REST modules and relies on the host environment's portal context for session and URL resolution.
+The unit works by exposing standalone JavaScript functions within `fragments/govcon-market-intelligence/common-functions/index.js`, alongside layout and configuration files such as `fragment.json`, `configuration.json`, `index.html`, and `index.css`. It does not handle authentication state directly or render standalone page layouts by itself; instead, it relies on host portal utilities and external REST services to fetch and populate filter configurations.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  CF["Common Functions (index.js)"] --> SC["selectSearchCriteria"]
-  CF --> UDO["updateDeleteIconOpacity"]
-  CF --> FSF["fetchSavedFilter / fetchSharedFilter"]
-  CF --> PT["populateTemplate"]
-  FSF --> RS["nl-govcon-grid-rest-service"]
+    subgraph UI["Common Functions Unit"]
+        CF["common-functions/index.js"]
+        DOM["DOM Manipulation Helpers"]
+        AJAX["AJAX Data Fetchers"]
+    end
+    
+    subgraph Backend["Backend Services"]
+        RS["nl-govcon-grid-rest-service"]
+    end
+    
+    CF --> DOM
+    CF --> AJAX
+    AJAX -->|HTTP POST| RS
 ```
 
-1. **Common Functions (`index.js`)**: Serves as the entry point housing all utility methods for the fragment.
-2. **UI Helpers (`selectSearchCriteria`, `updateDeleteIconOpacity`, `populateTemplate`)**: Directly manipulate the Document Object Model to update button labels, toggle visibility classes, and substitute template tokens.
-3. **Data Fetchers (`fetchSavedFilter`, `fetchSharedFilter`)**: Execute asynchronous AJAX requests to retrieve saved and shared grid configurations.
-4. **Backend Module (`nl-govcon-grid-rest-service`)**: Receives filter retrieval requests at `/o/nl-govcon-grid-rest-service/v1.0/fetchSavedFilte` and `/o/nl-govcon-grid-rest-service/v1.0/fetchSharedFilt`.
+The diagram above illustrates the internal split of the unit between local DOM helpers and asynchronous network requests directed at the grid service.
 
-## How It Built
+## How It Is Built
 
-The fragment is built from a standard set of frontend resource files located in `fragments/govcon-market-intelligence/common-functions`, combining script logic, stylesheets, markup, and configuration descriptors.
+The unit is structured around a collection of JavaScript functions defined in `fragments/govcon-market-intelligence/common-functions/index.js`. These functions handle user interface updates and remote endpoint communication without relying on a heavy framework component lifecycle.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart LR
-  EJ["index.js"] --> JQ["jQuery / DOM APIs"]
-  EJ --> AX["$.ajax Requests"]
-  AX --> EP["REST Endpoints"]
+    subgraph Functions["Functions in index.js"]
+        SSC["selectSearchCriteria"]
+        UDO["updateDeleteIconOpacity"]
+        FSF["fetchSavedFilter"]
+        FShF["fetchSharedFilter"]
+        PT["populateTemplate"]
+    end
+    
+    SSC -->|Updates text| DOM1["Search Criteria UI"]
+    UDO -->|Toggles classes| DOM2["Filter Rows"]
+    FSF -->|Ajax POST| RS1["nl-govcon-grid-rest-service"]
+    FShF -->|Ajax POST| RS2["nl-govcon-grid-rest-service"]
+    PT -->|Replaces tags| STR["Template Strings"]
 ```
 
-### Core Functions and Modules
+### Core Functions and Helpers
 
-- `selectSearchCriteria`: Accepts `btnclass` and `criteria` parameters, using jQuery to locate elements matching the button class and update their text content.
-- `updateDeleteIconOpacity`: Takes a `filterContainer` identifier, queries child rows, and adds or removes the `opacity_none` CSS class on the `.web-x` delete icon of the first row.
-- `fetchSavedFilter` and `fetchSharedFilter`: Accept `selectId` and `gridName`, empty the target selector, query the portal URL via `themeDisplay.getPortalURL()`, and execute an asynchronous AJAX POST request to fetch filter definitions.
-- `success` callbacks: Handle successful responses from filter retrieval calls by iterating over response items and initializing dropdown enhancements via select wrapper libraries.
-- `populateTemplate`: Takes a `template` string and an `item` object, replacing placeholder tokens using regular expressions.
+- `selectSearchCriteria`: Accepts `btnclass` and `criteria` as parameters, using DOM selectors to update the text of elements matching the button class with the provided criteria.
+- `updateDeleteIconOpacity`: Accepts `filterContainer` to locate container elements via `document.getElementById` and `container.querySelectorAll`, managing the presence of the `.opacity_none` CSS class on filter row delete icons (`.web-x`).
+- `fetchSavedFilter`: Accepts `selectId` and `gridName` parameters, clearing existing dropdown options and executing an `$.ajax` POST request to retrieve saved grid filters.
+- `fetchSharedFilter`: Accepts `selectId` and `gridName` parameters, clearing the target element, creating a blank option element, appending it to `#cvSharedFilterList`, and performing an `$.ajax` POST request for shared filters.
+- `populateTemplate`: Accepts `template` and `item` parameters, running string replacement operations using regular expressions to substitute placeholders with item properties.
 
 ## When It Runs
 
-The functions in this unit execute synchronously in response to user interface events or asynchronously when pages initialize and request grid filter configurations.
+The functions in this unit execute in response to user interactions or initialization routines triggered by parent interface fragments. When a user interacts with grid filters or search criteria selectors, the corresponding helper functions execute to update interface elements or fetch data asynchronously.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-  participant UI as User Interface
-  participant CF as Common Functions
-  participant RS as nl-govcon-grid-rest-service
+    participant UI as Interface Fragment
+    participant CF as Common Functions
+    participant RS as nl-govcon-grid-rest-service
 
-  UI->>CF: Call fetchSavedFilter(selectId, gridName)
-  CF->>CF: Empty selector and build AJAX payload
-  CF->>RS: POST /o/nl-govcon-grid-rest-service/v1.0/fetchSavedFilte
-  RS-->>CF: Return response items
-  CF->>UI: Populate select2 dropdown with items
+    UI->>CF: Call fetchSavedFilter(selectId, gridName)
+    CF->>CF: Empty selector element
+    CF->>RS: $.ajax POST /o/nl-govcon-grid-rest-service/v1.0/fetchSavedFilte
+    RS-->>CF: Return response items
+    CF->>CF: Iterate items and initialize select2
 ```
 
-1. **User Interface Interaction**: A page or component triggers a utility function such as `selectSearchCriteria` or `updateDeleteIconOpacity` in response to user input.
-2. **Filter Request Initiation**: `fetchSavedFilter` or `fetchSharedFilter` clears the target dropdown and queries `themeDisplay.getPortalURL()` to construct the destination endpoint.
-3. **Remote Data Retrieval**: An AJAX POST request is dispatched to the backend REST service.
-4. **Response Processing**: The `success` callback processes returned items, populates the dropdown container, and initializes selection components.
+The sequence above shows the execution path when a saved filter is requested: the helper clears the dropdown, queries the remote grid service, and initializes the selection component upon receiving a successful response.
 
 ## Dependencies and Data
 
-The fragment interacts directly with backend services and shares utility patterns with other collection items.
+The unit communicates with backend endpoints to retrieve filter configurations and interacts with sibling interface fragments and shared definitions within the repository.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| `nl-govcon-grid-rest-service` | Retrieves saved filter configurations for data grids | `ANY /o/nl-govcon-grid-rest-service/v1.0/fetchSavedFilte` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
-| `nl-govcon-grid-rest-service` | Retrieves shared filter configurations for data grids | `ANY /o/nl-govcon-grid-rest-service/v1.0/fetchSharedFilt` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| `nl-govcon-grid-rest-service` | Fetches saved grid filters asynchronously for dropdown initialization | ANY `/o/nl-govcon-grid-rest-service/v1.0/fetchSavedFilte` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| `nl-govcon-grid-rest-service` | Fetches shared grid filters asynchronously for dropdown initialization | ANY `/o/nl-govcon-grid-rest-service/v1.0/fetchSharedFilt` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
 
-The unit relies on DOM query selectors, jQuery helper functions, and portal theme display utilities provided by the runtime environment. It shares logical patterns with [Common Functions (common-fragment)](../common-fragment/common-functions.mdx).
+The unit also shares code or conceptual patterns with the [Common Functions (common-fragment)](../common-fragment/common-functions.mdx) copy and works alongside sibling components such as [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), and [Agency](./awards.mdx).
 
 ## Build and Deployment
 
-The fragment is packaged as part of the `govcon-market-intelligence` collection within the frontend fragment directory. It consists of `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. Deployment is handled by the platform's fragment import and publishing mechanisms.
+This unit is packaged as a standard frontend fragment within the `govcon-market-intelligence` collection. It relies on `fragment.json` and `configuration.json` descriptors for metadata and configuration values. Portal URL resolution depends on host runtime globals such as `themeDisplay.getPortalURL()`.
 
 ## How this page connects
 
@@ -125,6 +133,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Portal theme runtime context | Provided by the hosting portal platform at runtime | `themeDisplay` global runtime object |
-| Grid REST service implementation | Owned by a separate backend module | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
-| Fragment packaging and descriptors | Defined by static configuration files | `fragment.json` and `configuration.json` |
+| Portal runtime configuration and global objects | Provided by the hosting DXP container environment rather than fragment source code | Portal administration settings |
+| Backend grid service implementation details | Handled entirely by a separate backend module | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| Fragment packaging and deployment descriptor schemas | Defined by platform fragment deployment specifications | `fragment.json` and `configuration.json` |

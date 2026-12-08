@@ -2,82 +2,84 @@
 id: "aboutus-pageform"
 title: "AboutUs PageForm"
 sidebar_position: 2
-description: "This page explains the structure and behavior of the AboutUs PageForm frontend fragment component within the public fragments collection."
+description: "The AboutUs PageForm component provides a form interface within public fragments, managing submission feedback and loading states on web pages."
 ---
 
 ## What This Unit Does
 
-The AboutUs PageForm is a frontend fragment component residing in the `publicfragments` collection under `fragments/publicfragments/aboutus-pageform`. From a user perspective, this unit provides an interactive form experience on public pages, managing submission feedback states and loader animations as users interact with the form. It serves as a visual and behavioral building block for public-facing informational pages, enhancing user feedback when forms are processed.
+The AboutUs PageForm is a frontend UI component categorized under the `publicfragments` collection. From the user's point of view, it renders an interactive form and handles the user experience during form submission by showing loading indicators and success messages when the interaction completes. It exists to provide consistent form feedback and state management across public-facing sections of the platform.
 
-The component exists to bridge static page layouts with dynamic submission feedback, operating as part of the theme and fragment tier of the platform. It is utilized by host pages and neighboring public layout elements to present cohesive forms. At a glance, the unit works through a set of client-side JavaScript functions defined in `index.js` that monitor DOM elements, toggle loader visibility, and handle success states when form submission indicators appear.
-
-This fragment does not manage backend data persistence, server-side validation logic, or user session tokens; those concerns are handled by backend services or host platform APIs that sit outside this frontend unit.
+The component is structured around a script file (`index.js`) supported by markup and styling files (`index.html`, `index.css`, `configuration.json`, and `fragment.json`). At a glance, the unit operates by checking the DOM for success state elements, toggling loader indicators, and cleaning up DOM observers once submission feedback is confirmed. It deliberately delegates backend submission handling, routing, and data persistence to host pages or external endpoints, focusing solely on the local interface lifecycle.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    UI["index.html / CSS"] --> JS["index.js Script"]
-    JS -->|checks DOM| CS["checkForSuccess"]
-    CS -->|element found| HS["handleSuccess"]
-    CS -->|loader control| LD["showLoader / hideLoader"]
-    HS -->|updates view| DOM["DOM Elements"]
+subgraph Fragment["AboutUs PageForm Unit"]
+  UI["index.html / index.js"] --> Check["checkForSuccess()"]
+  Check -->|success found| Success["handleSuccess()"]
+  Check -->|toggle| Loader["showLoader() / hideLoader()"]
+  Success --> DOM["DOM Elements"]
+end
 ```
 
-The flowchart above illustrates the internal layout of the fragment. The markup and styling (`index.html` and `index.css`) supply the visual structure, which is brought to life by the `index.js` script. The script coordinates success detection (`checkForSuccess`) and state transitions (`handleSuccess`, `showLoader`, `hideLoader`) against the Document Object Model.
+The flowchart above illustrates the internal structure of the AboutUs PageForm. The user interface markup in `index.html` interacts with `index.js`, where `checkForSuccess` evaluates DOM elements, invokes `handleSuccess` upon locating success classes, and coordinates loader visibility using `showLoader` and `hideLoader`.
 
 ## How It Is Built
 
-The unit is built from a collection of five core files located in `fragments/publicfragments/aboutus-pageform`: `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. The JavaScript implementation handles DOM mutation observations and element state management through four primary functions.
+The implementation relies on vanilla JavaScript functions defined in `fragments/publicfragments/aboutus-pageform/index.js`. These functions manipulate the Document Object Model to reflect form submission states.
 
 ### Core Functions
 
-- `handleSuccess`: Accepts a `successEl` parameter. It queries the DOM for elements such as `customSuccessMsg` and `cs-note`, and disconnects any active mutation observer via `observer.disconnect`.
-- `checkForSuccess`: Inspects the document using `document.querySelector` to find success indicator elements matching `.bg-white.font-weight-semi-bold`. Depending on whether the element is present, it invokes `handleSuccess` or `hideLoader` and returns a boolean status.
-- `showLoader`: Accepts `loader` and `msg` parameters to manage the display of loading indicators during form processing.
-- `hideLoader`: Accepts `loader` and `msg` parameters to dismiss loading indicators once operations complete or checks conclude.
+- **`checkForSuccess`**: Queries the DOM for elements matching the success indicator selector `\".bg-white.font-weight-semi-bold\"`. If found, it triggers success handling, hides the loader, and returns true; otherwise, it hides the loader and returns false.
+- **`handleSuccess`**: Accepts a `successEl` parameter, retrieves custom success message elements (`customSuccessMsg` and `cs-note`) via `document.getElementById`, and disconnects any active mutation observers (`observer.disconnect`).
+- **`showLoader`**: Accepts `loader` and `msg` parameters to display the loading indicator during active asynchronous operations.
+- **`hideLoader`**: Accepts `loader` and `msg` parameters to remove or hide the loading indicator once execution completes.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+DOMQuery["document.querySelector"] --> Check["checkForSuccess"]
+Check -->|Success Found| Handle["handleSuccess"]
+Check -->|State Change| Loader["hideLoader / showLoader"]
+```
+
+The pipeline above outlines how DOM queries feed into `checkForSuccess`, which branches into success routines or loader state updates.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Host as Host Page
-    participant JS as index.js
-    participant DOM as DOM
-    Host->>JS: Load fragment on page
-    JS->>DOM: checkForSuccess() queries selector
-    alt Success element found
-        DOM-->>JS: Returns success element
-        JS->>JS: handleSuccess()
-        JS->>DOM: Disconnect observer & show custom message
-    else Element not present
-        DOM-->>JS: Element absent
-        JS->>JS: hideLoader()
-    end
+participant Host as Host Page
+participant Script as index.js
+participant DOM as Document Object Model
+
+Host->>Script: Load fragment
+Script->>DOM: checkForSuccess()
+DOM-->>Script: Element state
+alt Success element present
+  Script->>Script: handleSuccess()
+  Script->>DOM: Disconnect observer & show success message
+else Element not present
+  Script->>Script: hideLoader()
+end
 ```
 
-The sequence diagram above details the runtime flow when the fragment initializes on a host page. The script periodically or event-driven executes `checkForSuccess`, querying the DOM for success indicator classes. When the success element appears, `handleSuccess` runs to clean up observers and reveal confirmation messaging; otherwise, loaders are hidden.
+The sequence diagram above depicts the execution flow when the fragment loads or checks for submission updates. The script queries the DOM via `checkForSuccess` and conditionally invokes `handleSuccess` or `hideLoader` depending on whether submission indicators are present.
 
 ## Dependencies and Data
 
-This fragment component does not execute direct backend API calls via `callsEndpoints`, functioning purely as a DOM manipulation and presentation layer within the browser. It relies on the surrounding page structure and shares ecosystem space with other public fragments. 
+The fragment operates as a standalone UI component packaged within the public fragments collection. It does not declare direct backend API calls via `callsEndpoints` in the repository configuration. Instead, it relies entirely on local DOM inspection and styling classes provided by its accompanying asset files.
 
-| Sibling Fragment / Reference | Target Link | Description |
-| :--- | :--- | :--- |
-| [aboutUsPagesTop](./aboutuspagestop.mdx) | `./aboutuspagestop.mdx` | Top section fragment for about pages |
-| [Business Resource Center](./business-resource-center.mdx) | `./business-resource-center.mdx` | Resource center fragment component |
-| [Faq Accordion](./faq-accordion.mdx) | `./faq-accordion.mdx` | Frequently asked questions accordion fragment |
-| [Home Action](./home-action.mdx) | `./home-action.mdx` | Call-to-action home fragment component |
-| [HomePageSections](./home-banner.mdx) | `./home-banner.mdx` | Banner and section layout for home pages |
-| [Pricing Table](./plans.mdx) | `./plans.mdx` | Pricing plans table fragment |
-| [Pricing](./pricing.mdx) | `./pricing.mdx` | Pricing layout fragment |
-| [Features Fragment](./rubost-data-copy-1.mdx) | `./rubost-data-copy-1.mdx` | Robust features display fragment |
-| [Small Business](./small-business.mdx) | `./small-business.mdx` | Small business segment fragment |
-| [SolutionsForPageSections](./solutoins-for.mdx) | `./solutoins-for.mdx` | Solutions page sections fragment |
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| None | No direct backend endpoint calls are defined in the configuration. | Not applicable | Not matched to a documented module |
+
+Related frontend components and alternative packaging copies across the repository can be explored through neighboring units such as [aboutUsPagesTop](./aboutuspagestop.mdx), [Business Resource Center](./business-resource-center.mdx), [Faq Accordion](./faq-accordion.mdx), [Home Action](./home-action.mdx), [HomePageSections](./home-banner.mdx), [Pricing Table](./plans.mdx), [Pricing](./pricing.mdx), [Features Fragment](./rubost-data-copy-1.mdx), [Small Business](./small-business.mdx), and [SolutionsForPageSections](./solutoins-for.mdx). Additional packaging targets include [AboutUs PageForm (govcon-market-intelligence)](../govcon-market-intelligence/aboutus-pageform.mdx) and [AboutUs PageForm (govcon-public-fragments)](../govcon-public-fragments/aboutus-pageform.mdx), with directory navigation available via the [Fragments directory](../index.mdx).
 
 ## Build and Deployment
 
-The unit is packaged as a standard platform fragment defined by `fragment.json` and `configuration.json`. It is deployed as part of the public fragments bundle and can also be found in mirrored copies such as `AboutUs PageForm (govcon-market-intelligence)` and `AboutUs PageForm (govcon-public-fragments)` within the repository structure.
+The unit is packaged as a standard client extension fragment. Its configuration and metadata are declared in `fragment.json` and `configuration.json`, while styles and markup reside in `index.css` and `index.html`. It is built and deployed as part of the frontend fragment bundle pipeline managed by the host platform.
 
 ## How this page connects
 
@@ -98,6 +100,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Fragment packaging and export metadata | Defined in static JSON descriptors rather than JavaScript execution code | `fragment.json` and `configuration.json` |
-| Host page integration and layout placement | Managed by parent page templates and theme configurations | [Fragments directory](../index.mdx) |
-| Styling rules and CSS variables | Defined in stylesheet rules rather than component logic | `index.css` |
+| Fragment styling rules | Defined in stylesheet files rather than logic | `fragments/publicfragments/aboutus-pageform/index.css` |
+| Fragment metadata and properties | Defined in configuration descriptors | `fragments/publicfragments/aboutus-pageform/fragment.json` |
+| Host page integration | Handled at runtime by the portal container platform | Host application configuration |

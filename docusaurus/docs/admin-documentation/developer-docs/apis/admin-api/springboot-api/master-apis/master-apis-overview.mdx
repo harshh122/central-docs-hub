@@ -2,53 +2,38 @@
 id: "master-apis-overview"
 title: "Master APIs Overview"
 sidebar_position: 1
-description: "Overview and architecture for Master APIs."
+description: "Overview and architecture of the Master APIs for GovCon360."
 ---
 
 | Property | Value |
 | :--- | :--- |
-| Deployed as | GovCon API v1.0 |
-| Endpoints | 18 |
+| Deployed as | GovCon API |
+| Endpoints | 17 |
 | Base path | `https://nl-govcon-agency-api-qa-internal.nlproducts.net` |
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    subgraph Client["Client Tier"]
-        Caller["API Caller"]
-    end
-
-    subgraph Gateway["Gateway & Security"]
-        Auth["Auth & Gateway"]
-    end
-
-    subgraph Service["GovCon API Service"]
-        Controller["Master API Controllers"]
-    end
-
-    subgraph Database["Data Tier"]
-        DB[("Database / External Store")]
-    end
-
-    Caller -->|"HTTP Request"| Auth
-    Auth -->|"Validates Token"| Controller
-    Controller -->|"Queries Data"| DB
-    DB -->|"Returns Records"| Controller
-    Controller -->|"Response"| Caller
+    Caller["API Client / Consumer"] -->|"HTTPS Request"| Gateway["GovCon API Gateway (Auth & Routing)"]
+    Gateway -->|"Route /api/master/v1/*"| Controller["Master API Controller"]
+    Controller -->|"Fetch Master Data"| Service["Master Data Service"]
+    Service -->|"Query"| DB[("Database")]
+    DB -->|"Return Data"| Service
+    Service -->|"DTO / Wrapper"| Controller
+    Controller -->|"JSON Response"| Caller
 ```
 
 ## Configuration
 
-- Auth required: `true` (Bearer Token via Authorization header)
+- Auth required: `true` (Bearer token or agency API key header required)
 - Base URL: `https://nl-govcon-agency-api-qa-internal.nlproducts.net`
 
 ## Data
 
 - Schemas referenced: `Wrapper`
 
-## Endpoints Overview
+## Endpoints
 
-For detailed information regarding available endpoints, please refer to the following method overview:
-
-- [GET Overview](./endpoints/get/get-overview.mdx)
+For a complete breakdown of available methods, please refer to the method overviews:
+[GET Overview](./endpoints/get/get-overview.mdx)
