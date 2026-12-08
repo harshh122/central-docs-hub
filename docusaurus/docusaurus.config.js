@@ -261,6 +261,16 @@ const config = {
         theme: prismThemes.github,
         darkTheme: prismThemes.dracula,
       },
+      // Diagram options shared by every ```mermaid block.
+      // `layout: 'elk'` routes arrows around boxes much more cleanly than the default layout. The ELK engine is
+      // registered in src/theme/Mermaid/index.js; when it cannot be loaded, Mermaid falls back to its default layout.
+      // Colours come from the %%{init}%% line the generator writes into each diagram, so they are not set here.
+      mermaid: {
+        options: {
+          layout: 'elk',
+          maxTextSize: 200000,
+        },
+      },
     }),
 };
 
