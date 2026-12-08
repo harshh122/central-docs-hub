@@ -1,0 +1,136 @@
+---
+id: "nl-analytics"
+title: "nl-analytics"
+sidebar_position: 2
+description: "The nl-analytics module provides Tag Manager integration capabilities by injecting tracking scripts dynamically into page responses."
+---
+
+## What This Module Does
+
+The `nl-analytics` module provides Tag Manager integration capabilities across the platform. It enables administrators to inject tracking scripts dynamically into HTTP responses based on site-level or instance-level configurations. By extending the host platform's dynamic include mechanisms, the module intercepts page rendering lifecycles to embed analytics identifiers without modifying individual theme templates.
+
+It exists as a common utility module within the backend architecture to centralize web tracking injection and configuration handling. It serves front-end rendering engines by supplying configured script markup to active HTTP responses whenever pages load. Other platform modules such as [nl-overrides](./nl-overrides.mdx) or [nl-login](./nl-login.mdx) rely on the overarching request lifecycle, while analytics operates independently to append measurement hooks.
+
+The module works through two primary configuration interfaces and a core component. The `NlAnalytics` component registers itself with the dynamic include registry and resolves settings from `ConfigurationProvider`. It inspects incoming requests and site context to retrieve values from `NlAnalyticsSiteConfiguration` and `NlAnalyticsInstanceConfiguration`, escaping and outputting the appropriate script tags.
+
+This module deliberately does not process user analytics data, store event payloads, or communicate with external tracking servers directly; its sole responsibility is embedding the tag manager script container into the markup.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    Req["Incoming Request"] --> Comp["NlAnalytics Component"]
+    CP["ConfigurationProvider"]
+    CP --> SC["NlAnalyticsSiteConfiguration"]
+    CP --> IC["NlAnalyticsInstanceConfiguration"]
+    Resp["Injected Response"]
+```
+
+1. **Incoming Request**: An HTTP request arrives at the platform rendering pipeline, triggering registered dynamic includes.
+2. **NlAnalytics Component**: The `NlAnalytics` class handles the inclusion callback and inspects the current theme display and site context.
+3. **ConfigurationProvider**: The component queries the platform configuration provider for active settings.
+4. **NlAnalyticsSiteConfiguration & NlAnalyticsInstanceConfiguration**: Site and instance configurations supply toggle states and tracking script identifiers.
+5. **Injected Response**: The validated script markup is written directly into the `HttpServletResponse` stream.
+
+## How It Works
+
+The internal structure of the `nl-analytics` module centers around four custom classes located in `modules/common/nl-analytics`. The main runtime logic is encapsulated in `NlAnalytics`, which interacts with configuration definitions and constants.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    NA["NlAnalytics"] --> NAC["NlAnalyticsConstants"]
+    NA --> NAS["NlAnalyticsSiteConfiguration"]
+    NA --> NAI["NlAnalyticsInstanceConfiguration"]
+```
+
+### NlAnalytics
+
+The `NlAnalytics` class extends `BaseDynamicInclude` and is annotated as a component. It injects a `ConfigurationProvider` service to read settings. Its key methods include `register(DynamicIncludeRegistry dynamicIncludeRegistry)` to bind into the rendering pipeline, and `include(HttpServletRequest request, HttpServletResponse response, String key)` to inject the snippet. Helper methods such as `_getGroupConfiguration(long groupId)`, `_getInstanceConfiguration(ThemeDisplay themeDisplay)`, `_getEscapedGtmId(NlAnalyticsSiteConfiguration config)`, and `_debug(String message)` handle scope resolution and script sanitization.
+
+### NlAnalyticsInstanceConfiguration
+
+The `NlAnalyticsInstanceConfiguration` interface defines instance-scoped configuration definitions using metadata annotations. It exposes `boolean enabled()` to toggle instance-level injection and `String gtmScriptHtml()` to retrieve custom script markup.
+
+### NlAnalyticsSiteConfiguration
+
+The `NlAnalyticsSiteConfiguration` interface defines site-scoped configuration definitions using metadata annotations. It exposes `boolean gtmEnabled()` to check if tracking is active for a specific site and `String gtmId()` to retrieve the Tag Manager container identifier.
+
+### NlAnalyticsConstants
+
+The `NlAnalyticsConstants` class holds static constant values used across the analytics module packages.
+
+## When It Runs
+
+The `NlAnalytics` component participates in the host platform's dynamic include lifecycle. During application startup, its `register` method is invoked by the platform registry. During an active request, when the matching dynamic include key is evaluated, the `include` method executes to evaluate site and instance configurations before writing markup to the response.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant Registry as DynamicIncludeRegistry
+    participant Component as NlAnalytics
+    participant Config as ConfigurationProvider
+    participant Response as HttpServletResponse
+    Registry->>Component: register(dynamicIncludeRegistry)
+    Note over Component: Binds to inclusion key
+    Registry->>Component: include(request, response, key)
+    Component->>Config: Get site and instance configs
+    Config-->>Component: Configuration values
+    Component->>Response: Write tracking script markup
+```
+
+1. **Registry->>Component**: The platform dynamic include registry calls `register` during initialization.
+2. **Registry->>Component**: The rendering engine invokes `include` when processing the registered inclusion key.
+3. **Component->>Config**: The component queries the configuration provider for active site and instance settings.
+4. **Config-->>Component**: Configuration values are returned to the component.
+5. **Component->>Response**: The component writes the escaped tracking script into the HTTP response.
+
+## Dependencies and Consumers
+
+The `nl-analytics` module operates as a self-contained OSGi component. It interacts with sibling modules through platform-level service registries rather than direct method calls. It maintains awareness of adjacent platform capabilities via shared references and module organization.
+
+| From | To | What flows | Why |
+| :--- | :--- | :--- | :--- |
+| `nl-analytics` | [nl-batch-deployment-manager](./nl-batch-deployment-manager.mdx) | Module metadata | Sibling module within the common domain directory |
+| `nl-analytics` | [nl-govcon-account-utils](./nl-govcon-account-utils.mdx) | Module metadata | Sibling module within the common domain directory |
+| `nl-analytics` | [nl-govcon-notification](./nl-govcon-notification.mdx) | Module metadata | Sibling module within the common domain directory |
+| `nl-analytics` | [nl-govcon-panel](./nl-govcon-panel.mdx) | Module metadata | Sibling module within the common domain directory |
+| `nl-analytics` | [nl-james-service](./nl-james-service.mdx) | Module metadata | Sibling module within the common domain directory |
+| `nl-analytics` | [nl-keycloak](./nl-keycloak.mdx) | Module metadata | Sibling module within the common domain directory |
+| `nl-analytics` | [nl-log-management](./nl-log-management.mdx) | Module metadata | Sibling module within the common domain directory |
+| `nl-analytics` | [nl-login](./nl-login.mdx) | Module metadata | Sibling module within the common domain directory |
+| `nl-analytics` | [nl-overrides](./nl-overrides.mdx) | Module metadata | Sibling module within the common domain directory |
+| `nl-analytics` | [nl-provisioning](./nl-provisioning.mdx) | Module metadata | Sibling module within the common domain directory |
+
+## Interfaces and Configuration
+
+The module exposes dynamic include injection points and reads configuration values through OSGi metatype interfaces. 
+
+- **Dynamic Include Key**: Intercepts rendering placeholders defined in theme layouts.
+- **Site Configuration (`nl.analytics.configuration.NlAnalyticsSiteConfiguration`)**: Controlled via site administration settings (`gtmEnabled`, `gtmId`).
+- **Instance Configuration (`nl.analytics.configuration.NlAnalyticsInstanceConfiguration`)**: Controlled via system settings (`enabled`, `gtmScriptHtml`).
+
+## Things to Know Before Changing It
+
+- Changes to configuration interface methods (`NlAnalyticsSiteConfiguration` or `NlAnalyticsInstanceConfiguration`) require corresponding updates to the metatype definition files or system settings UI.
+- The `NlAnalytics` component relies on platform-provided `ConfigurationProvider` services; altering injection parameters can result in null configuration lookups during request rendering.
+- Script escaping handled by `_getEscapedGtmId` prevents cross-site scripting vulnerabilities; modifying output methods must preserve HTML and script sanitization.
+
+## How this page connects
+
+This section shows where this module sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+### Related pages
+
+Other pages in the same group: [nl-batch-deployment-manager](./nl-batch-deployment-manager.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-james-service](./nl-james-service.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx), [nl-overrides](./nl-overrides.mdx), [nl-provisioning](./nl-provisioning.mdx).
+
+Back to the [Modules directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Deployment descriptors and OSGi bundle configuration | Generated at build or deploy time | Build configuration files in the module root |
+| Runtime site configuration values and GTM container IDs | Held in data files or the database rather than in code | Platform system settings and site administration UI |

@@ -1,0 +1,244 @@
+---
+id: "architecture-overview"
+title: "Architecture Overview"
+sidebar_position: 2
+description: "This page explains the overall system architecture, repository layout, shared packages, and high-level request flows for the platform."
+---
+
+## Purpose and Scope
+
+This platform is a modular, enterprise-grade software solution built on a workspace foundation, combining backend service modules, frontend client extensions, UI components, and reusable SDK packages. It delivers domain-specific capabilities such as business development tools, government contracting (GovCon) features, search integrations, user provisioning, and customized UI components.
+
+The repository serves as a centralized workspace organizing code into distinct architectural tiers. It sits between external clients and underlying platform services, providing developers and administrators with a structured environment to build, extend, and deploy rich web applications and backend business logic.
+
+The architecture relies on three primary building blocks: backend modules residing in the modules directory that execute core business logic and expose APIs; shared packages (`packages/sdk` and `packages/ui`) that standardize API interaction, data fetching, and user interface components; and frontend client extensions and fragments that render custom user experiences.
+
+This documentation deliberately leaves out environment-specific runtime values, deployment secrets, and underlying infrastructure provisioning, delegating those concerns entirely to the target deployment platform.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph Frontend["Frontend Client Tier"]
+        CE["Client Extensions & Fragments"]
+        UI["packages/ui"]
+    end
+    subgraph Shared["Shared SDK Tier"]
+        SDK["packages/sdk"]
+    end
+    subgraph Backend["Backend Module Tier"]
+        MOD["Backend Modules"]
+    end
+    CE -->|uses| UI
+    CE -->|uses| SDK
+```
+
+1. Frontend Client Extensions and Fragments render interactive user interfaces and rely on `packages/ui` for styled components and form builders.
+2. `packages/ui` and client extensions utilize `packages/sdk` for centralized data access and authenticated service calls.
+3. `packages/sdk` executes HTTP requests against backend module REST endpoints and headless services.
+4. Backend Modules process business logic, handle provisioning, and coordinate with persistent storage.
+
+## How to Read This Documentation
+
+Developers exploring the platform should consult the reference guides below based on their specific implementation or integration tasks. Each section covers a dedicated architectural domain.
+
+| Section | What it explains | Read it when |
+| :--- | :--- | :--- |
+| [Architecture Overview](./architecture-overview.mdx) | Purpose, scope, system building blocks, runtime view, and how requests and data flow. | Getting started with the system design and repository layout. |
+| [Data Architecture](./data-architecture.mdx) | Data stores, data model, ownership, and how data is read, written, indexed, and migrated. | Designing database interactions, object definitions, or batch imports. |
+| [Authentication Overview](./authentication-overview.mdx) | How users and services sign in, how tokens and sessions are validated, and how roles are enforced. | Implementing security rules, token handling, or identity providers. |
+| [Integrations Overview](./integrations-overview.mdx) | External systems the platform integrates with, what triggers each integration, and what data is exchanged. | Connecting external APIs or configuring external service endpoints. |
+| [Infrastructure Overview](./infrastructure-overview.mdx) | What runs in the deployment platform, how services connect, how configuration is delivered, and where to find logs. | Configuring runtime deployments, networking, or observability. |
+| [Modules](./modules/index.mdx) | What each unit in Modules does, when it runs, and what it depends on. | Developing or modifying backend OSGi modules and REST services. |
+| [Client Extensions](./client-extensions/index.mdx) | What each unit in Client Extensions does, when it runs, and what it depends on. | Building frontend micro-frontends or extension widgets. |
+| [Fragments](./fragments/index.mdx) | What the fragments in Fragments do, when they render, and what they depend on. | Creating page fragments and visual page components. |
+
+## System Architecture
+
+The system is organized into modular layers that separate concerns between user presentation, shared client logic, and backend services. This layered design allows teams to develop user interfaces independently from backend business rules while sharing common communication protocols.
+
+### Frontend and UI Layer
+
+The frontend layer consists of client extensions located in `client-extensions`, visual page components in `fragments`, and shared UI libraries in `packages/ui`. The `packages/ui` package exports React components, data table helpers, form builders (`ReactFormViewer` and `ReactFormBuilder`), and design system integrations using Material-UI and ClayUI. These components interact with the browser DOM and render responsive views.
+
+### SDK and Client Integration Layer
+
+The SDK layer (`packages/sdk`) bridges frontend components and backend modules. It provides `LiferayService.js` for handling authenticated HTTP requests via `liferayFetch`, OAuth2 client token management through `getOAuth2Client`, and `ObjectService.js` for interacting with headless object definitions, user roles, and list type definitions.
+
+### Backend Module Layer
+
+The backend layer, housed in `modules`, contains Java-based modules structured into API and implementation projects (such as `govcon-client-rest-api` and `govcon-client-rest-impl`). These modules register OSGi services, provide headless REST endpoints, handle business logic, and manage data provisioning across the platform.
+
+## How the Layers Communicate
+
+Communication across system boundaries follows established patterns, utilizing REST over HTTP for client-server interactions and direct ES module imports within shared packages.
+
+| From | To | Mechanism | Evidence |
+| :--- | :--- | :--- | :--- |
+| `packages/sdk` | `packages/ui` | ES Module Import | `packages/sdk/src/LiferayService.js` imports sweetalert2 helpers |
+| `packages/sdk` | Backend Modules | REST API / Headless fetch | `packages/sdk/src/ObjectService.js` calls `/o/object-admin/v1.0/...` |
+| `packages/ui` | Backend Modules | REST / Custom fetch | `packages/ui/src/form/services.js` fetches `/o/c/forms/...` |
+| Client Extensions | `packages/sdk` | Package Import | Frontend extensions import SDK functions for data retrieval |
+
+## Request and Data Flow
+
+Requests originating from user actions flow through the client extension and UI components down to the backend services via the SDK.
+
+### Data Fetching and Resource Query Flow
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+participant UI as UI Component / Table
+participant Res as useResource Hook
+participant SDK as LiferayService / fetch
+participant BE as Backend REST API
+UI->>Res: Request resource with filters and pagination
+Res->>SDK: Construct URL and call fetch
+SDK->>BE: HTTP GET request with auth headers
+BE-->>SDK: JSON response with items and pagination
+SDK-->>Res: Return parsed data
+Res-->>UI: Render updated data state
+```
+
+1. A UI component such as `DataTable` invokes the `useResource` hook with query parameters and endpoint links.
+2. The hook formulates the request URL and utilizes underlying fetch utilities provided by `packages/sdk`.
+3. The request is dispatched to the backend REST endpoint with proper authorization and CSRF tokens.
+4. The backend service processes the query and returns a JSON payload containing items.
+5. The SDK and hooks parse the response, returning the dataset to the component for rendering.
+
+## Deployment and Runtime View
+
+The platform is packaged for deployment within a portal runtime container. Backend modules are compiled into OSGi bundles and deployed to the application container runtime. Frontend client extensions and fragments are built using Vite and deployed as static assets or remote micro-frontends referencing the portal's headless APIs.
+
+Runtime configuration values, database connection strings, and security credentials are supplied dynamically by the deployment platform environment. Developers build and test local packages using package managers without hardcoding environment secrets.
+
+## Design Decisions and Constraints
+
+- **Modular separation:** Backend functionality is strictly divided into API and implementation modules to decouple contract definitions from execution logic.
+- **Centralized SDK:** All frontend data access is funneled through `packages/sdk` and `packages/ui` to enforce consistent error handling, authentication token injection, and toast notifications.
+- **Headless API reliance:** Client extensions communicate with the server exclusively through headless REST APIs and object services rather than direct database queries.
+
+## Local Build
+
+Developers can build, lint, and test the shared packages and modules using standard package manager commands from the repository root.
+
+| Command | Target | Purpose |
+| :--- | :--- | :--- |
+| `npm install` | Workspace root | Installs dependencies across all shared packages and modules |
+| `npm run build` | `packages/sdk` | Compiles the SDK distribution files using Vite |
+| `npm run lint` | `packages/eslint` | Executes code linting across workspace files |
+
+## Runtime Entry Points
+The code declares 89 entry-point classes. They are independent: the analysis shows what triggers each one, not the order they run in.
+| Kind | Classes |
+| :--- | ---: |
+| MVC command | 36 |
+| lifecycle action | 6 |
+| message listener | 2 |
+| model listener | 11 |
+| portlet | 11 |
+| scheduler / dispatch task | 12 |
+| servlet / JAX-RS filter or interceptor | 11 |
+
+| Class | Kind | Module | Evidence |
+| :--- | :--- | :--- | :--- |
+| `BaseBatchDeploymentResourceCommand` | MVC command | `nl-batch-deployment-manager` | implements MVCResourceCommand |
+| `DeployPackageMVCResourceCommand` | MVC command | `nl-batch-deployment-manager` | registered as MVCResourceCommand |
+| `DownloadReportMVCResourceCommand` | MVC command | `nl-batch-deployment-manager` | implements MVCResourceCommand |
+| `GetComparisonMVCResourceCommand` | MVC command | `nl-batch-deployment-manager` | registered as MVCResourceCommand |
+| `GetDeploymentMVCResourceCommand` | MVC command | `nl-batch-deployment-manager` | registered as MVCResourceCommand |
+| `GetFileComparisonMVCResourceCommand` | MVC command | `nl-batch-deployment-manager` | registered as MVCResourceCommand |
+| `GetImportTaskMVCResourceCommand` | MVC command | `nl-batch-deployment-manager` | registered as MVCResourceCommand |
+| `GetImportTasksMVCResourceCommand` | MVC command | `nl-batch-deployment-manager` | registered as MVCResourceCommand |
+| `GetPackagesMVCResourceCommand` | MVC command | `nl-batch-deployment-manager` | registered as MVCResourceCommand |
+| `GetReportsMVCResourceCommand` | MVC command | `nl-batch-deployment-manager` | registered as MVCResourceCommand |
+| `GetUnitMVCResourceCommand` | MVC command | `nl-batch-deployment-manager` | registered as MVCResourceCommand |
+| `StopDeploymentMVCResourceCommand` | MVC command | `nl-batch-deployment-manager` | registered as MVCResourceCommand |
+| `FragmentSyncStatusMVCResourceCommand` | MVC command | `nl-fragment-sync` | extends BaseMVCResourceCommand |
+| `PreviewFragmentSyncMVCResourceCommand` | MVC command | `nl-fragment-sync` | extends BaseMVCResourceCommand |
+| `StartFragmentSyncMVCResourceCommand` | MVC command | `nl-fragment-sync` | extends BaseMVCResourceCommand |
+| `FetchGridColumnsConfigurationMVCResourceCommand` | MVC command | `nl-govcon-admin` | implements MVCResourceCommand |
+| `FetchGridColumnsMVCResourceCommand` | MVC command | `nl-govcon-admin` | implements MVCResourceCommand |
+| `FetchObjectMVCResourceCommand` | MVC command | `nl-govcon-admin` | implements MVCResourceCommand |
+| `GetCaptureSchedulerDataMVCResource` | MVC command | `nl-govcon-admin` | implements MVCResourceCommand |
+| `GetSchedulerDataMVCResource` | MVC command | `nl-govcon-admin` | implements MVCResourceCommand |
+| `FetchAuthAuthorizationsMVCRender` | MVC command | `nl-govcon-api-admin` | implements MVCRenderCommand |
+| `FetchGridColumnsConfigurationMVCResourceCommand` | MVC command | `nl-govcon-datalake` | implements MVCResourceCommand |
+| `FetchGridColumnsMVCResourceCommand` | MVC command | `nl-govcon-datalake` | implements MVCResourceCommand |
+| `FetchObjectMVCResourceCommand` | MVC command | `nl-govcon-datalake` | implements MVCResourceCommand |
+| `FetchSaveFilterMVCResourceCommand` | MVC command | `nl-govcon-datalake` | implements MVCResourceCommand |
+| `SaveFilterMVCResourceCommand` | MVC command | `nl-govcon-datalake` | implements MVCResourceCommand |
+| `VendorMVCRender` | MVC command | `nl-govcon-datalake` | implements MVCRenderCommand |
+| `LogDownloadMVCResourceCommand` | MVC command | `nl-log-management` | implements MVCResourceCommand |
+| `LogRangeDownloadMVCResourceCommand` | MVC command | `nl-log-management` | implements MVCResourceCommand |
+| `CaptchaMVCResourceCommand` | MVC command | `nl-login` | extends BaseMVCResourceCommand |
+| `NLB2BLoginMVCActionCommand` | MVC command | `nl-login` | extends BaseMVCActionCommand |
+| `SearchUEIMVCResource` | MVC command | `nl-login` | extends BaseMVCResourceCommand |
+| `DeleteNotificationActionCommand` | MVC command | `nl-notification` | extends BaseMVCActionCommand |
+| `MarkAllNotificationsReadActionCommand` | MVC command | `nl-notification` | extends BaseMVCActionCommand |
+| `MarkNotificationReadActionCommand` | MVC command | `nl-notification` | extends BaseMVCActionCommand |
+| `NotificationMvcActionCommand` | MVC command | `nl-notification` | extends BaseMVCActionCommand |
+| `ServerStartupAction` | lifecycle action | `nl-aws-core` | registered as LifecycleAction |
+| `TenantFirstLoginAction` | lifecycle action | `nl-client-provisioning-core` | implements LifecycleAction |
+| `RoleSyncPostLoginAction` | lifecycle action | `nl-keycloak-oidc-core` | implements LifecycleAction |
+| `OidcLoginRedirectAction` | lifecycle action | `nl-login` | implements LifecycleAction |
+| `PostLoginLifecycleAction` | lifecycle action | `nl-login` | implements LifecycleAction |
+| `PreLogoutLifecycleAction` | lifecycle action | `nl-login` | implements LifecycleAction |
+| `ClientProvisioningMessageListener` | message listener | `govcon-client-rest-impl` | implements MessageListener |
+| `InvitationMessageListener` | message listener | `nl-user-provisioning-core` | implements MessageListener |
+| `BaseNavigationMenuModelListener` | model listener | `nl-client-provisioning-core` | extends BaseModelListener |
+| `CustomerPortalObjectPermissionModelListener` | model listener | `nl-client-provisioning-core` | extends BaseModelListener |
+| `PrivateNavigationMenuIconModelListener` | model listener | `nl-client-provisioning-core` | extends BaseModelListener |
+| `PrivateNavigationMenuModelListener` | model listener | `nl-client-provisioning-core` | extends BaseModelListener |
+| `PublicNavigationMenuModelListener` | model listener | `nl-client-provisioning-core` | extends BaseModelListener |
+| `ObjectDefinitionEnrichmentModelListener` | model listener | `nl-common-core` | extends BaseModelListener |
+| `JournalArticleReindexModelListener` | model listener | `nl-govcon-common-service` | extends BaseModelListener |
+| `UtilityObjectDefinitionModelListener` | model listener | `nl-govcon-common-utilities-upgrade` | extends BaseModelListener |
+| `UserRoleModelListener` | model listener | `nl-keycloak-oidc-core` | extends BaseModelListener |
+| `LeadObjectEntryFacetCacheListener` | model listener | `nl-lead-core` | extends BaseModelListener |
+| `BillingContractActivationModelListener` | model listener | `nl-user-provisioning-core` | extends BaseModelListener |
+| `BatchDeploymentPortlet` | portlet | `nl-batch-deployment-manager` | extends MVCPortlet |
+| `EnrichmentDebugPortlet` | portlet | `nl-enrichment-debug` | extends MVCPortlet |
+| `FragmentSyncPortlet` | portlet | `nl-fragment-sync` | extends MVCPortlet |
+| `NlGovconAdminPortlet` | portlet | `nl-govcon-admin` | extends MVCPortlet |
+| `Schedule` | portlet | `nl-govcon-admin` | extends MVCPortlet |
+| `NlGovconApiAdminPortlet` | portlet | `nl-govcon-api-admin` | extends MVCPortlet |
+| `NlGovconDatalakePortlet` | portlet | `nl-govcon-datalake` | extends MVCPortlet |
+| `Solicitation` | portlet | `nl-govcon-datalake` | extends MVCPortlet |
+| `LogManagementPortlet` | portlet | `nl-log-management` | extends MVCPortlet |
+| `NLLoginB2BPortlet` | portlet | `nl-login` | extends MVCPortlet |
+| `CustomNotificationPortlet` | portlet | `nl-notification` | extends MVCPortlet |
+| `GovConBillingDispatchTaskExecutor` | scheduler / dispatch task | `govcon-billing-cron` | extends BaseDispatchTaskExecutor |
+| `AccountRelationshipRefreshScheduler` | scheduler / dispatch task | `nl-business-development-core` | registered as DispatchTaskExecutor |
+| `ContactRefreshScheduler` | scheduler / dispatch task | `nl-business-development-core` | registered as DispatchTaskExecutor |
+| `BaseEnrichmentRefreshScheduler` | scheduler / dispatch task | `nl-common-core` | extends BaseDispatchTaskExecutor |
+| `CaptureScheduler` | scheduler / dispatch task | `nl-govcon-admin` | class name |
+| `RoleSyncScheduler` | scheduler / dispatch task | `nl-keycloak-oidc-core` | implements SchedulerJobConfiguration |
+| `CapabilityRefreshScheduler` | scheduler / dispatch task | `nl-lead-core` | extends BaseDispatchTaskExecutor |
+| `ProcurementNoticeRefreshScheduler` | scheduler / dispatch task | `nl-lead-core` | registered as DispatchTaskExecutor |
+| `RecompeteRefreshScheduler` | scheduler / dispatch task | `nl-lead-core` | registered as DispatchTaskExecutor |
+| `SamGovRefreshScheduler` | scheduler / dispatch task | `nl-lead-core` | registered as DispatchTaskExecutor |
+| `GOVCON360LiveCheck` | scheduler / dispatch task | `nl-login` | implements SchedulerJobConfiguration |
+| `LoginHistoryCleanupScheduler` | scheduler / dispatch task | `nl-login` | implements SchedulerJobConfiguration |
+| `LLMSTxtFilter` | servlet / JAX-RS filter or interceptor | `nl-custom-friendlyurl-resolver` | extends BaseFilter |
+| `DefaultCompanyBillingContactsRequestFilter` | servlet / JAX-RS filter or interceptor | `nl-govcon-commerce` | implements ContainerRequestFilter |
+| `DefaultCompanyRequestFilter` | servlet / JAX-RS filter or interceptor | `nl-govcon-commerce` | implements ContainerRequestFilter |
+| `DefaultCompanyWriterInterceptor` | servlet / JAX-RS filter or interceptor | `nl-govcon-commerce` | implements WriterInterceptor |
+| `OrderAttachmentsWriterInterceptor` | servlet / JAX-RS filter or interceptor | `nl-govcon-commerce` | implements WriterInterceptor |
+| `OrderCustomFieldsFilter` | servlet / JAX-RS filter or interceptor | `nl-govcon-commerce` | implements ContainerRequestFilter |
+| `Govcon360RedirectFilter` | servlet / JAX-RS filter or interceptor | `nl-login` | implements Filter |
+| `HomeURLFilter` | servlet / JAX-RS filter or interceptor | `nl-login` | extends BaseFilter |
+| `OidcCallbackResultFilter` | servlet / JAX-RS filter or interceptor | `nl-login` | extends BaseFilter |
+| `OidcLogoutFilter` | servlet / JAX-RS filter or interceptor | `nl-login` | extends BaseFilter |
+| `SitemapXmlFilter` | servlet / JAX-RS filter or interceptor | `nl-marketing-accelerator-impl` | extends BaseFilter |
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Authentication tokens and OAuth2 flows | Managed by external identity providers and platform session handlers | [Authentication Overview](./authentication-overview.mdx) |
+| Database schema storage and indexes | Owned and persisted by the underlying platform database engine | [Data Architecture](./data-architecture.mdx) |
+| Environment-specific configuration and secrets | Set per environment by the deployment platform | [Infrastructure Overview](./infrastructure-overview.mdx) |

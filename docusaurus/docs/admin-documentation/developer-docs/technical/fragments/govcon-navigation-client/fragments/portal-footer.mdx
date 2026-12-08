@@ -1,0 +1,118 @@
+---
+id: "portal-footer"
+title: "Portal Footer"
+sidebar_position: 3
+description: "Portal Footer is a client-side navigation component within the GovCon navigation collection that manages footer dropdowns, mobile sidebars, and animations."
+---
+
+## What This Unit Does
+
+Portal Footer is a reusable client-side fragment belonging to the `govcon-navigation-client` collection. It provides interactive navigation behaviors at the bottom of pages, specifically handling mobile sidebar toggles, dropdown menu visibility states, and animated height transitions for collapsible lists. End users interact with the fragment when they expand footer menus, click sidebar toggle buttons, or navigate across section links on smaller viewports.
+
+The unit exists to encapsulate standard navigation and layout behaviors in portal interfaces, ensuring consistent interactive patterns across pages alongside sibling components such as [GovCon Header](./govcon-header.mdx) and [Portal Navigation](./portal-navigation.mdx). It relies on local DOM manipulation libraries and the browser animation engine rather than heavy backend modules.
+
+At a glance, the component is driven by several key functions defined in `fragments/govcon-navigation-client/fragments/portal-footer/index.js`. Helper routines such as `getMenuList` query DOM elements, `animateMenu` and `hideMenuNow` control height and opacity transitions, and event handlers like `onSidebarToggleClick` and `closeMobileSidebar` manage user interaction states.
+
+The fragment does not handle server-side rendering, data persistence, or authentication state validation. Those concerns are left to backend services and host page controllers.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    User["User Interaction"] -->|clicks toggle| SidebarToggle["onSidebarToggleClick"]
+    User -->|toggles dropdown| DropdownState["setDropdownState"]
+    SidebarToggle -->|invokes| CloseAll["closeAllDropdowns"]
+    CloseAll -->|queries| MenuList["getMenuList"]
+    DropdownState -->|invokes| Animate["animateMenu"]
+    Animate -->|uses| Hide["hideMenuNow"]
+```
+
+1. **User Interaction**: User clicks a sidebar toggle or dropdown trigger in the footer area.
+2. **Event Handling**: `onSidebarToggleClick` or `setDropdownState` catches the event and determines whether to open or close target menus.
+3. **DOM Querying**: `getMenuList` locates active menu items in the document.
+4. **Animation and Hiding**: `animateMenu` applies browser-level height and opacity changes, calling `hideMenuNow` when transitions complete.
+
+## How It Is Built
+
+The fragment is structured around DOM query operations and animation helper functions housed in `fragments/govcon-navigation-client/fragments/portal-footer/index.js`. Configuration files (`configuration.json`, `fragment.json`), styling (`index.css`), and markup (`index.html`) accompany the script within `fragments/govcon-navigation-client/fragments/portal-footer`.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph FooterScript["Portal Footer Script"]
+        DOM["getMenuList"] -->|finds elements| Dropdowns["closeAllDropdowns"]
+        Dropdowns -->|toggles state| State["setDropdownState"]
+        State -->|animates| Anim["animateMenu"]
+        Anim -->|hides element| Hide["hideMenuNow"]
+        Sidebar["onSidebarToggleClick"] -->|clears lock| WindowLock["window.clearSidebarSpyLock"]
+        Mobile["closeMobileSidebar"] -->|resets classes| SidebarClose["Sidebar Menu & Button"]
+    end
+```
+
+### Key Functions and Methods
+
+- **`getMenuList`**: Queries the DOM using `$` to locate elements matching `.menu_list`.
+- **`hideMenuNow`**: Accepts a `menu` parameter and sets its display property to none using `menu.style.setProperty`.
+- **`animateMenu`**: Takes `menu` and `open` parameters, handling animation cancellation via `menu._anim.cancel`, computing styles, and invoking `hideMenuNow`.
+- **`setDropdownState`**: Manages `$li` and `open` states, updating aria attributes, classes, and triggering `animateMenu`.
+- **`onSidebarToggleClick`**: Handles click events on sidebar items, clearing sidebar spy locks and closing active dropdowns.
+- **`closeMobileSidebar`**: Removes open classes from sidebar menus and updates aria attributes on toggle buttons.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant User as User
+    participant Handler as onSidebarToggleClick
+    participant Dropdowns as closeAllDropdowns
+    participant Menu as getMenuList
+
+    User->>Handler: Click sidebar toggle
+    Handler->>Dropdowns: closeAllDropdowns()
+    Dropdowns->>Menu: getMenuList()
+    Menu-->>Dropdowns: Return menu list element
+    Handler-->>User: Update active classes and clear spy lock
+```
+
+1. **User Action**: The user clicks a navigation item or toggle button within the footer area.
+2. **Event Routing**: `onSidebarToggleClick` intercepts the event and triggers `closeAllDropdowns`.
+3. **Element Retrieval**: `closeAllDropdowns` calls `getMenuList` to locate navigation items.
+4. **State Update**: Active classes are removed, and sidebar locks are cleared via window methods.
+
+## Dependencies and Data
+
+The fragment operates entirely on the client side using DOM queries and browser APIs. It does not invoke direct backend REST endpoints or interact with remote services from its script code.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| GovCon Header | Sibling navigation component in the same collection | Navigation reference | [GovCon Header](./govcon-header.mdx) |
+| Portal Navigation | Sibling navigation component in the same collection | Navigation reference | [Portal Navigation](./portal-navigation.mdx) |
+| Reset Password | Sibling authentication support fragment | Page reference | [Reset Password](./reset-password.mdx) |
+| Portal Footer (govcon-navigation-portal) | Alternate deployment target copy | Component copy | [Portal Footer (govcon-navigation-portal)](../../govcon-navigation-portal/fragments/portal-footer.mdx) |
+
+## Build and Deployment
+
+The unit is packaged as a client fragment defined by `fragment.json` and `configuration.json` inside the `fragments/govcon-navigation-client/fragments/portal-footer` directory. It is built together with the `govcon-navigation-client` collection and deployed to portal runtime environments where header and footer fragments are rendered dynamically.
+
+## How this page connects
+
+This section shows where this fragment sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+### Related pages
+
+A fragment with the same name also exists in: [Portal Footer (govcon-navigation-portal)](../../govcon-navigation-portal/fragments/portal-footer.mdx). Their contents may differ, so check each one before assuming they are the same.
+
+Other pages in the same group: [GovCon Header](./govcon-header.mdx), [Portal Navigation](./portal-navigation.mdx), [Reset Password](./reset-password.mdx).
+
+Back to the [Fragments directory](../../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Portal page layout and container integration | Defined in host page templates rather than fragment code | [Portal Navigation](./portal-navigation.mdx) |
+| Styling variables and theme tokens | Managed in `index.css` and platform theme settings | `fragments/govcon-navigation-client/fragments/portal-footer/index.css` |
+| Fragment metadata and property definitions | Configured declaratively in JSON descriptors | `fragments/govcon-navigation-client/fragments/portal-footer/fragment.json` |

@@ -1,0 +1,128 @@
+---
+id: "nl-batch-deployment-manager"
+title: "nl-batch-deployment-manager"
+sidebar_position: 3
+description: "The nl-batch-deployment-manager module provides batch deployment orchestration, package inspection, and administrative resource command handling."
+---
+
+## What This Module Does
+
+The `nl-batch-deployment-manager` module provides comprehensive batch deployment orchestration, package inspection, file comparison, and administrative user interfaces. It serves as a central hub for managing client extension packages, tracking import task execution, rendering deployment progress, and generating detailed execution reports. The module exposes its management capabilities through a dedicated control panel application and a series of resource commands that process asynchronous operations and data rendering.
+
+The module exists to bridge raw file-based batch packages and structured platform execution, allowing administrators to monitor, compare, deploy, and audit complex bundle rollouts across multiple environments. It sits within the common modules tier of the platform, interacting directly with core platform data services, OSGi bundle contexts, and administrative portlets. Administrators and automated provisioning tools use it to coordinate package lifecycles.
+
+The module works by combining backend OSGi components, service classes, and data utilities with a client-side JavaScript dashboard. Incoming administrative requests are routed through MVC resource commands such as `DeployPackageMVCResourceCommand` and `GetPackagesMVCResourceCommand`, which delegate core business logic to services like `DeploymentService`, `ClientExtensionPackageService`, and `PackageComparisonService`. Simultaneously, background bundle inspection runs via `BatchBundleInspector` to track state changes in deployed packages.
+
+The module deliberately leaves raw authentication enforcement and external identity verification to neighboring security components, relying instead on platform permissions and integration modules like [nl-keycloak](./nl-keycloak.mdx) when sessions cross external boundaries. Furthermore, low-level database schema creation and persistence configuration are handled by the core platform rather than directly managed within this codebase.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    UI["Frontend Dashboard (main.js)"] -->|requests resource| RC["MVC Resource Commands"]
+    RC -->|invokes business logic| DS["DeploymentService"]
+    DS -->|inspects packages| CPS["ClientExtensionPackageService"]
+    DS -->|tracks tasks| ITS["ImportTaskService"]
+    DS -->|checks locks| DL["DeploymentLock"]
+```
+
+The frontend dashboard initialized in `main.js` communicates with backend resource commands to render deployment state. The resource commands delegate operations to `DeploymentService`, which coordinates package staging, locking, task tracking via `ImportTaskService`, and report generation.
+
+## How It Works
+
+The internal structure of the module is organized into resource command handlers, core business services, data models, and utility classes. Resource commands extend `BaseBatchDeploymentResourceCommand` or implement `MVCResourceCommand` to process HTTP requests. Services coordinate transactional and file-system operations, while models represent records, progress states, and bundle manifests.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph Resources["Resource Commands"]
+        RC1["DeployPackageMVCResourceCommand"]
+        RC2["GetPackagesMVCResourceCommand"]
+        RC3["GetComparisonMVCResourceCommand"]
+    end
+    subgraph Services["Core Services"]
+        DS["DeploymentService"]
+        CES["ClientExtensionPackageService"]
+        PCS["PackageComparisonService"]
+    end
+    RC1 -->|uses| DS
+    RC2 -->|uses| CES
+    RC3 -->|uses| PCS
+    DS -->|uses| CES
+```
+
+### Key Classes and Responsibilities
+
+- **`DeploymentService`**: Acts as the central orchestrator for running deployments, calculating progress, stopping active executions, and integrating multiple subsidiary services such as `DeploymentLock`, `DeploymentReportService`, and `ImportTaskService`.
+- **`ClientExtensionPackageService`**: Manages the directory structures defined by `BatchDeploymentSettings`, scanning staged and deployed directories, copying packages, and building package inventories through `PackageInspector`.
+- **`PackageComparisonService`**: Reads package manifests via `PackageManifestReader` and compares package data file records against server state using `ServerRecordService`.
+- **`BatchBundleInspector`**: Implements OSGi bundle lifecycle awareness, activating via `BundleContext` to inspect bundle markers and determine batch bundle states.
+- **`DeploymentLock`**: Wraps the platform's locking facilities to acquire, inspect, and release distributed deployment locks, preventing concurrent conflicting rollouts.
+
+## When It Runs
+
+Runtime execution is triggered either by startup/lifecycle events or by incoming administrative requests issued from the control panel portlet.
+
+| Trigger | Class | What starts it |
+| :--- | :--- | :--- |
+| startup or lifecycle | `BatchBundleInspector` | OSGi bundle activation via `BundleContext` |
+| incoming request | `ClientExtensionPackageService` | Administrative resource command invocation |
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant Admin as Administrator
+    participant Portlet as BatchDeploymentPortlet
+    participant RC as GetPackagesMVCResourceCommand
+    participant CES as ClientExtensionPackageService
+    Admin->>Portlet: Open deployment manager panel
+    Portlet->>RC: Request package inventory
+    RC->>CES: Call getInventory()
+    CES-->>RC: Return PackageInventory model
+    RC-->>Portlet: Respond with JSON inventory data
+    Portlet-->>Admin: Render dashboard interface
+```
+
+An administrator opens the control panel portlet, triggering an HTTP resource request handled by `GetPackagesMVCResourceCommand`. This command invokes `ClientExtensionPackageService.getInventory()`, which scans deployment folders, inspects package files, and returns structured JSON data back to the frontend dashboard.
+
+## Dependencies and Consumers
+
+The module interacts with several neighboring system components and shared administrative utilities. It depends upon configuration providers and OSGi services to manage file paths and execute batch operations.
+
+- **`nl-analytics`**: May consume execution metrics and deployment audit records for reporting dashboards. Linked via [nl-analytics](./nl-analytics.mdx).
+- **`nl-govcon-account-utils`**: Provides account and context utilities used during multi-tenant company resolution in comparison and deployment services. Linked via [nl-govcon-account-utils](./nl-govcon-account-utils.mdx).
+- **`nl-govcon-notification`**: Relies on notification channels to alert administrators when batch deployments complete or fail. Linked via [nl-govcon-notification](./nl-govcon-notification.mdx).
+- **`nl-govcon-panel`**: Integrates panel application registrations (`BatchDeploymentPanelApp`) into the broader administrative navigation hierarchy. Linked via [nl-govcon-panel](./nl-govcon-panel.mdx).
+- **`nl-james-service`**: Utilized for ancillary background communication tasks and message dispatching during heavy batch runs. Linked via [nl-james-service](./nl-james-service.mdx).
+- **`nl-keycloak`**: Interacts with identity and token validation boundaries for secure administrative actions. Linked via [nl-keycloak](./nl-keycloak.mdx).
+- **`nl-log-management`**: Sends audit events and execution logs to the centralized logging infrastructure. Linked via [nl-log-management](./nl-log-management.mdx).
+- **`nl-login`**: Coordinates session context and user authentication state for portlet rendering permissions. Linked via [nl-login](./nl-login.mdx).
+- **`nl-overrides`**: Supplies base overrides and shared configuration conventions. Linked via [nl-overrides](./nl-overrides.mdx).
+- **`nl-provisioning`**: Coordinates with provisioning workflows to align batch bundle deployments with environment setup stages. Linked via [nl-provisioning](./nl-provisioning.mdx).
+
+## Interfaces and Configuration
+
+The module exposes backend capabilities through OSGi resource commands mapped to portlet resource URLs, and reads configuration parameters from `BatchDeploymentConfiguration`.
+
+- **Configuration Properties**: Defined via `BatchDeploymentConfiguration`, including `deploymentDirectory`, `stagingDirectory`, `maxDeploymentMinutes`, `completionQuietSeconds`, and `recentImportTaskLimit`.
+- **Resource Commands**: Registered via OSGi `@Component` annotations implementing `MVCResourceCommand`, handling actions such as `/batch_deployment/deploy`, `/batch_deployment/get_packages`, `/batch_deployment/get_comparison`, and `/batch_deployment/download_report`.
+
+## How this page connects
+
+This section shows where this module sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+### Related pages
+
+Other pages in the same group: [nl-analytics](./nl-analytics.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-james-service](./nl-james-service.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx), [nl-overrides](./nl-overrides.mdx), [nl-provisioning](./nl-provisioning.mdx).
+
+Back to the [Modules directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Environment folder locations | Set per environment by the deployment platform, not in code | `BatchDeploymentConfiguration` class definition |
+| Database persistence models | Managed by platform object services and headless APIs | `ServerRecordService` implementation |
+| Authentication tokens and sessions | Handled by a different module (name and link it) | [nl-keycloak](./nl-keycloak.mdx) |

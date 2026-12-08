@@ -1,0 +1,116 @@
+---
+id: "simple-barchart"
+title: "simple barchart"
+sidebar_position: 4
+description: "The simple barchart fragment renders budgetary data as a responsive SVG bar chart with custom tooltips."
+---
+
+## What This Unit Does
+
+The simple barchart fragment provides a visual representation of budgetary data inside dashboard views, rendering structured numerical data as an SVG-based bar chart. Users see five recent fiscal periods rendered as horizontal-scale bars with background grid lines, scale axes, and interactive tooltips displaying formatted USD values upon hover.
+
+It exists within the govcon-chart-fragment collection to give stakeholders a compact, focused financial comparison tool that sits alongside other visualisations like the [donut chart](./donut-chart.mdx) and [line chart](./line-chart.mdx) within the [Fragments directory](../index.mdx). 
+
+How it works at a glance: the script ingests raw dataset entries through `loadChart`, prepares scales and background structures with `createSVGBg`, appends path elements via `drawBars`, and manages hover feedback through `initTooltip` and `showTooltip`. It relies entirely on client-side rendering libraries and raw data passed into its functions, leaving data fetching and persistence to the surrounding host application.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    Host["Host Application"] -->|passes rawData| Load["loadChart"]
+    Load -->|prepares config| SVG["createSVGBg"]
+    Load -->|draws shapes| Bars["drawBars"]
+    Load -->|prepares DOM| Tool["initTooltip"]
+    Tool -->|triggers hover| Show["showTooltip"]
+    Show -->|formats values| USD["formatUSD"]
+```
+
+1. The Host Application supplies raw dataset items and a container identifier into `loadChart`.
+2. `loadChart` processes, filters, and slices the dataset before delegating layout preparation to `createSVGBg` and shape rendering to `drawBars`.
+3. `initTooltip` injects a DOM container into the document body to prepare for interactive events.
+4. `showTooltip` invokes `formatUSD` when a user interacts with visual elements, populating the tooltip with currency-formatted figures.
+
+## How It Is Built
+
+The fragment is structured around a single script file `fragments/govcon-chart-fragment/simple-barchart/index.js` supported by layout and styling assets. 
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph Fragment["simple-barchart Unit"]
+        Index["index.js"] -->|calls| LoadChart["loadChart"]
+        LoadChart -->|calls| CreateBg["createSVGBg"]
+        LoadChart -->|calls| DrawBars["drawBars"]
+        LoadChart -->|calls| InitTool["initTooltip"]
+        InitTool -->|calls| ShowTool["showTooltip"]
+        ShowTool -->|calls| Format["formatUSD"]
+    end
+```
+
+### Core Functions
+
+- `loadChart`: Accepts `chartId` and `rawData`, maps and sorts data entries, slices the most recent five items into `CHART_CONFIG.visible`, logs errors if data is empty, and initializes tooltips, background canvases, and bar rendering.
+- `createSVGBg`: Accepts `chartId`, configures `d3.scaleBand` and `d3.scaleLinear` instances based on visible dataset items and dimensions, clears existing container content, appends an SVG element with a grouped container, and draws background grid lines.
+- `drawBars`: Accepts `chartId`, selects the inner SVG group, binds `CHART_CONFIG.visible` data to path elements with class `.bar`, and renders the visual bar shapes.
+- `initTooltip`: Accepts `chartId`, appends a `#budgetaryTooltip` `div` element to the document body if missing, and returns its styled CSS rules for absolute positioning.
+- `formatUSD`: Accepts a numerical value `v` and returns a string formatted via `Intl.NumberFormat` as US Dollars with currency styling.
+- `showTooltip`: Accepts `event` and data item `d`, clears any pending hide timers, and populates the `#budgetaryTooltip` element with fiscal year and formatted financial details.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant Host as Host Page
+    participant LC as loadChart
+    participant BG as createSVGBg
+    participant DB as drawBars
+    participant TT as initTooltip
+
+    Host->>LC: loadChart(chartId, rawData)
+    LC->>LC: map, sort and slice data
+    LC->>TT: initTooltip(chartId)
+    LC->>BG: createSVGBg(chartId)
+    LC->>DB: drawBars(chartId)
+    DB-->>Host: rendered SVG bars
+```
+
+1. The host page invokes `loadChart` with a target container selector and raw dataset arrays.
+2. `loadChart` transforms and filters the dataset to retain the five most recent entries.
+3. `loadChart` calls `initTooltip` to ensure the hover container exists in the document body.
+4. `loadChart` calls `createSVGBg` to configure scale domains and render background grid lines.
+5. `loadChart` calls `drawBars` to bind data and generate visual path elements.
+
+## Dependencies and Data
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| donut chart | Sibling visual component in the fragment collection | `./donut-chart.mdx` | not matched to a documented module |
+| line chart | Sibling visual component in the fragment collection | `./line-chart.mdx` | not matched to a documented module |
+| Fragments directory | Parent navigation target | `../index.mdx` | not matched to a documented module |
+
+The unit relies on the browser environment, D3 scaling and selection utilities, and jQuery for DOM manipulation. It does not invoke direct backend HTTP endpoints or REST services; all data is supplied synchronously as parameters to `loadChart`.
+
+## Build and Deployment
+
+The unit is packaged as part of the `govcon-chart-fragment` collection. Its folder structure includes `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. It is delivered through the platform's frontend fragment distribution mechanism.
+
+## How this page connects
+
+This section shows where this fragment sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+### Related pages
+
+Other pages in the same group: [donut chart](./donut-chart.mdx), [line chart](./line-chart.mdx).
+
+Back to the [Fragments directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Raw dataset payload structure | Supplied dynamically by the host page or dashboard container at runtime | Host dashboard implementation |
+| Styling and color themes | Defined in stylesheet rules rather than rendering logic | `fragments/govcon-chart-fragment/simple-barchart/index.css` |
+| Fragment metadata and slot configuration | Declared in packaging descriptors rather than component code | `fragments/govcon-chart-fragment/simple-barchart/fragment.json` |

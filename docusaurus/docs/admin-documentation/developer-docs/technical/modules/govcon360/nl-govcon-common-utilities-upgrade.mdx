@@ -1,0 +1,97 @@
+---
+id: "nl-govcon-common-utilities-upgrade"
+title: "nl-govcon-common-utilities-upgrade"
+sidebar_position: 8
+description: "The nl-govcon-common-utilities-upgrade module automates data structure upgrades and ensures default object entry propagation across companies."
+---
+
+## What This Module Does
+
+The `nl-govcon-common-utilities-upgrade` module provides automated data structure upgrades and data propagation services across companies within the platform. Its primary capability is ensuring that necessary domain object definitions and standard data entries are correctly initialized, synchronized, and updated during platform execution and version upgrades. 
+
+It exists to maintain data consistency and automate bootstrap sequences for business objects, acting as a background utility tier that supports upper-layer services such as [nl-business-development](./nl-business-development.mdx) and [nl-govcon-admin](./nl-govcon-admin.mdx). It integrates closely with persistence services to register upgrade steps and listen for object definition lifecycle changes.
+
+The module operates primarily through four core classes: `GovConCommonUtilitiesUpgradeStepRegistrator` which registers upgrade procedures, `ObjectEntriesEnsurer` which coordinates entry consistency and scheduled checks, `UtilityObjectDefinitionModelListener` which triggers updates on object definition changes, and `UpgradeGlossaryTerminologyEntries` which executes the concrete upgrade logic. It deliberately leaves direct frontend rendering and general REST API endpoint exposure to other modules like [nl-govcon-layout-provider](./nl-govcon-layout-provider.mdx) and [nl-govcon-export-rest-service](./nl-govcon-export-rest-service.mdx).
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    Registrator["GovConCommonUtilitiesUpgradeStepRegistrator"] -->|registers| UpgradeStep["UpgradeGlossaryTerminologyEntries"]
+    Ensurer["ObjectEntriesEnsurer"] -->|ensures entries| Services["Local Services (Company, Object, User)"]
+    Listener["UtilityObjectDefinitionModelListener"] -->|schedules via| Ensurer
+```
+
+The diagram above shows the main components of the module and their direct structural relationships. `GovConCommonUtilitiesUpgradeStepRegistrator` registers `UpgradeGlossaryTerminologyEntries` into the platform registry. `ObjectEntriesEnsurer` coordinates with local services to verify and populate data entries, while `UtilityObjectDefinitionModelListener` listens to object model changes and schedules synchronization through `ObjectEntriesEnsurer`.
+
+## How It Works
+
+The internal structure of the module centers around four key Java classes that handle registration, model lifecycle events, entry enforcement, and upgrade execution. Each class interacts with local persistence services to manage object definitions and company-specific entries.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph Lifecycle["Runtime and Events"]
+        Listener["UtilityObjectDefinitionModelListener"]
+        Ensurer["ObjectEntriesEnsurer"]
+    end
+    subgraph Upgrade["Upgrade Execution"]
+        Registrator["GovConCommonUtilitiesUpgradeStepRegistrator"]
+        UpgradeStep["UpgradeGlossaryTerminologyEntries"]
+    end
+    Listener -->|schedules on change| Ensurer
+    Registrator -->|registers step| UpgradeStep
+    UpgradeStep -->|uses services| Services["ObjectDefinitionLocalService & ObjectEntryLocalService"]
+    Ensurer -->|uses services| Services
+```
+
+### GovConCommonUtilitiesUpgradeStepRegistrator
+Annotated as a component and implementing `UpgradeStepRegistrator`, the `GovConCommonUtilitiesUpgradeStepRegistrator` class (located in `nl.govcon.common.utilities.upgrade.internal`) is responsible for registering upgrade procedures with the platform registry. It injects `CompanyLocalService`, `ObjectDefinitionLocalService`, `ObjectEntryLocalService`, and `UserLocalService`, and holds an internal dependency on `UpgradeGlossaryTerminologyEntries`. Its primary `register(Registry registry)` method adds upgrade tasks during system initialization.
+
+### ObjectEntriesEnsurer
+The `ObjectEntriesEnsurer` class (in `nl.govcon.common.utilities.upgrade.internal.entries`) is a component responsible for background entry verification and scheduling. It manages component lifecycle via `activate()` and `deactivate()` methods, and provides helper methods including `_ensureEntries(long companyId, String objectDefinitionERC)`, `_getItems(String objectDefinitionERC)`, `_normalizeKey(Object value)`, `_run(String key, long companyId, String objectDefinitionERC, int attempt)`, `isManaged(String objectDefinitionERC)`, and `schedule(long companyId, String objectDefinitionERC, long delaySeconds)`. It injects the same four local persistence services to query and persist company-scoped data entries.
+
+### UtilityObjectDefinitionModelListener
+Extending `BaseModelListener` for object definitions, `UtilityObjectDefinitionModelListener` (in `nl.govcon.common.utilities.upgrade.internal.entries`) listens to database mutations on object definitions. It injects `ObjectEntriesEnsurer` to schedule downstream updates. Its methods include `_schedule(ObjectDefinition objectDefinition)`, `onAfterCreate(ObjectDefinition objectDefinition)`, and `onAfterUpdate(ObjectDefinition originalObjectDefinition, ObjectDefinition objectDefinition)`, which trigger synchronization tasks whenever an object definition is created or modified.
+
+### UpgradeGlossaryTerminologyEntries
+Extending `UpgradeProcess`, `UpgradeGlossaryTerminologyEntries` (in `nl.govcon.common.utilities.upgrade.internal.v1_0_0`) executes concrete data upgrade routines. It provides a constructor accepting `ObjectDefinitionLocalService`, `ObjectEntryLocalService`, `CompanyLocalService`, and `UserLocalService`. Its methods `_propagateObjectEntries(String objectDefinitionERC)`, `_propagateToCompany(String objectDefinitionERC, List<ObjectEntry> sourceObjectEntries, long targetCompanyId)`, and `doUpgrade()` handle transferring and propagating glossary terminology entries across companies.
+
+## When It Runs
+
+The module executes its logic during two distinct operational phases: system startup or lifecycle events, and model mutation events handled by listeners.
+
+| Trigger | Class | What starts it |
+| :--- | :--- | :--- |
+| Startup or lifecycle | `ObjectEntriesEnsurer` | Component activation or scheduled task execution upon container startup. |
+| Event or listener | `UtilityObjectDefinitionModelListener` | Object definition creation or update events in the persistence tier. |
+
+## Dependencies and Consumers
+
+This module interacts closely with several neighboring modules within the govcon360 platform domain to coordinate data upgrades and service definitions. 
+
+`GovConCommonUtilitiesUpgradeStepRegistrator` and `ObjectEntriesEnsurer` rely on core platform persistence APIs injected via service references. The module acts as an internal utility provider, meaning its services are consumed during bootstrap and upgrade phases by higher-level modules such as [nl-govcon-admin](./nl-govcon-admin.mdx), [nl-govcon-common-service](./nl-govcon-common-service.mdx), and [nl-business-development](./nl-business-development.mdx). It maintains adjacency with export and REST service modules like [nl-govcon-export-rest-service](./nl-govcon-export-rest-service.mdx) and [nl-govcon-grid-rest-service](./nl-govcon-grid-rest-service.mdx) to ensure underlying object definitions are populated before endpoints query them. It also shares context with [nl-data-headless](./nl-data-headless.mdx), [nl-govcon-api-admin](./nl-govcon-api-admin.mdx), [nl-govcon-api-helper](./nl-govcon-api-helper.mdx), [nl-govcon-datalake](./nl-govcon-datalake.mdx), and [nl-govcon-layout-provider](./nl-govcon-layout-provider.mdx).
+
+## Interfaces and Configuration
+
+The module exposes internal component services registered within the OSGi container rather than public HTTP endpoints. Its configuration and execution behavior are governed by component annotations, upgrade version paths (`v1_0_0`), and externalized object definition External Reference Codes (ERCs) utilized by `ObjectEntriesEnsurer` and `UpgradeGlossaryTerminologyEntries`.
+
+## How this page connects
+
+This section shows where this module sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+### Related pages
+
+Other pages in the same group: [nl-business-development](./nl-business-development.mdx), [nl-data-headless](./nl-data-headless.mdx), [nl-govcon-admin](./nl-govcon-admin.mdx), [nl-govcon-api-admin](./nl-govcon-api-admin.mdx), [nl-govcon-api-helper](./nl-govcon-api-helper.mdx), [nl-govcon-common-service](./nl-govcon-common-service.mdx), [nl-govcon-datalake](./nl-govcon-datalake.mdx), [nl-govcon-export-rest-service](./nl-govcon-export-rest-service.mdx), [nl-govcon-grid-rest-service](./nl-govcon-grid-rest-service.mdx), [nl-govcon-layout-provider](./nl-govcon-layout-provider.mdx).
+
+Back to the [Modules directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Target object definition schemas and field definitions | Defined in external object definition components and data configuration files | [nl-data-headless](./nl-data-headless.mdx) |
+| Company identifier mappings and runtime tenant provisioning | Handled by the platform runtime environment and enterprise administration settings | [nl-govcon-admin](./nl-govcon-admin.mdx) |
+| Upgrade execution order across dependent modules | Managed by the OSGi upgrade registry and container start sequence | [Modules directory](../index.mdx) |

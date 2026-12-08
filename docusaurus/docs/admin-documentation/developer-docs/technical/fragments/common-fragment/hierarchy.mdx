@@ -1,0 +1,149 @@
+---
+id: "hierarchy"
+title: "Hierarchy"
+sidebar_position: 15
+description: "This page explains the Hierarchy frontend component, its tree rendering functions, summary modals, and backend API interactions."
+---
+
+## What This Unit Does
+
+The Hierarchy component provides users with an interactive organizational tree view and detailed summary panels within the common fragment collection. Users can explore agency structures, click on organization nodes to load hierarchical records, and inspect agency metadata such as contact information, codes, and descriptions through dedicated modal views.
+
+The component exists within the frontend layer to render rich structural trees and manage asynchronous data loading from agency endpoints. It relies on browser DOM manipulation, token-based authentication via window helpers, and fetch requests to populate both tree nodes and summary fields.
+
+The unit works through a set of specialized functions coordinated across DOM queries, shimmer loading states, and API callbacks. Functions such as `createTreeNode` construct the DOM elements for organizational hierarchy nodes, while `populateAgencyModal` and `fillAgencySummaryFromApi` manage asynchronous data retrieval and field updates.
+
+The unit deliberately leaves business logic execution, database persistence, and server-side route handling to external services, focusing entirely on client-side rendering, user interaction, and presentation states.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  User["User Interaction"] -->|Clicks node/tab| UI["Hierarchy Component (index.js)"]
+  UI -->|Queries DOM| DOM["DOM Elements (#hirarchyDetails, agencysummary)"]
+  UI -->|Requests token| Auth["window.getAccessToken"]
+  UI -->|Fetches detail & hierarchy| API["External Agency API"]
+```
+
+1. The user interacts with the UI by clicking organizational nodes or summary tabs.
+2. The Hierarchy component (`index.js`) processes the event and interacts with local DOM elements.
+3. The component requests authentication tokens through `window.getAccessToken` when executing secure API calls.
+4. Requests are sent to the external Agency API endpoints for details and hierarchical listings.
+
+## How It Built
+
+The Hierarchy component is structured around modular JavaScript functions housed in `fragments/common-fragment/hierarchy/index.js`, alongside supporting configuration and styling files (`configuration.json`, `fragment.json`, `index.css`, `index.html`). 
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  subgraph ComponentFiles["Component Files"]
+    HTML["index.html"]
+    CSS["index.css"]
+    JS["index.js"]
+    Config["fragment.json & configuration.json"]
+  end
+  subgraph JSFunctions["JavaScript Functions"]
+    DomHelpers["agencyFieldElement, clearAgencyFieldValue, setAgencySummaryBusy"]
+    Shimmers["showAgencyFieldShimmer, showAgencySummaryShimmer, clearAgencySummaryValues"]
+    Updaters["updateAgencyField, fillAgencySummaryFromApi"]
+    Controllers["populateAgencyModal, createTreeNode"]
+  end
+  ComponentFiles --> JSFunctions
+  DomHelpers --> Updaters
+  Shimmers --> Updaters
+  Controllers --> Updaters
+```
+
+### Core Functions
+
+- `agencyFieldElement`: Accepts a `labelClass` parameter, calling `document.querySelector` to locate specific summary detail elements within the hierarchy view.
+- `clearAgencyFieldValue`: Takes a `fieldElement` parameter, removes child span elements or matching siblings, and resets field values.
+- `setAgencySummaryBusy`: Accepts an `isBusy` parameter and toggles the `aria-busy` attribute on the `#agencysummary` element.
+- `showAgencyFieldShimmer`: Calls `agencyFieldElement` and `clearAgencyFieldValue`, then creates and inserts loading shimmer elements into the DOM.
+- `showAgencySummaryShimmer`: Iterates through `AGENCY_SUMMARY_FIELDS` with `forEach`, invoking `showAgencyFieldShimmer` and setting the summary busy state to true.
+- `fillAgencySummaryFromApi`: Accepts a `meta` parameter and populates fields like `agencyType`, phone number, long code, website, entry level, and description using `updateAgencyField`.
+- `clearAgencySummaryValues`: Iterates through summary fields to clear values and resets the summary busy state to false.
+- `updateAgencyField`: Accepts `labelClass`, `value`, and an optional `isLink` boolean, creating text nodes or anchor elements with trimmed display strings.
+- `populateAgencyModal`: Accepts `icon` and `getFromAPI` parameters, clicks the summary tab, triggers shimmers, retrieves access tokens, and populates agency modal details.
+- `createTreeNode`: Accepts `nodeData` and a `hasChildren` boolean, dynamically creating `div` elements, labels, data attributes, and event listeners for tree nodes.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+  participant User as User / DOM
+  participant Comp as Hierarchy Component
+  participant Auth as window.getAccessToken
+  participant API as External Agency API
+
+  User->>Comp: Click organization node or modal trigger
+  Comp->>Comp: showAgencySummaryShimmer()
+  Comp->>Auth: getAccessToken()
+  Auth-->>Comp: Return access token
+  Comp->>API: GET /api/agency/v1/detail?org_key=...
+  API-->>Comp: Return agency metadata
+  Comp->>Comp: fillAgencySummaryFromApi(meta)
+  Comp->>User: Render updated summary fields
+```
+
+1. The user triggers an interaction on an organization node or summary tab.
+2. The component activates loading shimmers via `showAgencySummaryShimmer` and requests authentication through `window.getAccessToken`.
+3. Upon receiving the token, the component issues a `GET` request to the agency detail endpoint.
+4. Agency metadata returns from the API and is processed by `fillAgencySummaryFromApi` to update the DOM.
+
+## Dependencies and Data
+
+The Hierarchy component relies on external endpoints for fetching detail records and hierarchy trees. It also shares code structures and references with related frontend components in the repository.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| Agency Detail API | Retrieves organizational metadata for summary modals | GET `apiBaseUrl + "/api/agency/v1/detail?org_key=" + encodeURIComponent(agencyData.orgKey)` | external service |
+| Agency Hierarchy API | Fetches paginated child organization nodes on click events | POST `${apiBaseUrl}/api/agency/v1/hierarchy?page=0&limit=10&org_key=${orgKey}` | external service |
+
+The component shares functional relationships with other fragments and pages in the documentation set. Developers can review related UI elements in [Associated entries](./associated-entries.mdx), [Business Types](./business-types.mdx), [Cards](./cards.mdx), [Common Functions](./common-functions.mdx), [Comparison Image](./comparison-image.mdx), [Confirmation Before Removal](./confirmation-before-removal.mdx), [ContactFormSubmit](./contactformsubmit.mdx), [Convert to US date format](./convert-to-us-date-format.mdx), [Convert to USD format](./convert-to-usd-format.mdx), and [Cookie Floating Icon](./cookie-floating-icon.mdx). It is also mirrored or copied in [Hierarchy (govcon-market-intelligence)](../govcon-market-intelligence/hierarchy.mdx) and linked from the [Fragments directory](../index.mdx).
+
+## Build and Deployment
+
+The component is packaged as a standard frontend fragment containing configuration descriptors (`fragment.json`, `configuration.json`), layout markup (`index.html`), stylesheet assets (`index.css`), and client script logic (`index.js`). It relies on the host platform's fragment delivery pipeline to mount within portal pages and consumes runtime configuration variables such as `apiBaseUrl` and authentication providers from the global window scope.
+
+## How this page connects
+
+This section shows where this fragment sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["Hierarchy"]:::subject
+    E1["external service"]:::ext
+    S -->|"2 calls"| E1
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Backend calls and who serves them
+
+| Method | Endpoint | Served by |
+| :--- | :--- | :--- |
+| `GET` | `apiBaseUrl + "/api/agency/v1/detail?org_key=" + encodeURIComponent(agencyData.orgKey)` | External service (host configured at runtime) |
+| `POST` | `${apiBaseUrl}/api/agency/v1/hierarchy?page=0&limit=10&org_key=${orgKey}` | External service (host configured at runtime) |
+
+### Related pages
+
+A fragment with the same name also exists in: [Hierarchy (govcon-market-intelligence)](../govcon-market-intelligence/hierarchy.mdx). Their contents may differ, so check each one before assuming they are the same.
+
+Other pages in the same group: [Associated entries](./associated-entries.mdx), [Business Types](./business-types.mdx), [Cards](./cards.mdx), [Common Functions](./common-functions.mdx), [Comparison Image](./comparison-image.mdx), [Confirmation Before Removal](./confirmation-before-removal.mdx), [ContactFormSubmit](./contactformsubmit.mdx), [Convert to US date format](./convert-to-us-date-format.mdx), [Convert to USD format](./convert-to-usd-format.mdx), [Cookie Floating Icon](./cookie-floating-icon.mdx).
+
+Back to the [Fragments directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Authentication provider implementation | Handled by a different module | [Common Functions](./common-functions.mdx) |
+| Backend API routing and controllers | Owned by another service or vendor | Agency API service specification |
+| Deployment environment configuration | Set per environment by the deployment platform | Deployment configuration files |

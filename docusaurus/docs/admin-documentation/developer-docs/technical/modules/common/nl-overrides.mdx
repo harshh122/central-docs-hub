@@ -1,0 +1,95 @@
+---
+id: "nl-overrides"
+title: "nl-overrides"
+sidebar_position: 11
+description: "This page explains the nl-overrides module, its configuration factory component, lifecycle triggers, and platform service integrations."
+---
+
+## What This Module Does
+
+The `nl-overrides` module is a backend Java component that provides automated configuration and overrides for client extensions within the portal runtime. It exists to hook into the platform's lifecycle and apply specific customizations—such as control panel theme CSS client extension entry relations—upon startup or when module properties are modified. It sits in the common domain alongside other integration and utility modules, ensuring that platform layouts and extension bindings are correctly aligned with deployment requirements.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    Lifecycle["Lifecycle / Startup Trigger"] --> Factory["CETConfigurationFactory"]
+    Factory --> CETMgr["CETManager"]
+    Factory --> RelSvc["ClientExtensionEntryRelLocalService"]
+    Factory --> CompSvc["CompanyLocalService"]
+    Factory --> GroupSvc["GroupLocalService"]
+    Factory --> LayoutSvc["LayoutLocalService"]
+    Factory --> ModLife["ModuleServiceLifecycle"]
+    Factory --> PortalSvc["Portal"]
+```
+
+The diagram above shows the structure of the module and its injected services. The startup or lifecycle trigger invokes `CETConfigurationFactory`, which injects seven core portal and client extension services: `CETManager`, `ClientExtensionEntryRelLocalService`, `CompanyLocalService`, `GroupLocalService`, `LayoutLocalService`, `ModuleServiceLifecycle`, and `Portal`.
+
+## How It Works
+
+The module contains a single primary component class, `CETConfigurationFactory`, located in the `nl.govcon.overrides` package under `modules/common/nl-overrides/src/main/java/nl/govcon/overrides/CETConfigurationFactory.java`. 
+
+### CETConfigurationFactory
+
+`CETConfigurationFactory` is annotated as a component and manages the lifecycle configuration of client extension themes. It injects several services to inspect companies, groups, layouts, and client extension relations.
+
+- `activate(Map<String,Object> properties)`: Called by the runtime container with properties when the component starts up.
+- `deactivate()`: Handles teardown tasks when the component is stopped.
+- `modified(Map<String,Object> properties)`: Reacts to configuration changes during runtime.
+- `_addControlPanelThemeCSSClientExtensionEntryRel(Long companyId)`: A private helper method taking a `Long companyId` and returning `void`, used to bind control panel theme CSS client extension relations.
+- `_getControlPanelLayout(long companyId)`: A private helper method taking a `long companyId` and returning a `Layout` object representing the control panel layout.
+- `_getExternalReferenceCode(Map<String,Object> properties)`: A private helper method taking a `Map<String,Object>` of properties and returning a `String` reference code.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant Runtime as Portal Runtime
+    participant Factory as CETConfigurationFactory
+    participant Services as Injected Services
+
+    Runtime->>Factory: activate(properties)
+    Factory->>Services: Query companies, layouts & CET entries
+    Factory->>Factory: _addControlPanelThemeCSSClientExtensionEntryRel(companyId)
+    Factory-->>Runtime: Initialization complete
+```
+
+The sequence diagram above illustrates the activation flow. The portal runtime triggers the `activate` method on `CETConfigurationFactory`, passing configuration properties. The factory interacts with the injected portal services to inspect layouts and establish the required control panel theme CSS client extension entry relations.
+
+| Trigger | Class | What starts it |
+| :--- | :--- | :--- |
+| startup or lifecycle | `CETConfigurationFactory` | The OSGi container container lifecycle during bundle startup or configuration modification. |
+
+## Dependencies and Consumers
+
+The `nl-overrides` module operates within the common domain and interacts with sibling modules through shared portal platform services. While it does not directly call endpoints on other custom domain modules, it coexists with them in the broader platform architecture. 
+
+Engineers working with this module should review related common and utility capabilities such as [nl-analytics](./nl-analytics.mdx), [nl-batch-deployment-manager](./nl-batch-deployment-manager.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-james-service](./nl-james-service.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx), and [nl-provisioning](./nl-provisioning.mdx), or return to the [Modules directory](../index.mdx).
+
+## Interfaces and Configuration
+
+The module exposes no REST endpoints or public Java APIs; its sole entry point is the OSGi component lifecycle managed via `CETConfigurationFactory`. Behavioural parameters are supplied dynamically via component property maps during activation and modification events.
+
+## Things to Know Before Changing It
+
+Because `CETConfigurationFactory` directly interacts with layout and client extension local services during bundle activation, incorrect property configurations or missing company entities can disrupt control panel theme rendering across tenants. Ensure that any changes to lifecycle methods maintain safe null-checks when querying companies and layouts.
+
+## How this page connects
+
+This section shows where this module sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+### Related pages
+
+Other pages in the same group: [nl-analytics](./nl-analytics.mdx), [nl-batch-deployment-manager](./nl-batch-deployment-manager.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-james-service](./nl-james-service.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx), [nl-provisioning](./nl-provisioning.mdx).
+
+Back to the [Modules directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Tenant-specific activation properties | Set per environment by the deployment platform, not in the code | Deployment configuration and OSGi configuration files |
+| Client extension entry definitions | Held in data files or the database rather than in code | Database tables for client extension entries |

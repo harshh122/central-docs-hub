@@ -1,0 +1,135 @@
+---
+id: "agency-details"
+title: "Agency Details"
+sidebar_position: 8
+description: "Agency Details is a frontend component within the govcon-market-intelligence collection that renders agency hierarchies, budgetary charts, and account relationships."
+---
+
+## What This Unit Does
+
+The Agency Details component is a frontend user interface unit packaged in the `govcon-market-intelligence` collection under `fragments/govcon-market-intelligence/agency-details`. It provides market intelligence users with a dedicated view into specific government agencies, rendering agency hierarchies, budgetary resource obligation charts, and award obligation type visualizations. Users can inspect agency profiles, check existing account relationships, and perform actions such as creating account hierarchies or adding agencies as accounts.
+
+This unit exists to bridge the gap between raw government contract data services and the user interface, serving as a primary workspace for market analysts investigating agency spending and organizational structure. It relies on a modular set of script functions and markup templates to fetch data asynchronously, manipulate the DOM, and handle user interactions.
+
+The unit works by initializing its view when tabs are shown, executing asynchronous fetch calls against backend services, and dynamically rendering components such as error pages or dynamic grid rows using client-side DOM APIs. It deliberately leaves authentication token management, platform-level persistence, and backend business logic execution to host platform services and external business intelligence modules.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    UI["Agency Details UI (index.html / index.js)"] -->|fetches hierarchy & budget| Ext["External Services (Agency & Award APIs)"]
+    UI -->|manages accounts| Admin["Liferay Headless Commerce Admin Account"]
+    UI -->|checks relationships| BD["nl-business-development module"]
+    Config["configuration.json & fragment.json"] -->|configures metadata| UI
+```
+
+## How It Is Built
+
+The implementation consists of HTML markup, cascading style sheets, configuration files, and a core JavaScript entry point (`index.js`). The code is structured around functional helpers that manage API requests, DOM manipulation, and user event handling.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    Init["handleTabShown / initializer"] --> Fetch["fetchAgencyDetails"]
+    Fetch --> DOM["DOM Manipulation ($ / showAgencyDetailsErrorPage)"]
+    Action["User Actions (Click / Toggle)"] --> Check["checkAndToggleAddAsAccount"]
+    Check --> Account["addAsAccount / deleteAccount"]
+```
+
+### Core Functions
+
+- `fetchAgencyDetails`: Asynchronously retrieves agency data using a bearer token, parses the organization key from the current URL, hides page skeletons on success, and invokes error handling if the network response fails.
+- `checkAndToggleAddAsAccount`: Queries existence endpoints to determine if an agency is already tracked as an account, toggling button states accordingly via `toggleAccountBtn`.
+- `addAsAccount`: Sends a `POST` request to the Liferay headless commerce admin account endpoint using `Liferay.authToken` to register an agency record.
+- `createDetailsPageHierarchy`: Issues a `POST` request to load paginated organization hierarchy data based on an organization key parameter.
+- `loadBudgetaryChart` and `loadAwardObligationTypeChart`: Fetch budgetary resource obligations and award category obligations respectively from external endpoints.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant User as User / Browser
+    participant Comp as Agency Details Component
+    participant Ext as External / Platform APIs
+
+    User->>Comp: Navigates to Agency Details Tab
+    Comp->>Comp: handleTabShown() triggers initializer
+    Comp->>Ext: fetchAgencyDetails() & chart loaders request data
+    Ext-->>Comp: Returns agency, hierarchy, and obligation data
+    Comp->>User: Renders charts, hierarchy, and DOM elements
+```
+
+1. The user navigates to the Agency Details view, triggering `handleTabShown` and its initializer callback.
+2. `fetchAgencyDetails` processes the organization key from the URL and calls the agency details endpoint with an authorization header.
+3. Chart loading functions (`loadBudgetaryChart`, `loadAwardObligationTypeChart`) fetch resource obligations and category obligations concurrently.
+4. User interactions trigger account existence checks against [nl-business-development](../../modules/govcon360/nl-business-development.mdx) or submissions to the Liferay headless commerce admin account endpoint.
+
+## Dependencies and Data
+
+The component interacts with several dynamic endpoints, platform APIs, and external services to fulfill its data requirements. It also shares context with sibling fragments in the [Fragments directory](../index.mdx).
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| `apiUrl` | Retrieves primary agency metadata | GET | endpoint built at runtime |
+| `url` | Deletes existing account associations | DELETE | endpoint built at runtime |
+| `url` | Verifies account toggle status | GET | endpoint built at runtime |
+| Liferay headless commerce accounts | Creates commerce account records | POST | headless-commerce-admin-account |
+| Agency hierarchy service | Loads organizational hierarchies | POST | external service |
+| Budgetary resource service | Fetches budget obligation data | GET | external service |
+| Award obligation service | Fetches award category obligation charts | GET | external service |
+| [nl-business-development](../../modules/govcon360/nl-business-development.mdx) | Checks account relationship existence | POST | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+
+The component also relates to sibling UI elements such as [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), [Awards-details](./awards-details.mdx), and [Become Affiliate Form](./become-affiliate-form.mdx).
+
+## Build and Deployment
+
+The unit is packaged as a Liferay fragment under the `govcon-market-intelligence/agency-details` directory. It relies on `fragment.json` for component metadata and `configuration.json` for configurable properties. During deployment, the host platform compiles and serves these fragment assets statically while injecting runtime authentication tokens (`Liferay.authToken`) into API calls.
+
+## How this page connects
+
+This section shows where this fragment sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["Agency Details"]:::subject
+    E1["nl-business-development"]:::soft
+    S -->|"1 call"| E1
+    E2["URLs built at runtime"]:::ext
+    S -->|"3 calls"| E2
+    E3["external service"]:::ext
+    S -->|"3 calls"| E3
+    E4["headless-commerce-admin-account (platform API)"]:::ext
+    S -->|"1 call"| E4
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Backend calls and who serves them
+
+| Method | Endpoint | Served by |
+| :--- | :--- | :--- |
+| `POST` | `window.location.origin + "/o/headless-commerce-admin-account/v1.0/accounts?p_auth=" + Liferay.authToken` | Platform API (`headless-commerce-admin-account`) |
+| `POST` | `${apiBaseUrl}/api/agency/v1/hierarchy?page=0&limit=10&org_key=${orgKey}` | External service (host configured at runtime) |
+| `GET` | `${apiBaseUrl}/api/agency/v1/budgetory-resource-obligation?org_key=${orgKey}` | External service (host configured at runtime) |
+| `GET` | `${apiBaseUrl}/api/award/v1/agency-category-obligation?org_key=${orgKey}&agency_type=awarding&agency_tier=topt…` | External service (host configured at runtime) |
+| `POST` | `portalURL + "/o/nl-account-relationship/v1.0/account-relationships/existence?p_auth=" + encodeURIComponent(au…` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| — | 3 further calls whose URL is assembled at runtime | Decided at runtime by configuration or code, so it cannot be read from the source |
+
+### Related pages
+
+Other pages in the same group: [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), [Awards-details](./awards-details.mdx), [Become Affiliate Form](./become-affiliate-form.mdx).
+
+Back to the [Fragments directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Global portal authentication and tokens | Handled by the platform session manager and Identity Provider | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| External API gateway routing | Configured via environment deployment descriptors | Deployment configuration files |
+| Persistent database schemas | Managed by backend services and external databases | Data Architecture section |

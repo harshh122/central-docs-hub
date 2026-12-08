@@ -1,0 +1,99 @@
+---
+id: "nl-marketing-accelerator-backend"
+title: "nl-marketing-accelerator-backend"
+sidebar_position: 2
+description: "The nl-marketing-accelerator-backend client extension manages OAuth application configuration and scopes for the marketing accelerator suite."
+---
+
+## What This Unit Does
+
+The `nl-marketing-accelerator-backend` unit is a backend client extension that provides authentication and authorization setup for the marketing accelerator platform. From the user and administrator point of view, it acts as the security backbone that provisions user agent OAuth credentials with precise permission scopes. These scopes govern how interacting services access object definitions, metadata configs, layouts, and headless delivery endpoints across the workspace.
+
+The extension exists within the client extensions directory to decouple security definitions and authorization grants from core application code. It serves administrative and runtime components such as [nl-marketing-accelerator-frontend](./nl-marketing-accelerator-frontend.mdx) and [nl-marketing-accelerator-theme](./nl-marketing-accelerator-theme.mdx) by establishing trusted OAuth trust relationships. It sits between the platform security runtime and the frontend features, ensuring every inbound API request carries valid authorization scopes.
+
+At a glance, the unit works by declaring an OAuth application user agent configuration block. This configuration bundles specific permission scopes—covering object administration, custom metadata, layout configs, sitemap jobs, and headless commerce or delivery catalogs—into a single deployable unit. It does not contain custom business logic, database migrations, or scheduled background workers, leaving those concerns to the platform runtime and headless services.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph Extension["Marketing Accelerator Backend"]
+        Config["OAuth Application User Agent Configuration"]
+    end
+    subgraph Scopes["Permission Scopes"]
+        Obj["Liferay Object Admin & Everything"]
+        Meta["Metadata and Sitemap Configs"]
+        Head["Headless Delivery & Commerce"]
+    end
+    Config -->|grants| Obj
+    Config -->|grants| Meta
+    Config -->|grants| Head
+```
+
+The diagram above illustrates the structure of the backend extension. The `nl-marketing-accelerator-oauth-application-user-agent` configuration defines the primary credential anchor, which in turn grants permissions across object administration, metadata configurations, and headless delivery scopes.
+
+## How It Is Built
+
+The unit is built as a declarative client extension package located under `client-extensions/marketing-accelerator/nl-marketing-accelerator-backend`. It centers around an OAuth application user agent configuration file that defines security metadata rather than executable code.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph Build["Client Extension Lifecycle"]
+        Source["Extension Descriptor"] -->|packages| Pkg["Deployment Archive"]
+        Pkg -->|registers| Runtime["Platform OAuth Runtime"]
+    end
+```
+
+The build and deployment flow moves from the extension descriptor to a packaged archive registered within the platform runtime.
+
+### OAuth Application User Agent
+
+The primary configuration element is the `nl-marketing-accelerator-oauth-application-user-agent` entry. It defines an OAuth user agent application that acquires tokens on behalf of users or automated services. The configuration lists twelve distinct security scopes covering administrative object management, custom metadata tags, layout configurations, sitemap jobs, user administration, and headless commerce delivery catalogs.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant FE as Frontend Client Extension
+    participant RT as Platform OAuth Runtime
+    participant BE as Backend Configuration
+    FE->>RT: Request token using user agent credentials
+    RT->>BE: Validate requested scopes against backend configuration
+    BE-->>RT: Confirm allowed scopes
+    RT-->>FE: Issue scoped access token
+```
+
+The sequence diagram above shows the runtime initialization flow when a dependent frontend requests authentication. The frontend client extension requests a token from the platform OAuth runtime, which validates the request against the backend configuration defined by this unit, confirms the allowed scopes, and issues an access token.
+
+## Dependencies and Data
+
+The backend extension does not make direct outbound API calls or execute runtime queries. Instead, it declares configuration metadata that other frontend units rely upon for secure communication. It maintains sibling relationships with [nl-marketing-accelerator-frontend](./nl-marketing-accelerator-frontend.mdx) and [nl-marketing-accelerator-theme](./nl-marketing-accelerator-theme.mdx) within the [Client Extensions directory](../index.mdx).
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| none | This configuration unit defines static security grants and does not execute outbound requests. | N/A | not matched to a documented module |
+
+## Build and Deployment
+
+The extension is packaged as part of the workspace client extensions build process. Its descriptor defines the key `nl-marketing-accelerator-oauth-application-user-agent` along with its associated scopes, which the deployment tooling transforms into platform-consumable artifacts during workspace assembly.
+
+## How this page connects
+
+This section shows where this client extension sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+### Related pages
+
+Other pages in the same group: [nl-marketing-accelerator-frontend](./nl-marketing-accelerator-frontend.mdx), [nl-marketing-accelerator-theme](./nl-marketing-accelerator-theme.mdx).
+
+Back to the [Client Extensions directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| OAuth token generation secrets and client IDs | set per environment by the deployment platform, not in the code | Platform authentication settings |
+| Runtime scope enforcement | enforced by the platform rather than by this unit | [nl-marketing-accelerator-frontend](./nl-marketing-accelerator-frontend.mdx) |

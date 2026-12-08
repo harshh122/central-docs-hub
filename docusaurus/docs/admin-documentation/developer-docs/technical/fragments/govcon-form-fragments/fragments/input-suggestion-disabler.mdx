@@ -1,0 +1,95 @@
+---
+id: "input-suggestion-disabler"
+title: "Input Suggestion Disabler"
+sidebar_position: 3
+description: "Input Suggestion Disabler is a frontend form component that disables browser autocomplete, autocorrect, autocapitalize, and spellcheck on inputs and textareas."
+---
+
+## What This Unit Does
+
+Input Suggestion Disabler is a frontend component within the `govcon-form-fragments` collection that enhances data entry security and user experience by disabling native browser helpers. Users filling out government contracting forms often require strict input control where predictive text, spelling corrections, and auto-suggestions can interfere with precise data entry or sensitive codes. 
+
+It exists to enforce consistent input behavior across all form fields on a host page, sitting directly in the browser runtime when the fragment is rendered. It works by querying the Document Object Model (DOM) for input and textarea elements and programmatically injecting attributes that turn off browser suggestions, autocorrect, and spellchecking.
+
+This unit deliberately does not validate input data formats, manage form submission events, or interact with backend servers; those responsibilities are handled by sibling fragments such as [Validated Text Input](./validated-text-input.mdx) or by the host application's form management logic.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    HostPage["Host Page"] -->|renders| Fragment["Input Suggestion Disabler"]
+    Fragment -->|queries DOM| DOM["DOM Elements"]
+    DOM -->|selects| Inputs["input, textarea"]
+    Inputs -->|applies attributes| Attributes["autocomplete off, autocorrect off, autocapitalize off, spellcheck false"]
+```
+
+1. The host page renders the Input Suggestion Disabler fragment.
+2. The fragment script queries the Document Object Model for target elements.
+3. It identifies all `input` and `textarea` nodes present in the scope.
+4. It applies non-suggestion attributes directly to each matched element.
+
+## How It Is Built
+
+The unit is structured around a top-level script in `index.js` that executes DOM queries and iterates over the returned element collections. It relies on standard browser APIs rather than heavy framework state machines. The folder structure includes `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`.
+
+### Main Script and Functions
+
+- `(anonymous top-level script)` (general inputs): Uses `document.querySelectorAll` with the selector `"input, textarea"` to gather form fields and invokes a callback via `fields.forEach`.
+- `(anonymous top-level script)` (field attribute mutator): Accepts a `field` parameter and calls `field.setAttribute` to enforce `"autocomplete"`, `"off"`, `"autocorrect"`, `"off"`, `"autocapitalize"`, `"off"`, and `"spellcheck"`, `"false"`.
+- `(anonymous top-level script)` (textareas collector): Queries `document.querySelectorAll` specifically for `"textarea"` elements and iterates through them via `textareas.forEach` to ensure text-area nodes also receive the attribute updates.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant Browser as Browser DOM
+    participant Script as index.js
+    participant Field as Form Fields
+
+    Browser->>Script: Document ready / fragment load
+    Script->>Browser: document.querySelectorAll("input, textarea")
+    Browser-->>Script: NodeList of fields
+    Script->>Field: setAttribute(autocomplete, off)
+    Script->>Field: setAttribute(autocorrect, off)
+    Script->>Field: setAttribute(autocapitalize, off)
+    Script->>Field: setAttribute(spellcheck, false)
+```
+
+1. The browser loads the fragment and triggers execution of the top-level script in `index.js`.
+2. The script calls `document.querySelectorAll` to find input and textarea elements.
+3. The DOM returns the matching nodes to the script.
+4. The script iterates through each element and calls `field.setAttribute` for each of the four restriction attributes.
+
+## Dependencies and Data
+
+The Input Suggestion Disabler fragment operates entirely client-side on the local DOM tree. It does not invoke any backend endpoints, fetch remote data, or depend on backend services. It shares the `govcon-form-fragments` collection with several peer components that can be used alongside it on forms.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| No backend dependencies | Operates purely as a client-side DOM enhancement script | None | not matched to a documented module |
+
+It relates to other form fragments in the same directory, such as [Custom CheckBox](./custome-checkbox.mdx), [Phone Number with Country Code](./phone-number-with-country-code.mdx), [Pick List DropDown](./pick-list-dropdown.mdx), [Select Date And Time](./select-date-and-time.mdx), [Text area](./text-area.mdx), and [Validated Text Input](./validated-text-input.mdx), all accessible from the [Fragments directory](../../index.mdx).
+
+## Build and Deployment
+
+The unit is packaged as a standard client extension fragment inside the `govcon-form-fragments` collection. It is built using the configuration defined in `fragment.json` and styled via `index.css`. The deployment platform bundles these files and serves them to the frontend page runtime where the fragment is placed.
+
+## How this page connects
+
+This section shows where this fragment sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+### Related pages
+
+Other pages in the same group: [Custom CheckBox](./custome-checkbox.mdx), [Phone Number with Country Code](./phone-number-with-country-code.mdx), [Pick List DropDown](./pick-list-dropdown.mdx), [Select Date And Time](./select-date-and-time.mdx), [Text area](./text-area.mdx), [Validated Text Input](./validated-text-input.mdx).
+
+Back to the [Fragments directory](../../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Fragment bundling and packaging | Handled by the build tools and deployment platform | `fragment.json` |
+| Host page integration and layout | Controlled by the consuming page template | `index.html` |

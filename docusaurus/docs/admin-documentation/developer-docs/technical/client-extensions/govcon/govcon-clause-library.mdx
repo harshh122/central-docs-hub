@@ -1,0 +1,153 @@
+---
+id: "govcon-clause-library"
+title: "govcon-clause-library"
+sidebar_position: 5
+description: "The govcon-clause-library client extension provides React-based UI elements for government contracting clause management, grids, version comparison, and wage determinations."
+---
+
+## What This Unit Does
+
+The `govcon-clause-library` is a frontend client extension that delivers interactive web components for government contracting clause management. Users can browse government clause repositories, examine clause details, compare clause revisions side by side, and review wage determinations through custom web elements. It provides four custom element configurations: `govcon-grid`, `clause-library-details`, `clause-library-compare`, and `wage-determination-details`.
+
+This unit exists as a frontend client extension running on top of the host platform's content delivery mechanism, communicating with headless services and backend modules to fetch structured grid definitions, clause text, version history, and client profiles. It is used by government contracting specialists who need to audit contract clauses and verify compliance data.
+
+The unit is structured around a React single-page application entry point (`src/index.js`), which mounts custom elements using React DOM roots. State management and data fetching rely on `@tanstack/react-query`, while styling and UI primitives leverage `@package/ui` and Clay UI components.
+
+This unit deliberately avoids handling backend database persistence, token issuance, or server-side authentication; those responsibilities are owned by backend services, headless modules, and the host identity layer.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  subgraph Frontend["Client Extension (govcon-clause-library)"]
+    IE["src/index.js"] --> AP["src/App.jsx"]
+    IE --> CD["src/pages/ClauseDetails.jsx"]
+    IE --> CC["src/pages/ClauseCompare.jsx"]
+    IE --> WD["src/pages/WageDetails.jsx"]
+    AP --> DT["DataTable & Components"]
+    CD --> HS["Sidebar & ContentSection"]
+    CC --> RV["ReactDiffViewer"]
+    WD --> WLS["Wage Sidebar & Content"]
+  end
+  subgraph Backend["Backend Modules & Headless APIs"]
+    DT --> DH["nl-data-headless"]
+    AP --> BD["nl-business-development"]
+    CD --> EX["nl-govcon-export-rest-service"]
+  end
+  Frontend -->|REST /o/ endpoints| Backend
+```
+
+The diagram above shows the high-level architecture of the `govcon-clause-library` extension. The entry point (`src/index.js`) initializes custom elements that route traffic to page components like `ClauseLibrary`, `ClauseDetailsPage`, `ComparePage`, and `WageDetailsPage`, which in turn interact with headless data services and backend modules via REST endpoints.
+
+## How It Is Built
+
+The extension contains 41 files, comprising 25 React components, 6 custom hooks, and 4 API service modules. The codebase relies heavily on modular React components for rendering grids, filters, modals, and detail views.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  subgraph Architecture["Internal Structure"]
+    Entry["src/index.js"] --> App["src/App.jsx"]
+    App --> ComponentLayer["Components (DataTable, Filters, ClientSelector)"]
+    App --> HookLayer["Hooks (useGrid, useAutocompleteQuery, useClause)"]
+    ComponentLayer --> ServiceLayer["Services (gridConfigService, GovConService, index.js)"]
+  end
+```
+
+### Key Components and Modules
+
+- `src/index.js`: Acts as the custom element registration point, setting up React roots and rendering page components based on element attributes and URL parameters.
+- `src/App.jsx`: Exports the main `ClauseLibrary` React component, managing active tabs, grid keys, client selection, and keyword search states.
+- `src/services/gridConfigService.js`: Fetches column definitions and table metadata from headless grid definition endpoints.
+- `src/services/GovConService.js`: Implements `customFetch` to handle authenticated HTTP requests with CSRF headers and OAuth tokens.
+- `src/hooks/useGrid.js`: Supplies `useFilters` and `useKeywordSearch` custom hooks for managing query parameters and filter states in data tables.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+  participant CE as Custom Element
+  participant App as React Application
+  participant RQ as React Query
+  participant API as Headless / REST Service
+
+  CE->>App: connectedCallback() triggered
+  App->>RQ: useQuery / fetchColumns()
+  RQ->>API: GET /o/nl-data-headless/v1.0/grid-definitions/...
+  API-->>RQ: Return column definitions & table metadata
+  RQ-->>App: Render DataTable with fetched columns & rows
+```
+
+When a custom element is mounted in the DOM, its `connectedCallback` method waits for access tokens via `waitForAccessToken()` before initializing a React root. The application queries backend services using React Query to fetch grid definitions, client profiles, and clause records. The sequence above illustrates the initialization and data-fetching lifecycle when rendering a grid component.
+
+## Dependencies and Data
+
+The extension depends on several external libraries and backend REST endpoints to operate. It interacts with headless services to retrieve configuration schemas and business objects.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| `grid-definitions` | Fetches dynamic column layouts and table configurations for grids | `GET` `${baseUrl}/o/nl-data-headless/v1.0/grid-definitions/${gridKey}` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+| `account-relationship` | Manages account relationships and business development associations | `ANY` `/o/nl-account-relationship/v1.0/account-re` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| `govcon-client-rest` | Handles client provisioning and organization data | `ANY` `/o/govcon-client-rest/…` | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| `nl-contact` | Manages contacts associated with records | `ANY` `/o/nl-contact/…` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| `govcon-export` | Submits and handles export tasks for grid data | `ANY` `/o/nl-govcon-export-rest-service/…` | [nl-govcon-export-rest-service](../../modules/govcon360/nl-govcon-export-rest-service.mdx) |
+| `unresolved-endpoint` | Contact existence check endpoint | `ANY` `/o/nl-con` | endpoint built at runtime |
+
+### External Dependencies
+
+The package relies on external npm packages including `@tanstack/react-query` for asynchronous state management, `clayui-core` for UI elements, `react-diff-viewer` for clause comparison, and `@package/ui` for shared design system components.
+
+## Build and Deployment
+
+The extension is packaged as a Liferay client extension defined via `client-extension.yaml` and `package.json`. Build assets are assembled into static folders as configured in the module assemble rules, mapping `build/static` into `static` and `src/assets` into `static/assets`. Craco (`craco.config.js`) configures webpack rules for bundling the React application.
+
+## How this page connects
+
+This section shows where this client extension sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["govcon-clause-library"]:::subject
+    E1["nl-business-development"]:::soft
+    S -->|"2 calls"| E1
+    E2["nl-data-headless"]:::soft
+    S -->|"1 call"| E2
+    E3["nl-govcon-export-rest-service"]:::soft
+    S -->|"1 call"| E3
+    E4["nl-provisioning"]:::soft
+    S -->|"1 call"| E4
+    E5["URLs built at runtime"]:::ext
+    S -->|"4 calls"| E5
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Backend calls and who serves them
+
+| Method | Endpoint | Served by |
+| :--- | :--- | :--- |
+| `GET` | `${baseUrl}/o/nl-data-headless/v1.0/grid-definitions/${gridKey}` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+| `ANY` | `/o/nl-account-relationship/v1.0/account-re` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| `ANY` | `/o/govcon-client-rest/…` | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| `ANY` | `/o/nl-contact/…` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| `ANY` | `/o/nl-govcon-export-rest-service/…` | [nl-govcon-export-rest-service](../../modules/govcon360/nl-govcon-export-rest-service.mdx) |
+| — | 4 further calls whose URL is assembled at runtime | Decided at runtime by configuration or code, so it cannot be read from the source |
+
+### Related pages
+
+Other pages in the same group: [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), [govcon-dashboard](./govcon-dashboard.mdx), [govcon-email-sender](./govcon-email-sender.mdx).
+
+Back to the [Client Extensions directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Authentication tokens and OAuth flows | Handled by the host platform runtime and security layer | [cf-turnstile-global-js](./cf-turnstile-global-js.mdx) |
+| Backend business logic and database persistence | Implemented in backend Java modules rather than frontend code | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+| Environment-specific configuration and endpoint URLs | Set per environment by the deployment platform | Deployment configuration settings |

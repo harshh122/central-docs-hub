@@ -1,0 +1,107 @@
+---
+id: "text-area"
+title: "Text area"
+sidebar_position: 7
+description: "This page explains the structure and runtime behavior of the Text area input fragment within the government contracting form collection."
+---
+
+## What This Unit Does
+
+The Text area frontend fragment provides a multi-line text input component equipped with dynamic character length validation, localization support, and real-time error styling. It renders within form views to capture descriptive user input while enforcing length constraints and providing immediate feedback when limits are exceeded. The unit exists inside the government contracting form fragments collection to standardize data entry and validation behavior across user interfaces.
+
+It works at a glance by initializing DOM event listeners on the text area element, monitoring keyboard and input events via functions such as `main` and `onInputKeyup`, and adjusting CSS classes and helper text through `enableLengthWarning` and `disableLengthWarning`. Localization management relies on `getDefaultLanguageValue` and `getOrCreateTranslationInput` to handle multi-language form entries seamlessly. It deliberately leaves form submission, server-side data persistence, and global routing to the host application and backend services.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    Main["main"] -->|initializes| EventListeners["Textarea Event Listeners"]
+    EventListeners -->|triggers| Keyup["onInputKeyup"]
+    Keyup -->|calls| Enable["enableLengthWarning"]
+    Keyup -->|calls| Disable["disableLengthWarning"]
+    Main -->|calls| Lang["getDefaultLanguageValue"]
+    Lang -->|calls| Create["getOrCreateTranslationInput"]
+```
+
+The diagram above illustrates how the entry point `main` wires up event listeners and delegates validation and translation duties to specialized helper functions.
+
+## How It Is Built
+
+The fragment is structured around a central JavaScript controller located in `fragments/govcon-form-fragments/fragments/text-area/index.js`, accompanied by configuration descriptors and styling files within the same folder. The folder files include `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. 
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph Files["Folder Structure"]
+        Config["configuration.json"]
+        Frag["fragment.json"]
+        Html["index.html"]
+        Css["index.css"]
+        Js["index.js"]
+    end
+    Js -->|configures layout| Html
+    Config -->|defines settings| Js
+```
+
+The components inside the script interact with the Document Object Model to manage validation states and dynamic input elements.
+
+### Key Functions and Methods
+
+- `main`: Serves as the primary entry point. It sets initial attributes, attaches event listeners for `keyup`, `input`, and `change`, and listens for locale changes via the global event bus.
+- `onInputKeyup`: Handles keyboard events on the text area, removing existing error messages and evaluating whether character length thresholds require warning states.
+- `enableLengthWarning`: Applies CSS error classes such as `has-error` and `text-danger` to the form group and displays warning text retrieved from data attributes.
+- `disableLengthWarning`: Removes error classes and hides warning indicators when input lengths return to valid ranges.
+- `getDefaultLanguageValue`: Retrieves the default language identifier using the theme display and obtains the corresponding translation input.
+- `getOrCreateTranslationInput`: Locates an existing translation input element by its identifier or creates a new input element and appends it to the text area parent node.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant User as User / Page
+    participant Main as main()
+    participant Event as textarea event
+    participant Val as onInputKeyup()
+    
+    User->>Main: Fragment loads on page
+    Main->>Event: Attaches keyup, input, change listeners
+    User->>Event: Types into text area
+    Event->>Val: Fires keyup event
+    Val->>Val: Evaluates character length and toggles warnings
+```
+
+The sequence above outlines the lifecycle from fragment initialization to user interaction. When the host page renders the fragment, the `main` function executes to set up event listeners on the text element. Subsequent user keystrokes trigger `onInputKeyup`, which dynamically invokes length warning routines based on configured thresholds.
+
+## Dependencies and Data
+
+This fragment operates as a self-contained client-side UI component and does not execute direct REST API requests or invoke backend service endpoints. It relies on standard browser DOM APIs, the global `Liferay` event emitter for localization changes, and theme display configurations to manage multi-language input values.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| No backend endpoints | The fragment operates entirely on the client side for DOM manipulation and local form validation. | None | Not matched to a documented module |
+
+Developers can explore related form components in the collection, such as [Custom CheckBox](./custome-checkbox.mdx), [Input Suggestion Disabler](./input-suggestion-disabler.mdx), [Phone Number with Country Code](./phone-number-with-country-code.mdx), [Pick List DropDown](./pick-list-dropdown.mdx), [Select Date And Time](./select-date-and-time.mdx), and [Validated Text Input](./validated-text-input.mdx), or return to the [Fragments directory](../../index.mdx).
+
+## Build and Deployment
+
+The unit is packaged as a standard Liferay client extension fragment. It is built using the fragment development tooling, bundling `fragment.json`, `configuration.json`, `index.html`, `index.css`, and `index.js` into a deployable module. Deployment and asset minification are handled by the platform build system.
+
+## How this page connects
+
+This section shows where this fragment sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+### Related pages
+
+Other pages in the same group: [Custom CheckBox](./custome-checkbox.mdx), [Input Suggestion Disabler](./input-suggestion-disabler.mdx), [Phone Number with Country Code](./phone-number-with-country-code.mdx), [Pick List DropDown](./pick-list-dropdown.mdx), [Select Date And Time](./select-date-and-time.mdx), [Validated Text Input](./validated-text-input.mdx).
+
+Back to the [Fragments directory](../../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Fragment styling and layout rules | Defined in style and markup files rather than in JavaScript logic | `index.css` and `index.html` |
+| Fragment metadata and configuration schemas | Managed through declarative descriptor files | `fragment.json` and `configuration.json` |

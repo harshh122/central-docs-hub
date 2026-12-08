@@ -1,0 +1,102 @@
+---
+id: "line-chart"
+title: "line chart"
+sidebar_position: 3
+description: "The line chart fragment renders agency obligation trends over time using data-driven graphics within the govcon-chart-fragment collection."
+---
+
+## What This Unit Does
+
+The line chart is a frontend UI fragment belonging to the `govcon-chart-fragment` collection. From a user's point of view, it presents an interactive visualization of agency obligation trends across fiscal periods, rendering responsive graphics directly in the browser. It exists to provide stakeholders with clear, data-driven insights into government contract obligations without requiring heavy charting libraries or external server-side rendering steps.
+
+The unit works by processing raw API payloads through a series of data transformation and scaling functions, then building a scalable Scalable Vector Graphics container using data-driven document manipulation. It handles everything from period-to-month label conversions to smooth curve interpolation for trend lines and filled area layers.
+
+The fragment deliberately leaves data fetching and backend persistence to surrounding host pages or services, focusing exclusively on presentation logic and client-side rendering. It relies on its folder files and sibling components within the same directory for broader dashboard layouts.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    API[Raw API Payload] -->|rawData| Main[totalObligationChart]
+    Main -->|period| PTM[periodToMonth]
+    Main -->|sorted data| LG[lineGen]
+    Main -->|sorted data| AG[areaGen]
+    PTM -->|label string| SVG[SVG Container]
+    LG -->|path data| SVG
+    AG -->|area path| SVG
+```
+
+1. Raw API data (`rawData`) enters the primary rendering function `totalObligationChart`.
+2. The period identifier is passed to `periodToMonth` to generate readable month labels.
+3. Sorted data arrays are passed to `lineGen` to construct trend lines with catmull-rom curve interpolation.
+4. The same data arrays flow into `areaGen` to render filled regions beneath the lines.
+5. All generated elements append to a responsive SVG container mounted on the DOM element specified by `chartId`.
+
+## How It Is Built
+
+The fragment is structured around a core JavaScript entry point (`index.js`) supported by layout templates, styling sheets, and configuration descriptors located in `fragments/govcon-chart-fragment/line-chart`.
+
+### Core Functions
+
+- **`periodToMonth`**: Accepts a parameter `p` representing a period number and returns the corresponding month name from a predefined array, falling back to a prefixed period string if out of bounds (`MONTHS[p - 1] || `P$\{p\}``).
+- **`toB`**: Accepts a numeric value `v` and returns it directly, serving as a pass-through identity transformer for scale mappings.
+- **`totalObligationChart`**: Acts as the main orchestrator. It accepts `chartId` (defaulting to `'#d3-chart'`) and `rawData`, queries the DOM node, sorts agency obligations by period, resolves the latest period label, maps the dataset, appends the SVG element with a viewBox and preserveAspectRatio attribute, and translates the inner drawing group.
+- **`lineGen`**: Generates line paths using data bindings, configuring horizontal and vertical accessors alongside catmull-rom curve smoothing (`d3.line()` and `d3.curveCatmullRom.alpha`).
+- **`areaGen`**: Generates filled area polygons beneath the lines using base heights and upper curve boundaries (`d3.area()` and `d3.curveCatmullRom.alpha`).
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant Host as Host Page
+    participant DOM as DOM Container
+    participant TOC as totalObligationChart
+    participant D3 as D3 Library
+    Host->>TOC: Invoke with chartId and apiResponse
+    TOC->>DOM: Select node via d3.select(chartId)
+    TOC->>TOC: Sort agency_obligation_by_period
+    TOC->>TOC: Convert periods via periodToMonth
+    TOC->>D3: Append SVG with viewBox and translate group
+    D3-->>DOM: Render responsive chart canvas
+```
+
+1. The host page invokes `totalObligationChart` passing the target DOM selector and the fetched API response.
+2. The function queries the DOM container to ensure the target element exists.
+3. The raw obligation array is sorted by fiscal period, and the latest period label is resolved using `periodToMonth`.
+4. The D3 library appends an SVG element configured with responsive viewBox attributes and an inner translated group.
+5. Path generators (`lineGen` and `areaGen`) draw the visual series onto the canvas.
+
+## Dependencies and Data
+
+This unit operates as a standalone frontend presentation fragment and does not issue direct REST requests or maintain direct backend dependencies. It receives its data as an argument from the embedding host environment.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| No direct backend call | Data is passed directly as arguments into the rendering functions. | Local JavaScript execution | Not matched to a documented module |
+
+The fragment relies on the folder files `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js` to package itself for the platform's fragment registry. For related visualization fragments in the collection, refer to [donut chart](./donut-chart.mdx) and [simple barchart](./simple-barchart.mdx), or return to the [Fragments directory](../index.mdx).
+
+## Build and Deployment
+
+The fragment is bundled as part of the `govcon-chart-fragment` collection. It relies on its `fragment.json` descriptor to declare its assets and metadata, and `configuration.json` for runtime settings. Build operations package the HTML, CSS, and JavaScript into deployable frontend bundles managed by the host platform's fragment pipeline.
+
+## How this page connects
+
+This section shows where this fragment sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+### Related pages
+
+Other pages in the same group: [donut chart](./donut-chart.mdx), [simple barchart](./simple-barchart.mdx).
+
+Back to the [Fragments directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Data fetching and API endpoint routing | Handled by the parent host page or dashboard embedding the fragment rather than the chart code. | [Fragments directory](../index.mdx) |
+| Styling variables and theme colors | Defined in `index.css` and platform theme stylesheets rather than logic files. | `index.css` |
+| Fragment metadata and slot configuration | Declared in packaging descriptors rather than component source code. | `fragment.json` |

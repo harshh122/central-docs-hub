@@ -1,0 +1,112 @@
+---
+id: "govcon360-theme-css"
+title: "govcon360-theme-css"
+sidebar_position: 32
+description: "The govcon360-theme-css client extension provides global styling, icon fonts, typography, and vendor assets for the platform user interface."
+---
+
+## What This Unit Does
+
+The `govcon360-theme-css` client extension is a frontend styling unit that provides custom visual presentation, icon fonts, custom typography fonts, and vendor libraries to the platform user interface. It ensures a consistent brand appearance and layout across all portal pages, dashboards, and client-facing components within the domain. From the user's point of view, this extension supplies the underlying look and feel, ensuring that buttons, typography, layout containers, and iconography match the design standards of the GovCon360 platform.
+
+It exists to encapsulate all visual branding and static styling assets into a single deployable client extension, separating theme presentation from core application logic and backend modules. It sits in the frontend presentation layer alongside other client extensions such as [govcon-dashboard](./govcon-dashboard.mdx) and [govcon-clause-library](./govcon-clause-library.mdx). It is consumed directly by the host platform runtime, which loads the compiled CSS and static assets whenever users render portal views.
+
+The extension works by packaging compiled stylesheets and copying static asset directories during its assembly phase. At build and deployment time, icon fonts, vendor packages, and custom fonts are mapped into specific static paths so that the browser can resolve them asynchronously when rendering the theme. It deliberately does not handle business logic, data fetching, or user authentication, leaving those responsibilities to backend services, batch extensions, and functional UI components.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    ThemeExt["govcon360-theme-css"] -->|packages| CSS["Compiled Theme CSS"]
+    ThemeExt -->|assembles| IconFonts["Icon Fonts (static/icon-fonts)"]
+    ThemeExt -->|assembles| Fonts["Custom Fonts (static/fonts)"]
+    ThemeExt -->|assembles| Vendor["Vendor Assets (static/vendor)"]
+    CSS -->|renders| Browser["Platform UI / Browser"]
+    IconFonts -->|renders| Browser
+    Fonts -->|renders| Browser
+    Vendor -->|renders| Browser
+```
+
+1. The `govcon360-theme-css` extension initiates its build and assembly phase.
+2. Icon fonts are copied from `build/buildTheme/icon-fonts` into `static/icon-fonts`.
+3. Custom typography fonts are copied from `build/buildTheme/fonts` into `static/fonts`.
+4. Vendor libraries and helper files are moved from `build/buildTheme/vendor` into `static/vendor`.
+5. The compiled theme CSS and static assets are served to the browser to render the platform user interface.
+
+## How It Is Built
+
+The structure of `govcon360-theme-css` centres around configuration declarations and asset assembly rules defined in its client extension descriptor. Rather than executing runtime code or managing application state, the unit relies on static file packaging.
+
+### Configurations and Asset Assembly
+
+The extension is defined by a single configuration entry of type `themeCSS`, named `GovCon360 Theme CSS`, with the configuration key `govcon360-theme-css`. Its build process gathers pre-built assets from local build directories and relocates them into standard static output paths for web serving.
+
+The assembly rules manage three distinct asset categories:
+
+| Source Path (`from`) | Destination Path (`into`) | Asset Role |
+| :--- | :--- | :--- |
+| `build/buildTheme/icon-fonts` | `static/icon-fonts` | Supplies iconography used across navigation elements and buttons |
+| `build/buildTheme/fonts` | `static/fonts` | Supplies custom typography files for consistent branding |
+| `build/buildTheme/vendor` | `static/vendor` | Supplies third-party vendor stylesheets and helper libraries |
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    Source["Build Artifacts"] -->|copy| Assembly["Assembly Mapping"]
+    Assembly -->|static/icon-fonts| Icons["Icon Fonts"]
+    Assembly -->|static/fonts| Typography["Typography"]
+    Assembly -->|static/vendor| ThirdParty["Vendor Libraries"]
+```
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant Browser as Browser Client
+    participant Host as Platform Runtime
+    participant Theme as govcon360-theme-css
+
+    Browser->>Host: Request portal page
+    Host->>Theme: Resolve theme CSS and static assets
+    Theme-->>Host: Return compiled CSS, fonts, and vendor files
+    Host-->>Browser: Render styled UI with custom fonts and icons
+```
+
+1. The browser requests a portal page from the platform runtime.
+2. The platform runtime resolves the active theme and queries the `govcon360-theme-css` extension for its stylesheets and static assets.
+3. The extension provides the compiled CSS, icon fonts, custom typography, and vendor files.
+4. The platform runtime delivers the fully styled page to the browser for rendering.
+
+## Dependencies and Data
+
+The `govcon360-theme-css` extension operates as a foundational styling layer and does not execute backend API calls or depend on headless data services. Its sibling relationships in the client extensions directory represent other frontend and configuration units deployed alongside it within the GovCon ecosystem, such as [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), and [govcon-dashboard](./govcon-dashboard.mdx).
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| None | Theme CSS is a static asset package and does not invoke backend REST endpoints. | None | not matched to a documented module |
+
+## Build and Deployment
+
+The extension is packaged as a client extension located at `client-extensions/govcon/govcon360-theme-css`. During the build lifecycle, the asset assembler reads the source directories under `build/buildTheme/` and outputs them into the `static/` directory structure defined in the extension configuration. The resulting bundle is deployed to the platform runtime as part of the workspace client extension suite.
+
+For navigation back to the overarching structure, consult the [Client Extensions directory](../index.mdx).
+
+## How this page connects
+
+This section shows where this client extension sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+### Related pages
+
+Other pages in the same group: [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), [govcon-dashboard](./govcon-dashboard.mdx).
+
+Back to the [Client Extensions directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Global color palettes and Sass variables | Defined in pre-build Sass/SCSS source files outside the assembly manifest | `build/buildTheme/` source directory |
+| Runtime theme activation and workspace assignment | Managed by the host platform presentation settings rather than client extension code | Platform Theme Configuration settings |

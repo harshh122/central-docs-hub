@@ -1,0 +1,213 @@
+---
+id: "nl-login"
+title: "nl-login"
+sidebar_position: 10
+description: "This page explains the nl-login module, detailing its OpenID Connect integration, portlet actions, authentication filters, and login history cleanup schedulers."
+---
+
+## What This Module Does
+
+The `nl-login` module provides enterprise authentication capabilities, OpenID Connect (OIDC) login flows, B2B login portlets, and session lifecycle hooks for the platform. It manages user redirection, identity provider resolution, local path validation, and security filtering for incoming web requests. In addition, it maintains audit logs of user sessions by recording login histories and executing scheduled cleanups of expired authentication records.
+
+It exists to enforce single sign-on policies, secure routing, and handle B2B-specific authentication requirements before users access downstream platform features. It sits within the common modules directory and interacts directly with identity management layers such as [nl-keycloak](./nl-keycloak.mdx).
+
+The module works through several core components: request filters (`HomeURLFilter`, `OidcLogoutFilter`, `Govcon360RedirectFilter`) that inspect and intercept incoming HTTP traffic, MVC portlets and action commands (`NLLoginB2BPortlet`, `NLB2BLoginMVCActionCommand`, `SearchUEIMVCResource`) that manage user interactions and search endpoints, and lifecycle hooks (`OidcLoginRedirectAction`, `PostLoginLifecycleAction`, `PreLogoutLifecycleAction`) that track authentication events.
+
+The module deliberately leaves underlying identity token verification and direct credential storage to external identity providers and host platform services, focusing instead on redirection policies, session state tracking, and portlet-level login extensions.
+
+**Detail: Request Filters.** The components inside this group and how they hand work to each other.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    HomeURLFilter
+    HC["Home URL Validation"]
+    OidcLogoutFilter
+    LC["Logout Sessions"]
+    Govcon360RedirectFilter
+    RC["Redirect Control"]
+    OidcCallbackResultFilter
+    CC["Callback Results"]
+    HomeURLFilter -->|processes| HC
+    OidcLogoutFilter -->|intercepts| LC
+    Govcon360RedirectFilter -->|redirects| RC
+    OidcCallbackResultFilter -->|handles| CC
+```
+
+**Detail: Portlets and Actions.** The components inside this group and how they hand work to each other.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    NLLoginB2BPortlet
+    PR["B2B Portlet View"]
+    NLB2BLoginMVCActionCommand
+    AC["B2B Action Command"]
+    SearchUEIMVCResource
+    SR["UEI Search Resource"]
+    CaptchaMVCResourceCommand
+    CR["Captcha Resource"]
+    NLLoginB2BPortlet -->|renders| PR
+    NLB2BLoginMVCActionCommand -->|processes| AC
+    SearchUEIMVCResource -->|serves| SR
+    CaptchaMVCResourceCommand -->|serves| CR
+```
+
+**Detail: Lifecycle Actions.** The components inside this group and how they hand work to each other.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    OidcLoginRedirectAction
+    OL["OIDC Lifecycle"]
+    PostLoginLifecycleAction
+    PL["Post-Login History"]
+    PreLogoutLifecycleAction
+    P_L["Pre-Logout History"]
+    OidcLoginRedirectAction -->|triggers| OL
+    PostLoginLifecycleAction -->|records| PL
+    PreLogoutLifecycleAction -->|updates| P_L
+```
+
+**Detail: Schedulers and Jobs.** The components inside this group and how they hand work to each other.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    GOVCON360LiveCheck
+    GC["Site Health Check"]
+    LoginHistoryCleanupScheduler
+    CC2["Expired Entries"]
+    GOVCON360LiveCheck -->|probes| GC
+    LoginHistoryCleanupScheduler -->|cleans| CC2
+```
+
+The diagram above illustrates the four primary subsystems of the `nl-login` module: request filters that police HTTP navigation, portlet action commands handling user submissions, lifecycle hooks recording session activity, and scheduled background workers managing system health and audit history cleanup.
+
+## How It Works
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    subgraph Structure["Internal Component Architecture"]
+        OidcLoginRedirectAction -->|injects| OpenIdConnect
+        OidcLoginRedirectAction -->|injects| OidcProviderResolver
+        HomeURLFilter -->|injects| ConfigurationProvider
+        SearchUEIMVCResource -->|injects| UserLocalService
+        LoginHistoryCleanupScheduler -->|injects| ObjectEntryLocalService
+    end
+```
+
+The internal structure of `nl-login` relies on dependency injection within component classes. `OidcLoginRedirectAction` injects `OpenIdConnect` and `OidcProviderResolver` to manage external identity provider negotiations. `HomeURLFilter` injects `ConfigurationProvider` to retrieve group-specific redirect paths via `HomeURLFilterConfiguration`. `SearchUEIMVCResource` injects `UserLocalService`, `CompanyLocalService`, and `AccountEntryLocalService` to perform account and user lookups during B2B authentication searches. `LoginHistoryCleanupScheduler` injects `ObjectDefinitionLocalService` and `ObjectEntryLocalService` to query and purge outdated login audit entries based on `LoginHistoryCleanupConfiguration`.
+
+### Key Classes
+
+- `OidcLoginRedirectAction`: Implements `LifecycleAction` to intercept authentication events, evaluate OIDC redirect policies, and coordinate provider resolution through `OidcProviderResolver`.
+- `PostLoginLifecycleAction`: Implements `LifecycleAction` to record login snapshots, resolve client addresses via `ClientAddressUtil`, and initialize session states upon successful authentication.
+- `PreLogoutLifecycleAction`: Implements `LifecycleAction` to capture logout timestamps, calculate session durations, and update login history audit entries.
+- `HomeURLFilter`: Extends `BaseFilter` to validate local redirect paths using `LocalRedirectPathValidator` and enforce configured default redirect URLs for authenticated groups.
+- `SearchUEIMVCResource`: Extends `BaseMVCResourceCommand` and injects local services to process asynchronous UEI search requests submitted by frontend scripts.
+- `GOVCON360LiveCheck`: Implements `SchedulerJobConfiguration` to perform scheduled site health probes and dispatch alert emails via `MailService` upon failure.
+
+## When It Runs
+
+Runtime execution in `nl-login` is initiated by four distinct triggers: incoming HTTP requests, scheduled background cron jobs, servlet request filters, and startup or lifecycle events.
+
+| Trigger | Class | What starts it |
+| :--- | :--- | :--- |
+| incoming request | `SearchUEIMVCResource` | An asynchronous AJAX request from `login_b2b.js` querying UEI search endpoints. |
+| incoming request | `OidcLoginRedirectConfiguration` | Configuration resolution during request evaluation. |
+| incoming request | `ProvisioningPostLoginConfiguration` | Post-login path lookup during session establishment. |
+| incoming request | `OidcRedirectPolicy` | Policy evaluation matching incoming friendly URLs against OIDC configurations. |
+| incoming request | `OidcRedirectState` | Session state management for OIDC error landings and pending authentications. |
+| schedule | `GOVCON360LiveCheck` | Periodic execution configured by scheduler triggers for site health monitoring. |
+| schedule | `LoginHistoryCleanupScheduler` | Cron-based activation controlled by `LoginHistoryCleanupConfiguration` to prune old history records. |
+| request filter | `Govcon360RedirectFilter` | Interception of servlet requests for redirect processing. |
+| request filter | `HomeURLFilter` | Interception of HTTP requests to apply home URL redirect rules. |
+| request filter | `OidcCallbackResultFilter` | Interception of OIDC callback handling to process error states. |
+| request filter | `OidcLogoutFilter` | Interception of logout requests to build and apply OIDC logout URLs. |
+| startup or lifecycle | `LoginHistoryCleanupScheduler` | Component activation (`@Activate`, `@Modified`) registering cleanup schedules. |
+| startup or lifecycle | `OidcLoginRedirectAction` | Component activation initializing OIDC hooks. |
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant Browser as Browser Client
+    participant Filter as HomeURLFilter
+    participant Action as OidcLoginRedirectAction
+    participant PostLogin as PostLoginLifecycleAction
+    participant DB as Object Entry Local Service
+
+    Browser->>Filter: HTTP Request to protected route
+    Filter->>Action: Evaluate redirect policy and OIDC state
+    Action-->>Browser: Redirect to Identity Provider
+    Browser->>PostLogin: Lifecycle event upon successful auth
+    PostLogin->>DB: Record login history entry
+    DB-->>PostLogin: Return entry ID
+```
+
+The sequence above demonstrates the request lifecycle through the module: an incoming request hits `HomeURLFilter`, triggers `OidcLoginRedirectAction` to enforce OIDC policies, and upon successful authentication invokes `PostLoginLifecycleAction` to persist a login history audit record into object storage.
+
+## Dependencies and Consumers
+
+The `nl-login` module is consumed by key platform components that rely on its authentication extensions and shared packages. Specifically, [nl-keycloak](./nl-keycloak.mdx) relies on packages defined within this module to coordinate single sign-on sessions.
+
+| From | To | What flows | Why |
+| :--- | :--- | :--- | :--- |
+| `nl-keycloak` | `nl-login` | Java packages and shared OIDC utility classes | Relies on shared authentication packages and session handlers defined in this module. |
+
+The module also maintains sibling relationships with other common functional areas across the repository, including [nl-analytics](./nl-analytics.mdx), [nl-batch-deployment-manager](./nl-batch-deployment-manager.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-james-service](./nl-james-service.mdx), [nl-log-management](./nl-log-management.mdx), [nl-overrides](./nl-overrides.mdx), and [nl-provisioning](./nl-provisioning.mdx).
+
+## Interfaces and Configuration
+
+The module exposes backend MVC resource commands and action handlers, such as the UEI search resource served by `SearchUEIMVCResource` and captcha serving via `CaptchaMVCResourceCommand`. Frontend interaction is driven by `login_b2b.js`, which issues `POST` requests to `ueiSearchUrl` using `URLSearchParams({ uei, email })` wrapped in `try/catch` error handling blocks.
+
+Configuration definitions are managed via OSGi Declarative Services Meta-OCD interfaces:
+- `HomeURLFilterConfiguration`: Defines `defaultRedirectUrl` for home URL routing.
+- `LoginHistoryCleanupConfiguration`: Defines `enabled`, `cronExpression`, `retentionDays`, and `batchSize` for audit log purging.
+- `OidcLoginRedirectConfiguration`: Defines OIDC settings including `enabled`, `providerName`, `loginFriendlyURL`, `additionalLoginFriendlyURLs`, `excludedGroupIds`, `allowManualLoginBypass`, `logoutEnabled`, `errorPagePath`, and `postLogoutRedirectPath`.
+- `ProvisioningPostLoginConfiguration`: Defines `postLoginRedirectPath` for post-authentication routing.
+
+## Things to Know Before Changing It
+
+- Modifying lifecycle action hooks (`PostLoginLifecycleAction`, `PreLogoutLifecycleAction`) directly affects audit trail generation; ensure that object entry transactions handle exceptions gracefully without blocking user sign-in flows.
+- Changes to `HomeURLFilter` or `OidcRedirectPolicy` impact all routing rules across protected site groups; verify that local path validation via `LocalRedirectPathValidator` remains strict to prevent open redirect vulnerabilities.
+- OIDC logout URL construction in `OidcLogoutURLBuilder` depends on active session attributes and OAuth client configurations; altering resolver logic requires synchronisation with [nl-keycloak](./nl-keycloak.mdx).
+
+## How this page connects
+
+This section shows where this module sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["nl-login"]:::subject
+    N1["nl-keycloak"]:::soft
+    N1 -->|uses| S
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Relationships
+
+| Direction | Page | Why |
+| :--- | :--- | :--- |
+| Relied on by | [nl-keycloak](./nl-keycloak.mdx) | uses packages this module defines |
+
+### Related pages
+
+Other pages in the same group: [nl-analytics](./nl-analytics.mdx), [nl-batch-deployment-manager](./nl-batch-deployment-manager.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-james-service](./nl-james-service.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), [nl-overrides](./nl-overrides.mdx), [nl-provisioning](./nl-provisioning.mdx).
+
+Back to the [Modules directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Identity Provider Secrets | Held in data files or the database rather than in code | Keycloak administration console or OSGi configuration settings |
+| Object Definition Schemas | Created at build or deploy time | [nl-batch-deployment-manager](./nl-batch-deployment-manager.mdx) |
+| Network Routing Rules | Enforced by the platform rather than by this unit | Platform ingress and deployment configuration |

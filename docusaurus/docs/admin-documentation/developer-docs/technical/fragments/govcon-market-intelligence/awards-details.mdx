@@ -1,0 +1,134 @@
+---
+id: "awards-details"
+title: "Awards-details"
+sidebar_position: 11
+description: "The Awards-details frontend fragment renders comprehensive government contract award records, sub-awards, agency details, and recompete tracking."
+---
+
+## What This Unit Does
+
+The `Awards-details` fragment is a user-facing component within the `govcon-market-intelligence` collection that renders detailed federal contract award records. From the user's point of view, it presents an interactive view divided into multiple sections including award overviews, transaction history, award amounts, and federal accounts. Users can inspect vendor information, review funding and awarding agencies, examine paginated sub-award lists through an integrated data table, and check recompete existence status for specific opportunities.
+
+This unit exists to serve market intelligence workflows by aggregating disparate procurement data points into a single cohesive interface. It sits in the frontend presentation tier, relying on asynchronous API calls to retrieve vendor records, agency metadata, sub-award details, and business classification data from backend services.
+
+The component works by orchestrating client-side DOM manipulation via jQuery, asynchronous data fetching using the Fetch API, and data table rendering using DataTables. Key functions manage section visibility toggling (`showAwardOverview`, `showTransactionHistory`, `showAwardAmount`, `showFederalAccounts`, `showAwardSection`), asynchronous icon and metadata population (`createInfoIcon`, `createAgencyIcon`, `createFundingAgencyIcon`), and sub-award list initialization (`createSubAwardList`).
+
+The fragment deliberately delegates persistence, authentication token validation, and raw business logic processing to backend services and modules rather than handling them directly in the browser.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  User["User / Browser"] -->|Interacts with| Fragment["Awards-details Fragment"]
+  Fragment -->|Toggles Views| UI["DOM / jQuery Views"]
+  Fragment -->|Fetches Vendor/Agency Data| ExtAPI["External REST APIs"]
+  Fragment -->|Queries Recompete Status| Module["nl-business-development"]
+```
+
+The diagram above illustrates the high-level boundary of the `Awards-details` unit. User interactions trigger local DOM updates or dispatch asynchronous requests outward to external REST endpoints and backend modules.
+
+## How It Is Built
+
+The fragment is structured around a set of modular HTML elements, CSS styling rules, configuration descriptors, and a core JavaScript entry point located at `fragments/govcon-market-intelligence/awards-details/index.js`. 
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  subgraph Fragment["Awards-details Component"]
+    IndexJS["index.js"] -->|Manages Visibility| ViewFuncs["View Functions<br/>(Overview, Transactions, Amount, Accounts)"]
+    IndexJS -->|Populates UI Icons| AsyncFetch["Async Fetch Functions<br/>(Vendor, Agency, Funding Agency)"]
+    IndexJS -->|Initializes Data Tables| SubAwards["Sub-Award List Renderer"]
+    IndexJS -->|Checks Recompete Existence| RecompeteCheck["checkRecompeteExistence"]
+  end
+```
+
+### Core Functions and Modules
+
+- **View Management Functions**: `showAwardOverview`, `showTransactionHistory`, `showAwardAmount`, `showFederalAccounts`, and `showAwardSection` control visibility across different tabbed sections, hiding inactive containers, displaying the target view, and synchronizing active navigation classes.
+- **Asynchronous Icon and Metadata Loaders**: `createInfoIcon`, `createAgencyIcon`, and `createFundingAgencyIcon` execute asynchronous `GET` requests using `fetch` against vendor and agency endpoints, handling JSON responses and populating corresponding DOM containers or logging warnings when records are missing.
+- **Sub-Award List Integration**: `createSubAwardList` destroys existing table instances if present and initializes a DataTable on `#subAwardsTable` with configured scrolling and pagination options, issuing a `POST` request to load sub-award records.
+- **Business Type and Recompete Checks**: `renderBusinessTypeAsync` resolves business type codes via window helpers, while `checkRecompeteExistence` executes a `POST` request against the [nl-business-development](../../modules/govcon360/nl-business-development.mdx) module endpoint.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+  participant User as User
+  participant Frag as Awards-details Fragment
+  participant API as External / Module APIs
+  
+  User->>Frag: Navigates to award details view
+  Frag->>Frag: showAwardOverview() or showAwardSection()
+  Frag->>API: Fetch vendor & agency details (GET)
+  API-->>Frag: Return JSON metadata
+  Frag->>API: Query sub-awards & recompete status (POST)
+  API-->>Frag: Return records
+  Frag-->>User: Render updated UI and DataTables
+```
+
+When a user navigates to the award details view, the fragment initializes its interface by executing visibility toggles and firing parallel asynchronous fetch requests. Vendor and agency details are retrieved via `GET` requests, while sub-awards and recompete existence statuses are fetched using `POST` requests. Once responses return, DOM elements and DataTables are updated to display the complete record set.
+
+## Dependencies and Data
+
+The fragment communicates with external endpoints and internal modules to populate its views. The table below outlines these interactions, the data flowing across them, and their serving components.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| [external service](apiBaseUrl + "/api/vendor/v1/detail?uei=" + recipientUei) | Retrieves vendor details and metadata based on recipient UEI | GET | external service |
+| [external service](apiBaseUrl + "/api/agency/v1/detail?org_key=" + orgKey) | Fetches agency profile information for primary and funding agencies | GET | external service |
+| [external service](apiBaseUrl + `/api/award/v1/subawards?page=${page}&limit=${safeLength}`) | Retrieves paginated sub-award records for the prime award | POST | external service |
+| endpoint built at runtime | Dynamically resolves award amounts and federal accounts | GET | endpoint built at runtime |
+| [nl-business-development](../../modules/govcon360/nl-business-development.mdx) | Verifies recompete existence for the unique award identifier | POST | nl-business-development |
+
+In addition to backend endpoints, the unit relies on local folder assets including `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. It shares context with sibling pages within the `govcon-market-intelligence` collection and maintains a copy relationship with `awards-details (govcon)` (`../govcon/awards-details.mdx`).
+
+## Build and Deployment
+
+The fragment is packaged as a frontend component fragment within the `govcon-market-intelligence` collection. It relies on standard fragment descriptors (`fragment.json` and `configuration.json`) to define its UI integration points and metadata. Deployment and runtime configuration values (such as `apiBaseUrl` and `portalURL`) are supplied by the hosting platform environment at runtime.
+
+## How this page connects
+
+This section shows where this fragment sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["Awards-details"]:::subject
+    E1["nl-business-development"]:::soft
+    S -->|"1 call"| E1
+    E2["external service"]:::ext
+    S -->|"3 calls"| E2
+    E3["URLs built at runtime"]:::ext
+    S -->|"1 call"| E3
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Backend calls and who serves them
+
+| Method | Endpoint | Served by |
+| :--- | :--- | :--- |
+| `GET` | `apiBaseUrl + "/api/vendor/v1/detail?uei=" + recipientUei` | External service (host configured at runtime) |
+| `GET` | `apiBaseUrl + "/api/agency/v1/detail?org_key=" + orgKey` | External service (host configured at runtime) |
+| `POST` | `apiBaseUrl + '/api/award/v1/subawards?page=${page}&limit=${safeLength}'` | External service (host configured at runtime) |
+| `POST` | `portalURL + "/o/nl-recompetes/v1.0/recompetes/existence?p_auth=" + encodeURIComponent(authToken)` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| — | 1 further call whose URL is assembled at runtime | Decided at runtime by configuration or code, so it cannot be read from the source |
+
+### Related pages
+
+A fragment with the same name also exists in: [awards-details (govcon)](../govcon/awards-details.mdx). Their contents may differ, so check each one before assuming they are the same.
+
+Other pages in the same group: [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), [Become Affiliate Form](./become-affiliate-form.mdx).
+
+Back to the [Fragments directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Environment endpoints (`apiBaseUrl`, `portalURL`) | Set per environment by the deployment platform, not in the code | Fragment configuration files |
+| Authentication tokens (`authToken`, `p_auth`) | Managed by the identity and session platform rather than this unit | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |

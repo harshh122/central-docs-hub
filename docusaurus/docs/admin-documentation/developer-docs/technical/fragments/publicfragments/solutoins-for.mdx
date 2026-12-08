@@ -1,0 +1,101 @@
+---
+id: "solutoins-for"
+title: "SolutionsForPageSections"
+sidebar_position: 12
+description: "This page explains the structure and behavior of the SolutionsForPageSections client fragment component and its interactive script logic."
+---
+
+## What This Unit Does
+
+The SolutionsForPageSections client fragment is a public-facing interface component that provides interactive slider and toggle behaviors for page sections. Users experience this unit as a responsive control element that handles pointer and touch interactions, smoothly animating percentage transitions and updating active button states in real time. It sits within the public site layout, enhancing page interactivity alongside related interface elements like [AboutUs PageForm](./aboutus-pageform.mdx), [Faq Accordion](./faq-accordion.mdx), and [Pricing](./pricing.mdx).
+
+At a glance, the unit is powered by `index.js`, which implements functions such as `applyPct`, `updateButtons`, `animateSlider`, and `onDrag` to manage UI state. It works independently of direct backend API calls, relying entirely on client-side DOM manipulation, touch-or-mouse coordinate detection via `getClientX`, and smooth step interpolation through `requestAnimationFrame`.
+
+This unit deliberately avoids managing server-side state or fetching data endpoints directly; all dynamic visuals and layout arrangements are bound strictly to local DOM elements and user gestures within the browser runtime.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph Browser["Client Browser Runtime"]
+        User["User Gesture (Drag / Click)"] --> GetClientX["getClientX"]
+        GetClientX --> OnDrag["onDrag"]
+        OnDrag --> ApplyPct["applyPct"]
+        ApplyPct --> AnimateSlider["animateSlider"]
+        AnimateSlider --> Frame["frame"]
+        User --> SetMode["setMode"]
+        SetMode --> UpdateButtons["updateButtons"]
+        SetMode --> AnimateSlider
+    end
+```
+
+The diagram above shows the main client-side execution paths. User gestures trigger coordinate extraction via `getClientX`, which feeds movement data into `onDrag` and `applyPct`. Mode changes invoke `setMode` to update active classes with `updateButtons` and drive transitions through `animateSlider` and its animation loop `frame`.
+
+## How It Uses Built-in Logic
+
+The core logic resides in `fragments/publicfragments/solutoins-for/index.js`, which coordinates button activation, slider math, and drag movement. The script is structured around several modular functions that handle geometry and timing without external framework dependencies.
+
+### Key Functions and Responsibilities
+
+- `applyPct`: Constrains any numeric percentage value `p` between 0 and 100 using `Math.max` and `Math.min`, returning a safe boundary-checked value.
+- `updateButtons`: Manages CSS class toggling (`active`) on left and right control elements (`btnL` and `btnR`) to reflect current user selections.
+- `animateSlider`: Initiates high-performance visual transitions by capturing a timestamp with `performance.now` and scheduling frames via `requestAnimationFrame`.
+- `frame`: Calculates elapsed progress ratios during animations, applies percentage constraints, and recursively calls `requestAnimationFrame` until completion.
+- `setMode`: Coordinates state transitions by activating buttons and triggering `animateSlider` toward target percentage thresholds.
+- `getClientX`: Normalizes coordinate detection across mouse events and touch interactions by checking `e.touches` or falling back to `e.clientX`.
+- `onDrag`: Reads bounding client rectangles from target containers, determines drag offsets using `getClientX`, and updates percentage states via `applyPct`.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant User as User / Browser
+    participant Script as index.js Script
+    participant DOM as DOM Element
+
+    User->>Script: Touch or Mouse Interaction (Drag / Click)
+    Script->>Script: getClientX(e) normalizes coordinates
+    Script->>DOM: box.getBoundingClientRect()
+    Script->>Script: applyPct(percent) constrains bounds
+    Script->>Script: requestAnimationFrame(frame) loops update
+    Script->>DOM: updateButtons() toggles active classes
+```
+
+The sequence diagram illustrates how user interactions flow through the client script. When an interaction occurs, coordinates are normalized, bounds are calculated from the DOM, percentage values are clamped, and animation frames or button classes are updated accordingly.
+
+## Dependencies and Data
+
+The component relies entirely on local DOM structures, configuration descriptors, and stylesheets contained within its directory. Folder files include `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. 
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| Local DOM and Events | Handles user pointer and touch gestures directly in the browser | N/A (Client-side only) | Not matched to a documented module |
+
+As shown in the table above, the fragment makes no direct REST calls to backend services, operating strictly as a presentation and interaction layer. It shares styling and structural patterns with sibling components listed in the [Fragments directory](../index.mdx).
+
+## Build and Deployment
+
+The unit is packaged as a public fragment component for the platform's frontend rendering engine. It is defined by its metadata in `fragment.json` and styled via `index.css`. Codebases sharing this implementation can also reference parallel copies such as [SolutionsForPageSections (common-fragment)](../common-fragment/solutoins-for.mdx), [SolutionsForPageSections (govcon-public-fragments)](../govcon-public-fragments/solutoins-for.mdx), and [SolutionsForPageSections (govcon-public-site-overrides)](../govcon-public-site-overrides/solutoins-for.mdx).
+
+## How this page connects
+
+This section shows where this fragment sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+### Related pages
+
+A fragment with the same name also exists in: [SolutionsForPageSections (common-fragment)](../common-fragment/solutoins-for.mdx), [SolutionsForPageSections (govcon-public-fragments)](../govcon-public-fragments/solutoins-for.mdx), [SolutionsForPageSections (govcon-public-site-overrides)](../govcon-public-site-overrides/solutoins-for.mdx). Their contents may differ, so check each one before assuming they are the same.
+
+Other pages in the same group: [AboutUs PageForm](./aboutus-pageform.mdx), [aboutUsPagesTop](./aboutuspagestop.mdx), [Business Resource Center](./business-resource-center.mdx), [Faq Accordion](./faq-accordion.mdx), [Home Action](./home-action.mdx), [HomePageSections](./home-banner.mdx), [Pricing Table](./plans.mdx), [Pricing](./pricing.mdx), [Features Fragment](./rubost-data-copy-1.mdx), [Small Business](./small-business.mdx).
+
+Back to the [Fragments directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Fragment placement and slot mapping | Defined by site template configurations rather than fragment code | `fragment.json` |
+| Visual styling and theme variables | Handled by stylesheet rules rather than JavaScript functions | `index.css` |
+| Shared site navigation links | Governed by parent page containers and routing rules | [Fragments directory](../index.mdx) |

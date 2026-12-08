@@ -1,0 +1,128 @@
+---
+id: "classification"
+title: "Classification"
+sidebar_position: 16
+description: "The Classification fragment provides market intelligence classification views and dynamic data loading within the govcon-market-intelligence collection."
+---
+
+## What This Unit Does
+
+The Classification fragment is a user interface component belonging to the `govcon-market-intelligence` collection. From the user's point of view, it presents structured classification views within the market intelligence portal, handling data loading states, parsing textual content safely, and invoking dynamic API requests. It serves as a visual and interactive element that integrates into host pages to render specialized market intelligence data.
+
+The unit exists to encapsulate classification-specific rendering and data retrieval logic, separating front-end presentation from core platform services. It relies on standard browser utilities and portal-level APIs to authenticate requests, decode HTML entities, and manage asynchronous data fetching. It is used by page builders and layout containers within the portal architecture to construct rich market intelligence dashboards.
+
+The unit works by orchestrating a set of utility functions and asynchronous handlers defined in `fragments/govcon-market-intelligence/classification/index.js`. Key capabilities include checking portal tokens via `getAuthToken`, retrieving base CDN paths through `getPortalURL`, sanitizing and decoding configuration values with `decodeHtml` and `getConfigValue`, and performing asynchronous HTTP GET requests via the `request` function. It also manages visual feedback by toggling loaders and showing content areas dynamically.
+
+The fragment deliberately delegates persistent data storage, server-side routing, and authentication validation to the host platform and backend services, focusing solely on client-side rendering, formatting, and dynamic endpoint interaction.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  Host["Host Portal Environment"] -->|provides themeDisplay & Liferay.authToken| Frag["Classification Fragment"]
+  Frag -->|parses / decodes| Utils["Utility Functions (decodeHtml, getConfigValue, toSnakeCase)"]
+  Frag -->|manages DOM & UI| UI["UI State (toggleLoader, showContentArea)"]
+  Frag -->|fetches data via dynamic endpoint| API["Network (fetch / request)"]
+```
+
+The diagram above illustrates how the Classification fragment interacts with its surrounding runtime. The Host Portal Environment supplies authentication tokens and theme configurations. Within the fragment, utility functions handle string transformations and sanitization, UI methods control visibility and loading states, and the network layer executes asynchronous requests against dynamic endpoints.
+
+## How It Built
+
+The fragment is built from a collection of five files located in `fragments/govcon-market-intelligence/classification`: `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. The JavaScript source file centralizes helper functions and DOM interaction logic.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  subgraph ClientScript["index.js Architecture"]
+    Init["waitForDependencies"] --> Req["request (fetch API)"]
+    Req --> Dom["DOM Operations (toggleLoader, showContentArea)"]
+    Config["Configuration & Sanitization (getConfigValue, decodeHtml, toSnakeCase)"] --> Dom
+    Auth["Portal Context (getAuthToken, getPortalURL)"] --> Req
+  end
+```
+
+### Core Functions and Helpers
+
+The script provides a robust set of helper routines to support rendering and network communication:
+
+- `decodeHtml(s)` parses HTML entities using `new DOMParser().parseFromString` to extract plain text content safely.
+- `getAuthToken()` inspects the global scope to return `Liferay.authToken` if available.
+- `getPortalURL()` resolves CDN base URLs via `themeDisplay.getCDNBaseURL`.
+- `toSnakeCase(str)` converts camelCase or standard strings into snake_case variants using regular expressions and override rules.
+- `getConfigValue(key)` sanitizes and decodes raw configuration inputs using `Liferay.Util.escapeHTML` and `Utils.decodeHtml`, logging warnings via `console.warn` upon failure.
+- `debounce(func, delay)` returns a debounced wrapper function to limit execution frequency.
+- `waitForDependencies(maxRetries, interval)` provides an asynchronous delay loop to verify runtime prerequisites.
+- `request(url, body, token)` executes asynchronous `fetch` calls, stringifying request bodies and parsing JSON payloads while logging errors through `console.error`.
+- `toggleLoader(show)` controls the visibility of the `.main-loader` element by toggling Bootstrap display utility classes (`d-none` and `d-flex`).
+- `showContentArea()` reveals the `.table-content-area` element by removing the `d-none` class.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+  participant Host as Host Page
+  participant Frag as Classification Fragment
+  participant Net as Network / Fetch
+  Host->>Frag: Mount fragment & inject DOM
+  Frag->>Frag: waitForDependencies()
+  Frag->>Frag: toggleLoader(true)
+  Frag->>Net: request(dynamic URL, token)
+  Net-->>Frag: JSON payload
+  Frag->>Frag: toggleLoader(false)
+  Frag->>Frag: showContentArea() & render
+```
+
+The sequence above outlines the runtime lifecycle of the fragment. When the host page mounts the component, the script verifies dependencies, activates the loading spinner, and issues an asynchronous request to the dynamic endpoint. Upon receiving the payload, the loader is dismissed, the content area is revealed, and data is rendered into the DOM.
+
+## Dependencies and Data
+
+The unit interacts with backend endpoints and relies on helper services and sibling components within the repository.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| Dynamic Endpoint | Fetches classification records and market intelligence datasets | GET `(dynamic)` | endpoint built at runtime |
+
+The fragment also interacts with various sibling components and page forms across the platform. Related navigation targets include [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), and [Awards-details](./awards-details.mdx), all accessible via the [Fragments directory](../index.mdx).
+
+## Build and Deployment
+
+The fragment is packaged as a standard Liferay client extension fragment. It is defined by `fragment.json` and styled using `index.css`, with configurable properties managed via `configuration.json`. The build process bundles these static assets for deployment into the portal runtime.
+
+## How this page connects
+
+This section shows where this fragment sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["Classification"]:::subject
+    E1["URLs built at runtime"]:::ext
+    S -->|"1 call"| E1
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Backend calls and who serves them
+
+| Method | Endpoint | Served by |
+| :--- | :--- | :--- |
+| — | 1 further call whose URL is assembled at runtime | Decided at runtime by configuration or code, so it cannot be read from the source |
+
+### Related pages
+
+Other pages in the same group: [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), [Awards-details](./awards-details.mdx).
+
+Back to the [Fragments directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Portal Theme Configuration | set per environment by the deployment platform, not in the code | `configuration.json` and `fragment.json` |
+| Authentication Sessions | handled by a different module (name and link it) | [Fragments directory](../index.mdx) |
+| Backend API Routing | dynamic endpoints are provisioned and routed by external backend services | `index.js` request implementation |

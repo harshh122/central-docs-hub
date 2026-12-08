@@ -1,0 +1,131 @@
+---
+id: "nl-virtual-assistant-frontend"
+title: "nl-virtual-assistant-frontend"
+sidebar_position: 3
+description: "The nl-virtual-assistant-frontend client extension provides a React-based chat interface and assistant manager for the virtual assistant."
+---
+
+## What This Unit Does
+
+The `nl-virtual-assistant-frontend` client extension delivers the user-facing experience for the virtual assistant platform. It provides two primary runtime capabilities: an interactive chat interface where users converse with AI agents, ask pre-configured questions, and manage conversation threads; and a management console (accessible through custom elements) where administrators configure assistants, assign scopes, and inspect operation histories. From the user's point of view, the interface renders either as an embedded widget or a full-page view, handles speech synthesis and recognition, and streams real-time responses from backend AI models securely.
+
+This unit exists as a frontend client extension that packages modern React components, custom hooks, and state providers into deployable bundles (`globalJS` and custom elements). It relies on `@package/sdk` and `@package/ui` to interact with backend headless APIs and style elements using standard design systems. It sits between browser-based users and the backend orchestration modules, consuming REST endpoints and OAuth2 authenticated services.
+
+The frontend operates through a modular component tree initialized in `src/index.js` and orchestrated in `src/App.js`. State is managed via React Context providers (`AppStateContext.js` and `ManagerContext.js`), which handle queries using `@tanstack/react-query`. Chat interactions are driven by `ChatService.js` which manages streaming responses and Turnstile security tokens, while `LiferayService.js` handles OAuth2 client interactions and site page configuration.
+
+This unit deliberately does not store persistent data or execute core AI reasoning locally; all persistent data operations, thread storage, and AI processing are delegated to backend services and object storage definitions.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  subgraph Client["Browser Client"]
+    UI["Chat & Manager UI"] --> State["AppState & Manager Context"]
+  end
+  subgraph Services["Frontend Services"]
+    State --> CS["ChatService"]
+    State --> LS["LiferayService"]
+  end
+  subgraph Backend["Platform Backend"]
+    CS --> BE["nl-virtual-assistant backend"]
+    LS --> BE
+  end
+```
+
+The diagram above illustrates how the browser client components interact with React context providers, which in turn use frontend service wrappers to communicate with backend endpoints.
+
+## How It Is Built
+
+The extension is structured around 39 frontend files containing 27 components, 2 hooks, and 2 contexts. Styling and core primitives are provided by `clayui-core` alongside `@package/ui`.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  Idx["src/index.js"] --> App["src/App.js"]
+  App --> Asc["src/context/AppStateContext.js"]
+  App --> Mcx["src/context/ManagerContext.js"]
+  Asc --> Chat["src/pages/chat/Chat.js"]
+  Mcx --> Mgr["src/pages/manager/Manager.js"]
+  Chat --> ChatUI["src/pages/chat/components/ChatUI.js"]
+  Mgr --> AgentForm["src/pages/manager/components/AgentForm.js"]
+```
+
+### Core Architecture Components
+
+- `src/index.js`: Acts as the main entry point, mounting React roots onto DOM elements (`MANAGER_ELEMENT` and `ASSISTANT_ELEMENT`) via `connectedCallback` and handling cleanup in `disconnectedCallback`.
+- `src/App.js`: Exports the `App` and `ManagerWrapper` components, wrapping child subtrees with React Query client providers and appropriate context providers based on configuration props (`assistant`, `manager`).
+- `src/context/AppStateContext.js`: Manages the chat runtime state, providing `useAppState` and `customUseQuery` wrappers to fetch questions, settings, and threads using SDK helpers like `getObjectByFilter`.
+- `src/context/ManagerContext.js`: Manages administrative state via `ManagerProvider` and `useManagerContext`, fetching users, sites, pages, avatars, and models.
+- `src/services/ChatService.js`: Implements `streamResponse` and `_handleStreamedResponse` to process chunked AI output streams and build multipart form data requests including Cloudflare Turnstile security tokens.
+- `src/services/LiferayService.js`: Exposes OAuth2 client helpers (`getOAuth2Client`) and administrative REST calls (`createSitePage`, `updateGlobalJs`, `updateSitePageGlobalJs`) targeting backend endpoints.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+  participant Browser as Browser DOM
+  participant Index as src/index.js
+  participant App as App.js / Context
+  participant Backend as Backend Endpoints
+  
+  Browser->>Index: Custom element connectedCallback
+  Index->>App: Renders App / ManagerWrapper
+  App->>Backend: Queries settings, questions & threads (customUseQuery)
+  Backend-->>App: JSON data loaded into state
+  App-->>Browser: Fully interactive Chat or Manager UI
+```
+
+The sequence above details the initialization lifecycle: when custom elements are attached to the DOM, `src/index.js` creates a React root and renders the application tree. Context providers initiate background queries for configuration settings and user threads, rendering the interface once data resolves.
+
+## Dependencies and Data
+
+The extension interacts with backend modules via REST endpoints defined in its configuration.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| `nl-virtual-assistant` | Manages site page creation and updates during configuration | `ANY` <br/> `/o/nl-virtual-assistant/v1.0/api/sites/${siteId}/site-pages` | [nl-virtual-assistant](../../modules/virtual-assistant/nl-virtual-assistant.mdx) |
+| `nl-virtual-assistant` | Updates global JavaScript resources on the target site | `ANY` <br/> `/o/nl-virtual-assistant/v1.0/api/sites/${siteId}/global-js` | [nl-virtual-assistant](../../modules/virtual-assistant/nl-virtual-assistant.mdx) |
+
+In addition to backend endpoints, the client extension relies on external packages including `@package/sdk`, `@package/ui`, `@tanstack/react-query`, `clayui-core`, `marked`, and `react`.
+
+## Build and Deployment
+
+The extension is packaged as a client extension defined in `client-extension.yaml` with configurations for `globalJS` (`nl-virtual-assistant-global-js`) and custom elements (`nl-virtual-assistant-manager` and `nl-virtual-assistant-element`). The build process assembles static assets into the `static` directory as specified in `assemble`.
+
+## How this page connects
+
+This section shows where this client extension sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["nl-virtual-assistant-frontend"]:::subject
+    E1["nl-virtual-assistant"]:::soft
+    S -->|"2 calls"| E1
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Backend calls and who serves them
+
+| Method | Endpoint | Served by |
+| :--- | :--- | :--- |
+| `ANY` | `/o/nl-virtual-assistant/v1.0/api/sites/${siteId}/site-pages` | [nl-virtual-assistant](../../modules/virtual-assistant/nl-virtual-assistant.mdx) |
+| `ANY` | `/o/nl-virtual-assistant/v1.0/api/sites/${siteId}/global-js` | [nl-virtual-assistant](../../modules/virtual-assistant/nl-virtual-assistant.mdx) |
+
+### Related pages
+
+Other pages in the same group: [nl-virtual-assistant-backend](./nl-virtual-assistant-backend.mdx).
+
+Back to the [Client Extensions directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| OAuth2 Application Registration | Configured outside the frontend code bundle in platform deployment descriptors | [nl-virtual-assistant-backend](./nl-virtual-assistant-backend.mdx) |
+| Cloudflare Turnstile Secrets | Enforced at runtime via platform environment configuration and script injection | [Client Extensions directory](../index.mdx) |

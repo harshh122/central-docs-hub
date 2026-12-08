@@ -1,0 +1,150 @@
+---
+id: "nl-marketing-accelerator-frontend"
+title: "nl-marketing-accelerator-frontend"
+sidebar_position: 3
+description: "The nl-marketing-accelerator-frontend client extension provides a custom element React dashboard for managing SEO, sitemaps, analytics, and metadata."
+---
+
+## What This Unit Does
+
+The `nl-marketing-accelerator-frontend` client extension provides a rich management dashboard for marketing and search engine optimization (SEO) workflows within the platform. Users interact with a full single-page application packaged as a custom element (`nl-marketing-accelerator`) that is rendered directly into host pages. The interface supports multiple specialized functional areas including an administration tab, analytics reports, friendly URL mapping, homepage summaries, language-model-driven text utilities, metadata configurators, sitemap managers, and URL analyzers.
+
+This user interface exists to give content editors and technical marketers a unified control plane for platform-wide metadata, sitemaps, and performance auditing without leaving the host portal. It relies heavily on backend REST endpoints and headless client libraries to fetch configuration entities, submit generation jobs, and parse asset states. It sits between the browser view and the backend services, coordinating state through React contexts and data hooks.
+
+At a glance, the extension is built around three primary architectural layers: an initialization and bootstrapping layer (`src/client.js` and `src/index.js`), a global application state and routing core (`src/context/AppStateContext.js` and `src/App.jsx`), and a set of feature-focused tab components backed by specialized service modules like `LiferayService.js`, `GovConService.js`, and `PageSpeedService.js`. 
+
+This unit deliberately avoids owning long-term database storage, server-side rendering execution, or direct authentication token generation, leaving those responsibilities to platform services and backend modules such as [nl-marketing-accelerator](../../modules/marketing-accelerator/nl-marketing-accelerator.mdx).
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  Browser["Host Browser View"] -->|loads custom element| CE["nl-marketing-accelerator"]
+  CE -->|initializes via| CI["ClientInitializer"]
+  CI -->|provides state via| ASC["AppStateContext"]
+  ASC -->|renders tabs| TabsContainer["Tabs & Components"]
+  TabsContainer -->|calls services| Svc["Liferay & GovCon Services"]
+  Svc -->|HTTP REST| Backend["Backend REST APIs"]
+```
+
+1. The host browser loads the custom element `nl-marketing-accelerator` defined in `src/index.js`.
+2. `ClientInitializer` ensures the runtime client environment is initialized successfully.
+3. `AppStateContext` establishes global reactivity, context selection, and query caching.
+4. The main application layout renders the sidebar, header, and active tab view.
+5. Tab components invoke service wrappers to communicate with backend endpoints.
+
+## How It Is Built
+
+The source tree is organized into components, hooks, contexts, tabs, schemas, and services. Build configuration is managed via `craco.config.js` to tailor the Webpack bundling pipeline for the custom element output format (`useESM: true`).
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  Index["src/index.js"] --> App["src/App.jsx"]
+  App --> Header["src/components/Header.jsx"]
+  App --> Sidebar["src/components/Sidebar.jsx"]
+  App --> TabViews["Tab Components"]
+  App --> Context["src/context/AppStateContext.js"]
+  Context --> Services["Service Modules"]
+  Services --> Endpoints["Backend APIs"]
+```
+
+### Core Parts
+
+- **`App` (`src/App.jsx`)**: Acts as the root component coordinating active tabs, query parameters, navigation state, and layout wrappers.
+- **`ClientInitializer` (`src/client.js`)**: Handles asynchronous client initialization before rendering the component tree, mounting into a React root via custom element lifecycle callbacks (`connectedCallback`).
+- **`AppStateContext` (`src/context/AppStateContext.js`)**: Manages global application state including selected sites, asset libraries, language slugs, and data queries powered by React Query.
+- **`GovConService` (`src/services/GovConService.js`)**: Provides custom data fetching logic utilizing user access tokens and resource path templates.
+- **`LiferayService` (`src/services/LiferayService.js`)**: Encapsulates headless API interactions for sitemaps, page metadata, asset display page resolvers, and OAuth client generation.
+- **`PageSpeedService` (`src/services/PageSpeedService.js`)**: Fetches, formats, and classifies performance audit insights and diagnostics.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+  participant Browser as Browser Window
+  participant Index as src/index.js
+  participant App as App.jsx
+  participant Context as AppStateContext
+  participant Backend as Backend REST API
+
+  Browser->>Index: Custom Element connectedCallback
+  Index->>Index: waitForAccessToken()
+  Index->>App: Render React Root
+  App->>Context: useAppState() initialization
+  Context->>Backend: Fetch metadata & site configurations
+  Backend-->>Context: Return items & config data
+  Context-->>App: Provide ready state
+  App-->>Browser: Render Dashboard UI
+```
+
+1. The browser invokes `connectedCallback` when the custom element is inserted into the DOM.
+2. `src/index.js` waits for `window.getAccessToken` to become available before mounting the React root.
+3. The root `App` component mounts and consumes `AppStateContext`.
+4. `AppStateContext` executes queries against backend configuration and site APIs.
+5. Once data resolves, the dashboard renders the active tab and navigation elements.
+
+## Dependencies and Data
+
+The frontend relies on several external libraries including React, React Query, ClayUI components, CodeMirror, and Lodash, alongside internal platform packages (`@package/sdk` and `@package/ui`).
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| `newURL` | Fetches dynamic resource records with pagination parameters. | `GET` | endpoint built at runtime |
+| `urlWithKey` | Retrieves PageSpeed Insights performance audit reports. | `GET` | endpoint built at runtime |
+| `/o/nl-marketing-accelerator/v1.0/sitemap/generate` | Triggers sitemap generation jobs. | `ANY` | [nl-marketing-accelerator](../../modules/marketing-accelerator/nl-marketing-accelerator.mdx) |
+| `/o/nl-marketing-accelerator/v1.0/sitemap/fetch/${id}` | Checks sitemap generation job status. | `ANY` | [nl-marketing-accelerator](../../modules/marketing-accelerator/nl-marketing-accelerator.mdx) |
+| `/o/nl-marketing-accelerator/v1.0/api/sites/${site.id}/site-p` | Fetches site page structures and metadata. | `ANY` | [nl-marketing-accelerator](../../modules/marketing-accelerator/nl-marketing-accelerator.mdx) |
+| `/o/nl-asset-display-page-resolver/v1.0/api/companies/${Life` | Retrieves company asset display page separators. | `ANY` | [nl-asset-display-page-resolver](../../modules/marketing-accelerator/nl-asset-display-page-resolver.mdx) |
+| `/o/nl-asset-display-page-resolver/v1.0/api/sites/${siteId}/d` | Fetches display page templates for sites. | `ANY` | [nl-asset-display-page-resolver](../../modules/marketing-accelerator/nl-asset-display-page-resolver.mdx) |
+
+## Build and Deployment
+
+The client extension is packaged according to `client-extension.yaml` configuration specifications. Static build assets are compiled into the `build/static` directory and assembled into `static` for deployment on the platform runtime.
+
+## How this page connects
+
+This section shows where this client extension sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["nl-marketing-accelerator-frontend"]:::subject
+    E1["nl-marketing-accelerator"]:::soft
+    S -->|"3 calls"| E1
+    E2["nl-asset-display-page-resolver"]:::soft
+    S -->|"2 calls"| E2
+    E3["URLs built at runtime"]:::ext
+    S -->|"2 calls"| E3
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Backend calls and who serves them
+
+| Method | Endpoint | Served by |
+| :--- | :--- | :--- |
+| `ANY` | `/o/nl-marketing-accelerator/v1.0/sitemap/generate` | [nl-marketing-accelerator](../../modules/marketing-accelerator/nl-marketing-accelerator.mdx) |
+| `ANY` | `/o/nl-marketing-accelerator/v1.0/sitemap/fetch/${id}` | [nl-marketing-accelerator](../../modules/marketing-accelerator/nl-marketing-accelerator.mdx) |
+| `ANY` | `/o/nl-marketing-accelerator/v1.0/api/sites/${site.id}/site-p` | [nl-marketing-accelerator](../../modules/marketing-accelerator/nl-marketing-accelerator.mdx) |
+| `ANY` | `/o/nl-asset-display-page-resolver/v1.0/api/companies/${Life` | [nl-asset-display-page-resolver](../../modules/marketing-accelerator/nl-asset-display-page-resolver.mdx) |
+| `ANY` | `/o/nl-asset-display-page-resolver/v1.0/api/sites/${siteId}/d` | [nl-asset-display-page-resolver](../../modules/marketing-accelerator/nl-asset-display-page-resolver.mdx) |
+| — | 2 further calls whose URL is assembled at runtime | Decided at runtime by configuration or code, so it cannot be read from the source |
+
+### Related pages
+
+Other pages in the same group: [nl-marketing-accelerator-backend](./nl-marketing-accelerator-backend.mdx), [nl-marketing-accelerator-theme](./nl-marketing-accelerator-theme.mdx).
+
+Back to the [Client Extensions directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| OAuth application registration | configured in platform client-extension descriptors | [nl-marketing-accelerator-backend](./nl-marketing-accelerator-backend.mdx) |
+| Theme styling and design tokens | owned by the portal theme layer | [nl-marketing-accelerator-theme](./nl-marketing-accelerator-theme.mdx) |
+| Client extension routing and deployment | handled by the deployment platform | [Client Extensions directory](../index.mdx) |

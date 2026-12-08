@@ -1,0 +1,153 @@
+---
+id: "office"
+title: "Office"
+sidebar_position: 44
+description: "The Office component renders market intelligence data grids and manages account additions, deletions, and filter retrieval within the govcon market intelligence collection."
+---
+
+## What This Unit Does
+
+The Office component is a user interface fragment within the `govcon-market-intelligence` collection that provides interactive data grid controls, account management actions, and saved filter retrieval for government contracting market intelligence users. From an end-user perspective, it displays searchable lists, allows operators to filter results, manage saved or shared views, and perform account creation or deletion workflows directly from the page layout.
+
+It exists to bridge the host portal environment with underlying backend services and commerce administration endpoints, enabling users to maintain accounts and retrieve tailored market filters without leaving the interface. Positioned within the frontend fragment tier, it relies on client-side scripts to manipulate Document Object Elements and invoke REST APIs.
+
+The unit functions by initializing data tables, handling user actions such as selections and confirmations, and executing asynchronous HTTP requests. Its key operational parts include account mutation functions (`addAsAccount` and `deleteAccount`), filter retrieval handlers (`fetchSavedFilter` and `fetchSharedFilter`), and utility helpers for escaping attributes and managing search criteria.
+
+This unit deliberately avoids owning business logic persistence or database schema definitions, leaving those responsibilities to platform services and backend modules such as [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx).
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+  subgraph UI["Office UI Fragment"]
+    A["index.html & index.js"] -->|triggers| B(selectSearchCriteria)
+    A -->|triggers| C(filterResults)
+    A -->|triggers| D(deleteAccount)
+    A -->|triggers| E(addAsAccount)
+    A -->|triggers| F(fetchSavedFilter)
+    A -->|triggers| G(fetchSharedFilter)
+  end
+```
+
+1. The user interacts with the Office fragment interface defined in `index.html` and powered by `index.js`.
+2. UI actions trigger local helper functions such as `selectSearchCriteria` or `filterResults` to update the view.
+3. Account modifications invoke `deleteAccount` or `addAsAccount` to execute HTTP calls against commerce endpoints.
+4. Filter selection controls invoke `fetchSavedFilter` and `fetchSharedFilter` to query remote data stores.
+
+## How It Built
+
+The Office component is structured around a standard fragment layout comprising configuration metadata, styling sheets, markup templates, and client-side execution logic. 
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+  subgraph Files["Fragment Files"]
+    FC[configuration.json]
+    FJ[fragment.json]
+    CSS[index.css]
+    HTML[index.html]
+    JS[index.js]
+  end
+  subgraph Logic["JavaScript Functions"]
+    JS --> F1[escapeAttr]
+    JS --> F2[selectSearchCriteria]
+    JS --> F3[deleteAccount]
+    JS --> F4[addAsAccount]
+    JS --> F5["filterResults & resetResults"]
+    JS --> F6["fetchSavedFilter & fetchSharedFilter"]
+  end
+```
+
+### Core Functions and Handlers
+
+- `escapeAttr`: Sanitizes input strings by replacing special HTML characters to prevent injection issues in rendered elements.
+- `selectSearchCriteria`: Updates the toggle button text with the selected search criteria parameter.
+- `deleteAccount`: Prompts the user for confirmation via `window.confirmBeforeRemoval` before executing a `DELETE` request against the account endpoint.
+- `addAsAccount`: Parses request data and executes a `POST` request to the commerce administration account endpoint with authorization headers.
+- `filterResults` and `resetResults`: Toggle loading indicator elements and trigger a data table reload using `listViewTable.ajax.reload`.
+- `fetchSavedFilter` and `fetchSharedFilter`: Clear existing list elements, create option elements, and perform asynchronous AJAX requests to load user or shared filters.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+  participant User as User / Browser
+  participant Script as Office Script
+  participant Platform as Platform / Commerce API
+  participant Module as nl-govcon-grid-rest-service
+
+  User->>Script: Interact with filter or account button
+  alt Filter Fetch
+    Script->>Module: AJAX POST /fetchSavedFilter or /fetchSharedFilter
+    Module-->>Script: Return filter items response
+    Script->>Script: Populate dropdown list
+  else Account Deletion
+    Script->>Script: window.confirmBeforeRemoval()
+    Script->>Platform: DELETE /accounts/{accountId}
+    Platform-->>Script: Response status
+  end
+```
+
+1. The user triggers an action on the Office fragment, such as selecting a filter or initiating an account removal.
+2. For filter retrievals, the script dispatches an AJAX request to [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx), which returns structured items that populate dropdown selections.
+3. For account deletions, a confirmation dialog appears before the script dispatches a `DELETE` request to the commerce administration endpoint.
+4. Responses are handled asynchronously using standard `try/catch` or error callback blocks.
+
+## Dependencies and Data
+
+The Office component interacts directly with platform commerce administration APIs and backend grid rest services. It does not maintain local persistent storage and depends entirely on runtime authentication tokens (`Liferay.authToken`) and window origin parameters.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| Account Administration API | Deletes existing commerce accounts | DELETE `${window.location.origin}/o/headless-commerce-admin-account/v1.0/accounts/${accountId}?p_auth=${Liferay.authToken}` | headless-commerce-admin-account |
+| Account Administration API | Creates new commerce accounts | POST `${window.location.origin}/o/headless-commerce-admin-account/v1.0/accounts?p_auth=${Liferay.authToken}` | headless-commerce-admin-account |
+| [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) | Fetches saved grid filters | ANY `/o/nl-govcon-grid-rest-service/v1.0/fetchSavedFilter` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) | Fetches shared grid filters | ANY `/o/nl-govcon-grid-rest-service/v1.0/fetchSharedFilter` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+
+It shares sibling relationships with other UI components in the collection, including [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), and [Awards-details](./awards-details.mdx), all accessible through the [Fragments directory](../index.mdx).
+
+## Build and Deployment
+
+The Office component is bundled as a standard Liferay fragment package. It is packaged within the `fragments/govcon-market-intelligence/office` directory containing `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. Deployment is managed by the host portal fragment importer and build pipelines.
+
+## How this page connects
+
+This section shows where this fragment sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["Office"]:::subject
+    E1["nl-govcon-grid-rest-service"]:::soft
+    S -->|"2 calls"| E1
+    E2["headless-commerce-admin-account (platform API)"]:::ext
+    S -->|"2 calls"| E2
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Backend calls and who serves them
+
+| Method | Endpoint | Served by |
+| :--- | :--- | :--- |
+| `DELETE` | `${window.location.origin}/o/headless-commerce-admin-account/v1.0/accounts/${accountId}?p_auth=${Liferay.authT…` | Platform API (`headless-commerce-admin-account`) |
+| `POST` | `${window.location.origin}/o/headless-commerce-admin-account/v1.0/accounts?p_auth=${Liferay.authToken}` | Platform API (`headless-commerce-admin-account`) |
+| `ANY` | `/o/nl-govcon-grid-rest-service/v1.0/fetchSavedFilter` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| `ANY` | `/o/nl-govcon-grid-rest-service/v1.0/fetchSharedFilter` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+
+### Related pages
+
+Other pages in the same group: [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), [Awards-details](./awards-details.mdx).
+
+Back to the [Fragments directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Authentication tokens and session rules | Enforced by the platform rather than by this unit | Liferay authentication and session management documentation |
+| Styling variables and design tokens | Set per environment by the deployment platform | `index.css` and `configuration.json` |

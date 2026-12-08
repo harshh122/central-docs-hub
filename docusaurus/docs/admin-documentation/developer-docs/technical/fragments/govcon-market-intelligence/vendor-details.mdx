@@ -1,0 +1,139 @@
+---
+id: "vendor-details"
+title: "Vendor Details"
+sidebar_position: 70
+description: "The Vendor Details frontend fragment provides market intelligence and partner account management for government contracting vendors."
+---
+
+## What This Unit Does
+
+The Vendor Details frontend component provides market intelligence and partner account management for government contracting vendors within the market intelligence collection. Users view detailed vendor profiles, examine spending charts over time, format certification dates, and manage business relationships by adding or removing partners and accounts directly from the interface.
+
+It sits within the frontend layer as a reusable UI fragment, serving end users who browse government contracting data. It relies on standard browser APIs, platform headless services, and backend modules to fetch market intelligence data and persist partner relationships.
+
+The fragment coordinates its features through a central script (`fragments/govcon-market-intelligence/vendor-details/index.js`), which handles DOM manipulation, event listeners, and asynchronous API calls. It leaves session management, authentication token injection, and raw database storage to the platform and backend services rather than handling security policies internally.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    UI["Vendor Details Fragment"] -->|POST account| Platform["headless-commerce-admin-account"]
+    UI -->|POST existence check| Mod["nl-business-development"]
+    UI -->|GET spending chart| Ext["External Spending API"]
+    UI -->|Dynamic requests| Dyn["Runtime Endpoints"]
+```
+
+1. The user interacts with the Vendor Details UI fragment to view profiles or trigger partnership actions.
+2. The component dispatches REST requests to platform endpoints like `headless-commerce-admin-account` or backend modules like [nl-business-development](../../modules/govcon360/nl-business-development.mdx).
+3. Analytics and spending over time are retrieved from external spending services using vendor unique entity identifiers (UEIs).
+4. Dynamic endpoints handle removal and verification flows at runtime based on user actions.
+
+## How It Is Built
+
+The unit is structured around a standard fragment file bundle containing an HTML template (`index.html`), a stylesheet (`index.css`), metadata configuration files (`configuration.json`, `fragment.json`), and the primary logic script (`index.js`). 
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    Script["index.js"] -->|formatCertificationDate| DateFmt["Date Formatting"]
+    Script -->|addAsPartner & deleteAccount| AccountMgmt["Account Management"]
+    Script -->|checkAndToggleAddAsPartner| StateToggle["Button State Toggling"]
+    Script -->|success & error callbacks| DomRender["DOM Element Injection"]
+```
+
+### Core Functions and Handlers
+
+- `formatCertificationDate`: Accepts a date value, trims and validates it using `Number.isNaN`, and returns a formatted local date string using US English formatting (`en-US`) with short months, numeric days, and years.
+- `addAsPartner`: Takes an element reference, parses identifiers, and executes a `POST` request to create an account through the platform commerce admin API using `Liferay.authToken`.
+- `deleteAccount`: Prompts the user via `window.confirmBeforeRemoval` and executes a deletion request when confirmed.
+- `checkAndToggleAddAsPartner`: Queries account existence or status dynamically, processes the JSON response, and updates button states through `toggleAccountBtn` or displays errors using `toastr.error`.
+- `toggleAccountBtn`: Manages the `data-id` attribute and state of the partner addition button (`addAsPartner`) in the DOM.
+- Callback handlers (`success`, `error`, `onclick`) construct dynamic DOM nodes (such as rows and columns for user accounts or taxonomy details) and handle API failure logs in the console.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant User as User / Browser
+    participant Frag as Vendor Details Fragment
+    participant API as Platform & Backend APIs
+
+    User->>Frag: Loads vendor details page
+    Frag->>API: Check account existence & load spending chart
+    API-->>Frag: Returns vendor status & spending data
+    User->>Frag: Clicks Add / Remove Partner
+    Frag->>API: POST or DELETE account relationship
+    API-->>Frag: Confirms partnership update
+    Frag->>Frag: Updates button states & DOM elements
+```
+
+1. The user opens the Vendor Details page, triggering initial data checks and chart loading routines.
+2. The fragment queries external spending endpoints and verifies account existence against backend services.
+3. The user clicks action buttons, triggering `addAsPartner` or `deleteAccount` workflows.
+4. The fragment communicates with platform commerce and relationship endpoints, then updates the UI dynamically upon success.
+
+## Dependencies and Data
+
+The component interacts with several external and platform endpoints to fetch market intelligence data and manage vendor accounts. Environment-specific base URLs and tokens are supplied by the runtime platform.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| headless-commerce-admin-account | Creates partner accounts during vendor onboarding | POST `${window.location.origin}/o/headless-commerce-admin-account/v1.0/accounts?p_auth=${Liferay.authToken}` | headless-commerce-admin-account |
+| Dynamic Endpoint | Deletes existing partner accounts | DELETE (dynamic) | endpoint built at runtime |
+| Dynamic Endpoint | Checks and toggles partner addition status | GET (dynamic) | endpoint built at runtime |
+| External Spending Service | Retrieves historical spending data over time | GET `${apiBaseUrl}/api/vendor/v1/spending-over-time?uei=${uei}&type=${type}` | external service |
+| [nl-business-development](../../modules/govcon360/nl-business-development.mdx) | Validates account relationship existence for vendors | POST `portalURL + "/o/nl-account-relationship/v1.0/account-relationships/existence?p_auth=" + encodeURIComponent(authToken)` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+
+The fragment also maintains sibling relationships with other UI components in the market intelligence collection, such as [Accounts](./accounts.mdx), [Agency Details](./agency-details.mdx), [Awards-details](./awards-details.mdx), and [AboutUs PageForm](./aboutus-pageform.mdx). It shares design patterns with the duplicate implementation located at [vendor-details (govcon)](../govcon/vendor-details.mdx) and references the [Fragments directory](../index.mdx).
+
+## Build and Deployment
+
+The fragment is packaged as a standard Liferay frontend fragment bundle containing `fragment.json` for metadata definition and `configuration.json` for editable fields. It is compiled and deployed into the portal's fragment repository alongside other entries in the `govcon-market-intelligence` collection.
+
+## How this page connects
+
+This section shows where this fragment sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["Vendor Details"]:::subject
+    E1["nl-business-development"]:::soft
+    S -->|"1 call"| E1
+    E2["URLs built at runtime"]:::ext
+    S -->|"2 calls"| E2
+    E3["external service"]:::ext
+    S -->|"1 call"| E3
+    E4["headless-commerce-admin-account (platform API)"]:::ext
+    S -->|"1 call"| E4
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Backend calls and who serves them
+
+| Method | Endpoint | Served by |
+| :--- | :--- | :--- |
+| `POST` | `${window.location.origin}/o/headless-commerce-admin-account/v1.0/accounts?p_auth=${Liferay.authToken}` | Platform API (`headless-commerce-admin-account`) |
+| `GET` | `${apiBaseUrl}/api/vendor/v1/spending-over-time?uei=${uei}&type=${type}` | External service (host configured at runtime) |
+| `POST` | `portalURL + "/o/nl-account-relationship/v1.0/account-relationships/existence?p_auth=" + encodeURIComponent(au…` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| — | 2 further calls whose URL is assembled at runtime | Decided at runtime by configuration or code, so it cannot be read from the source |
+
+### Related pages
+
+A fragment with the same name also exists in: [vendor-details (govcon)](../govcon/vendor-details.mdx). Their contents may differ, so check each one before assuming they are the same.
+
+Other pages in the same group: [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), [Awards-details](./awards-details.mdx).
+
+Back to the [Fragments directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Authentication tokens and session lifecycle | Handled by the host portal platform rather than fragment code | Platform authentication settings |
+| Deployment configurations and environment variables | Set per environment by the deployment platform | configuration.json and fragment.json |

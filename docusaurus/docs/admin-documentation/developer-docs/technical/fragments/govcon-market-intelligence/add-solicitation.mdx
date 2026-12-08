@@ -1,0 +1,130 @@
+---
+id: "add-solicitation"
+title: "Add Solicitation"
+sidebar_position: 6
+description: "This page explains how the Add Solicitation UI fragment manages solicitation records and user interaction within the govcon-market-intelligence collection."
+---
+
+## What This Unit Does
+
+The Add Solicitation UI fragment provides an interactive user interface component within the `govcon-market-intelligence` collection, allowing users to input, append, and manage solicitation numbers and customer success assignments directly from the browser. It renders specialized action buttons, handles dynamic form element creation and removal via DOM manipulation, and manages asynchronous response lifecycles such as page reloads upon successful submissions.
+
+This unit exists as a presentation and interaction layer component that sits inside the platform's frontend fragment architecture, working alongside sibling views like [Accounts](./accounts.mdx) and [Agency Details](./agency-details.mdx) to deliver government contracting market intelligence tools. It is consumed directly by host pages that embed the fragment bundle.
+
+At a glance, the unit works through a set of client-side JavaScript functions defined in `fragments/govcon-market-intelligence/add-solicitation/index.js`, styling definitions in `index.css`, and metadata configuration files (`fragment.json` and `configuration.json`). It handles UI interactions through DOM querying and manipulation without maintaining a complex internal state machine.
+
+This fragment deliberately avoids handling raw server-side data persistence, authorization checks, or token generation directly in the browser, leaving those responsibilities to underlying backend services and the platform's core infrastructure.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    HostPage["Host Page"] -->|loads| Fragment["Add Solicitation Fragment"]
+    Fragment -->|renders| RenderFunc["render() function"]
+    Fragment -->|appends elements| AddFunc["addMoreSolNumber()"]
+    Fragment -->|removes elements| RemoveFunc["removeCustomerSucessUser()"]
+    Fragment -->|reloads window| SuccessFunc["success()"]
+    
+    subgraph UI["DOM Manipulation"]
+        AddFunc -->|appends to| DOMSec[(".customer-success-sec")]
+        RemoveFunc -->|removes from| DOMItem["#customer_success_user_index"]
+    end
+```
+
+The diagram above illustrates the primary functional pathways within the fragment:
+1. **Host Page**: Loads the fragment bundle inside the runtime container.
+2. **Add Solicitation Fragment**: Acts as the root container for client-side scripts and templates.
+3. **render() function**: Generates the primary HTML buttons and action anchors (`Add Solicitation` and data attributes).
+4. **addMoreSolNumber()**: Appends new elements to the `.customer-success-sec` container.
+5. **removeCustomerSucessUser()**: Removes designated user elements using index-based selectors.
+6. **success()**: Triggers a page reload via `window.location.reload()` upon successful response handling.
+
+## How It Built
+
+The Add Solicitation unit is structured as a standard client-side frontend fragment containing configuration descriptors, style sheets, an HTML template, and an implementation script. 
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    subgraph Bundle["Folder Files"]
+        Config["configuration.json"]
+        FragDesc["fragment.json"]
+        Styles["index.css"]
+        Markup["index.html"]
+        Script["index.js"]
+    end
+    Script -->|implements logic for| DOM["DOM Interactivity"]
+    Markup -->|provides structure for| DOM
+    Styles -->|applies styles to| DOM
+```
+
+### Core Functions and Scripts
+
+The implementation script inside `fragments/govcon-market-intelligence/add-solicitation/index.js` contains several key functions that govern component behavior:
+
+- `addMoreSolNumber(customerSuccessVal, customerSuccessId)`: Accepts customer success parameters and appends elements to the `.customer-success-sec` DOM container using jQuery selector calls.
+- `removeCustomerSucessUser(index)`: Removes specific user elements matching `#customer_success_user_` combined with the provided index parameter.
+- `render(data, type, meta)`: Returns either a disabled secondary button displaying `Add Solicitation` or an anchor tag populated with dynamic metadata attributes (`data-solid` and `data-solnumber`).
+- `success(response)` (first overload): Accepts response parameters for asynchronous handling without side effects.
+- `success(response)` (second overload): Triggers `window.location.reload()` upon receiving a successful completion response from a submission action.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant User as User
+    participant Host as Host Page
+    participant Frag as Add Solicitation Fragment
+    participant DOM as Browser DOM
+
+    User->>Host: Navigates to page containing fragment
+    Host->>Frag: Loads fragment assets and executes index.js
+    Frag->>DOM: Renders buttons and anchor templates via render()
+    User->>Frag: Triggers addMoreSolNumber() or removeCustomerSucessUser()
+    Frag->>DOM: Modifies .customer-success-sec or user elements
+    User->>Frag: Submits form data
+    Frag->>Frag: Executes success() callback
+    Frag-->>DOM: Reloads window via window.location.reload()
+```
+
+The sequence diagram above details the runtime lifecycle of the fragment:
+1. **Navigates to page**: The user loads the host page containing the fragment collection.
+2. **Loads fragment assets**: The runtime evaluates `index.js` and prepares the template elements.
+3. **Renders buttons**: The `render()` function outputs action anchors and disabled buttons based on metadata.
+4. **Modifies DOM**: User interactions invoke `addMoreSolNumber` or `removeCustomerSucessUser` to alter input sections dynamically.
+5. **Reloads window**: Upon form submission success, the `success` callback invokes `window.location.reload()` to refresh the view.
+
+## Dependencies and Data
+
+The unit relies on standard DOM selection libraries (jQuery represented by `$`) for element manipulation and document updates. It does not invoke direct REST API endpoints through `callsEndpoints`, instead operating as a client-side interaction script within its host environment.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| No direct backend calls | The fragment manages local DOM elements and relies on parent pages for server communication. | None | Not matched to a documented module |
+
+For broader navigation within the collection, the fragment references several sibling pages and views. Developers can review related components in [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), [Awards-details](./awards-details.mdx), and [Become Affiliate Form](./become-affiliate-form.mdx), or return to the [Fragments directory](../index.mdx).
+
+## Build and Deployment
+
+The fragment is packaged as part of the `govcon-market-intelligence` collection using its configuration files (`fragment.json` and `configuration.json`). It is compiled and deployed through the platform's standard client extension deployment pipeline, making its markup, stylesheets, and scripts available to host pages at runtime.
+
+## How this page connects
+
+This section shows where this fragment sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+### Related pages
+
+Other pages in the same group: [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), [Awards-details](./awards-details.mdx), [Become Affiliate Form](./become-affiliate-form.mdx).
+
+Back to the [Fragments directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Server-side solicitation persistence | Handled by backend services rather than frontend fragment code | Backend module definitions |
+| Authentication and authorization headers | Enforced by the platform runtime rather than by this unit | Platform security configuration |
+| Host page container layout | Defined by parent page templates rather than fragment files | Host page fragment mappings |

@@ -1,0 +1,123 @@
+---
+id: "contract-vehicle-details"
+title: "contract-vehicle-details"
+sidebar_position: 3
+description: "The contract-vehicle-details fragment renders government contracting vehicle records, obligation timelines, and competitor recommendations."
+---
+
+## What This Unit Does
+
+The `contract-vehicle-details` fragment is a frontend UI component that renders comprehensive details for government contracting vehicles. From the user's point of view, it presents contract metadata, obligation totals, agency details, and chronological milestone timelines within the government contracting portal.
+
+It exists to give analysts and stakeholders a centralized view of specific contract vehicles, integrating directly into the `govcon` collection pages. It relies on page-level state and browser globals to fetch and display structured government contracting data.
+
+The unit works by orchestrating asynchronous data fetches, managing tab navigation, and rendering dynamic timelines and tables. Its most important parts are the data-fetching functions like `fetchTotalAmount` and `loadTimeline`, the layout manager `viewTab`, and API interaction handlers such as `fetchOrderedCompetitors`.
+
+It deliberately leaves authentication token generation, global routing, and backend data persistence to external services, focusing purely on client-side rendering and interaction handling.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  UI["Contract Vehicle Details UI"] -->|manages tabs| Tabs["viewTab"]
+  UI -->|renders timeline| Timeline["loadTimeline & renderTimeline"]
+  UI -->|fetches obligations| Total["fetchTotalAmount"]
+  UI -->|fetches competitors| Competitors["fetchOrderedCompetitors"]
+  Competitors -->|queries backend| Ext["External Vendor APIs"]
+```
+
+The diagram above illustrates the primary functional blocks of the fragment. The main UI component coordinates tab views, triggers timeline rendering from retrieved dates, and invokes dedicated asynchronous functions to fetch financial totals and competitor rankings.
+
+## How It Is Built
+
+The fragment is implemented in JavaScript under `fragments/govcon/contract-vehicle-details/index.js` and interacts with DOM elements using jQuery and native browser APIs. It encapsulates both state-dependent rendering logic and asynchronous API calls with built-in error handling.
+
+### Core Functions and Handlers
+
+- `viewTab`: Manages the visibility of distinct container tabs, updating active classes on navigation links and hiding inactive content areas.
+- `fetchTotalAmount`: Asynchronously retrieves authorization tokens via `window.getAccessToken`, fetches contract obligation data from dynamic endpoints, and manages task order visibility.
+- `loadTimeline`: Fetches timeline dataset records and delegates rendering to `renderTimeline`.
+- `renderTimeline`: Calculates chronological positions (`getPosition`) and appends milestone elements to the timeline DOM container.
+- `fetchOrderedCompetitors`: Retrieves vendor lists via `window.fetchCompetitors`, maps unique entity identifiers (UEIs), and posts them to the vendor ordering endpoint.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+  participant User as User
+  participant Frag as contract-vehicle-details
+  participant Auth as window.getAccessToken
+  participant API as Backend / External API
+  User->>Frag: Open contract vehicle view
+  Frag->>Auth: Request access token
+  Auth-->>Frag: Return bearer token
+  Frag->>API: GET contract details & timeline
+  API-->>Frag: Return JSON dataset
+  Frag->>Frag: renderTimeline(data.results)
+```
+
+The sequence above shows the typical runtime flow when loading contract vehicle data. The fragment requests an access token before querying backend services for financial and timeline details, subsequently rendering the milestone markers.
+
+## Dependencies and Data
+
+The fragment communicates with external REST endpoints, dynamic runtime URLs, and platform modules to populate its views. It relies on Bearer tokens for authenticated requests.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| dynamic endpoint | Fetches contract total obligation amounts | GET `apiUrl` | endpoint built at runtime |
+| external service | Fetches ordered vendor lists for competitors | POST `${apiBaseUrl}/api/vendor/v1/ordered-vendors?page=0&limit=10` | external service |
+| external service | Retrieves yearly obligation chart data by parent award | GET `${apiBaseUrl}/api/award/v1/yearly-obligation-by-parent?parent_award_pi_id=${window.org_key}&page=1&limit=10` | external service |
+| external service | Queries vendor recommendation data | GET `${apiBaseUrl}/api/recommendation/v1/recommend?query_id=${window.vendor_uei}&query_mode=vendor&return_mode=vendor&page=1&limit=5` | external service |
+| nl-business-development | Checks recompete existence using award identifiers | POST `portalURL + "/o/nl-recompetes/v1.0/recompetes/existence?p_auth=" + encodeURIComponent(authToken)` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+
+In addition to backend endpoints, this fragment shares context with sibling components in the `govcon` collection, including [awards-details](./awards-details.mdx), [datatable](./datatable.mdx), [DatatableList](./datatablelist.mdx), and [vendor-details](./vendor-details.mdx). It also maintains parity with a copied implementation in [Contract Number Details (govcon-market-intelligence)](../govcon-market-intelligence/contract-vehicle-details.mdx).
+
+## Build and Deployment
+
+The unit is packaged as a client-side fragment within the `govcon` collection. It relies on standard frontend build pipelines to compile its JavaScript assets and descriptors for deployment into the portal environment.
+
+## How this page connects
+
+This section shows where this fragment sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["contract-vehicle-details"]:::subject
+    E1["nl-business-development"]:::soft
+    S -->|"1 call"| E1
+    E2["external service"]:::ext
+    S -->|"3 calls"| E2
+    E3["URLs built at runtime"]:::ext
+    S -->|"1 call"| E3
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Backend calls and who serves them
+
+| Method | Endpoint | Served by |
+| :--- | :--- | :--- |
+| `POST` | `${apiBaseUrl}/api/vendor/v1/ordered-vendors?page=0&limit=10` | External service (host configured at runtime) |
+| `GET` | `${apiBaseUrl}/api/award/v1/yearly-obligation-by-parent?parent_award_pi_id=${window.org_key}&page=1&limit=10` | External service (host configured at runtime) |
+| `GET` | `${apiBaseUrl}/api/recommendation/v1/recommend?query_id=${window.vendor_uei}&query_mode=vendor&return_mode=ven…` | External service (host configured at runtime) |
+| `POST` | `portalURL + "/o/nl-recompetes/v1.0/recompetes/existence?p_auth=" + encodeURIComponent(authToken)` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| — | 1 further call whose URL is assembled at runtime | Decided at runtime by configuration or code, so it cannot be read from the source |
+
+### Related pages
+
+A fragment with the same name also exists in: [Contract Number Details (govcon-market-intelligence)](../govcon-market-intelligence/contract-vehicle-details.mdx). Their contents may differ, so check each one before assuming they are the same.
+
+Other pages in the same group: [awards-details](./awards-details.mdx), [datatable](./datatable.mdx), [DatatableList](./datatablelist.mdx), [vendor-details](./vendor-details.mdx).
+
+Back to the [Fragments directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Authentication token issuance | Handled by the host platform identity provider | nl-keycloak |
+| Global window configuration variables (`apiBaseUrl`, `org_key`) | Injected at runtime by the platform container | Deployment configuration |
+| Recompete existence backend logic | Owned by the business development backend module | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |

@@ -1,0 +1,181 @@
+---
+id: "govcon-company-default-filters"
+title: "govcon-company-default-filters"
+sidebar_position: 8
+description: "The govcon-company-default-filters client extension provides a custom element for managing company default filter criteria in government contracting portfolios."
+---
+
+## What This Unit Does
+
+The `govcon-company-default-filters` client extension provides a custom HTML element (`company-default-filters`) designed to help users configure and manage company default filter criteria within government contracting portfolios. From the user's point of view, the interface presents a structured form with multiple sections covering lead types, certifications, geographic regions, agencies, and industry classification codes such as NAICS and PSC. Users can select and organize these criteria to establish default filtering parameters for their company profile and business development workflows.
+
+This extension exists as part of the frontend component layer, bridging user interactions with underlying platform services and REST APIs. It relies on shared utility modules to resolve runtime configuration and communicate with backend services. It is packaged as a custom element using React and Vite, bundled into static assets via standard build configurations, and mounted dynamically into host pages.
+
+The component architecture relies on a central container component, `CompanyDefaultFilters.tsx`, which orchestrates state and renders specialized selection widgets. These include `NaicsSelection.tsx` and `PscSelection.tsx` for hierarchical code selection, `AddressRegionSelect2.tsx` and `MasterSelect2.tsx` for dropdown picklists, and `GovconToast.tsx` for user notifications. The extension deliberately delegates underlying authentication token management, platform routing, and persistent storage operations to host platform capabilities and backend provisioning modules like [nl-provisioning](../../modules/common/nl-provisioning.mdx).
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    Host["Host Page / Custom Element"] -->|mounts| App["App.tsx"]
+    App -->|renders| CDF["CompanyDefaultFilters.tsx"]
+    CDF -->|renders widgets| NAICS["NaicsSelection.tsx"]
+    CDF -->|renders widgets| PSC["PscSelection.tsx"]
+    CDF -->|renders widgets| Addr["AddressRegionSelect2.tsx"]
+    CDF -->|calls API| API["companyApi.ts"]
+    API -->|fetches data| Liferay["Liferay Platform & Headless APIs"]
+```
+
+1. **Host Page Mounting**: The application initializes through `index.tsx`, waiting for runtime configuration before mounting `App.tsx` and the root `CompanyDefaultFilters` element.
+2. **State & Section Orchestration**: `CompanyDefaultFilters.tsx` loads existing filter settings and picklist options via `companyApi.ts`.
+3. **Interactive Selection**: Users interact with hierarchical selectors (`NaicsSelection`, `PscSelection`) and dropdown fields (`AddressRegionSelect2`, `MasterSelect2`) to configure criteria.
+4. **Persistence**: Changes are saved back to the server using REST endpoints handled by `companyApi.ts`, accompanied by toast notifications from `GovconToast.tsx`.
+
+## How It Is Built
+
+The codebase is structured around a main custom element container and a set of specialized child components located in the element source directory. Data fetching and API interactions are isolated within `companyApi.ts`, while URL resolution and loading indicators are managed by utility modules.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    subgraph Core["Core Container"]
+        CDF["CompanyDefaultFilters.tsx"]
+    end
+    subgraph Selectors["Selection Widgets"]
+        Naics["NaicsSelection.tsx"]
+        Psc["PscSelection.tsx"]
+        Addr["AddressRegionSelect2.tsx"]
+        Master["MasterSelect2.tsx"]
+        Lead["LeadTypeSelect2.tsx"]
+    end
+    subgraph Utils["Utilities & API"]
+        Api["companyApi.ts"]
+        Loader["apiLoader.ts"]
+        Url["liferayUrl.ts"]
+    end
+    CDF -->|renders| Naics
+    CDF -->|renders| PSC["PscSelection.tsx"]
+    CDF -->|renders| Addr
+    CDF -->|renders| Master
+    CDF -->|renders| Lead
+    Naics -->|imports| Api
+    Psc -->|imports| Api
+    Addr -->|imports| Api
+    Master -->|imports| Api
+    Api -->|imports| Url
+    CDF -->|imports| Loader
+```
+
+### Core Components and Modules
+
+- **`CompanyDefaultFilters.tsx`**: The main container component holding form state, section wrappers, checkbox groups, and save handlers. It manages federal and non-federal certification rows, agencies, and lead types.
+- **`NaicsSelection.tsx`**: Provides hierarchical tree navigation and selection for North American Industry Classification System (NAICS) codes, supporting sector filtering, node expansion, and lock states.
+- **`PscSelection.tsx`**: Provides hierarchical tree navigation and selection for Product and Service Codes (PSC), supporting search filtering and descendant code collection.
+- **`AddressRegionSelect2.tsx` and `MasterSelect2.tsx`**: Wrappers around select components that integrate with remote data sources using pagination and transport callbacks.
+- **`companyApi.ts`**: Encapsulates all REST calls for fetching company default filters, picklist entries, hierarchy data, and profile settings, leveraging helper methods to parse responses and build API URLs.
+- **`apiLoader.ts`**: Manages global API loading indicators, DOM style injection, and active request tracking to provide visual feedback during asynchronous calls.
+
+## When It Runs
+
+The extension lifecycle begins when the custom HTML element `company-default-filters` is connected to the DOM on a host page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant DOM as Browser DOM
+    participant Idx as index.tsx
+    participant CDF as CompanyDefaultFilters
+    participant API as companyApi.ts
+    participant Backend as Liferay Backend
+
+    DOM->>Idx: connectedCallback()
+    Idx->>Idx: prepareRuntimeConfiguration()
+    Idx->>CDF: createRoot().render()
+    CDF->>API: getCompanyDefaultFilter(uei)
+    API->>Backend: GET /o/.../company-default-filter
+    Backend-->>API: Return existing filters
+    API-->>CDF: Resolve filter data
+    CDF->>API: Fetch picklists & regions
+    API->>Backend: GET /o/headless-admin-address/...
+    Backend-->>API: Return options
+    API-->>CDF: Populate dropdown options
+    Note over CDF: Renders form sections and interactive widgets
+```
+
+1. **Initialization**: `index.tsx` intercepts the `connectedCallback` lifecycle hook, ensures runtime configuration is present, and mounts the React root.
+2. **Data Retrieval**: `CompanyDefaultFilters` calls `getCompanyDefaultFilter` and fresh client data functions via `companyApi.ts` to load existing settings for the specified UEI.
+3. **Picklist Loading**: Additional asynchronous calls retrieve certification options, agency lists, and regional data to populate selection widgets.
+4. **User Interaction & Save**: The user modifies filter values and triggers `handleSave`, which submits updates via PATCH or POST requests and displays a toast message upon completion.
+
+## Dependencies and Data
+
+The extension communicates with several backend endpoints, platform services, and external modules to fetch picklists, geographic regions, and client profile settings.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| Dynamic endpoint | Loads and saves company default filter configurations | `GET` / `PATCH` / `POST` (dynamic) | endpoint built at runtime |
+| Dynamic endpoint | Fetches fresh client data and resource records | `GET` `buildClientApiUrl(resource, uei)` | endpoint built at runtime |
+| Dynamic endpoint | Retrieves paged items and master options | `GET` `${baseUrl}${separator}page=${page}&pageSize=${pageSize}` | endpoint built at runtime |
+| Headless Address Admin | Fetches country regions and United States country ID | `GET` `${getLiferayBaseUrl()}/o/headless-admin-address/v1.0/countries/...` | headless-admin-address |
+| Headless User Account | Retrieves current user account details | `GET` `${getLiferayBaseUrl()}/o/headless-admin-user/v1.0/my-user-account` | headless-admin-user |
+| Dynamic endpoint | Fetches NAICS and PSC hierarchy trees | `GET` `getNaicsHierarchyApiUrl()` / `getPscHierarchyApiUrl()` | endpoint built at runtime |
+| External Service | Fetches certification master options | `GET` `${baseUrl}/api/master/v1/${path}` | external service |
+| Provisioning Module | Retrieves client profile settings and company portfolio | `GET` `${getLiferayBaseUrl()}/o/govcon-client-rest/v1.0/client/profile-setting/...` | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| Dynamic endpoint | Requests SIC options and mutates profile data | `POST` / `PUT` / `DELETE` (dynamic) | endpoint built at runtime |
+
+## Build and Deployment
+
+The client extension is built using Vite with a React plugin configuration defined in `vite.config.ts`. The build process bundles the application code and assembles static assets into the destination structure specified by `client-extension.yaml` and `package.json`. 
+
+Sibling client extensions available in the repository include [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), [govcon-dashboard](./govcon-dashboard.mdx), and [govcon-email-sender](./govcon-email-sender.mdx). Developers can return to the [Client Extensions directory](../index.mdx) to view all available frontend integration units.
+
+## How this page connects
+
+This section shows where this client extension sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["govcon-company-default-filters"]:::subject
+    E1["nl-provisioning"]:::soft
+    S -->|"2 calls"| E1
+    E2["URLs built at runtime"]:::ext
+    S -->|"12 calls"| E2
+    E3["headless-admin-address (platform API)"]:::ext
+    S -->|"2 calls"| E3
+    E4["external service"]:::ext
+    S -->|"1 call"| E4
+    E5["headless-admin-user (platform API)"]:::ext
+    S -->|"1 call"| E5
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Backend calls and who serves them
+
+| Method | Endpoint | Served by |
+| :--- | :--- | :--- |
+| `GET` | `${getLiferayBaseUrl()}/o/headless-admin-address/v1.0/countries/${encodeURIComponent(String(countryId))}/regio…` | Platform API (`headless-admin-address`) |
+| `GET` | `${getLiferayBaseUrl()}/o/headless-admin-address/v1.0/countries?fields=id,a2,name&search=United%20States&page=…` | Platform API (`headless-admin-address`) |
+| `GET` | `${getLiferayBaseUrl()}/o/headless-admin-user/v1.0/my-user-account` | Platform API (`headless-admin-user`) |
+| `GET` | `${baseUrl}/api/master/v1/${path}` | External service (host configured at runtime) |
+| `GET` | `${getLiferayBaseUrl()}/o/govcon-client-rest/v1.0/client/profile-setting/${encodeURIComponent(normalizedUei)}` | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| `GET` | `${getLiferayBaseUrl()}/o/govcon-client-rest/v1.0/client/company-portfolio/${encodeURIComponent(normalizedUei)}` | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| — | 12 further calls whose URL is assembled at runtime | Decided at runtime by configuration or code, so it cannot be read from the source |
+
+### Related pages
+
+Other pages in the same group: [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), [govcon-dashboard](./govcon-dashboard.mdx), [govcon-email-sender](./govcon-email-sender.mdx).
+
+Back to the [Client Extensions directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Runtime environment variables and API base URLs | set per environment by the deployment platform, not in the code | Deployment configuration and Liferay system settings |
+| Backend object definitions and data storage schemas | held in data files or the database rather than in code | Data Architecture section and backend module definitions |
+| Authentication tokens and session validation | handled by a different module (name and link it) | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |

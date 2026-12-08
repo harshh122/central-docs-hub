@@ -1,0 +1,155 @@
+---
+id: "nl-govcon-admin"
+title: "nl-govcon-admin"
+sidebar_position: 4
+description: "Examines the nl-govcon-admin module, detailing its portlet components, resource commands, scheduler integration, and internal dependencies."
+---
+
+## What This Module Does
+
+The `nl-govcon-admin` module is a backend administrative component within the GovCon360 platform that provides portlet interfaces, resource commands, and background schedulers for managing administrative tasks. It delivers capabilities for fetching grid column configurations, managing administrative objects, and handling scheduled data capture operations within the portal environment.
+
+This module sits within the backend services layer of the platform, existing specifically to support administrative interactions and automated schedule execution. It is utilized by portal administrators and system schedulers to retrieve configuration metadata and execute background synchronization processes.
+
+At a glance, the module operates through three main categories of classes: `MVCPortlet` implementations (`NlGovconAdminPortlet`, `CaptureScheduler`, and `Schedule`) that render user interfaces and handle container lifecycles, `MVCResourceCommand` components (`FetchGridColumnsConfigurationMVCResourceCommand`, `FetchGridColumnsMVCResourceCommand`, `FetchObjectMVCResourceCommand`, `GetCaptureSchedulerDataMVCResource`, and `GetSchedulerDataMVCResource`) that process asynchronous resource requests, and a constants class (`NlGovconAdminPortletKeys`) that defines portlet identifiers.
+
+This module does not handle direct database schema definitions or frontend styling templates; instead, it relies on shared utilities and services provided by sibling modules like [nl-govcon-datalake](./nl-govcon-datalake.mdx) to interact with underlying datastores.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    subgraph Portlets["Portlet Components"]
+        P1["NlGovconAdminPortlet"]
+        P2["CaptureScheduler"]
+        P3["Schedule"]
+    end
+    subgraph Resources["MVC Resource Commands"]
+        R1["FetchGridColumnsConfigurationMVCResourceCommand"]
+        R2["FetchGridColumnsMVCResourceCommand"]
+        R3["FetchObjectMVCResourceCommand"]
+        R4["GetCaptureSchedulerDataMVCResource"]
+        R5["GetSchedulerDataMVCResource"]
+    end
+    subgraph Dependencies["External Modules"]
+        DL["nl-govcon-datalake"]
+    end
+    R1 -->|uses| DL
+    R3 -->|uses| DL
+    R5 -->|uses| DL
+```
+
+The flowchart above illustrates the separation between portlet containers, the resource commands that handle asynchronous AJAX or resource serving requests, and their dependency on the data lake module. Portlets act as entry points, while resource commands execute specific data retrieval routines, occasionally leveraging utility services from the datalake module.
+
+## How It Works
+
+The internal structure of `nl-govcon-admin` centers around portlet lifecycle handlers and resource command implementations. Each resource command is annotated as a `@Component` implementing the `MVCResourceCommand` interface to process resource serving requests within specific portlet applications defined by `NlGovconAdminPortletKeys`.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph AdminModule["nl-govcon-admin Module Structure"]
+        PortletLayer["MVCPortlet Classes\n(NlGovconAdminPortlet, CaptureScheduler, Schedule)"]
+        ResourceLayer["MVCResourceCommand Classes\n(FetchGridColumnsConfigurationMVCResourceCommand,\nFetchGridColumnsMVCResourceCommand,\nFetchObjectMVCResourceCommand,\nGetCaptureSchedulerDataMVCResource,\nGetSchedulerDataMVCResource)"]
+        ConstantLayer["NlGovconAdminPortletKeys"]
+    end
+    ResourceLayer -->|references| ConstantLayer
+```
+
+### Key Classes
+
+The module contains nine classes divided between portlets, resource commands, and utility keys.
+
+* **`NlGovconAdminPortlet`**: Extends `MVCPortlet` and serves as the primary administrative portlet container. It relies on `NlGovconAdminPortletKeys` for its portlet identifier.
+* **`CaptureScheduler`**: Extends `MVCPortlet` and manages capture schedule UI interactions and portlet rendering, governed by portlet keys.
+* **`Schedule`**: Extends `MVCPortlet` to provide scheduling management views within the portal framework.
+* **`FetchGridColumnsConfigurationMVCResourceCommand`**: Implements `MVCResourceCommand` to serve grid column configuration resources, utilizing `DatalakeServiceUtil` from [nl-govcon-datalake](./nl-govcon-datalake.mdx) to fetch configuration data.
+* **`FetchGridColumnsMVCResourceCommand`**: Implements `MVCResourceCommand` to handle resource requests for grid columns, referencing portlet keys.
+* **`FetchObjectMVCResourceCommand`**: Implements `MVCResourceCommand` to fetch administrative object data, leveraging `DatalakeServiceUtil`.
+* **`GetCaptureSchedulerDataMVCResource`**: Implements `MVCResourceCommand` with helper methods `getAdmin(long companyId)`, `getRoleByName(long companyId, String roleStrId)`, and `initializePermissionChecker(long companyId)` to manage permissions and retrieve capture scheduler data.
+* **`GetSchedulerDataMVCResource`**: Implements `MVCResourceCommand` providing permission checks, administrative user lookup, and scheduler data retrieval via `DatalakeServiceUtil`.
+* **`NlGovconAdminPortletKeys`**: Holds constant definitions for portlet names used across component registrations.
+
+## When It Runs
+
+The module is activated through two primary runtime triggers: incoming HTTP resource requests from portlet interfaces and scheduled background events.
+
+| Trigger | Class | What starts it |
+| :--- | :--- | :--- |
+| incoming request | `GetCaptureSchedulerDataMVCResource` | An AJAX or resource request targeting the capture scheduler portlet. |
+| incoming request | `GetSchedulerDataMVCResource` | An asynchronous resource request for scheduler data retrieval. |
+| schedule | `CaptureScheduler` | A scheduled timer or background job trigger initiating automated data capture. |
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant Client as Portal Client
+    participant Portlet as NlGovconAdminPortlet
+    participant Resource as GetSchedulerDataMVCResource
+    participant Datalake as nl-govcon-datalake
+    Client->>Portlet: HTTP Resource Request
+    Portlet->>Resource: serveResource(resourceRequest, resourceResponse)
+    Resource->>Resource: initializePermissionChecker(companyId)
+    Resource->>Datalake: DatalakeServiceUtil query
+    Datalake-->>Resource: Return scheduler data
+    Resource-->>Client: Respond with rendered resource data
+```
+
+The sequence diagram above demonstrates the lifecycle of an incoming resource request. When a client interacts with the portlet, the request reaches the resource command, which initializes permission checks, communicates with the data lake utility, and returns the response.
+
+## Dependencies and Consumers
+
+The module depends on sibling components within the platform to function correctly. Specifically, it relies on [nl-govcon-datalake](./nl-govcon-datalake.mdx) for data access utilities. If this dependency were absent, classes such as `FetchGridColumnsConfigurationMVCResourceCommand`, `FetchObjectMVCResourceCommand`, and `GetSchedulerDataMVCResource` would fail to compile or execute their data retrieval routines due to missing references to `DatalakeServiceUtil`.
+
+| From | To | What flows | Why |
+| :--- | :--- | :--- | :--- |
+| `nl-govcon-admin` | [nl-govcon-datalake](./nl-govcon-datalake.mdx) | Service utility calls and data retrieval queries | Uses packages defined by the datalake module to fetch grid and scheduler data. |
+
+Additional sibling modules exist within the [Modules directory](../index.mdx) scope, including [nl-business-development](./nl-business-development.mdx), [nl-data-headless](./nl-data-headless.mdx), [nl-govcon-api-admin](./nl-govcon-api-admin.mdx), [nl-govcon-api-helper](./nl-govcon-api-helper.mdx), [nl-govcon-common-service](./nl-govcon-common-service.mdx), [nl-govcon-common-utilities-upgrade](./nl-govcon-common-utilities-upgrade.mdx), [nl-govcon-export-rest-service](./nl-govcon-export-rest-service.mdx), [nl-govcon-grid-rest-service](./nl-govcon-grid-rest-service.mdx), and [nl-govcon-layout-provider](./nl-govcon-layout-provider.mdx). These modules interact within the broader GovCon360 architecture but do not exhibit direct code-level service injection dependencies onto `nl-govcon-admin`.
+
+## Interfaces and Configuration
+
+The module exposes portlet resource commands via OSGi component registrations. The resource commands respond to resource requests mapped through portlet action URLs using identifiers defined in `NlGovconAdminPortletKeys`. 
+
+Configuration for portlet display names, permissions, and scheduler intervals is managed through standard portlet descriptor files and portal configuration properties handled by the runtime container.
+
+## Things to Know Before Changing It
+
+* **Permission Initialization**: Resource commands like `GetSchedulerDataMVCResource` and `GetCaptureSchedulerDataMVCResource` explicitly call `initializePermissionChecker(long companyId)` and verify administrative roles using `getAdmin` and `getRoleByName`. Any modifications to security contexts must ensure permission checkers are properly initialized before executing backend queries.
+* **Datalake Dependency**: Changes to `DatalakeServiceUtil` in [nl-govcon-datalake](./nl-govcon-datalake.mdx) directly impact `FetchGridColumnsConfigurationMVCResourceCommand`, `FetchObjectMVCResourceCommand`, and `GetSchedulerDataMVCResource`.
+
+## How this page connects
+
+This section shows where this module sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["nl-govcon-admin"]:::subject
+    N1["nl-govcon-datalake"]:::soft
+    S -->|uses| N1
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Relationships
+
+| Direction | Page | Why |
+| :--- | :--- | :--- |
+| This module relies on | [nl-govcon-datalake](./nl-govcon-datalake.mdx) | uses packages this module defines |
+
+### Related pages
+
+Other pages in the same group: [nl-business-development](./nl-business-development.mdx), [nl-data-headless](./nl-data-headless.mdx), [nl-govcon-api-admin](./nl-govcon-api-admin.mdx), [nl-govcon-api-helper](./nl-govcon-api-helper.mdx), [nl-govcon-common-service](./nl-govcon-common-service.mdx), [nl-govcon-common-utilities-upgrade](./nl-govcon-common-utilities-upgrade.mdx), [nl-govcon-datalake](./nl-govcon-datalake.mdx), [nl-govcon-export-rest-service](./nl-govcon-export-rest-service.mdx), [nl-govcon-grid-rest-service](./nl-govcon-grid-rest-service.mdx), [nl-govcon-layout-provider](./nl-govcon-layout-provider.mdx).
+
+Back to the [Modules directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Portlet deployment descriptors and UI views | Defined in XML configuration files and JSP templates outside the Java source classes | Module `src/main/resources` directory |
+| Runtime scheduler cron expressions and trigger intervals | Configured via portal administration settings or environment properties | Portal System Settings |

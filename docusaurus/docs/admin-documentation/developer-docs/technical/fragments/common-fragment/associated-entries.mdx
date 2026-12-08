@@ -1,0 +1,146 @@
+---
+id: "associated-entries"
+title: "Associated entries"
+sidebar_position: 2
+description: "The Associated entries fragment renders subsidiary information tables and updates summary detail fields in response to user actions."
+---
+
+## What This Unit Does
+
+The Associated entries fragment provides a user interface capability within the common-fragment collection for displaying subsidiary tables and updating summary fields. Users can view and inspect corporate entity structures, view details associated with specific unique entity identifiers, and trigger modal dialogs to examine hierarchical relationships.
+
+It exists within the frontend layout tier to render interactive summary widgets and communicate with dynamic backend endpoints via asynchronous requests. The fragment is structured around several core JavaScript functions defined in `fragments/common-fragment/associated-entries/index.js`, alongside configuration and layout files such as `configuration.json`, `fragment.json`, `index.css`, and `index.html`.
+
+At a glance, the unit works by hiding active modal dialogs, extracting entity identifiers from the Document Object Model or selection parameters, acquiring an access token, and dispatching a POST request to populate the subsidiaries table. It does not handle backend data storage or token issuance directly, leaving those responsibilities to authentication providers and backend microservices.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    UI["User Action / DOM Event"] --> Pop["populateSubsidiariesTable"]
+    Pop --> Hide["hideAllModals"]
+    Pop --> Token["window.getAccessToken"]
+    Token --> API["POST Request (dynamic endpoint)"]
+    Pop --> Update["updateField"]
+    Update --> DOM["DOM Manipulation"]
+```
+
+1. **User Action / DOM Event**: A user interaction triggers the population function with element references and entity identifiers.
+2. **populateSubsidiariesTable**: Validates the unique entity identifier and prepares the request context.
+3. **hideAllModals**: Clears existing modal wrappers and backdrop elements from the view.
+4. **window.getAccessToken**: Retrieves a security token asynchronously before submitting the payload.
+5. **POST Request (dynamic endpoint)**: Submits serialized request data via a fetch call to a dynamically constructed endpoint.
+6. **updateField**: Modifies DOM nodes to reflect updated summary fields and values.
+
+## How It Built
+
+The fragment implementation relies on procedural DOM manipulation functions and asynchronous network communication handlers. The script file `fragments/common-fragment/associated-entries/index.js` encapsulates the logic for managing modal states, formatting field labels, and executing data fetches.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph Frontend["Associated Entries Script"]
+        UF["updateField"]
+        PST["populateSubsidiariesTable"]
+        GF["getFilters"]
+        OCF["onColumnFilterChange"]
+        HAM["hideAllModals"]
+    end
+    PST -->|calls| HAM
+    PST -->|calls| UF
+    PST -->|calls| GF
+```
+
+### updateField
+
+The `updateField` function accepts `labelClass` and `value` parameters. It queries the document for the specified label class within the associated summary details, locates the inner span element, and inserts a new text node containing the provided value or a fallback double-dash string.
+
+### populateSubsidiariesTable
+
+The `populateSubsidiariesTable` function is an asynchronous handler taking `element`, `isParent`, and `selectedUEI` parameters. It invokes `hideAllModals`, extracts and trims the unique entity identifier from the element's data attributes or parameters, and logs an error if the identifier is missing. When present, it requests an access token via `window.getAccessToken` and dispatches a POST request to the dynamic endpoint with serialized request bodies.
+
+### getFilters and onColumnFilterChange
+
+The `getFilters` function returns an empty filter object for table data queries. The `onColumnFilterChange` function acts as an event handler for table column filter modifications.
+
+### hideAllModals
+
+The `hideAllModals` function manages modal visibility by iterating over modal elements, removing the `modal-open` class from the body element, and stripping modal backdrop elements using jQuery selectors.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant User as User / DOM
+    participant Script as Associated Entries JS
+    participant Auth as Access Token Provider
+    participant Endpoint as Dynamic Endpoint
+
+    User->>Script: Trigger populateSubsidiariesTable
+    Script->>Script: hideAllModals()
+    Script->>Script: Extract and validate UEI
+    Script->>Auth: window.getAccessToken()
+    Auth-->>Script: Return access token
+    Script->>Endpoint: POST request with requestBody1
+    Endpoint-->>Script: Return subsidiary data
+    Script->>Script: updateField() for uei and cage-code
+```
+
+1. **Trigger populateSubsidiariesTable**: The user or host page invokes the table population routine with context elements and entity identifiers.
+2. **hideAllModals()**: Active dialogs and backdrops are cleared from the DOM.
+3. **Extract and validate UEI**: The routine inspects the selected unique entity identifier and ensures it is non-empty.
+4. **window.getAccessToken()**: An asynchronous call fetches the current session token.
+5. **POST request with requestBody1**: A fetch operation sends serialized filter and entity parameters to the dynamic endpoint.
+6. **updateField()**: Summary fields such as UEI and cage code are updated in the view using the returned data or fallback indicators.
+
+## Dependencies and Data
+
+The fragment interacts with dynamic backend endpoints and relies on browser globals for authentication tokens and DOM manipulation. It operates alongside other frontend components within the fragments directory.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| Dynamic endpoint | Submits subsidiary queries and retrieves entity records | POST / `url` | endpoint built at runtime |
+
+The fragment also relies on sibling interface components defined in the application. Developers can review related views such as [Business Types](./business-types.mdx), [Cards](./cards.mdx), [Common Functions](./common-functions.mdx), [Comparison Image](./comparison-image.mdx), [Confirmation Before Removal](./confirmation-before-removal.mdx), [ContactFormSubmit](./contactformsubmit.mdx), [Convert to US date format](./convert-to-us-date-format.mdx), [Convert to USD format](./convert-to-usd-format.mdx), [Cookie Floating Icon](./cookie-floating-icon.mdx), and [Dashboard](./dashboard.mdx). General navigation is available through the [Fragments directory](../index.mdx).
+
+## Build and Deployment
+
+The unit is packaged as part of the fragment collection under `fragments/common-fragment/associated-entries`. It is built using the workspace build tools and configured via `configuration.json` and `fragment.json`. Styling is applied through `index.css`, and the structural markup is defined in `index.html`.
+
+## How this page connects
+
+This section shows where this fragment sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["Associated entries"]:::subject
+    E1["URLs built at runtime"]:::ext
+    S -->|"1 call"| E1
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Backend calls and who serves them
+
+| Method | Endpoint | Served by |
+| :--- | :--- | :--- |
+| — | 1 further call whose URL is assembled at runtime | Decided at runtime by configuration or code, so it cannot be read from the source |
+
+### Related pages
+
+Other pages in the same group: [Business Types](./business-types.mdx), [Cards](./cards.mdx), [Common Functions](./common-functions.mdx), [Comparison Image](./comparison-image.mdx), [Confirmation Before Removal](./confirmation-before-removal.mdx), [ContactFormSubmit](./contactformsubmit.mdx), [Convert to US date format](./convert-to-us-date-format.mdx), [Convert to USD format](./convert-to-usd-format.mdx), [Cookie Floating Icon](./cookie-floating-icon.mdx), [Dashboard](./dashboard.mdx).
+
+Back to the [Fragments directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Authentication token issuance | Handled by an external identity provider and host environment | window.getAccessToken runtime implementation |
+| Backend endpoint routing | Endpoint URL is constructed dynamically at runtime | endpoint built at runtime |
+| Styling and visual themes | Defined in stylesheet files outside JavaScript logic | index.css and configuration.json |

@@ -1,0 +1,124 @@
+---
+id: "govcon360-global-js"
+title: "govcon360-global-js"
+sidebar_position: 29
+description: "The govcon360-global-js client extension injects global JavaScript assets, vendor libraries, and UI enhancements across the platform."
+---
+
+## What This Unit Does
+
+The `govcon360-global-js` client extension is a frontend client extension that packages global JavaScript assets, vendor libraries, and UI utility scripts to be loaded across the platform. From the user's perspective, this unit provides core underlying behavior for tables, charts, export tools, date pickers, and navigation menus. It ensures that standard interface components render correctly, scroll smoothly, and respond to user interactions consistently across the entire portal.
+
+The extension exists to centralize third-party dependencies and global initialization scripts, allowing modular pages and widgets to rely on a consistent runtime environment without bundling redundant libraries. It sits within the client extension layer of the platform, loading automatically as part of the global asset pipeline. It interacts with the browser DOM, manages table scroll synchronizations, renders skeleton loaders, and sets up data export buttons.
+
+The unit works at a glance through three main script groupings: script injection handlers in `assets/global.js`, table and menu interaction handlers in `assets/index-html-inline.js`, and an extensive collection of vendor libraries located under `assets/vendor/` such as DataTables, Chart.js, D3, Leaflet, Select2, and jsPDF. It deliberately does not manage business logic or persistent data storage itself; those responsibilities are handled by backend REST endpoints and headless services.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    Browser["Host Browser Page"] -->|loads| GlobalJS["global.js"]
+    GlobalJS -->|injects script| DOM["Document Head"]
+    Browser -->|initializes| InlineJS["index-html-inline.js"]
+    InlineJS -->|binds events| DataTables["DataTables Wrappers"]
+    InlineJS -->|controls| Menus["Navigation Menus"]
+    InlineJS -->|uses vendor libs| VendorLibs["Vendor Libraries (jQuery, Chart.js, D3, Leaflet)"]
+```
+
+1. The host browser page loads `global.js`, which dynamically creates and appends script elements to the document head.
+2. `index-html-inline.js` binds event listeners to the document for table scrolling, skeleton overlays, and menu animations.
+3. Vendor libraries provide foundational functions for jQuery DOM manipulation, charting, mapping, and export formatting.
+
+## How It Is Built
+
+The extension is structured around a set of core JavaScript assets and bundled vendor distributions. Data flows from user interactions in the browser DOM into event handlers defined in `index-html-inline.js`, which then manipulate DataTables, toggle menus, or trigger rendering functions.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    SubDOM["DOM Events"] -->|triggers| Handler["index-html-inline.js functions"]
+    Handler -->|syncs scroll| ScrollSync["syncDataTableScroll / initScrollSync"]
+    Handler -->|toggles overlay| Skeleton["showSkeletonOverlay / hideSkeletonOverlay"]
+    Handler -->|animates| Menu["animateMenu / hideMenuNow"]
+    Handler -->|formats cell| CopyCell["renderCopyCell"]
+```
+
+### Core Script and Inline Utilities
+
+The primary functional logic resides in `assets/global.js` and `assets/index-html-inline.js`. Function `e` in `assets/global.js` builds absolute script URLs and appends them to `document.head`. In `assets/index-html-inline.js`, functions such as `syncDataTableScroll` and `initScrollSync` handle table header and body scroll synchronization using jQuery event bindings on `draw.dt` and `scroll.syncScroll`. Functions `showSkeletonOverlay` and `hideSkeletonOverlay` manage loading placeholders over data tables by finding container wrappers and injecting custom DOM elements. Navigation helpers `animateMenu`, `hideMenuNow`, and `getMenuList` control dropdown visibility and height transitions.
+
+### Vendor Libraries
+
+The `assets/vendor/` directory contains numerous pre-compiled third-party libraries that provide extended UI capabilities. `dataTables-2.3.7.min.js` and its companion plugins (`buttons`, `colReorder`, `rowReorder`, `colResize`) supply advanced table management features. Charting and visualization are supported by `chart-4.4.1.umd.min.js` and `d3.v7.min.js`. Date and time selection is handled by `daterangepicker.min.js` alongside `moment.min.js`. Export and document generation rely on `jspdf.umd-2.5.1.min.js` and `jspdf.plugin.autotable-3.6.0.min.js`, while `leaflet-1.9.4.min.js` provides mapping capabilities and `select2-4.1.0.min.js` enhances select dropdowns.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant Browser as Browser Window
+    participant Global as global.js
+    participant Inline as index-html-inline.js
+    participant Vendor as Vendor Libraries
+    Browser->>Global: Load global extension asset
+    Global->>Browser: Append dynamic script tags to document head
+    Browser->>Inline: Execute DOM ready handlers
+    Inline->>Vendor: Initialize jQuery and DataTables plugins
+    Vendor-->>Browser: Render enhanced tables, charts, and menus
+```
+
+1. The browser window requests and loads the global extension asset via `global.js`.
+2. The `global.js` script dynamically creates script tags and appends them to the document head.
+3. DOM-ready events trigger `index-html-inline.js` functions to bind scroll synchronizers and menu animations.
+4. Vendor libraries initialize their respective jQuery plugins and rendering contexts.
+5. Enhanced tables, charts, and interactive menus render fully within the page.
+
+## Dependencies and Data
+
+The extension relies on external JavaScript libraries and interacts with runtime-generated endpoints for dynamic operations.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| dynamic endpoint | Fetches data resources required by vendor modules | GET `t` | endpoint built at runtime |
+
+The code also declares external dependencies on `canvg`, `datatables.net`, `datatables.net-buttons`, `dompurify`, `html2canvas`, `jquery`, `jspdf`, `moment`, and `worker_threads`. It interacts with sibling client extensions such as [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), and [govcon-dashboard](./govcon-dashboard.mdx) within the [Client Extensions directory](../index.mdx).
+
+## Build and Deployment
+
+The extension is packaged as a client extension with the configuration key `govcon360-global-js` and type `globalJS`. During the build and assemble phase, files from the `assets` directory are mapped into the `static` destination folder as defined in `client-extension.yaml`.
+
+## How this page connects
+
+This section shows where this client extension sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["govcon360-global-js"]:::subject
+    E1["URLs built at runtime"]:::ext
+    S -->|"1 call"| E1
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Backend calls and who serves them
+
+| Method | Endpoint | Served by |
+| :--- | :--- | :--- |
+| — | 1 further call whose URL is assembled at runtime | Decided at runtime by configuration or code, so it cannot be read from the source |
+
+### Related pages
+
+Other pages in the same group: [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), [govcon-dashboard](./govcon-dashboard.mdx).
+
+Back to the [Client Extensions directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Deployment environment configuration | set per environment by the deployment platform, not in the code | deployment configuration |
+| Runtime asset hosting and CDN routing | enforced by the platform rather than by this unit | platform routing settings |

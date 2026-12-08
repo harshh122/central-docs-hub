@@ -1,0 +1,117 @@
+---
+id: "datatable"
+title: "datatable"
+sidebar_position: 4
+description: "This page explains the datatable fragment within the govcon collection, detailing its rendering functions, column builders, and scrollbar initializers."
+---
+
+## What This Unit Does
+
+The `datatable` fragment in the `govcon` collection provides advanced data grid rendering, column configuration, and UI utility functions for government contracting data views. From the user point of view, it powers interactive tables that display awards, vendors, and contract vehicles with custom formatting, date/currency transformations, and navigation links. 
+
+It exists to standardize table display logic across govcon-related views, allowing developers to reuse consistent column sorting, templating, and modal triggers without duplicating code. It sits in the frontend presentation layer, consuming raw data rows and transforming them into rich HTML elements with interactive affordances.
+
+The unit works through a set of core JavaScript functions that handle everything from table header generation and top scrollbar synchronization to date/currency formatting and custom cell rendering. It does not handle direct data fetching or persistence on its own; instead, it relies on host pages and parent fragments to supply the raw data arrays and configuration objects.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  Host["Host Page / Parent View"] -->|supplies raw data and config| Render["render(data, type, row)"]
+  Render -->|formats dates| Format["formatDateTimeUS(dateValue, showTime)"]
+  Render -->|resolves templates| Nav["resolveNavigationTemplate(template, row)"]
+  Render -->|builds copy cells| Copy["renderCopyCell(...)"]
+  Config["configuration"] -->|filtered and sorted| Cols["buildColumns(configuration)"]
+  Cols -->|builds headers| Header["buildHeaderTitle(item)"]
+  Container["DOM Container"] -->|initializes scroll| Scroll["initializeTopScrollbar(container)"]
+```
+
+1. The host page or parent view passes raw data records and column configurations into the rendering pipeline.
+2. The `render` function processes individual cell values, delegating to date formatters, navigation template resolvers, and copy cell builders.
+3. The column builder processes configuration arrays to construct table headers and interactive column titles.
+4. The container scroll manager initializes synchronized top scrollbars for wide data tables.
+
+## How It Is Built
+
+The fragment is structured around a collection of helper functions and rendering hooks located in `fragments/govcon/datatable/index.js`. These functions operate on DOM elements and configuration objects to transform raw tabular data into fully interactive user interface components.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  subgraph UI["Datatable UI Helpers"]
+    F1["openAssociatedEntities(el)"] -->|triggers tab click| T1["associated-entities-tab"]
+    F2["createAgencyDetailsIcon(orgKey, title)"] -->|returns modal icon HTML| T2["Info Modal"]
+    F3["formatDateTimeUS(dateValue, showTime)"] -->|returns formatted date string| T3["Intl.DateTimeFormat"]
+    F4["initializeTopScrollbar(container)"] -->|synchronizes scroll positions| T4[".dt-scroll-body"]
+  end
+```
+
+### Core Functions and Responsibilities
+
+- `openAssociatedEntities(el)`: Handles user interaction when clicking associated entity triggers, calling `populateSubsidiariesTable` and programmatically clicking the `associated-entities-tab`.
+- `createAgencyDetailsIcon(orgKey, title)`: Generates an HTML string containing an info circle icon wired to `populateAgencyModal`.
+- `formatDateTimeUS(dateValue, showTime)`: Transforms raw date values into localized United States date and time strings using `Intl.DateTimeFormat`.
+- `initializeTopScrollbar(container)`: Sets up synchronized horizontal scrolling by inspecting container scroll widths and injecting a top scrollbar element before `.dt-scroll-body`.
+- `resolveNavigationTemplate(template, row)`: Replaces placeholder tokens in navigation strings with properties from the active data row.
+- `buildHeaderTitle(item)`: Constructs column header markup including column labels and annotation info icons.
+- `buildColumns(configuration)`: Filters and sorts raw column configurations to build the active table schema.
+- `render(data, type, row)`: The primary cell renderer that formats currencies, dates, navigation links, and custom templates for table cells.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+  participant Host as Host Page
+  participant DT as Datatable Fragment
+  participant DOM as DOM Container
+  
+  Host->>DT: render(data, type, row)
+  DT-->>Host: Returns formatted cell HTML
+  Host->>DT: initializeTopScrollbar(container)
+  DT->>DOM: querySelector(".dt-scroll-body")
+  DT->>DOM: creates and inserts top scroll element
+  Host->>DT: openAssociatedEntities(el)
+  DT->>DOM: triggers subsidiary table population and tab click
+```
+
+1. The host application invokes `render` during table data binding to transform raw dataset values into visual markup.
+2. When a table container mounts or resizes, the host calls `initializeTopScrollbar` to align horizontal scroll containers.
+3. User interactions with entity links invoke `openAssociatedEntities` to switch active tabs and load subsidiary records.
+
+## Dependencies and Data
+
+The datatable fragment does not perform direct backend REST calls or query endpoints on its own. It relies entirely on the configuration objects and data rows passed to its rendering functions by parent components and host pages.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| awards-details | Shares navigation and rendering context | Local fragment reference | [awards-details](./awards-details.mdx) |
+| contract-vehicle-details | Shares navigation and rendering context | Local fragment reference | [contract-vehicle-details](./contract-vehicle-details.mdx) |
+| DatatableList | Shares table architectural patterns | Local fragment reference | [DatatableList](./datatablelist.mdx) |
+| vendor-details | Shares navigation and rendering context | Local fragment reference | [vendor-details](./vendor-details.mdx) |
+| Datatable (govcon-market-intelligence) | Related market intelligence datatable view | Local fragment reference | [Datatable (govcon-market-intelligence)](../govcon-market-intelligence/datatable.mdx) |
+
+## Build and Deployment
+
+The unit is packaged as a static frontend fragment located in `fragments/govcon/datatable`. It is built and deployed as part of the client extension bundle defined in the [Fragments directory](../index.mdx).
+
+## How this page connects
+
+This section shows where this fragment sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+### Related pages
+
+A fragment with the same name also exists in: [Datatable (govcon-market-intelligence)](../govcon-market-intelligence/datatable.mdx). Their contents may differ, so check each one before assuming they are the same.
+
+Other pages in the same group: [awards-details](./awards-details.mdx), [contract-vehicle-details](./contract-vehicle-details.mdx), [DatatableList](./datatablelist.mdx), [vendor-details](./vendor-details.mdx).
+
+Back to the [Fragments directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Backend data models | Owned by server-side modules and headless APIs | Data Architecture section |
+| Global styling and CSS classes | Defined in platform theme stylesheets | Frontend styling configuration |

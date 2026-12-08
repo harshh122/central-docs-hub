@@ -1,0 +1,113 @@
+---
+id: "ingestion-schedule"
+title: "Ingestion Schedule"
+sidebar_position: 36
+description: "The Ingestion Schedule frontend component renders market intelligence job schedules and provides dynamic filtering controls."
+---
+
+## What This Unit Does
+
+The Ingestion Schedule component is a frontend user interface fragment belonging to the govcon-market-intelligence collection. It provides interactive scheduling views and filtering controls that allow users to inspect and navigate data ingestion jobs. Users can toggle date navigation wrappers, filter jobs using radio button states, and populate dynamic dropdown menus based on asynchronous server responses.
+
+This unit exists to support operators who monitor and manage data pipelines within the platform workspace. It sits in the presentation tier, executing entirely within the browser via client-side JavaScript and interacting with backend services through asynchronous HTTP requests.
+
+The component works through a set of event binders and DOM manipulation routines centered around jQuery. When a user changes filter options or interacts with navigation elements, functions such as `bindCustomerJobsUi` and `setCustomerJobsDynamicUiByRadioState` update interface labels and trigger data fetches via `fetchPage`.
+
+The component does not implement its own persistence layer, authorization enforcement, or backend scheduling logic; those responsibilities remain with the host platform and server-side services.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    UI["User Interface Events"] --> Bind["bindCustomerJobsUi"]
+    Bind --> Radio["setCustomerJobsDynamicUiByRadioState"]
+    Radio --> All["populateAllJobsDropdown"]
+    Radio --> Cust["populateCustomerOnlyDropdown"]
+    All --> Fetch["fetchPage"]
+    Cust --> Fetch
+    Fetch --> Ajax["$.ajax Request"]
+```
+
+1. **User Interface Events**: User interactions with radio inputs or tabs fire change and click events.
+2. **bindCustomerJobsUi**: Listens for changes on the data lake jobs filter input and delegates to the radio state handler.
+3. **setCustomerJobsDynamicUiByRadioState**: Inspects the selected radio button value, updates form labels, and dispatches calls to dropdown population functions.
+4. **populateAllJobsDropdown and populateCustomerOnlyDropdown**: Clear existing dropdown selections, append default option tags, trigger component updates, and invoke `fetchPage`.
+5. **fetchPage and Ajax**: Dispatches `$.ajax` GET requests to the `ingestionSchedulesBaseUrl` endpoint, attaching CSRF headers from the host environment.
+
+## How It Is Built
+
+The implementation resides in `fragments/govcon-market-intelligence/ingestion-schedule/index.js`, accompanied by styling, configuration, and layout descriptors in the same folder. The script relies heavily on DOM selection and event handling functions.
+
+### Core Functions
+
+- **`toggleDateNavigation`**: Accepts a `tabHref` parameter and uses jQuery selectors to add or remove the `d-none` class on the `.date-navigation-wrapper` element, controlling visibility of date controls.
+- **`bindCustomerJobsUi`**: Binds a change event listener to `input[name="dataLakeJobsFilter"]` and immediately invokes `setCustomerJobsDynamicUiByRadioState`.
+- **`setCustomerJobsDynamicUiByRadioState`**: Queries the checked radio input, targets the `#customerJobsDynamicLabel` and `#customerJobsDynamicSelect` elements, resets select values, triggers Select2 change events, and invokes either `populateAllJobsDropdown` or `populateCustomerOnlyDropdown`.
+- **`populateAllJobsDropdown`**: Empties the dynamic select element, appends an "All" default option, triggers the select change event, and calls `fetchPage`.
+- **`fetchPage`**: Executes an asynchronous `$.ajax` request targeting `ingestionSchedulesBaseUrl` with a `GET` method, supplying the platform CSRF token header (`x-csrf-token`).
+- **`success` and `error`**: Handle the response outcomes of `fetchPage`, invoking `renderDropdown` with mapped data items or logging errors via `console.error`.
+- **`populateCustomerOnlyDropdown`**: Empties the dynamic select element, appends an "All Customers" default option, triggers updates, and invokes `fetchPage`.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant User as User
+    participant UI as UI Fragment
+    participant Ajax as $.ajax
+    participant Server as Backend API
+
+    User->>UI: Change job filter radio
+    UI->>UI: setCustomerJobsDynamicUiByRadioState()
+    UI->>UI: populateAllJobsDropdown()
+    UI->>Ajax: fetchPage()
+    Ajax->>Server: GET ingestionSchedulesBaseUrl
+    Server-->>Ajax: JSON response items
+    Ajax-->>UI: success(res) / error()
+    UI->>UI: renderDropdown()
+```
+
+1. **User Action**: The user changes a filter option on the ingestion schedule view.
+2. **State Evaluation**: `setCustomerJobsDynamicUiByRadioState` runs, updating labels and clearing stale dropdown selections.
+3. **Dropdown Population**: `populateAllJobsDropdown` or `populateCustomerOnlyDropdown` resets the select element and triggers `fetchPage`.
+4. **Network Request**: `fetchPage` issues a `$.ajax` call to the ingestion schedules endpoint with authentication headers.
+5. **Response Handling**: The `success` or `error` callback processes incoming items and calls `renderDropdown` to update the user interface.
+
+## Dependencies and Data
+
+The component interacts with the DOM and initiates AJAX requests to fetch scheduling data. It does not declare direct module dependencies or backend service injections in the code bundle.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| Ingestion Schedules API | Fetches schedule items and job details to populate filter dropdowns | `$.ajax` (GET `ingestionSchedulesBaseUrl`) | not matched to a documented module |
+
+## Build and Deployment
+
+The component is packaged as a standard platform fragment within the `govcon-market-intelligence` collection. It is structured with the following files:
+
+- `fragment.json`: Defines fragment metadata and identity.
+- `configuration.json`: Holds configurable properties for the fragment.
+- `index.html`: Provides the markup structure.
+- `index.css`: Contains scoped styling rules.
+- `index.js`: Implements the client-side interaction logic detailed above.
+
+## How this page connects
+
+This section shows where this fragment sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+### Related pages
+
+Other pages in the same group: [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), [Awards-details](./awards-details.mdx).
+
+Back to the [Fragments directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Endpoint routing and server controllers | Handled by backend modules rather than frontend client extension scripts | Platform routing configuration |
+| Authentication token issuance | Managed by the host platform session and security infrastructure | [Accounts](./accounts.mdx) |
+| Styling variables and themes | Defined in external stylesheets and platform design system tokens | `index.css` |

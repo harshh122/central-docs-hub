@@ -1,0 +1,164 @@
+---
+id: "nl-govcon-notification"
+title: "nl-govcon-notification"
+sidebar_position: 5
+description: "This page explains the structure, services, and REST contracts of the nl-govcon-notification backend module."
+---
+
+## What This Module Does
+
+The `nl-govcon-notification` module provides comprehensive notification capabilities, encompassing both outbound email delivery and internal user notifications within the platform. It exposes REST API contracts through `EmailResource` and `NotificationResource`, allowing clients to dispatch email messages with optional attachments and manage user-specific alert items.
+
+This module sits within the common backend layer, supporting administrative workflows, user communication, and alert tracking across the platform. It is utilized by other modules such as [nl-data-headless](../govcon360/nl-data-headless.mdx) and frontend extensions like [govcon-partner-finder](../../client-extensions/govcon/govcon-partner-finder.mdx) to deliver messages and render alert states.
+
+The module works by combining core service implementations—such as `EmailSenderServiceImpl`, `EmailNotificationServiceImpl`, and `UserNotificationServiceImpl`—with REST endpoints (`EmailResourceImpl` and `NotificationResourceImpl`) and portlet UI command handlers. These components coordinate with platform mail services and persistence repositories to validate, template, and dispatch notifications.
+
+This module deliberately delegates underlying database persistence and low-level SMTP socket management to the host platform runtime, focusing exclusively on notification business logic, templating, and API exposure.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+  subgraph REST["REST Endpoints"]
+    ER[EmailResourceImpl]
+    NR[NotificationResourceImpl]
+  end
+  subgraph Core["Core Services"]
+    ES[EmailSenderServiceImpl]
+    EN[EmailNotificationServiceImpl]
+    UN[UserNotificationServiceImpl]
+  end
+  subgraph UI["Portlet & Commands"]
+    CP[CustomNotificationPortlet]
+    AC[DeleteNotificationActionCommand]
+  end
+  CP -->|injects| UNSE[UserNotificationEventLocalService]
+  AC -->|injects| UNSE
+  EN -->|injects| MS[MailService]
+  ES -->|injects| MS
+```
+
+The diagram above illustrates the primary layers of the module. The REST endpoints `EmailResourceImpl` and `NotificationResourceImpl` inject core services to process requests. The portlet and action command classes handle server-rendered UI interactions and user notification state changes via local platform services.
+
+## How It Works
+
+The internal structure of `nl-govcon-notification` is divided into REST resource implementations, core business services, data transfer objects, and portlet integration components. 
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+  subgraph Architecture["Internal Structure"]
+    R1[EmailResourceImpl]
+    R2[NotificationResourceImpl]
+    C1[EmailSenderServiceImpl]
+    C2[UserNotificationServiceImpl]
+    P1[CustomNotificationPortlet]
+  end
+  P1 -->|renders| UEV[UserNotificationEvent]
+```
+
+The core services process business rules, handle template rendering, and interface with platform mail infrastructure. The REST resource classes translate HTTP requests into service method invocations.
+
+### EmailResourceImpl
+`EmailResourceImpl` extends `BaseEmailResourceImpl` and implements the `EmailResource` API contract. It injects `EmailSenderService` to process site email settings and handle multipart email submissions containing attachments and recipient lists.
+
+### NotificationResourceImpl
+`NotificationResourceImpl` extends `BaseNotificationResourceImpl` and implements the `NotificationResource` API contract. It injects `UserNotificationService` to retrieve paginated user notifications, mark specific items as read, and delete notification records.
+
+### EmailSenderServiceImpl
+`EmailSenderServiceImpl` implements `EmailSenderService` and injects `MailService` along with `RoleLocalService`. It validates outgoing email payloads, checks sender permissions, constructs MIME messages with attachments, and delivers them through the platform mail infrastructure.
+
+### UserNotificationServiceImpl
+`UserNotificationServiceImpl` implements `UserNotificationService` and injects `NotificationTemplateLocalService` alongside `UserNotificationEventLocalService`. It manages user notification events, queries unread counts, and processes localized templates for internal alerts.
+
+### CustomNotificationPortlet
+`CustomNotificationPortlet` extends `MVCPortlet` and injects `UserNotificationEventLocalService`. It renders user notification views, applies pagination attributes, and constructs dynamic queries for alert retrieval within portlet contexts.
+
+## When It Runs
+
+The components within this module execute across several distinct runtime triggers, ranging from incoming REST requests and request filters to portlet lifecycle events and asynchronous handlers.
+
+| Trigger | Class | What starts it |
+| :--- | :--- | :--- |
+| request filter | `EmailNotificationServiceImpl`, `NlGovconNotificationConfiguration`, `UserNotificationServiceImpl`, `EmailNotificationService`, `UserNotificationService` | Evaluated during request lifecycle processing and configuration synchronization |
+| startup or lifecycle | `EmailNotificationServiceImpl`, `EmailSenderServiceImpl`, `NotificationConfigAction`, `UserNotificationServiceImpl` | Initialized during OSGi bundle startup and component configuration modification |
+| event or listener | `NlGovconUserNotificationHandler` | Triggered when platform user notification events require body or link resolution |
+| incoming request | `NotificationConfigAction` | Invoked when administrators configure portlet settings via HTTP request parameters |
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+  participant Client as Client Request
+  participant REST as EmailResourceImpl
+  participant Svc as EmailSenderServiceImpl
+  participant Mail as MailService
+  Client->>REST: postSiteEmail(siteId, multipartBody)
+  REST->>Svc: sendEmail(companyId, groupId, outgoingEmail)
+  Svc->>Mail: send MIME message
+  Mail-->>Svc: Delivery receipt
+  Svc-->>REST: EmailSendReceipt
+  REST-->>Client: EmailSendResult
+```
+
+The sequence diagram above details the flow for sending an email through the REST API. An incoming request hits `EmailResourceImpl`, which extracts the email message and attachments before delegating to `EmailSenderServiceImpl`. The service validates the payload and invokes the platform `MailService` to dispatch the message.
+
+## Dependencies and Consumers
+
+This module interacts with other platform components and external units. It is consumed by [nl-data-headless](../govcon360/nl-data-headless.mdx), which relies on packages and data models defined within this codebase. Additionally, frontend client extensions like [govcon-partner-finder](../../client-extensions/govcon/govcon-partner-finder.mdx) call the endpoints served by this module to interact with notification features.
+
+The module operates alongside several sibling modules in the common domain, including [nl-analytics](./nl-analytics.mdx), [nl-batch-deployment-manager](./nl-batch-deployment-manager.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-james-service](./nl-james-service.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx), [nl-overrides](./nl-overrides.mdx), and [nl-provisioning](./nl-provisioning.mdx). These modules share platform runtime libraries and configuration patterns.
+
+| From | To | What flows | Why |
+| :--- | :--- | :--- | :--- |
+| [govcon-partner-finder](../../client-extensions/govcon/govcon-partner-finder.mdx) | `nl-govcon-notification` | HTTP REST requests | Calls notification and email endpoints served by this module |
+| `nl-govcon-notification` | [nl-data-headless](../govcon360/nl-data-headless.mdx) | Shared DTO packages and models | Exposes data structures consumed by headless data modules |
+
+## Interfaces and Configuration
+
+The module exposes two primary REST API contracts (`EmailResource` and `NotificationResource`) defined via OpenAPI specifications and configuration properties located in `modules/common/nl-govcon-notification/nl-govcon-notification-rest/nl-govcon-notification-rest-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/`. 
+
+Configuration definitions are managed through interface classes annotated with OSGi metatype annotations (`Meta.OCD` and `ExtendedObjectClassDefinition`), including `EmailSenderConfiguration`, `NlGovconNotificationConfiguration`, and `NotificationConfig`. These define runtime parameters such as allowed sender roles, maximum attachment sizes, support email addresses, and portlet view redirections.
+
+## Things to Know Before Changing It
+
+Changes to service contracts in `EmailSenderService` or `UserNotificationService` will immediately impact dependent REST resource implementations and external consumers such as [nl-data-headless](../govcon360/nl-data-headless.mdx). Modifying DTO records (`EmailMessage`, `NotificationItem`, etc.) requires updating corresponding OpenAPI YAML specifications and client-side integrations.
+
+## How this page connects
+
+This section shows where this module sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["nl-govcon-notification"]:::subject
+    N1["nl-data-headless"]:::soft
+    N1 -->|uses| S
+    N2["govcon-partner-finder"]:::soft
+    N2 -->|calls| S
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Relationships
+
+| Direction | Page | Why |
+| :--- | :--- | :--- |
+| Relied on by | [nl-data-headless](../govcon360/nl-data-headless.mdx) | uses packages this module defines |
+| Called by | [govcon-partner-finder](../../client-extensions/govcon/govcon-partner-finder.mdx) | calls an endpoint this module serves |
+
+### Related pages
+
+Other pages in the same group: [nl-analytics](./nl-analytics.mdx), [nl-batch-deployment-manager](./nl-batch-deployment-manager.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-james-service](./nl-james-service.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx), [nl-overrides](./nl-overrides.mdx), [nl-provisioning](./nl-provisioning.mdx).
+
+Back to the [Modules directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| SMTP server credentials and mail transport configuration | set per environment by the deployment platform, not in the code | Platform system settings or deployment configuration |
+| Notification template content and externalized localized text | held in data files or the database rather than in code | Liferay template management and content repository |
+| Runtime role permissions and access control grants | enforced by the platform rather than by this unit | Liferay permission management architecture |

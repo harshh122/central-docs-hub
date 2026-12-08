@@ -1,0 +1,131 @@
+---
+id: "integrations-overview"
+title: "Integrations Overview"
+sidebar_position: 5
+description: "This page explains the integration landscape, REST applications, and communication boundaries across the platform."
+---
+
+## Integration Landscape
+
+The integration landscape encompasses the inbound and outbound interfaces that allow platform modules, client extensions, and shared packages to communicate internally and interface with external services. The platform exposes a structured set of JAX-RS applications, headless endpoints, and oauth-secured server extensions to handle identity, provisioning, commerce, procurement intelligence, and marketing accelerator services.
+
+The platform relies on several foundational packages and backend modules to coordinate these integrations. Core integration channels are structured into distinct namespaces, including identity management through [nl-keycloak](./modules/common/nl-keycloak.mdx), backend provisioning via [nl-provisioning](./modules/common/nl-provisioning.mdx), business intelligence and notices via [nl-business-development](./modules/govcon360/nl-business-development.mdx), and export services via [nl-govcon-export-rest-service](./modules/govcon360/nl-govcon-export-rest-service.mdx).
+
+Communication across these boundaries is governed by client extensions, shared packages such as `packages/sdk` and `packages/ui`, and OSGi REST applications deployed within the runtime environment. These components interoperate to ensure secure data exchange and synchronized batch operations without coupling disparate business domains directly.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph ClientExtensions["Client Extensions & Frontend"]
+        CE["Custom Elements & Batch Units"]
+    end
+    subgraph SharedPackages["Shared Packages"]
+        SDK["packages/sdk"]
+        UI["packages/ui"]
+    end
+    subgraph RestApplications["REST Applications & Modules"]
+        RA[JAX-RS Applications]
+        KC[Keycloak Integration]
+        PR[Provisioning Services]
+    end
+    CE -->|uses SDK/UI| SDK
+    CE -->|renders widgets| UI
+    SDK -->|calls headless APIs| RA
+    UI -->|fetches data| RA
+    RA -->|delegates to| KC
+    RA -->|delegates to| PR
+```
+
+The diagram above illustrates the high-level integration flow. Client extensions utilize the shared `packages/sdk` and `packages/ui` packages to interact with backend REST applications. These REST applications process incoming requests, authenticate tokens, and coordinate with underlying services such as Keycloak and provisioning modules.
+
+## Integration Flows
+
+### Identity and Authentication Integration
+
+Identity management and token validation are coordinated through dedicated JAX-RS applications that interface with external identity providers. Modules such as [nl-keycloak](./modules/common/nl-keycloak.mdx) expose endpoints for client, realm, user, and OIDC connection management, enabling single sign-on and credential validation.
+
+When client extensions or external clients authenticate, requests are routed through Keycloak REST applications. The [nl-login](./modules/common/nl-login.mdx) module and [nl-govcon-account-utils](./modules/common/nl-govcon-account-utils.mdx) support these flows by supplying helper utilities and account management functions.
+
+### Provisioning and Account Management
+
+Provisioning workflows bridge administrative setup with automated tenant and user onboarding. The [nl-provisioning](./modules/common/nl-provisioning.mdx) module exposes resource endpoints including `ClientResource`, `CompanyProfileResource`, and `ManagedUserResource`. These endpoints work alongside `provisioning-rest-services` to handle account creation and profile synchronization.
+
+Client extensions like `account-creation` and `govcon-provisioning` interact with these provisioning endpoints to submit form data, verify DNS records, and configure company legal information.
+
+### Business Intelligence and Procurement Integration
+
+The procurement and business development domain integrates external solicitation feeds and AI settings through [nl-business-development](./modules/govcon360/nl-business-development.mdx). This module exposes REST resources such as `SamGovSolicitationResource`, `ProcurementNoticeResource`, and `AISettingResource`.
+
+Data processed by these modules can be exported or queried via [nl-govcon-export-rest-service](./modules/govcon360/nl-govcon-export-rest-service.mdx) and [nl-govcon-grid-rest-service](./modules/govcon360/nl-govcon-grid-rest-service.mdx), allowing administrative grids and client-side dashboards to display synchronized procurement notices and recompete intelligence.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant Client as Client Extension
+    participant SDK as packages/sdk
+    participant RestApp as REST Application
+    participant Core as Core Module / Keycloak
+    Client->>SDK: Invoke Object/Service fetch
+    SDK->>RestApp: HTTP request to /o/ or baseURI
+    RestApp->>Core: Validate token & process payload
+    Core-->>RestApp: Return entity response
+    RestApp-->>SDK: HTTP JSON response
+    SDK-->>Client: Resolve data promise
+```
+
+The sequence diagram above details the runtime communication flow between client extensions, the SDK, REST applications, and core modules. Client extensions initiate requests via `packages/sdk`, which dispatches HTTP calls to JAX-RS REST applications. The receiving application validates tokens and processes the request before returning the serialized response back through the call chain.
+
+## Configuration Touchpoints
+
+Integration behavior is controlled through specific runtime configuration names, descriptor files, and environment settings. Developers configuring local builds or deployment descriptors interact with the following touchpoints:
+
+- Base URIs defined by JAX-RS applications (such as `/govcon-client-rest`, `/nl-keycloak-client-rest`, and `/nl-provisioning`).
+- OAuth application headless server descriptors in client extensions for scheduled batch execution (e.g., `govcon-billing-cron` and `govcon-business-development-batch`).
+- Environment configuration files processed via `dotenv` in Node-based batch extensions.
+- Client extension descriptor files (`client-extension.yaml`) defining custom elements, global JS injections, and theme resources.
+
+:::note[Configuration Management]
+Environment-specific credentials, database connection strings, and API secrets are owned by the deployment platform and are not hardcoded within the source repository.
+:::
+
+## REST API Inventory
+25 JAX-RS applications were found, one per row, with the base path each is served under.
+| Module | Application | Base URI |
+| :--- | :--- | :--- |
+| `govcon-client-rest-impl` | `GovconClientRestApplication` | `/govcon-client-rest` |
+| `nl-account-relationship-impl` | `NlAccountRelationshipApplication` | `/nl-account-relationship` |
+| `nl-asset-display-page-resolver-impl` | `NlAssetDisplayPageResolverApplication` | `/nl-asset-display-page-resolver` |
+| `nl-aws-route53-rest-impl` | `NlAwsRoute53RestApplication` | `/nl-aws-route53-rest` |
+| `nl-contact-impl` | `NlContactApplication` | `/nl-contact` |
+| `nl-data-headless-impl` | `NlDataHeadlessApplication` | `/nl-data-headless` |
+| `nl-enrichment-debug` | `EnrichmentDebugApplication` | no base URI in the analysis |
+| `nl-govcon-export-rest-service-impl` | `NlGovconExportRestServiceApplication` | `/nl-govcon-export-rest-service` |
+| `nl-govcon-grid-rest-service-impl` | `NlGovconGridRestServiceApplication` | `/nl-govcon-grid-rest-service` |
+| `nl-govcon-notification-rest-impl` | `NlGovconNotificationRestApplication` | `/nl-govcon-notification-rest` |
+| `nl-keycloak-client-rest-impl` | `NlKeycloakClientRestApplication` | `/nl-keycloak-client-rest` |
+| `nl-keycloak-oidc-rest-impl` | `NlKeycloakOidcRestApplication` | `/nl-keycloak-oidc-rest` |
+| `nl-keycloak-realm-rest-impl` | `NlKeycloakRealmRestApplication` | `/nl-keycloak-realm-rest` |
+| `nl-keycloak-user-rest-impl` | `NlKeycloakUserRestApplication` | `/nl-keycloak-user-rest` |
+| `nl-kubernetes-ingress-rest-impl` | `NlKubernetesIngressRestApplication` | `/nl-kubernetes-ingress-rest` |
+| `nl-lead-finder-impl` | `NlLeadFinderApplication` | `/nl-lead-finder` |
+| `nl-lead-prospector-configuration-rest-impl` | `NlLeadProspectorConfigurationRestApplication` | `/nl-lead-prospector-configuration-rest` |
+| `nl-marketing-accelerator-impl` | `NlMarcomPageMetadataApplication` | `/nl-marketing-accelerator` |
+| `nl-procurement-notices-impl` | `NlProcurementNoticesApplication` | `/nl-procurement-notices` |
+| `nl-recompetes-impl` | `NlRecompetesApplication` | `/nl-recompetes` |
+| `nl-sam-gov-impl` | `NlSamGovApplication` | `/nl-sam-gov` |
+| `nl-sso-provisioning-rest-impl` | `NlSsoProvisioningRestApplication` | `/nl-sso-provisioning-rest` |
+| `nl-user-provisioning-rest-impl` | `NlUserProvisioningRestApplication` | `/nl-user-provisioning-rest` |
+| `nl-virtual-assistant-impl` | `NlAiChatRestApplication` | `/nl-virtual-assistant` |
+| `provisioning-rest-services-impl` | `ProvisioningRestServicesApplication` | `/provisioning-rest-services` |
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| External IDP configuration | Set per environment by the deployment platform, not in the code | [nl-keycloak](./modules/common/nl-keycloak.mdx) |
+| OAuth client secrets and tokens | Set per environment by the deployment platform, not in the code | Deployment configuration |
+| Network ingress and routing rules | Enforced by the platform rather than by this unit | [Infrastructure Overview](./infrastructure-overview.mdx) |
+| Database schema migration execution | Handled by a different module (name and link it) | [Data Architecture](./data-architecture.mdx) |

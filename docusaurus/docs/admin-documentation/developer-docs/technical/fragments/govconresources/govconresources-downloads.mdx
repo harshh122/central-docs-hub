@@ -1,0 +1,121 @@
+---
+id: "govconresources-downloads"
+title: "GovConResources-ModalForm"
+sidebar_position: 4
+description: "This page explains the structure and runtime behavior of the GovConResources-ModalForm fragment component used for gated content downloads."
+---
+
+## What This Unit Does
+
+The `GovConResources-ModalForm` component is a frontend fragment belonging to the `govconresources` collection, specifically located under `fragments/govconresources/govconresources-downloads`. It provides an interactive user experience for gating downloadable resources behind a modal form. When a visitor attempts to access gated material, the unit applies a visual overlay, traps keyboard focus inside the modal dialog for accessibility, manages form input states, and unlocks the content once the interaction is successfully completed.
+
+This unit exists to enhance content-gating workflows on the host platform without requiring heavy backend page reloads. It sits in the frontend presentation layer alongside sibling components such as [CalculateReadTime](./calculatereadtime.mdx), [GovConResources-BlogsTOC](./govconresources-blogstoc.mdx), [resourceShare](./resourceshare.mdx), and [SearchboxClear](./searchboxclear.mdx). Editors and content managers include it within pages that serve downloadable assets, where it intercepts standard access and coordinates with browser session storage to remember unlocked states.
+
+At a glance, the component works through six key JavaScript functions defined in `index.js`. It manages view states through `applyGatedView` and `unlockContent`, enforces keyboard and screen-reader accessibility via `trapFocus` and `getFocusableElements`, and handles form lifecycle operations through `resetModalForm` and `openModal`. It relies on standard DOM manipulation, CSS class toggling, and `sessionStorage`.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph Fragment["GovConResources-ModalForm Unit"]
+        UI["index.html & index.css"] --> JS["index.js"]
+        JS --> Gated["applyGatedView()"]
+        JS --> Unlock["unlockContent()"]
+        JS --> Focus["trapFocus() & getFocusableElements()"]
+        JS --> Form["resetModalForm() & openModal()"]
+    end
+```
+
+1. `UI` represents the static markup and styling defined in `index.html` and `index.css`, which are initialized alongside the script logic in `index.js`.
+2. `Gated` (`applyGatedView`) injects the visual overlay and call-to-action button over restricted content sections.
+3. `Unlock` (`unlockContent`) records the unlocked status in session storage, removes the overlay, and initiates downloads or reveals content.
+4. `Focus` (`trapFocus` and `getFocusableElements`) queries modal markup to keep keyboard navigation trapped within open dialogs.
+5. `Form` (`resetModalForm` and `openModal`) clears validation feedback and form inputs, preparing the dialog when requested via `requestAnimationFrame`.
+
+## How It Is Built
+
+The implementation relies on modular vanilla JavaScript functions working directly against DOM elements and browser storage APIs. The folder structure contains five core files: `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. 
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    subgraph Functions["Core Script Functions"]
+        AGV[applyGatedView] -->|manipulates DOM| DOM1["Full Content & Overlay"]
+        UC[unlockContent] -->|updates| Stor[sessionStorage]
+        TF[trapFocus] -->|listens| Evt["Keydown & Focusin Events"]
+        GFE[getFocusableElements] -->|queries| Sel[Focusable Selectors]
+        RMF[resetModalForm] -->|clears| Frm["Form Fields & Feedback"]
+        OM[openModal] -->|schedules| RAF[requestAnimationFrame]
+    end
+```
+
+### Core Script Functions
+
+- `applyGatedView`: Gated view application is inferred from the name; it adds a `gated` CSS class to the container element, creates an absolute overlay `div`, assigns positioning styles, appends a call-to-action button, and locates table-of-content lists using `fullContent.querySelector`.
+- `unlockContent`: This function updates `sessionStorage` with a persistence key, removes the `gated` class and overlay element from the DOM, and programmatically triggers anchor clicks to simulate resource delivery or full content access.
+- `trapFocus`: Accepts a `modal` parameter and attaches event listeners for keydown and focusin events to prevent keyboard focus from escaping the active dialog.
+- `getFocusableElements`: Queries the modal container using focusable selectors, converting NodeLists into arrays filtered for interactive elements.
+- `resetModalForm`: Locates the form within the modal, executes `form.reset()`, iterates over input, textarea, and select elements, and clears `.invalid-feedback` and `.valid-feedback` message nodes.
+- `openModal`: Schedules modal entry animations or layout adjustments asynchronously using `requestAnimationFrame`.
+
+## When It Runs
+
+The component executes upon page load or in response to user interaction within the host fragment container. The initialization lifecycle progresses from mounting the gated view to capturing focus and handling form submissions or unlocks.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant Browser as Browser Host
+    participant Script as index.js
+    participant DOM as DOM & SessionStorage
+    
+    Browser->>Script: Load fragment and execute index.js
+    Script->>DOM: applyGatedView() adds overlay and gated class
+    Browser->>Script: User interacts or triggers modal open
+    Script->>DOM: openModal() runs via requestAnimationFrame
+    Script->>DOM: trapFocus() and getFocusableElements() bind listeners
+    Script->>DOM: unlockContent() sets sessionStorage and removes overlay
+```
+
+1. The browser host loads the fragment script, initializing the DOM structure and registering utility functions.
+2. The script applies the gated view, injecting overlay elements and marking restricted content sections.
+3. When a user triggers the modal interaction, `openModal` schedules the display update via `requestAnimationFrame`.
+4. Focus management functions bind event listeners to ensure accessibility constraints are met.
+5. Upon successful form submission, `unlockContent` persists the unlocked state in session storage and removes the gate overlay.
+
+## Dependencies and Data
+
+The component operates as a standalone frontend fragment interacting with the browser Document Object Model and session APIs. It shares a collection directory with several related UI fragments.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| Browser Session API | Persists content unlock state across interactions | `sessionStorage.setItem` | Browser runtime |
+| DOM API | Manages modal visibility, focus trapping, and form resets | `querySelector`, `createElement`, `addEventListener` | Browser runtime |
+| Sibling Fragments | Part of the same functional UI collection | Relative reference | [CalculateReadTime](./calculatereadtime.mdx), [GovConResources-BlogsTOC](./govconresources-blogstoc.mdx), [resourceShare](./resourceshare.mdx), [SearchboxClear](./searchboxclear.mdx) |
+
+## Build and Deployment
+
+The unit is packaged as a frontend fragment directory containing metadata configuration (`fragment.json`, `configuration.json`), styling (`index.css`), template markup (`index.html`), and execution logic (`index.js`). It is bundled and deployed by the host platform's fragment management system. 
+
+:::note[Configuration and Environment]
+Runtime configurations, styling variables, and build pipeline specifics are managed externally by the host platform deployment tooling rather than hardcoded within the fragment source files.
+:::
+
+## How this page connects
+
+This section shows where this fragment sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+### Related pages
+
+Other pages in the same group: [CalculateReadTime](./calculatereadtime.mdx), [GovConResources-BlogsTOC](./govconresources-blogstoc.mdx), [resourceShare](./resourceshare.mdx), [SearchboxClear](./searchboxclear.mdx).
+
+Back to the [Fragments directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Backend form submission endpoints | Handled by external form processors or headless REST services configured in the platform | [Fragments directory](../index.mdx) |
+| Global CSS design tokens and variables | Defined globally by host theme stylesheets rather than the fragment source | `index.css` |

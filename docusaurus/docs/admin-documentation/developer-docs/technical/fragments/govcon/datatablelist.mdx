@@ -1,0 +1,156 @@
+---
+id: "datatablelist"
+title: "DatatableList"
+sidebar_position: 5
+description: "The DatatableList fragment renders configurable tabular views with saved filters, date range normalization, and sharing features."
+---
+
+## What This Unit Does
+
+The `DatatableList` frontend unit provides users with a comprehensive interface for viewing, filtering, saving, and sharing tabular datasets within the govcon collection. From the user's point of view, it powers interactive data grids where users can apply complex criteria, manage named filter sets, and share views with other workspace members. It serves as a primary visualization and data exploration surface across multiple business domains in the platform.
+
+The unit exists to bridge user interactions in the browser with backend data services, sitting directly in the frontend presentation layer. It relies on page elements and event handlers to orchestrate local filter states while delegating persistence, search operations, and sharing management to headless backend modules.
+
+At a glance, the unit works through a combination of DOM manipulation functions, date normalization utilities, filter validation routines, and asynchronous API calls. Key operations include loading grid definitions, validating filter names against existing sets, and managing user selection lists for filter sharing.
+
+This unit deliberately does not handle raw database transactions, authentication token issuance, or server-side routing; those responsibilities remain with the host platform and backend headless services.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  User["User / Browser"] -->|Interacts with| DOM["DOM Elements & jQuery"]
+  DOM -->|Triggers| UI["UI Logic & Validation"]
+  UI -->|Normalizes Dates| Dates["Date Normalization"]
+  UI -->|Fetches Data| API["Fetch Client API Calls"]
+  API -->|Requests| Headless["nl-data-headless"]
+  API -->|Searches| BD["nl-business-development"]
+```
+
+1. **User / Browser**: The end user interacts with the grid interface, typing filter names, picking date ranges, or selecting users to share filters with.
+2. **DOM Elements & jQuery**: DOM hooks capture user input, toggle visibility states, and update button classes based on validation results.
+3. **UI Logic & Validation**: Functions such as `validateFilterName`, `isDuplicateFilterName`, and `updateSaveModeVisibility` ensure user inputs are sanitized and valid.
+4. **Date Normalization**: Functions like `normalizeDateRange` and `normalize` format date inputs into standard calendar boundaries.
+5. **Fetch Client API Calls**: Network requests are dispatched using the browser `fetch` API to retrieve configurations, save filters, or search account relationships.
+6. **Backend Integration**: Endpoints are served by modules such as [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) and [nl-business-development](../../modules/govcon360/nl-business-development.mdx).
+
+## How It Is Built
+
+The implementation resides in `fragments/govcon/DatatableList/index.js` and is structured around user interface state management and API communication. It uses jQuery for DOM queries and manipulation alongside native JavaScript routines for date parsing and array filtering.
+
+### Core Functions and Helpers
+
+- `setSaveFilterPageName`: Updates and toggles page name elements using jQuery based on the provided grid key and page name.
+- `updateSaveModeVisibility`: Manages radio button states for saving new filters versus updating existing ones, syncing input values and error text.
+- `normalizeDateRange`: Accepts `from` and `to` date strings and returns normalized boundary objects using the `normalize` helper.
+- `normalize`: Evaluates date formats (YYYY-MM-DD, YYYY-MM, or YYYY) and calculates start and end dates or month-end days.
+- `removeUserFromSiteUsersList`: Removes selected users from the working list, updates site user selections, and refreshes share button states.
+- `updateSaveFilterButtonState`: Disables or enables the save filter button based on pending user share selections.
+- `validateFilterName`: Sanitizes filter name inputs by stripping special characters and checking for required input errors.
+- `isDuplicateFilterName`: Trims and normalizes filter names to check against existing filter collections.
+- `renderSelectedUsers`: Maps selected users in the sharing state to HTML containers.
+- `removeUser`: Removes a user from the selected sharing list and re-initializes dropdown options and views.
+
+## When It Runs
+
+The fragment initializes when loaded into a host page containing the corresponding grid markup. User actions such as typing in filter inputs, clicking save, or selecting users to share with trigger specific functions synchronously in the browser.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+  participant User as User
+  participant DOM as DOM / jQuery
+  participant UI as UI Functions
+  participant API as Fetch API
+  participant BE as Headless Module
+
+  User->>DOM: Interacts with grid or filter input
+  DOM->>UI: Triggers validation or state change
+  UI->>UI: Sanitizes input and normalizes dates
+  UI->>API: Dispatches fetch request (GET / POST)
+  API->>BE: Calls headless endpoint
+  BE-->>API: Returns JSON response
+  API-->>UI: Updates UI elements & state
+```
+
+1. **User Action**: The user initiates a filter modification, save action, or share request in the browser.
+2. **DOM / jQuery**: Event listeners catch the interaction and read element values via jQuery selectors.
+3. **UI Functions**: Validation routines (`validateFilterName`, `isDuplicateFilterName`) and normalizers (`normalizeDateRange`) process the data.
+4. **Fetch API**: Asynchronous `fetch` calls are constructed with appropriate headers and payload bodies (such as JSON-serialized share entries or search parameters).
+5. **Headless Module**: The backend processes the request and returns the resulting dataset or confirmation.
+6. **UI Update**: The fragment updates container inner HTML and toggles button states based on the response.
+
+## Dependencies and Data
+
+The fragment interacts with multiple backend endpoints and shares context with sibling fragments in the govcon collection. It relies on headless services to supply filter definitions, user lists, and account relationship searches.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| `nl-data-headless` | Loads filter types and definitions | GET `apiInstanceUrl+"/o/nl-data-headless/v1.0/filters?filterTypes=all&pageSize=500"` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+| `nl-data-headless` | Loads saved filters | GET `${apiInstanceUrl}/o/nl-data-headless/v1.0/filters` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+| `endpoint built at runtime` | Loads grid configuration data | GET `GRID_DEFINITION_ENDPOINT` | (dynamic) |
+| `endpoint built at runtime` | Loads external options | GET `url` | (dynamic) |
+| `nl-business-development` | Searches account relationships for IDs | POST `/o/nl-account-relationship/v1.0/account-relationships/search` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| `endpoint built at runtime` | Exports data payloads | POST `url` | (dynamic) |
+| `endpoint built at runtime` | Creates or updates filter records | `isUpdate ? "PUT" : "POST"` on `apiUrl` | (dynamic) |
+| `nl-data-headless` | Shares filter configurations | POST `/o/nl-data-headless/v1.0/filters/share` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+| `nl-data-headless` | Deletes filter share entries | POST `apiInstanceUrl + "/o/nl-data-headless/v1.0/filters/share/delete"` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+| `nl-data-headless` | Syncs updated filter shares | POST `apiInstanceUrl + "/o/nl-data-headless/v1.0/filters/share"` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+| `nl-data-headless` | Retrieves site users for sharing | GET `apiInstanceUrl+"/o/nl-data-headless/v1.0/filters/share/users"` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+| `nl-data-headless` | Shares filters with users | POST `apiInstanceUrl+"/o/nl-data-headless/v1.0/filters/share"` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+
+The unit is related to several sibling frontend units within the govcon collection, including [awards-details](./awards-details.mdx), [contract-vehicle-details](./contract-vehicle-details.mdx), [datatable](./datatable.mdx), and [vendor-details](./vendor-details.mdx). It also shares lineage with [DatatableList (govcon-market-intelligence)](../govcon-market-intelligence/datatablelist.mdx).
+
+## Build and Deployment
+
+The `DatatableList` unit is packaged as part of the frontend fragment directory (`fragments/govcon/DatatableList`). It is built and deployed through the platform's standard fragment delivery pipeline, utilizing descriptor files and static resource bundling managed by the host environment.
+
+## How this page connects
+
+This section shows where this fragment sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["DatatableList"]:::subject
+    E1["nl-data-headless"]:::soft
+    S -->|"7 calls"| E1
+    E2["nl-business-development"]:::soft
+    S -->|"1 call"| E2
+    E3["URLs built at runtime"]:::ext
+    S -->|"4 calls"| E3
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Backend calls and who serves them
+
+| Method | Endpoint | Served by |
+| :--- | :--- | :--- |
+| `GET` | `apiInstanceUrl+"/o/nl-data-headless/v1.0/filters?filterTypes=all&pageSize=500"` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+| `GET` | `${apiInstanceUrl}/o/nl-data-headless/v1.0/filters` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+| `POST` | `/o/nl-account-relationship/v1.0/account-relationships/search` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| `POST` | `/o/nl-data-headless/v1.0/filters/share` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+| `POST` | `apiInstanceUrl + "/o/nl-data-headless/v1.0/filters/share/delete"` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+| `POST` | `apiInstanceUrl + "/o/nl-data-headless/v1.0/filters/share"` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+| `GET` | `apiInstanceUrl+"/o/nl-data-headless/v1.0/filters/share/users"` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+| `POST` | `apiInstanceUrl+"/o/nl-data-headless/v1.0/filters/share"` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+| — | 4 further calls whose URL is assembled at runtime | Decided at runtime by configuration or code, so it cannot be read from the source |
+
+### Related pages
+
+A fragment with the same name also exists in: [DatatableList (govcon-market-intelligence)](../govcon-market-intelligence/datatablelist.mdx). Their contents may differ, so check each one before assuming they are the same.
+
+Other pages in the same group: [awards-details](./awards-details.mdx), [contract-vehicle-details](./contract-vehicle-details.mdx), [datatable](./datatable.mdx), [vendor-details](./vendor-details.mdx).
+
+Back to the [Fragments directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Authentication tokens and session headers | Injected at runtime by the host platform | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+| Grid definition schema structure | Defined remotely by backend configuration endpoints | [Fragments directory](../index.mdx) |

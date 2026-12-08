@@ -1,0 +1,110 @@
+---
+id: "nl-james-service"
+title: "nl-james-service"
+sidebar_position: 7
+description: "The nl-james-service module manages user provisioning interactions with the mail server infrastructure using configured administrative credentials."
+---
+
+## What This Module Does
+
+The `nl-james-service` module provides mail server user provisioning capabilities within the common domain of the platform. It acts as an integration bridge that allows other system components to register and manage user accounts on a mail transfer and storage service. By centralizing mail user creation, the module ensures that account provisioning workflows remain consistent across business logic components without duplicating connection logic.
+
+This module exists in the backend services layer to support user onboarding workflows and account setup procedures. It is used directly by [nl-business-development](../govcon360/nl-business-development.mdx) when business processes require mail server account synchronization. Other sibling modules in the common domain, such as [nl-provisioning](./nl-provisioning.mdx), handle related provisioning tasks.
+
+At a glance, the module operates through two primary types: `JamesUserService`, which handles component lifecycle events and account creation calls, and `ProvisioningJamesConfiguration`, which exposes configuration parameters for administrative access and server endpoints. It does not handle user authentication tokens, web interfaces, or direct database persistence; those concerns are delegated to identity providers and data modules.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    JUS["JamesUserService"] --> PJC["ProvisioningJamesConfiguration"]
+    RT1["Startup or Lifecycle"] --> JUS
+    RT2["Incoming Request"] --> PJC
+```
+
+The flowchart above illustrates the internal structure of the module and its triggers. `JamesUserService` depends internally on `ProvisioningJamesConfiguration` to retrieve server connection properties. `JamesUserService` is triggered by component startup or lifecycle changes, while `ProvisioningJamesConfiguration` responds to incoming configuration requests.
+
+## How It Works
+
+The module is structured around service logic and typed configuration definitions. The runtime behavior combines component activation with configuration-driven endpoint resolution.
+
+### JamesUserService
+
+The `JamesUserService` class is annotated with `Component` and manages the primary business logic for mail user provisioning. It implements an `activate` method that accepts a `Map<String, Object>` of properties and is annotated with `Activate` and `Modified` to handle component lifecycle and configuration updates. It also exposes the `addJamesUser` method, which takes a `String emailAddress` parameter and returns a `JSONObject` representing the result of the user creation operation. This service injects `ProvisioningJamesConfiguration` internally to obtain connection parameters.
+
+### ProvisioningJamesConfiguration
+
+The `ProvisioningJamesConfiguration` interface defines the configuration schema for connecting to the mail server. It is annotated with `ExtendedObjectClassDefinition` and `Meta.OCD`. Its methods are annotated with `Meta.AD` and include `getAdminUserName` (returning `String`), `getAdminUserPassword` (returning `String`), `getJamesUrl` (returning `URL`), `getNewUserPassword` (returning `String`), and `getUsersPath` (returning `String`). These methods provide the administrative credentials, target base URL, default user password, and API path required by `JamesUserService`.
+
+## When It Runs
+
+The module executes during component lifecycle events and when invoked by dependent services to provision mail accounts. The `JamesUserService` activates upon system startup or when its configuration is modified. 
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant BD as nl-business-development
+    participant JUS as JamesUserService
+    participant PJC as ProvisioningJamesConfiguration
+    BD->>JUS: addJamesUser(emailAddress)
+    JUS->>PJC: getJamesUrl() and credentials
+    PJC-->>JUS: configuration values
+    JUS-->>BD: JSONObject result
+```
+
+The sequence diagram above demonstrates an incoming request flow. The dependent module [nl-business-development](../govcon360/nl-business-development.mdx) calls `addJamesUser` on `JamesUserService`. The service queries `ProvisioningJamesConfiguration` for the mail server URL and administrative credentials, and subsequently returns a `JSONObject` containing the operation result.
+
+## Dependencies and Consumers
+
+The module relies on its internal configuration interface and serves dependent modules that require mail user provisioning. It is consumed by [nl-business-development](../govcon360/nl-business-development.mdx), which uses the packages defined in this module to register users.
+
+| From | To | What flows | Why |
+| :--- | :--- | :--- | :--- |
+| [nl-business-development](../govcon360/nl-business-development.mdx) | `nl-james-service` | User creation requests | To provision mail accounts during business development workflows |
+| `JamesUserService` | `ProvisioningJamesConfiguration` | Configuration parameters | To retrieve server URLs and admin credentials |
+
+The module coexists with several sibling common modules, including [nl-analytics](./nl-analytics.mdx), [nl-batch-deployment-manager](./nl-batch-deployment-manager.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx), [nl-overrides](./nl-overrides.mdx), and [nl-provisioning](./nl-provisioning.mdx). Removing `nl-james-service` would break user provisioning flows in [nl-business-development](../govcon360/nl-business-development.mdx).
+
+## Interfaces and Configuration
+
+The module exposes its capabilities through the `JamesUserService` Java API rather than direct REST endpoints. Configuration properties such as administrator usernames, passwords, server URLs, and user paths are defined via OSGi meta-annotations on `ProvisioningJamesConfiguration`. 
+
+## Things to Know Before Changing It
+
+Changes to `JamesUserService` or `ProvisioningJamesConfiguration` will directly affect [nl-business-development](../govcon360/nl-business-development.mdx), which relies on these packages. When modifying configuration definitions, ensure that existing property keys remain compatible with deployment configurations.
+
+## How this page connects
+
+This section shows where this module sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["nl-james-service"]:::subject
+    N1["nl-business-development"]:::soft
+    N1 -->|uses| S
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Relationships
+
+| Direction | Page | Why |
+| :--- | :--- | :--- |
+| Relied on by | [nl-business-development](../govcon360/nl-business-development.mdx) | uses packages this module defines |
+
+### Related pages
+
+Other pages in the same group: [nl-analytics](./nl-analytics.mdx), [nl-batch-deployment-manager](./nl-batch-deployment-manager.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx), [nl-overrides](./nl-overrides.mdx), [nl-provisioning](./nl-provisioning.mdx).
+
+Back to the [Modules directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Mail server runtime environment and network connectivity | set per environment by the deployment platform, not in the code | Deployment configuration |
+| Actual mail server credential secrets | set per environment by the deployment platform, not in the code | Platform secret store |

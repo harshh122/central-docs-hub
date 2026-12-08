@@ -1,0 +1,158 @@
+---
+id: "datatable"
+title: "Datatable"
+sidebar_position: 26
+description: "This page explains the structure, client-side functions, external data fetching, and build files of the Datatable fragment."
+---
+
+## What This Unit Does
+
+The `Datatable` fragment is a frontend component belonging to the `govcon-market-intelligence` collection. It provides rich tabular data presentation, mapping capabilities via spatial data libraries, date formatting, and interactive navigation elements for market intelligence users. End users see structured data grids, customized layout controls, and geographical map representations within the host application.
+
+This unit exists to deliver client-side rendering, spatial mapping features, and advanced table scrolling behaviors within the user interface. It sits in the frontend presentation layer, working alongside sibling interface fragments and consuming external mapping geometries.
+
+At a glance, the component works by loading client-side script routines (`index.js`), styling layouts via stylesheet assets (`index.css`), configuring component metadata (`fragment.json` and `configuration.json`), and rendering markup from HTML templates (`index.html`). It handles asynchronous library loading for map integrations and retrieves external GeoJSON data to plot regional states.
+
+This unit deliberately does not execute server-side database queries or manage persistent business entities directly; it relies on external services and client-side state manipulation for its dynamic features.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  subgraph Frontend_Unit_Datatable_["Frontend Unit['Datatable Fragment']"]
+    HTML["index.html"]
+    CSS["index.css"]
+    JS["index.js"]
+    Config["configuration.json & fragment.json"]
+  end
+  ExtService["External Mapping Service"]
+  
+  JS -->|fetches GeoJSON| ExtService
+  HTML -->|styled by| CSS
+  Config -->|configures| JS
+```
+
+1. `index.html` provides the foundational markup structure for the datatable component.
+2. `index.css` applies the layout rules and responsive styling to the tables and interactive elements.
+3. `configuration.json` and `fragment.json` supply runtime metadata and component configuration properties.
+4. `index.js` executes client-side logic, including library loaders, table synchronization, and external data fetching.
+
+## How It Is Built
+
+The implementation of `fragments/govcon-market-intelligence/datatable/index.js` includes helper utilities for asynchronous library loading, row navigation template resolution, datetime formatting, and synchronized top-scrolling containers.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+  subgraph ScriptModules["index.js Functions"]
+    LoadLeaflet["loadLeafletLibrary"]
+    OpenEntities["openAssociatedEntities"]
+    FormatDate["formatDateTimeUS"]
+    InitScroll["initializeTopScrollbar"]
+    ResolveNav["resolveNavigationTemplate"]
+  end
+  
+  LoadLeaflet -->|resolves window.L| LeafletState["Leaflet Runtime State"]
+  OpenEntities -->|triggers tab click| SubsTable["populateSubsidiariesTable"]
+  InitScroll -->|manipulates DOM| ScrollDOM["container.querySelector"]
+  ResolveNav -->|replaces tokens| TemplateStr["Template String"]
+```
+
+### Core Functions
+
+- `loadLeafletLibrary` manages asynchronous loading of mapping dependencies by returning a promise resolving to `window.L` or `window.leafletLoadingPromise`, supported by `onload` and `onerror` handlers.
+- `openAssociatedEntities` extracts vendor identifiers using `el.getAttribute("data-uei")`, logs errors if missing, invokes `populateSubsidiariesTable`, and triggers a click event on the associated entities tab.
+- `formatDateTimeUS` processes date values using `Intl.DateTimeFormat` with options for short months, 2-digit days, numeric years, and optional hours and minutes.
+- `initializeTopScrollbar` synchronizes horizontal table scrolling by creating or selecting `.top-scroll` elements and aligning them with `.dt-scroll-body` containers.
+- `resolveNavigationTemplate` processes template strings, replacing token patterns with corresponding row data values.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+  participant HostPage as Host Page
+  participant DatatableJS as index.js
+  participant ExtAPI as External GeoJSON API
+  
+  HostPage->>DatatableJS: Mount fragment & execute script
+  DatatableJS->>DatatableJS: initializeTopScrollbar() & bind events
+  DatatableJS->>ExtAPI: GET us-states.json
+  ExtAPI-->>DatatableJS: Return GeoJSON geometry
+  DatatableJS->>DatatableJS: Render map state and data grids
+```
+
+1. The host page mounts the fragment and initializes the script execution context.
+2. `index.js` sets up table scrolling mechanisms via `initializeTopScrollbar` and binds interactive event handlers.
+3. The component issues an asynchronous `GET` request to retrieve geographical boundary data from the external mapping API.
+4. Upon receiving the payload, the component renders geographic states and populates the data grid.
+
+## Dependencies and Data
+
+The component interacts with external web services for spatial rendering. It references sibling fragments within the repository to facilitate user navigation and workflow transitions.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| us-states.json | Fetches geographical polygon data for rendering state boundaries on maps | GET `https://raw.githubusercontent.com/PublicaMundi/MappingAPI/master/data/geojson/us-states.json` | external service |
+
+The unit references several sibling components for navigation and workflow integration:
+- [AboutUs PageForm](./aboutus-pageform.mdx)
+- [Accounts](./accounts.mdx)
+- [Add As Account Relationship](./add-as-account-relationship.mdx)
+- [Add As Lead](./add-as-lead.mdx)
+- [Add Solicitation](./add-solicitation.mdx)
+- [AddUpdateGridColumn](./addupdategridcolumn.mdx)
+- [Agency Details](./agency-details.mdx)
+- [Agency Vendors](./agency-vendors.mdx)
+- [Agency](./awards.mdx)
+- [Awards-details](./awards-details.mdx)
+- [datatable (govcon)](../govcon/datatable.mdx)
+
+## Build and Deployment
+
+The unit is structured as a frontend fragment package located under `fragments/govcon-market-intelligence/datatable`. It consists of five primary files:
+- `configuration.json`
+- `fragment.json`
+- `index.css`
+- `index.html`
+- `index.js`
+
+These files are packaged and deployed through the platform fragment build pipeline.
+
+## How this page connects
+
+This section shows where this fragment sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["Datatable"]:::subject
+    E1["external service"]:::ext
+    S -->|"1 call"| E1
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Backend calls and who serves them
+
+| Method | Endpoint | Served by |
+| :--- | :--- | :--- |
+| `GET` | `https://raw.githubusercontent.com/PublicaMundi/MappingAPI/master/data/geojson/us-states.json` | External service (host configured at runtime) |
+
+### Related pages
+
+A fragment with the same name also exists in: [datatable (govcon)](../govcon/datatable.mdx). Their contents may differ, so check each one before assuming they are the same.
+
+Other pages in the same group: [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), [Awards-details](./awards-details.mdx).
+
+Back to the [Fragments directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Host application routing and container lifecycle | Managed by the outer hosting platform rather than fragment code | [Fragments directory](../index.mdx) |
+| Leaflet library script injection source | Loaded externally at runtime via global window objects | `fragments/govcon-market-intelligence/datatable/index.js` |

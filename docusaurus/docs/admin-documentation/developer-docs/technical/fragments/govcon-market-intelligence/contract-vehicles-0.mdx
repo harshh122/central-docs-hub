@@ -1,0 +1,136 @@
+---
+id: "contract-vehicles-0"
+title: "Contract-vehicles"
+sidebar_position: 23
+description: "This page explains the Contract Vehicles fragment unit, its UI components, functions, and backend API interactions."
+---
+
+The Contract Vehicles frontend unit provides users with an interactive interface for exploring market intelligence data related to contract vehicles within the GovCon market. It renders data grids, handles filter states, supports navigation to associated entities, and manages recompete lists directly from the browser.
+
+The unit exists as part of the `govcon-market-intelligence` collection of UI components, allowing users to drill down into contract vehicle specifics, query recommended filters, and retrieve hierarchical agency details. It interacts directly with backend services and external APIs to populate tables and process user actions.
+
+At a glance, the unit initializes through `initializeContractVehiclesSection`, parses URL parameters to extract vehicle keys, binds DOM event listeners for filtering and recompete additions, and invokes asynchronous API requests with success and error handlers using toast notifications.
+
+This unit relies on backend services for filtering and hierarchy data and does not manage its own persistent database storage or authentication token generation, leaving those responsibilities to the host platform and backend modules.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph UI["Contract Vehicles Fragment"]
+        A["index.js"] -->|initializes| B["initializeContractVehiclesSection"]
+        B -->|encodes segments| C["encodePathSegment"]
+        B -->|opens tabs| D["openAssociatedEntities"]
+    end
+    subgraph Backend["Backend & External APIs"]
+        B -->|POST fetchRecommendedFilters| E["nl-govcon-grid-rest-service"]
+        B -->|POST agency hierarchy| F["external service"]
+    end
+    UI -->|API Calls| Backend
+```
+
+1. The fragment script loads and runs `initializeContractVehiclesSection`, which reads the current URL parameters and normalizes the contract vehicle identifier.
+2. User interactions trigger DOM events, such as clicking recompete buttons or changing agency filters.
+3. The component issues asynchronous requests to fetch recommended filters via [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) and agency hierarchy data from external endpoints.
+4. Response handlers update the interface, manage loader states, and display success or error feedback using UI toast notifications.
+
+## How It Is Built
+
+The Contract Vehicles unit is structured around a central JavaScript controller in `fragments/govcon-market-intelligence/contract-vehicles-0/index.js`, alongside layout and configuration files stored in the same directory. The folder contains `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph Component["Contract Vehicles Component"]
+        FS["index.js"] -->|parses URL & DOM| IV["initializeContractVehiclesSection"]
+        IV -->|formats parameters| ES["encodePathSegment"]
+        IV -->|navigates views| OE["openAssociatedEntities"]
+        IV -->|handles responses| SC["success / error / complete"]
+    end
+```
+
+### Core Functions
+
+- **`encodePathSegment`**: Takes a string value and applies URL encoding while replacing parentheses with their respective percentage-encoded equivalents to ensure safe path routing.
+- **`openAssociatedEntities`**: Populates the subsidiaries table for a given element and programmatically triggers a click on the associated entities tab element.
+- **`initializeContractVehiclesSection`**: Parses the current URL to extract and sanitize the vehicle identifier, populates filter inputs, and binds event listeners for agency hierarchy changes and recompete additions.
+- **`success`, `error`, and `complete`**: Handle API response outcomes by displaying toast notifications (`toastr.success` or `toastr.error`), reloading the window when necessary, and toggling loader overlays and skeleton screens.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant Browser as Browser UI
+    participant Script as Contract Vehicles Script
+    participant GridSvc as nl-govcon-grid-rest-service
+    participant ExtSvc as External Agency API
+
+    Browser->>Script: Page loads / Fragment initializes
+    Script->>Script: initializeContractVehiclesSection parses URL and sets filters
+    Script->>GridSvc: POST fetchRecommendedFilters
+    GridSvc-->>Script: Returns filter configuration
+    Script->>ExtSvc: POST agency hierarchy
+    ExtSvc-->>Script: Returns agency hierarchy data
+    Script->>Browser: Renders grid columns and hides loader
+```
+
+1. When the host page loads, `initializeContractVehiclesSection` executes to inspect the URL and set up initial filter values.
+2. The script dispatches a `POST` request to fetch recommended filters from [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx).
+3. Simultaneously or sequentially, it queries the external agency hierarchy endpoint to populate organizational filters.
+4. Upon completion, loader areas are hidden and the grid columns are loaded based on the server response.
+
+## Dependencies and Data
+
+The fragment communicates with backend modules and external services to retrieve filter criteria and agency hierarchies.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| `nl-govcon-grid-rest-service` | Fetches recommended filters for the ContractVehicle grid | `POST ${window.location.origin}/o/nl-govcon-grid-rest-service/v1.0/fetchRecommendedFilters?p_auth=${Liferay.authToken}` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| External Service | Retrieves paginated agency hierarchy data | `POST ${apiBaseUrl}/api/agency/v1/hierarchy?page=0&limit=10&org_key=${baseOrgKey}` | not matched to a documented module |
+
+The unit also interacts with sibling UI fragments within the [Fragments directory](../index.mdx), such as [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), and [Awards-details](./awards-details.mdx).
+
+## Build and Deployment
+
+The fragment is packaged as a standard Liferay component fragment within the `govcon-market-intelligence` collection. It relies on its `fragment.json` and `configuration.json` descriptors for metadata registration and uses jQuery and Toastr libraries available in the host portal runtime for DOM manipulation and notifications.
+
+## How this page connects
+
+This section shows where this fragment sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["Contract-vehicles"]:::subject
+    E1["nl-govcon-grid-rest-service"]:::soft
+    S -->|"1 call"| E1
+    E2["external service"]:::ext
+    S -->|"1 call"| E2
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Backend calls and who serves them
+
+| Method | Endpoint | Served by |
+| :--- | :--- | :--- |
+| `POST` | `${window.location.origin}/o/nl-govcon-grid-rest-service/v1.0/fetchRecommendedFilters?p_auth=${Liferay.authTok…` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| `POST` | `${apiBaseUrl}/api/agency/v1/hierarchy?page=0&limit=10&org_key=${baseOrgKey}` | External service (host configured at runtime) |
+
+### Related pages
+
+Other pages in the same group: [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), [Awards-details](./awards-details.mdx).
+
+Back to the [Fragments directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Portal Authentication Tokens | Set per environment by the deployment platform, not in the code | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| External Agency API Credentials | Held in data files or the database rather than in code | Deployment configuration |
+| CSS Layout Styling | Handled by stylesheet rules rather than core script logic | `fragments/govcon-market-intelligence/contract-vehicles-0/index.css` |

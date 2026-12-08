@@ -1,0 +1,98 @@
+---
+id: "cards"
+title: "Cards"
+sidebar_position: 15
+description: "This page explains the Cards fragment within the govcon-market-intelligence collection, detailing its template rendering and formatting functions."
+---
+
+## What This Unit Does
+
+The Cards unit is a frontend component belonging to the `govcon-market-intelligence` collection, residing at `fragments/govcon-market-intelligence/cards`. From a user's point of view, it renders structured cards presenting market intelligence records such as solicitations, agency details, and award amounts within the user interface. It provides visual representations of complex government contracting data, allowing users to inspect deadlines, place of performance locations, and agency metadata at a glance.
+
+This unit exists to standardize how solicitation and award cards are displayed across pages within the market intelligence domain. It sits directly in the presentation layer of the frontend application, formatting raw data objects into interactive HTML templates that incorporate action triggers, modal openers, and skeleton loading states. It is utilized by host pages and neighboring UI components when rendering lists or grids of records.
+
+At a glance, the unit works through a central template function (`SAMGovCardTemplate`) that accepts data records and metadata, invokes formatting utilities for dates and award amounts, and builds interactive agency icons. It also supplies a skeleton loader generator (`getCardSkeleton`) to maintain a responsive interface while data is fetched. It deliberately avoids handling direct network requests or persisting state, leaving data retrieval and backend communication to the host page or parent services.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    HostPage["Host Page / View"] -->|supplies data| SAMGovCardTemplate
+    SAMGovCardTemplate -->|formats dates| FormatDate["formatDate"]
+    SAMGovCardTemplate -->|formats currency| FormatAward["formatAwardAmount"]
+    SAMGovCardTemplate -->|creates icons| CreateAgency["createAgencyDetailsIcon"]
+    SAMGovCardTemplate -->|renders markup| OutputHTML["Card HTML Output"]
+    Skeleton["getCardSkeleton"] -->|renders placeholder| OutputHTML
+```
+
+The flowchart above illustrates the functional structure of the Cards unit. The host page supplies raw record data to `SAMGovCardTemplate`, which delegates date formatting to `formatDate`, currency scaling to `formatAwardAmount`, and interactive icon markup generation to `createAgencyDetailsIcon`. Separately, `getCardSkeleton` provides placeholder markup for loading states.
+
+## How It Is Built
+
+The unit is organized around a primary script file (`fragments/govcon-market-intelligence/cards/index.js`) supported by configuration and layout files within the same folder. The folder includes `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. 
+
+### Key Functions and Components
+
+- **`SAMGovCardTemplate`**: The primary entry function for the component. It takes parameters `data`, `meta`, `existingPipelines`, `pageUrlSolicitation`, and `pageUrlAgency`. It computes deadlines, formats temporal and financial values, and builds interactive agency detail badges.
+- **`formatDate`**: A utility function accepting a `dateValue` parameter. It parses the date and returns a localized short date string in the format `"en-US"` with month and day.
+- **`formatAwardAmount`**: A utility function accepting an `amount` parameter. It inspects whether the input is valid numeric data, then scales monetary amounts into billions (`B`), millions (`M`), thousands (`K`), or exact dollar amounts.
+- **`createAgencyDetailsIcon`**: A helper function accepting `orgKey` and `title` parameters. It generates an HTML string containing an info icon configured with an `onclick` handler to open agency modals.
+- **`getCardSkeleton`**: A loading state generator function accepting an optional `count` parameter (defaulting to `6`) that returns placeholder skeleton HTML markup.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant Host as Host Page
+    participant Template as SAMGovCardTemplate
+    participant Utils as Formatting & Icon Utilities
+    participant DOM as DOM / UI Renderer
+
+    Host->>Template: Pass record data and metadata
+    Template->>Utils: formatDate(responseDeadline)
+    Utils-->>Template: Return formatted date string
+    Template->>Utils: formatAwardAmount(amount)
+    Utils-->>Template: Return scaled currency string
+    Template->>Utils: createAgencyDetailsIcon(orgKey, title)
+    Utils-->>Template: Return HTML snippet with modal trigger
+    Template-->>DOM: Render complete card HTML structure
+```
+
+The sequence diagram above traces the runtime execution when a host page renders a card. The host page invokes `SAMGovCardTemplate` with record data, which sequentially calls `formatDate`, `formatAwardAmount`, and `createAgencyDetailsIcon` to transform raw attributes into human-readable strings and interactive elements before returning the finalized markup to the DOM.
+
+## Dependencies and Data
+
+The Cards unit relies purely on the data passed into its template functions and does not execute direct API calls or manage external endpoints. It operates entirely as a pure rendering and formatting helper within the frontend runtime environment.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| No backend endpoints | The fragment receives pre-fetched record data directly from parent pages or components. | None | Not applicable |
+
+The unit collaborates closely with adjacent frontend modules and common fragments within the repository structure. It shares design patterns with [Cards (common-fragment)](../common-fragment/cards.mdx) and interfaces with various page forms and detail views listed in the navigation structure.
+
+## Build and Deployment
+
+The Cards unit is packaged as a standard frontend fragment for deployment through the platform's client extension mechanism. It is defined by metadata in `fragment.json` and styled via `index.css`, allowing the build tooling to bundle it alongside other collection assets in `fragments/govcon-market-intelligence/cards`.
+
+## How this page connects
+
+This section shows where this fragment sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+### Related pages
+
+A fragment with the same name also exists in: [Cards (common-fragment)](../common-fragment/cards.mdx). Their contents may differ, so check each one before assuming they are the same.
+
+Other pages in the same group: [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), [Awards-details](./awards-details.mdx).
+
+Back to the [Fragments directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Host data fetching and API integration | Data retrieval is owned by the parent pages and containers that invoke this fragment. | [AboutUs PageForm](./aboutus-pageform.mdx) |
+| Global styling and theme variables | Visual styling rules are defined in separate stylesheet definitions and platform themes. | `fragments/govcon-market-intelligence/cards/index.css` |
+| Fragment metadata and configuration schemas | Extension descriptors and build parameters are declared in static configuration files. | `fragments/govcon-market-intelligence/cards/fragment.json` |

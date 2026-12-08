@@ -1,0 +1,155 @@
+---
+id: "govcon-lead-finder"
+title: "govcon-lead-finder"
+sidebar_position: 15
+description: "The govcon-lead-finder frontend client extension delivers a rich React dashboard for discovering, filtering, and managing government contract leads and workspaces."
+---
+
+## What This Unit Does
+
+The `govcon-lead-finder` client extension provides a comprehensive React-based user interface embedded into the platform to empower government contractors. Users are presented with an interactive dashboard that supports complex search queries, dynamic filtering clauses, facet option selection, multi-format data exports, and persistent workspace boards. It serves as the primary operational surface for exploring federal business opportunities, tracking capture stages, and managing company-specific portfolios.
+
+This component exists as a standalone custom element client-extension (`lead-finder`) mounted through standard web component lifecycles in `src/index.js`. It sits within the frontend layer of the architecture, relying on backend REST APIs and shared UI libraries to fetch data, validate permissions, and render responsive cards and tables. It is heavily utilized by business development teams navigating complex contracting criteria.
+
+The extension is architected around several core React components and service wrappers. The primary entry point `src/App.jsx` coordinates the legacy and new dashboard views (`LegacyLeadFinderDashboard` and `NewLeadFinderDashboard`), handling query state via `@tanstack/react-query`. Dedicated modules like `src/LeadWorkspace.jsx` and `src/OpportunitiesWorkspace.jsx` manage Kanban-style boards for captured leads, while utility libraries such as `src/utils/mapLead.js` and `src/utils/gridResource.js` normalize incoming API payloads into structured card representations and dynamic filter sections.
+
+This unit deliberately delegates authentication state enforcement, underlying persistence, and backend business logic processing to host platform services and backend modules, focusing entirely on client-side state management, rendering, and API orchestration.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    CE["govcon-lead-finder Custom Element"] --> App["src/App.jsx (Dashboards)"]
+    App --> LW["src/LeadWorkspace.jsx"]
+    App --> OW["src/OpportunitiesWorkspace.jsx"]
+    App --> OD["src/OpportunityDetails.jsx"]
+    App --> Services["Service Layers (GovConService, LeadFinderService, etc.)"]
+    Services --> REST["Backend Headless APIs"]
+```
+
+1. The custom element mounts via `connectedCallback` in `src/index.js`, rendering an initial loading skeleton while awaiting access tokens.
+2. The root application routes execution into `src/App.jsx`, initializing state and query caching via `@tanstack/react-query`.
+3. Users interact with filtering panels and search bars, invoking functions in `src/services/LeadFinderService.js` and `src/utils/gridResource.js`.
+4. Kanban boards and workspaces (`src/LeadWorkspace.jsx` and `src/OpportunitiesWorkspace.jsx`) coordinate item updates and stage movements through mutation handlers.
+
+## How It Is Built
+
+The extension codebase comprises 27 files, featuring 11 distinct React component modules and multiple service utility files. Styling and layout rely on `@clayui/button`, `@clayui/form`, and class utilities, while asynchronous state synchronization is handled by `@tanstack/react-query`.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    Index["src/index.js"] --> AppComp["src/App.jsx"]
+    AppComp --> Components["UI Components (LeadCard, ExportDropdown, SaveFilterModal)"]
+    AppComp --> Utils["Utilities (mapLead, gridResource, savedFilterAdapter)"]
+    AppComp --> Svc["Services (LeadFinderService, SamGovService, CompanyPortfolioService)"]
+    LW["src/LeadWorkspace.jsx"] --> LeadSvc["LeadWorkspaceService.js"]
+    OW["src/OpportunitiesWorkspace.jsx"] --> GovSvc["GovConService.js"]
+```
+
+### Core Components and Services
+
+- **`src/App.jsx`**: Houses `LeadFinderDashboard`, `LegacyLeadFinderDashboard`, `NewLeadFinderDashboard`, and filter clause builders like `ClauseRow` and `SmartLeadFilter`. It orchestrates search execution, facet selection, and filter persistence.
+- **`src/LeadWorkspace.jsx`**: Manages the Kanban board interface for captured leads, utilizing `LeadWorkspaceBoard`, `LeadWorkspaceColumn`, and `LeadWorkspaceCard` alongside mutation hooks for moving items between pipeline groups.
+- **`src/OpportunitiesWorkspace.jsx`**: Provides localized state and board components (`OpportunitiesWorkspaceBoard`, `OpportunityCard`) for managing opportunity pipelines separate from raw leads.
+- **`src/services/GovConService.js`**: Implements core HTTP utilities including `customFetch`, bearer token retrieval, URL resolution, and account reference code injection for multi-tenant context.
+- **`src/services/LeadFinderService.js`**: Exports `searchLeads`, constructing query parameters and extracting paginated response items via `extractByPath`.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant CE as Custom Element
+    participant App as App.jsx
+    participant Query as React Query
+    participant Svc as LeadFinderService
+    participant API as Backend REST API
+
+    CE->>App: connectedCallback() & render()
+    App->>Query: useQuery(gridDefinition, filters)
+    Query->>Svc: searchLeads(body, parameters)
+    Svc->>API: customFetch(POST /o/nl-lead-finder/v1.0/leads/)
+    API-->>Svc: Return leads, facets & total count
+    Svc-->>Query: Resolve query data
+    Query-->>App: Render Lead Cards & Facets
+```
+
+1. The custom element initializes in `src/index.js`, awaiting access tokens via `waitForAccessToken` before mounting the React root.
+2. `NewLeadFinderDashboard` executes initial queries using `@tanstack/react-query` to fetch grid definitions, external column options, and saved filters.
+3. User search inputs trigger `loadLeads`, invoking `searchLeads` in `LeadFinderService.js`.
+4. `customFetch` dispatches HTTP requests to backend REST endpoints, attaching bearer tokens and account reference codes.
+5. Response payloads pass through `mapApiLeadToCard` and `buildFilterOptionsFromLeadFacets` to populate the UI.
+
+## Dependencies and Data
+
+The extension communicates with several backend modules and platform services through well-defined headless endpoints. It also maintains sibling relationships with other client extensions in the workspace.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| `/o/govcon-client-rest/v1.0/client-profiles` | Fetches client profile details and customer content context | ANY | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| `/o/govcon-client-rest/v1.0/getClientUEI/${sco` | Retrieves Unique Entity Identifier (UEI) for scope groups | ANY | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| `/o/govcon-client-rest/v1.0/client/company-por` | Loads company portfolio data and certifications | ANY | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| `/o/headless-admin-user/v1.0/my-user-account` | Retrieves current user account details and role briefs | ANY | platform |
+| `/o/nl-lead-finder/v1.0/leads/` | Executes lead searches, filtering, and workspace group item queries | ANY | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+
+### External Dependencies
+
+The extension relies on external npm packages specified in `package.json`:
+- `@clayui/button`, `@clayui/form`
+- `@package/ui`, `@package/eslint-plugin`
+- `@tanstack/react-query`
+- `classnames`, `react`, `react-dom`, `react-select2-wrapper`, `web-vitals`
+
+## Build and Deployment
+
+The extension is configured via `client-extension.yaml` and built using Craco (`craco.config.js`). Static assets and build outputs are assembled into the `static` directory as specified by the `assemble` configuration rules.
+
+This unit integrates with sibling client extensions such as [govcon-dashboard](./govcon-dashboard.mdx), [govcon-clause-library](./govcon-clause-library.mdx), and [govcon-company-information](./govcon-company-information.mdx) within the Client Extensions directory (`../index.mdx`).
+
+---
+
+## How this page connects
+
+This section shows where this client extension sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["govcon-lead-finder"]:::subject
+    E1["nl-provisioning"]:::soft
+    S -->|"3 calls"| E1
+    E2["nl-business-development"]:::soft
+    S -->|"1 call"| E2
+    E3["headless-admin-user (platform API)"]:::ext
+    S -->|"1 call"| E3
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Backend calls and who serves them
+
+| Method | Endpoint | Served by |
+| :--- | :--- | :--- |
+| `ANY` | `/o/govcon-client-rest/v1.0/client-profiles` | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| `ANY` | `/o/govcon-client-rest/v1.0/getClientUEI/${sco` | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| `ANY` | `/o/govcon-client-rest/v1.0/client/company-por` | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| `ANY` | `/o/headless-admin-user/v1.0/my-user-account` | Platform API (`headless-admin-user`) |
+| `ANY` | `/o/nl-lead-finder/v1.0/leads/` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+
+### Related pages
+
+Other pages in the same group: [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), [govcon-dashboard](./govcon-dashboard.mdx).
+
+Back to the [Client Extensions directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Runtime environment variables and API base URLs | set per environment by the deployment platform, not in the code | Deployment configuration and platform settings |
+| Database schema definitions and object tables | held in data files or the database rather than in code | Data Architecture section |
+| Role permission matrix and access control enforcement | enforced by the platform rather than by this unit | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |

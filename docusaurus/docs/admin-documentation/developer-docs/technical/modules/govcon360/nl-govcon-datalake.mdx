@@ -1,0 +1,153 @@
+---
+id: "nl-govcon-datalake"
+title: "nl-govcon-datalake"
+sidebar_position: 9
+description: "The nl-govcon-datalake module provides backend integration services and portlets to fetch and manage government contracting data streams."
+---
+
+## What This Module Does
+
+The `nl-govcon-datalake` module is a backend component within the govcon360 platform that provides integration services, configuration management, and portlet user interfaces for handling external data lake feeds. It supplies capabilities to fetch grid columns, object definitions, and saved filters, alongside authentication token generation for external API communication.
+
+It exists to bridge platform portlets and backend utility services with external government contracting data sources. Downstream consumers such as [nl-govcon-admin](./nl-govcon-admin.mdx), [nl-govcon-export-rest-service](./nl-govcon-export-rest-service.mdx), and [nl-govcon-grid-rest-service](./nl-govcon-grid-rest-service.mdx) rely on the shared packages and service definitions provided by this module.
+
+The module works by coordinating OSGi portlet components, MVC resource commands, configuration interfaces, and utility classes. `DatalakeServiceUtil` acts as the central service provider, managing access tokens and external queries, while resource commands handle asynchronous requests for grid configurations, object data, and filter management.
+
+This module deliberately delegates underlying persistence mechanisms and HTTP transport details to the host runtime and platform utility libraries, focusing instead on domain-specific request handling and configuration integration.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    Portlets["Portlets & Render Commands"]
+    ResourceCommands["MVC Resource Commands"]
+    ResourceCommands -->|uses| ServiceUtil["DatalakeServiceUtil"]
+    ServiceUtil -->|reads configuration| Config["DatalakeConfiguration"]
+    ObjectUtil["ObjectUtil"]
+```
+
+1. Portlet user interfaces and render commands, including `NlGovconDatalakePortlet`, `Solicitation`, and `VendorMVCRender`, initiate user interaction flows.
+2. User actions trigger MVC resource commands such as `FetchGridColumnsMVCResourceCommand`, `FetchObjectMVCResourceCommand`, and `SaveFilterMVCResourceCommand`.
+3. Resource commands delegate business logic to `DatalakeServiceUtil` and helper classes like `ObjectUtil`.
+4. `DatalakeServiceUtil` consumes `DatalakeConfiguration` settings to authenticate and retrieve external data lake payloads.
+
+## How It Works
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    subgraph Action["Action Layer"]
+        FGC["FetchGridColumnsMVCResourceCommand"]
+        FObj["FetchObjectMVCResourceCommand"]
+        FSF["FetchSaveFilterMVCResourceCommand"]
+        SF["SaveFilterMVCResourceCommand"]
+    end
+    subgraph Util["Utility Layer"]
+        DSU["DatalakeServiceUtil"]
+        OU["ObjectUtil"]
+    end
+    subgraph Config["Configuration Layer"]
+        DC["DatalakeConfiguration"]
+        SCC["SystemConfigurationCategory"]
+    end
+    subgraph Portlet["Portlet Layer"]
+        NGDP["NlGovconDatalakePortlet"]
+        Sol["Solicitation"]
+        VMR["VendorMVCRender"]
+    end
+    FObj -->|uses| DSU
+    FSF -->|uses| DSU
+    DSU -->|uses| DC
+```
+
+The internal structure separates request handling, business utilities, configuration management, and portlet presentation. Resource command components process specific resource requests, configuration classes expose system settings, and utility classes execute core domain operations.
+
+### Core Classes and Interfaces
+
+- `DatalakeServiceUtil`: Implemented as a component managing activation lifecycle properties, generating access tokens via `generateAccessToken()`, querying agency object lists with `getAgencyObjectList()`, and retrieving object data through `getAllObjectData()`.
+- `DatalakeConfiguration`: Defined as an OSGi configuration interface annotated with `ExtendedObjectClassDefinition` and `Meta.OCD`, exposing methods `getAccessTokenUrl()`, `getClientId()`, `getClientSecret()`, and `getGrantType()`.
+- `ObjectUtil`: Provides data access utility methods including `fetchObjectEntries()`, `getAdmin()`, and `getRoleByName()` to interact with platform object definitions and user permissions.
+- `FetchGridColumnsConfigurationMVCResourceCommand`: Implements `MVCResourceCommand` to serve grid column configuration resources, depending on `DatalakeServiceUtil`.
+- `VendorMVCRender`: Implements `MVCRenderCommand` to render vendor views, returning a `String` result and injecting `DatalakeServiceUtil`.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant Client as Browser / UI
+    participant RC as MVCResourceCommand
+    participant DSU as DatalakeServiceUtil
+    participant Config as DatalakeConfiguration
+    Client->>RC: serveResource(resourceRequest, resourceResponse)
+    RC->>DSU: getAgencyObjectList(...) or getAllObjectData(...)
+    DSU->>Config: Read client credentials & access token URL
+    DSU-->>RC: Return JSONObject payload
+    RC-->>Client: Serve resource response
+```
+
+1. The platform runtime initializes `DatalakeServiceUtil` upon startup or configuration modification via `activate(Map<String, Object> properties)`.
+2. A client or portlet triggers an asynchronous action, invoking `serveResource` on resource commands such as `FetchObjectMVCResourceCommand` or `FetchSaveFilterMVCResourceCommand`.
+3. The resource command invokes `DatalakeServiceUtil`, which references `DatalakeConfiguration` to authenticate against external endpoints and query data.
+4. Results are returned as `JSONObject` structures to satisfy the client request.
+
+| Trigger | Class | What starts it |
+| :--- | :--- | :--- |
+| Startup or configuration change | `DatalakeServiceUtil` | OSGi component lifecycle activation and modification methods |
+| Portlet request | `NlGovconDatalakePortlet`, `Solicitation` | User navigation and page rendering lifecycle |
+| Resource request | `FetchGridColumnsMVCResourceCommand`, `FetchObjectMVCResourceCommand`, `FetchSaveFilterMVCResourceCommand`, `SaveFilterMVCResourceCommand`, `FetchGridColumnsMVCResourceCommand` | Asynchronous AJAX or resource serving requests from the UI |
+
+## Dependencies and Consumers
+
+This module exposes packages and services consumed by other components in the repository. The consumer modules [nl-govcon-admin](./nl-govcon-admin.mdx), [nl-govcon-export-rest-service](./nl-govcon-export-rest-service.mdx), and [nl-govcon-grid-rest-service](./nl-govcon-grid-rest-service.mdx) depend on the data structures and utility classes defined here. If these packages were altered or removed, the consuming admin and export services would fail to compile or execute data fetching operations.
+
+The module also interacts with sibling modules such as [nl-business-development](./nl-business-development.mdx), [nl-data-headless](./nl-data-headless.mdx), [nl-govcon-api-admin](./nl-govcon-api-admin.mdx), [nl-govcon-api-helper](./nl-govcon-api-helper.mdx), [nl-govcon-common-service](./nl-govcon-common-service.mdx), [nl-govcon-common-utilities-upgrade](./nl-govcon-common-utilities-upgrade.mdx), and [nl-govcon-layout-provider](./nl-govcon-layout-provider.mdx) within the govcon360 ecosystem.
+
+## Interfaces and Configuration
+
+The module defines system configuration categories via `SystemConfigurationCategory`, which implements `ConfigurationCategory` to organize settings in the platform control panel using `getCategoryKey()`, `getCategorySection()`, and `getCategoryIcon()`. 
+
+Portlet keys are centralized in `NlGovconDatalakePortletKeys` to route render and resource commands accurately across portlet instances.
+
+## How this page connects
+
+This section shows where this module sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["nl-govcon-datalake"]:::subject
+    N1["nl-govcon-admin"]:::soft
+    N1 -->|uses| S
+    N2["nl-govcon-export-rest-service"]:::soft
+    N2 -->|uses| S
+    N3["nl-govcon-grid-rest-service"]:::soft
+    N3 -->|uses| S
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Relationships
+
+| Direction | Page | Why |
+| :--- | :--- | :--- |
+| Relied on by | [nl-govcon-admin](./nl-govcon-admin.mdx) | uses packages this module defines |
+| Relied on by | [nl-govcon-export-rest-service](./nl-govcon-export-rest-service.mdx) | uses packages this module defines |
+| Relied on by | [nl-govcon-grid-rest-service](./nl-govcon-grid-rest-service.mdx) | uses packages this module defines |
+
+### Related pages
+
+Other pages in the same group: [nl-business-development](./nl-business-development.mdx), [nl-data-headless](./nl-data-headless.mdx), [nl-govcon-admin](./nl-govcon-admin.mdx), [nl-govcon-api-admin](./nl-govcon-api-admin.mdx), [nl-govcon-api-helper](./nl-govcon-api-helper.mdx), [nl-govcon-common-service](./nl-govcon-common-service.mdx), [nl-govcon-common-utilities-upgrade](./nl-govcon-common-utilities-upgrade.mdx), [nl-govcon-export-rest-service](./nl-govcon-export-rest-service.mdx), [nl-govcon-grid-rest-service](./nl-govcon-grid-rest-service.mdx), [nl-govcon-layout-provider](./nl-govcon-layout-provider.mdx).
+
+Back to the [Modules directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| External Datalake API credentials and endpoints | set per environment by the deployment platform, not in the code | System Settings in the platform control panel or `DatalakeConfiguration` |
+| Database schema tables and object definitions | held in data files or the database rather than in code | Data Architecture section and platform object definitions |
+| Deployment packaging and OSGi bundle deployment | created at build or deploy time | Build configuration files and [Modules directory](../index.mdx) |

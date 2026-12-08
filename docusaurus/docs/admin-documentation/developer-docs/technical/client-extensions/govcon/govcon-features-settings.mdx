@@ -1,0 +1,182 @@
+---
+id: "govcon-features-settings"
+title: "govcon-features-settings"
+sidebar_position: 13
+description: "The govcon-features-settings client extension provides administrative dashboards and configuration panels for managing government contracting features and integrations."
+---
+
+## What This Unit Does
+
+The `govcon-features-settings` client extension provides administrative dashboards and configuration interfaces for managing government contracting capabilities, integrations, and default filter criteria. From the user's point of view, it presents a unified management console where administrators can view feature statuses, configure automated lead prospecting services such as eBUY and Symphony, set up email parsers, and maintain default filter settings. 
+
+The extension exists as a modular frontend custom element packaged for browser execution within the platform hosting environment. It acts as a client-side integration layer that bridges user interactions with backend services, relying on provisioning endpoints and external REST contracts to load and persist configuration data.
+
+The system is built around several core components including `FeaturesSettings` for navigation and view management, `FeaturesDashboard` for overview cards, and dedicated configuration views such as `LeadProspectorEBuyInformation`, `LeadProspectorSymphonyInformation`, and `LeadProspectorEmailParserInformation`. It deliberately delegates backend persistence and token handling to underlying platform services and headless APIs, focusing purely on presentation logic, form rendering, and state management.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    Host["Host Page / Custom Element"] -->|mounts| App["src/index.tsx"]
+    App -->|renders| FS["FeaturesSettings.tsx"]
+    FS -->|tenders view| Dashboard["FeaturesDashboard.tsx"]
+    FS -->|tenders view| LPS["LeadProspectorSettings.tsx"]
+    FS -->|tenders view| EBuy["LeadProspectorEBuyInformation.tsx"]
+    FS -->|tenders view| Symphony["LeadProspectorSymphonyInformation.tsx"]
+    FS -->|tenders view| Parser["LeadProspectorEmailParserInformation.tsx"]
+    FS -->|tenders view| Integrations["LeadProspectorIntegrationDetails.tsx"]
+```
+
+1. The host page mounts the custom element entry point defined in `src/index.tsx`, which establishes the React root and waits for access tokens.
+2. The root component renders `FeaturesSettings.tsx`, which tracks the active administrative view state.
+3. The user interacts with the `FeaturesDashboard.tsx` or `LeadProspectorSettings.tsx` panels to select specific feature modules.
+4. Dedicated configuration components (`LeadProspectorEBuyInformation`, `LeadProspectorSymphonyInformation`, `LeadProspectorEmailParserInformation`) fetch settings via dedicated service modules and render forms using `@package/ui` components.
+
+## How It Is Built
+
+The extension is organized into a modular component structure consisting of 16 React components, 5 API service files, and custom hooks. The codebase utilizes Vite for bundling and targets modern browsers using ES modules.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    subgraph UIComponents["UI Components"]
+        FS["FeaturesSettings"]
+        FD["FeaturesDashboard"]
+        EBuy["LeadProspectorEBuyInformation"]
+        Sym["LeadProspectorSymphonyInformation"]
+        Parser["LeadProspectorEmailParserInformation"]
+    end
+    subgraph Services["Service Layer"]
+        EBuySvc["LeadProspectorEBuyConfigService"]
+        SymSvc["LeadProspectorSymphonyConfigService"]
+        ParserSvc["LeadProspectorEmailParserConfigService"]
+        ApiHelper["ApiHelperService"]
+    end
+    subgraph Utilities["Utilities"]
+        UEI["useClientUEI"]
+        UrlUtil["liferayUrl"]
+    end
+    FS -->|uses| UEI
+    EBuy -->|calls| EBuySvc
+    Sym -->|calls| SymSvc
+    Parser -->|calls| ParserSvc
+    EBuySvc -->|uses| ApiHelper
+    SymSvc -->|uses| ApiHelper
+    ParserSvc -->|uses| ApiHelper
+    ApiHelper -->|uses| UrlUtil
+```
+
+### Core Architecture Components
+
+- `FeaturesSettings.tsx`: Manages view-switching state across the dashboard, settings screens, and configuration panels.
+- `LeadProspectorEBuyInformation.tsx`: Handles configuration for eBUY integration, loading vendor contracts, and fetching SIN hierarchies through `LeadProspectorEBuyConfigService.ts`.
+- `LeadProspectorSymphonyInformation.tsx`: Manages Symphony integration settings, including MFA QR code previews, uploads, and base64 conversions via `LeadProspectorSymphonyConfigService.ts`.
+- `LeadProspectorEmailParserInformation.tsx`: Manages contract vehicle email parsing settings, vehicle mappings, and auto-email generation through `LeadProspectorEmailParserConfigService.ts`.
+- `ApiHelperService.ts`: Provides standardized HTTP methods (`liferayGet`, `liferayPost`, `liferayPut`, `liferayDelete`) that attach Liferay authentication tokens.
+
+## When It Runs
+
+The extension lifecycle begins when the custom element is attached to the DOM via `connectedCallback` in `src/index.tsx`. It awaits runtime configuration and access tokens before mounting the React tree.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant Browser as Browser DOM
+    participant Index as src/index.tsx
+    participant Hook as useClientUEI
+    participant Comp as FeaturesSettings
+    participant API as Liferay / Backend
+
+    Browser->>Index: connectedCallback() triggered
+    Index->>Index: waitForAccessToken()
+    Index->>Comp: Render <FeaturesSettings />
+    Comp->>Hook: useClientUEI()
+    Hook->>API: GET /o/govcon-client-rest/v1.0/getClientUEI/{groupId}
+    API-->>Hook: Return Client UEI
+    Hook-->>Comp: Provide clientUEI & loading state
+    Comp->>API: Fetch integration configurations
+    API-->>Comp: Return configuration payload
+```
+
+1. The browser invokes `connectedCallback` on the custom element, which calls `prepareRuntimeConfiguration` to ensure `window.getAccessToken` and `window.apiBaseUrl` are available.
+    2. React mounts the application root and initializes `FeaturesSettings`.
+    3. The `useClientUEI` hook executes, fetching the scope group ID from `themeDisplay` and requesting the Client UEI from [nl-provisioning](../../modules/common/nl-provisioning.mdx).
+    4. Once the Client UEI is loaded, individual feature components initiate asynchronous requests to load module-specific configurations.
+
+## Dependencies and Data
+
+The extension communicates with platform headless services, provisioning modules, and external endpoints using standard fetch operations wrapped by utility services.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| `nl-provisioning` | Resolves client profile settings during initialization | `GET ${getLiferayBaseUrl()}/o/govcon-client-rest/v1.0/client/profile-setting/${encodeURIComponent(normalizedUei)}` | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| `nl-provisioning` | Fetches company portfolio data | `GET ${getLiferayBaseUrl()}/o/govcon-client-rest/v1.0/client/company-portfolio/${encodeURIComponent(normalizedUei)}` | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| `nl-provisioning` | Resolves the Client UEI for the current group | `GET /o/govcon-client-rest/v1.0/getClientUEI/${groupId}` | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| `headless-admin-address` | Fetches region data for address selects | `GET ${getLiferayBaseUrl()}/o/headless-admin-address/v1.0/countries/...` | `headless-admin-address` |
+| `headless-admin-user` | Retrieves current user account details | `GET ${getLiferayBaseUrl()}/o/headless-admin-user/v1.0/my-user-account` | `headless-admin-user` |
+| External Service | Loads vendor contracts and SIN hierarchies | `GET ${getGovconApiBaseUrl()}/api/contract/v1/...` | external service |
+
+The extension also relies on external UI packages including `@clayui/button`, `@clayui/icon`, `@package/ui`, and `@tanstack/react-query`.
+
+## Build and Deployment
+
+The client extension is packaged as an ES module custom element defined in `client-extension.yaml` and built using Vite. The build configuration maps output assets into static bundles.
+
+- Build Tool: Vite with `@vitejs/plugin-react`
+- Output Custom Element HTML Name: `govcon-features-settings`
+- Friendly URL Mapping: `govcon-features-settings`
+- Assembly: Assembles `.vite` build artifacts into the static distribution directory.
+
+## How this page connects
+
+This section shows where this client extension sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["govcon-features-settings"]:::subject
+    E1["nl-provisioning"]:::soft
+    S -->|"3 calls"| E1
+    E2["URLs built at runtime"]:::ext
+    S -->|"11 calls"| E2
+    E3["external service"]:::ext
+    S -->|"3 calls"| E3
+    E4["headless-admin-address (platform API)"]:::ext
+    S -->|"2 calls"| E4
+    E5["headless-admin-user (platform API)"]:::ext
+    S -->|"1 call"| E5
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Backend calls and who serves them
+
+| Method | Endpoint | Served by |
+| :--- | :--- | :--- |
+| `GET` | `${getLiferayBaseUrl()}/o/headless-admin-address/v1.0/countries/${encodeURIComponent(String(countryId))}/regio…` | Platform API (`headless-admin-address`) |
+| `GET` | `${getLiferayBaseUrl()}/o/headless-admin-address/v1.0/countries?fields=id,a2,name&search=United%20States&page=…` | Platform API (`headless-admin-address`) |
+| `GET` | `${getLiferayBaseUrl()}/o/headless-admin-user/v1.0/my-user-account` | Platform API (`headless-admin-user`) |
+| `GET` | `${baseUrl}/api/master/v1/${path}` | External service (host configured at runtime) |
+| `GET` | `${getLiferayBaseUrl()}/o/govcon-client-rest/v1.0/client/profile-setting/${encodeURIComponent(normalizedUei)}` | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| `GET` | `${getLiferayBaseUrl()}/o/govcon-client-rest/v1.0/client/company-portfolio/${encodeURIComponent(normalizedUei)}` | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| `GET` | `${getGovconApiBaseUrl()}/api/contract/v1/vendor/${encodeURIComponent(uei.trim())}/contracts` | External service (host configured at runtime) |
+| `GET` | `${getGovconApiBaseUrl()}/api/taskorder/v1/sins/hierarchy/${encodeURIComponent(contractNumber.trim())}` | External service (host configured at runtime) |
+| `GET` | `/o/govcon-client-rest/v1.0/getClientUEI/${groupId}` | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| — | 11 further calls whose URL is assembled at runtime | Decided at runtime by configuration or code, so it cannot be read from the source |
+
+### Related pages
+
+Other pages in the same group: [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), [govcon-dashboard](./govcon-dashboard.mdx).
+
+Back to the [Client Extensions directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Environment configuration | Set per environment by the deployment platform, not in the code | Deployment configuration and `client-extension.yaml` |
+| Backend persistence rules | Handled by backend modules rather than by this frontend unit | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| Authentication token generation | Enforced by the platform and identity provider rather than by this unit | Authentication documentation |

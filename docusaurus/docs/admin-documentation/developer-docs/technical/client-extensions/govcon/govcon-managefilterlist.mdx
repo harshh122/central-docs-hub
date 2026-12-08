@@ -1,0 +1,123 @@
+---
+id: "govcon-managefilterlist"
+title: "govcon-manageFilterList"
+sidebar_position: 17
+description: "govcon-manageFilterList is a React custom element client extension providing user interfaces for managing, editing, and sharing saved data filters."
+---
+
+The `govcon-manageFilterList` client extension is a React-based custom element designed to provide a comprehensive management interface for saved data filters within the platform. It allows users to view, search, sort, edit, and share customized filter definitions across different grid views, enhancing data exploration and team collaboration.
+
+This unit exists as a frontend client extension packaged via Vite and mounted as a custom HTML element (`govcon-managefilterlist`), sitting directly within the platform's presentation layer. It is consumed by host pages and dashboards where users need granular control over persistent filter sets, collaborating with backend headless APIs to fetch and persist filter configurations.
+
+At a glance, the extension is structured around an entry file (`src/index.tsx`) that bootstraps the React application via a Web Component wrapper, an `App` component that renders the main data table controller (`ManageFilterListDataTable`), and a series of sub-components that manage individual filter rows, modals for saving filters, and people-sharing workflows. It communicates with backend services through a helper utility (`liferayFetch`) that incorporates platform authentication tokens.
+
+This unit deliberately does not handle raw data storage or database migrations itself; those concerns are delegated to backend services and headless endpoints such as [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx).
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  CE["govcon-manageFilterList"] -->|bootstraps| Index["src/index.tsx"]
+  Index -->|renders| App["src/App.tsx"]
+  App -->|contains| DataTable["ManageFilterListDataTable"]
+  DataTable -->|renders| SavedList["SavedFilterList"]
+  DataTable -->|renders| Editor["FilterEditor"]
+  DataTable -->|renders| ShareModal["SharePeopleModal"]
+```
+
+The bootstrap process begins in `src/index.tsx`, which registers the custom element and mounts `src/App.tsx` into the DOM. `App` renders `ManageFilterListDataTable`, which coordinates state for saved filters, pagination, sorting, and modals like `SaveFilterModal` and `SharePeopleModal`.
+
+## How It Is Built
+
+The extension is organized as a modular single-page application built with React, TypeScript, and Vite. The codebase relies on several core components and utility functions to render complex filter grids, parse metadata, and interact with REST endpoints.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  DataTable["ManageFilterListDataTable"] -->|renders| SavedList["SavedFilterList"]
+  DataTable -->|renders| Editor["FilterEditor"]
+  DataTable -->|renders| ShareModal["SharePeopleModal"]
+  Editor -->|renders| FilterRow["FilterRow"]
+  FilterRow -->|renders| ValueSelect2["ValueSelect2"]
+  ShareModal -->|renders| Avatar["SharedUserAvatar"]
+  ShareModal -->|renders| UserSelect["SiteUserSelect2"]
+```
+
+### Core Components and Functions
+
+- **`ManageFilterListDataTable`**: Acts as the primary state container managing filter lists, loading states, error handling, pagination, and active modal dialogs for editing or sharing.
+- **`FilterEditor`**: Manages the detailed editing view for an individual filter, including grid keys, dynamic field definitions, static parameters, and associated user lists.
+- **`SavedFilterList`**: Handles tabular display of saved filters, supporting sorting toggles, pagination controls, and action triggers for editing, deleting, or adding people.
+- **`SharePeopleModal`**: Manages user sharing permissions for a specific filter, utilizing `SharedUserAvatar`, `SiteUserSelect2`, and `ViewerDropdown` to add or remove viewers.
+- **`liferayFetch`**: An asynchronous utility function that retrieves Liferay authentication tokens via `getLiferayAuthToken`, injects standard headers and credentials, and executes HTTP requests against backend endpoints.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+  participant Host as Host Page
+  participant CE as Custom Element
+  participant App as React App
+  participant API as Backend Endpoint
+  
+  Host->>CE: Mounts <govcon-managefilterlist>
+  CE->>App: connectedCallback() creates React root
+  App->>API: liferayFetch(url) gets saved filters
+  API-->>App: Returns filter payload
+  App-->>CE: Renders ManageFilterListDataTable
+```
+
+When the host page loads the custom element, `connectedCallback` in `src/index.tsx` initializes a React root using `createRoot(this)` and renders the application tree. `ManageFilterListDataTable` mounts and immediately triggers data retrieval using `liferayFetch`, loading existing filter items into component state and rendering either the saved filter list or error banners.
+
+## Dependencies and Data
+
+The unit relies on standard React libraries, TanStack React Query, and platform authentication tokens. It interacts with backend endpoints via dynamic URLs and headless services.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| dynamic endpoint | Fetches saved filter lists and grid configurations dynamically at runtime | GET `(dynamic)` | endpoint built at runtime |
+| [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) | Interacts with headless data services for structured entity operations | ANY `/o/nl-data-headless/…` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+
+## Build and Deployment
+
+The client extension is packaged using Vite with React plugins as defined in `vite.config.ts`. During the build process, output assets are structured into static bundles according to `client-extension.yaml` specifications. Asset file naming rules are configured to output primary stylesheets as `index.css` alongside standard script bundles.
+
+## How this page connects
+
+This section shows where this client extension sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["govcon-manageFilterList"]:::subject
+    E1["nl-data-headless"]:::soft
+    S -->|"1 call"| E1
+    E2["URLs built at runtime"]:::ext
+    S -->|"1 call"| E2
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Backend calls and who serves them
+
+| Method | Endpoint | Served by |
+| :--- | :--- | :--- |
+| `ANY` | `/o/nl-data-headless/…` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+| — | 1 further call whose URL is assembled at runtime | Decided at runtime by configuration or code, so it cannot be read from the source |
+
+### Related pages
+
+Other pages in the same group: [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), [govcon-dashboard](./govcon-dashboard.mdx).
+
+Back to the [Client Extensions directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Backend data persistence and schema definitions | Handled by backend modules and headless services rather than in this frontend unit | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+| Runtime environment configuration and server credentials | Set per environment by the deployment platform, not in the code | Deployment configuration |

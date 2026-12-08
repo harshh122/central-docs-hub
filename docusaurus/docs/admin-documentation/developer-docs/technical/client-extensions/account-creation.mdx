@@ -1,0 +1,118 @@
+---
+id: "account-creation"
+title: "account-creation"
+sidebar_position: 7
+description: "The account-creation client extension provides a custom element containing React components for customer onboarding and opportunity management."
+---
+
+## What This Unit Does
+
+The `account-creation` client extension provides a custom element built with React that delivers customer onboarding workflows, customer provisioning tables, lead workspaces, and SAM.GOV contract opportunity trackers. Users interact with multi-step creation wizards, sortable data grids, and specialized views designed for managing client accounts and federal contracting leads.
+
+It exists within the frontend client extension layer of the platform, packaged as an ECMAScript Module (`customElement`) with a friendly URL mapping of `account-creation`. It is loaded directly into the host portal pages via its custom HTML element (`account-creation`), serving administrators and business users who manage customer onboarding and lead pipelines.
+
+At a glance, the unit operates through its entry point (`src/index.tsx`), which mounts the React tree into the custom element via `connectedCallback`. The root renders sub-components such as `AccountCreation` for step-by-step onboarding, `CustomerProvisioning` and `CustomerTable` for client records, `SamGovLeads` and `AddSamGovOpportunity` for federal contracting opportunities, and `LeadWorkspace` for kanban-style lead tracking, all styled using the design system components from `@clayui/*`.
+
+This unit focuses entirely on client-side rendering and local state management for onboarding workflows. It does not handle server-side persistence, database migrations, or backend API routing directly, leaving those capabilities to host platform services.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+  Index["src/index.tsx"] --> App["src/App.tsx"]
+  Index --> AccountCreation["AccountCreation.tsx"]
+  CustomerProvisioning["CustomerProvisioning.tsx"] --> AccountCreation
+  CustomerProvisioning --> CustomerTable["CustomerTable.tsx"]
+  CustomerTable --> GovconDataTable["GovconDataTable.tsx"]
+  SamGovLeads["SamGovLeads.tsx"] --> AddSamGovOpportunity["AddSamGovOpportunity.tsx"]
+  SamGovLeads --> GovconDataTable
+  LeadWorkspace["LeadWorkspace.tsx"] --> LeadWorkspaceData["leadWorkspaceData.ts"]
+```
+
+The diagram above illustrates the layout of the client extension code. `src/index.tsx` serves as the web component entry point, initializing the React root and referencing both `AccountCreation` and `App`. `CustomerProvisioning` acts as a container toggling between the onboarding wizard and the customer table, which delegates tabular presentation to `GovconDataTable`. Similarly, `SamGovLeads` combines opportunity tables with the `AddSamGovOpportunity` form, while `LeadWorkspace` consumes structural data from `leadWorkspaceData.ts`.
+
+## How It Is Built
+
+The extension is structured around modular React components located in `src/elements/account-creation/`. State management relies heavily on React hooks (`useState`, `useMemo`, `useEffect`, `useRef`) to control wizard progression, sorting, filtering, and modal toggles.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+  subgraph Entry["Entry & App"]
+    Idx["src/index.tsx"]
+    App["src/App.tsx"]
+  end
+  subgraph Onboarding["Onboarding & Provisioning"]
+    CP["CustomerProvisioning.tsx"]
+    AC["AccountCreation.tsx"]
+  end
+  subgraph Tables["Tables & Workspace"]
+    CT["CustomerTable.tsx"]
+    SGL["SamGovLeads.tsx"]
+    ASG["AddSamGovOpportunity.tsx"]
+    GDT["GovconDataTable.tsx"]
+    LW["LeadWorkspace.tsx"]
+  end
+  Idx --> AC
+  CP --> AC
+  CP --> CT
+  CT --> GDT
+  SGL --> ASG
+  SGL --> GDT
+  LW --> LWWorkspaceData["leadWorkspaceData.ts"]
+```
+
+### Component Details
+
+- **`AccountCreation`**: Manages a multi-step onboarding wizard using `currentStepIndex`, `highestCompletedStepIndex`, and `formData` state. It validates step inputs via `useMemo` and supports logo uploads through `URL.createObjectURL`.
+- **`GovconDataTable`**: Provides a reusable tabular component supporting column filtering, sorting (`handleSort`), pagination (`entriesPerPage`, `page`), and dynamic search results derived via `useMemo`.
+- **`SamGovLeads`**: Manages federal contracting leads and recommendation modes, rendering `GovconDataTable` alongside the opportunity addition workflow.
+- **`AddSamGovOpportunity`**: Manages solicitation number inputs, validation states, loading indicators, and success toasts when adding new SAM.GOV opportunities.
+- **`LeadWorkspace`**: Displays kanban-style loading columns and cards for lead management, initialized via `useEffect` and data from `leadWorkspaceData.ts`.
+
+## When It Runs
+
+The extension lifecycle begins when the browser mounts the custom HTML element on a host page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+  participant Host as Host Page
+  participant Index as src/index.tsx
+  participant ReactRoot as React Root
+  participant Comp as AccountCreation / LeadWorkspace
+
+  Host->>Index: connectedCallback() invoked
+  Index->>ReactRoot: createRoot(this)
+  ReactRoot->>Comp: Render React Component Tree
+  Note over Comp: Manages local state (steps, filters, tables)
+  Host->>Index: disconnectedCallback() invoked
+  Index->>ReactRoot: root?.unmount()
+```
+
+1. The browser invokes `connectedCallback` inside `src/index.tsx` when the custom element enters the DOM.
+2. `src/index.tsx` initializes `createRoot` and renders the component tree into the element.
+3. React components such as `AccountCreation` or `LeadWorkspace` initialize their hooks, set up local state, and render UI elements from `@clayui/*`.
+4. When the element is removed from the DOM, `disconnectedCallback` triggers `root?.unmount()` to clean up resources.
+
+## Dependencies and Data
+
+The extension relies on external UI component packages from Clay UI and standard React libraries. It does not invoke direct backend service endpoints through client-side fetch clients in the provided evidence; tabular and form data are driven entirely by local component state and static data structures.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| `client-extensions/account-creation/src/index.mdx` | Defines the parent directory and integration context for client extensions | N/A (Client Extension directory) | [Client Extensions directory](./index.mdx) |
+
+## Build and Deployment
+
+The extension is packaged as an ECMAScript Module as defined in `client-extension.yaml`. It uses Vite (`vite.config.ts`) with the React plugin (`@vitejs/plugin-react`) to bundle assets, naming output asset files according to build configurations and assembling `.vite` outputs into static directories.
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Server-side persistence and object storage | Handled by host platform headless APIs rather than this frontend client extension code | Data Architecture section |
+| Authentication tokens and user sessions | Managed by the host platform runtime environment and identity provider | Authentication documentation |
+| Deployment environment configuration | Set per environment by the deployment platform | Deployment configuration |

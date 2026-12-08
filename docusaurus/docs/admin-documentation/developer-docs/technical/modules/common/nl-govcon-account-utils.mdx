@@ -1,0 +1,142 @@
+---
+id: "nl-govcon-account-utils"
+title: "nl-govcon-account-utils"
+sidebar_position: 4
+description: "This page explains the structure and behavior of the nl-govcon-account-utils module for account access and resolution."
+---
+
+## What This Module Does
+
+The `nl-govcon-account-utils` module is a common backend library that provides core account resolution, context management, and security access-checking capabilities across the platform. It offers reusable services to evaluate user permissions, resolve organization and business account structures, and query custom object records safely.
+
+It exists to centralize multi-tenant account validation and authorization rules so that other domain modules do not duplicate security logic. It is consumed by downstream platform components such as [nl-keycloak](./nl-keycloak.mdx), [nl-provisioning](./nl-provisioning.mdx), [nl-business-development](../govcon360/nl-business-development.mdx), and [nl-data-headless](../govcon360/nl-data-headless.mdx) to verify whether authenticated users possess appropriate roles and business account relationships.
+
+The module works through three principal components: `AccountAccessChecker` for validating read and write permissions against specific rules, `AccountUtils` as a high-level facade for querying account contexts and user roles, and `InternalStaffAccountResolver` for identifying internal organization members and mapping account external reference codes (ERCs). It also includes data transfer records like `AccessRequest` and `AccessResult`, and a custom data-query helper (`LocalObjectEntryQuery`).
+
+This module deliberately avoids managing user authentication directly or issuing tokens; those responsibilities are owned by authentication handlers and external identity providers.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph Module["nl-govcon-account-utils"]
+        AU[AccountUtils] --> AAC[AccountAccessChecker]
+        AU --> ISAR[InternalStaffAccountResolver]
+        ISAR --> AAC
+        ISAR --> LOEQ[LocalObjectEntryQuery]
+    end
+    
+    subgraph Consumers["Downstream Modules"]
+        KC[nl-keycloak] -->|uses| AU
+        PR[nl-provisioning] -->|uses| AU
+        BD[nl-business-development] -->|uses| AU
+        DH[nl-data-headless] -->|uses| AU
+    end
+```
+
+The diagram above illustrates how the main classes within `nl-govcon-account-utils` interact with one another and how downstream modules consume its capabilities. `AccountUtils` orchestrates requests by calling `AccountAccessChecker` and `InternalStaffAccountResolver`, while `InternalStaffAccountResolver` relies on `LocalObjectEntryQuery` to search custom object entries.
+
+## How It Works
+
+**Components.** The analysis records no relationships between these parts, so they are listed instead of drawn.
+
+| Group | Components |
+| :--- | :--- |
+| Internal Components | `AccountAccessChecker`, `AccountUtils`, `InternalStaffAccountResolver`, `LocalObjectEntryQuery`, `AccessRequest`, `AccessResult`, `MatchPolicy` |
+
+The module architecture groups its logic into service components and request/result DTOs. `AccountAccessChecker` implements role-based rules for business accounts. `AccountUtils` exposes public entry points for checking user capabilities and resetting credentials. `InternalStaffAccountResolver` resolves organization memberships and location contexts. `LocalObjectEntryQuery` builds typed queries against entity records.
+
+### AccountAccessChecker
+`AccountAccessChecker` is an annotated component responsible for evaluating read and write permissions. It injects `RoleLocalService`, `UserLocalService`, and `AccountEntryLocalService` to inspect user assignments. Key methods include `checkReadAccess(AccessRequest request)` and `checkWriteAccess(AccessRequest request)`, which validate requests and throw exceptions on denial, as well as `evaluateReadAccess` and `evaluateWriteAccess`, which return an `AccessResult` object.
+
+### AccountUtils
+`AccountUtils` acts as the primary facade for callers. It injects `AccountEntryLocalService`, `AccountAccessChecker`, `InternalStaffAccountResolver`, and `UserLocalService`. Important methods include `canManageClients(User user)`, `getUserAccountContext(long companyId, long userId)`, and `hasGovcon360UserAccountWriteAccess(long companyId, User user, String accountERC)`, which coordinate multi-tenant security checks.
+
+### InternalStaffAccountResolver
+`InternalStaffAccountResolver` resolves staff hierarchies and organization memberships. It injects `AccountAccessChecker`, `AccountEntryLocalService`, `AccountEntryUserRelLocalService`, `ConfigurationAdmin`, `LocalObjectEntryQuery`, `ObjectDefinitionLocalService`, `ObjectEntryLocalService`, and `OrganizationLocalService`. Its methods include `resolve(String accountERC)` and `isInternalStaffReader(User user)`, returning `AccountLocation` and boolean flags respectively.
+
+### LocalObjectEntryQuery
+`LocalObjectEntryQuery` provides typed query building for custom object definitions. It injects `ObjectEntryLocalService`, `ObjectFieldLocalService`, `Portal`, and `UserLocalService`. It exposes methods such as `list(ObjectDefinition definition, Predicate predicate, int start, int end, OrderByExpression order)` and `count(ObjectDefinition definition, Predicate predicate)` to retrieve matching `ObjectEntryModel` records.
+
+## When It Runs
+
+The classes in this module act as service components and are instantiated and triggered by the container when downstream modules invoke their methods or when unit tests execute. `AccountAccessCheckerTest` exercises the permission evaluation logic during builds.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant Consumer as Downstream Module
+    participant AU as AccountUtils
+    participant AAC as AccountAccessChecker
+    participant Service as Liferay Local Services
+    
+    Consumer->>AU: getUserAccountContext(companyId, userId)
+    AU->>AAC: hasAdministratorRole(user)
+    AAC->>Service: Query roles and user data
+    Service-->>AAC: Role list
+    AAC-->>AU: boolean result
+    AU-->>Consumer: AccountContext object
+```
+
+The sequence diagram above traces how a downstream module requests an account context through `AccountUtils`, which in turn delegates role verification to `AccountAccessChecker` and underlying platform services.
+
+## Dependencies and Consumers
+
+This module is a shared utility library and does not depend on other domain modules within the repository. It is heavily consumed across the platform.
+
+| Consumer Module | Relationship | What flows | Why |
+| :--- | :--- | :--- | :--- |
+| [nl-keycloak](./nl-keycloak.mdx) | Used by | Account packages and utility methods | Validates token claims and user account mappings |
+| [nl-provisioning](./nl-provisioning.mdx) | Used by | Account packages and utility methods | Provisions accounts and checks staff memberships |
+| [nl-business-development](../govcon360/nl-business-development.mdx) | Used by | Account packages and utility methods | Evaluates workspace and write access for business users |
+| [nl-data-headless](../govcon360/nl-data-headless.mdx) | Used by | Account packages and utility methods | Enforces account access rules on headless endpoints |
+
+## Interfaces and Configuration
+
+The module exposes Java service APIs rather than HTTP endpoints. Configuration is handled through standard component properties and the `ConfigurationAdmin` service injected into `InternalStaffAccountResolver`.
+
+## How this page connects
+
+This section shows where this module sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["nl-govcon-account-utils"]:::subject
+    N1["nl-keycloak"]:::soft
+    N1 -->|uses| S
+    N2["nl-provisioning"]:::soft
+    N2 -->|uses| S
+    N3["nl-business-development"]:::soft
+    N3 -->|uses| S
+    N4["nl-data-headless"]:::soft
+    N4 -->|uses| S
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Relationships
+
+| Direction | Page | Why |
+| :--- | :--- | :--- |
+| Relied on by | [nl-keycloak](./nl-keycloak.mdx) | uses packages this module defines |
+| Relied on by | [nl-provisioning](./nl-provisioning.mdx) | uses packages this module defines |
+| Relied on by | [nl-business-development](../govcon360/nl-business-development.mdx) | uses packages this module defines |
+| Relied on by | [nl-data-headless](../govcon360/nl-data-headless.mdx) | uses packages this module defines |
+
+### Related pages
+
+Other pages in the same group: [nl-analytics](./nl-analytics.mdx), [nl-batch-deployment-manager](./nl-batch-deployment-manager.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-james-service](./nl-james-service.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx), [nl-overrides](./nl-overrides.mdx), [nl-provisioning](./nl-provisioning.mdx).
+
+Back to the [Modules directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Keycloak authentication integration | Handled by a different module (name and link it) | [nl-keycloak](./nl-keycloak.mdx) |
+| Provisioning workflows | Handled by a different module (name and link it) | [nl-provisioning](./nl-provisioning.mdx) |
+| Database schema definitions | Created at build or deploy time | `nl-batch-deployment-manager` |

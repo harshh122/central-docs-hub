@@ -1,0 +1,141 @@
+---
+id: "nl-virtual-assistant"
+title: "nl-virtual-assistant"
+sidebar_position: 2
+description: "The nl-virtual-assistant module provides REST endpoints and services to manage assistant widgets, pages, and global JavaScript resources."
+---
+
+## What This Module Does
+
+The `nl-virtual-assistant` module provides backend capabilities for managing AI virtual assistant integrations within the platform. It exposes REST contracts for global JavaScript resources and widget pages, allowing external clients and frontend applications to attach assistant scripts to sites and layouts, as well as programmatically provision widget pages.
+
+This module exists within the backend services layer to bridge frontend client extensions and core platform persistence entities. It is consumed primarily by frontend extensions such as [nl-virtual-assistant-frontend](../../client-extensions/virtual-assistant/nl-virtual-assistant-frontend.mdx) to execute operations against site layouts and client extension entry relationships.
+
+At a glance, the module is structured around two primary resource implementations—`GlobalJSResourceImpl` and `PagesResourceImpl`—which handle incoming requests, enforce validation, and interact with portal local services. It also includes a custom security component, `LiberalPermissionChecker`, to support evaluation of permissions during resource access. It deliberately delegates core persistence, layout management, and group validation to underlying platform services rather than implementing custom data stores.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph Module["nl-virtual-assistant Module"]
+        GJS["GlobalJSResourceImpl"]
+        PRS["PagesResourceImpl"]
+        LPC["LiberalPermissionChecker"]
+    end
+
+    FE["nl-virtual-assistant-frontend"] -->|calls REST endpoints| GJS
+    FE -->|calls REST endpoints| PRS
+    GJS -->|injects services| LS["LayoutLocalService & GroupLocalService"]
+    PRS -->|injects services| LS
+```
+
+1. **nl-virtual-assistant-frontend**: Initiates requests against the REST APIs exposed by the module.
+2. **GlobalJSResourceImpl**: Handles requests to attach or update global JavaScript resources for sites or specific layout pages.
+3. **PagesResourceImpl**: Handles requests to create widget pages and apply portlet configurations.
+4. **LiberalPermissionChecker**: Implements custom permission checking rules for requests handled by the module.
+
+## How It Works
+
+The module is built around OSGi REST components that extend base resource implementations and inject core portal services. The internal structure separates concerns between global script management, page provisioning, and permission evaluation.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph Components["Module Components"]
+        GJ["GlobalJSResourceImpl"]
+        PR["PagesResourceImpl"]
+        LP["LiberalPermissionChecker"]
+    end
+
+    subgraph Services["Injected Services"]
+        LLS["LayoutLocalService"]
+        CER["ClientExtensionEntryRelLocalService"]
+        GLS["GroupLocalService"]
+    end
+
+    GJ -->|injects| LLS
+    GJ -->|injects| CER
+    GJ -->|injects| GLS
+    PR -->|injects| LLS
+    PR -->|injects| CER
+    PR -->|injects| GLS
+```
+
+### GlobalJSResourceImpl
+
+`GlobalJSResourceImpl` extends `BaseGlobalJSResourceImpl` and acts as the REST resource for managing global JavaScript attachments. It injects `LayoutLocalService`, `ClientExtensionEntryRelLocalService`, and `GroupLocalService` to validate site existence and manage client extension entry relationships. Its key methods include `putGlobalJSForSite` and `putGlobalJSForPage`, which accept `GlobalJSRequest` bodies and return `AttachResult` responses, alongside private helper methods like `_upsertGlobalJSRel` and `_validateGlobalJSRequest`.
+
+### PagesResourceImpl
+
+`PagesResourceImpl` extends `BasePagesResourceImpl` and provides endpoints for provisioning widget pages. It injects the same core portal services (`LayoutLocalService`, `ClientExtensionEntryRelLocalService`, and `GroupLocalService`) to verify site contexts and modify layouts. Its primary entry point is `postCreateWidgetPage`, which accepts a `CreateWidgetPageRequest` and returns a `PageResult`, supported by helper methods such as `_applyPortletChangesWithRetry` and `_ceePortletId`.
+
+### LiberalPermissionChecker
+
+`LiberalPermissionChecker` implements the `PermissionChecker` interface. It provides methods such as `hasPermission`, `hasOwnerPermission`, and `getRoleIds` to evaluate access rights for users within the context of the assistant features.
+
+## When It Runs
+
+The classes within this module are instantiated and managed as OSGi components. They run reactively when incoming HTTP requests target their respective REST endpoints (`GlobalJSResource` and `PagesResource`). 
+
+| Trigger | Class | What starts it |
+| :--- | :--- | :--- |
+| REST Request (`GlobalJS`) | `GlobalJSResourceImpl` | Incoming HTTP calls to global JavaScript resource endpoints |
+| REST Request (`Pages`) | `PagesResourceImpl` | Incoming HTTP calls to widget page creation endpoints |
+| Security Check | `LiberalPermissionChecker` | Platform security subsystem when evaluating user permissions |
+
+## Dependencies and Consumers
+
+This module depends on core portal framework services injected into its resource classes, including `LayoutLocalService`, `GroupLocalService`, and `ClientExtensionEntryRelLocalService`. It also relies on internal DTO models such as `AttachResult`, `CreateWidgetPageRequest`, `GlobalJSRequest`, and `PageResult` defined in the module's API contracts (`GlobalJSResource` and `PagesResource`).
+
+The module is called directly by frontend client extensions, specifically [nl-virtual-assistant-frontend](../../client-extensions/virtual-assistant/nl-virtual-assistant-frontend.mdx), which invokes the REST endpoints exposed here to perform script attachment and page setup actions. For an overview of all system modules, consult the [Modules directory](../index.mdx).
+
+## Interfaces and Configuration
+
+The module exposes two primary REST API contracts: `GlobalJSResource` and `PagesResource`. Its behavior can be configured using Gradle properties and OpenAPI/REST configuration YAML and properties files located in the implementation directory.
+
+| File Path | File Type | Environment |
+| :--- | :--- | :--- |
+| `modules/virtual-assistant/nl-virtual-assistant/nl-virtual-assistant-impl/gradle.properties` | PROPERTIES | COMMON |
+| `modules/virtual-assistant/nl-virtual-assistant/nl-virtual-assistant-impl/rest-config.yaml` | YAML | COMMON |
+| `modules/virtual-assistant/nl-virtual-assistant/nl-virtual-assistant-impl/rest-openapi.yaml` | YAML | COMMON |
+| `modules/virtual-assistant/nl-virtual-assistant/nl-virtual-assistant-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/global-js.properties` | PROPERTIES | COMMON |
+| `modules/virtual-assistant/nl-virtual-assistant/nl-virtual-assistant-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/openapi.properties` | PROPERTIES | COMMON |
+| `modules/virtual-assistant/nl-virtual-assistant/nl-virtual-assistant-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/pages.properties` | PROPERTIES | COMMON |
+
+## Things to Know Before Changing It
+
+Changes to the REST contracts (`GlobalJSResource` or `PagesResource`) or the DTO models (`AttachResult`, `CreateWidgetPageRequest`, `GlobalJSRequest`, `PageResult`) directly impact frontend consumers such as [nl-virtual-assistant-frontend](../../client-extensions/virtual-assistant/nl-virtual-assistant-frontend.mdx). Modifying the injected local services (`LayoutLocalService`, `GroupLocalService`, `ClientExtensionEntryRelLocalService`) requires ensuring that site and layout context validations continue to function correctly for multi-tenant requests.
+
+## How this page connects
+
+This section shows where this module sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["nl-virtual-assistant"]:::subject
+    N1["nl-virtual-assistant-frontend"]:::soft
+    N1 -->|calls| S
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Relationships
+
+| Direction | Page | Why |
+| :--- | :--- | :--- |
+| Called by | [nl-virtual-assistant-frontend](../../client-extensions/virtual-assistant/nl-virtual-assistant-frontend.mdx) | calls an endpoint this module serves |
+
+### Related pages
+
+Back to the [Modules directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Deployment descriptors and packaging | Handled by build and deployment tooling rather than source classes | `modules/virtual-assistant/nl-virtual-assistant/nl-virtual-assistant-impl/gradle.properties` |
+| Frontend client extension integration details | Owned by the client extension module | [nl-virtual-assistant-frontend](../../client-extensions/virtual-assistant/nl-virtual-assistant-frontend.mdx) |

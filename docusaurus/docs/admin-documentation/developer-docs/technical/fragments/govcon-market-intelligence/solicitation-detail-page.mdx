@@ -1,0 +1,115 @@
+---
+id: "solicitation-detail-page"
+title: "Solicitation Detail Page"
+sidebar_position: 60
+description: "The Solicitation Detail Page fragment renders procurement details and checks existence via the business development module."
+---
+
+## What This Unit Does
+
+The Solicitation Detail Page is a frontend component within the `govcon-market-intelligence` collection that renders detailed procurement information for users inspecting government contracting opportunities. It provides structured views of specific solicitations, formats dates and award amounts for readability, and manages UI states such as loading skeletons, error screens, and empty views when a solicitation cannot be found.
+
+It exists to present comprehensive market intelligence data retrieved from backend services directly within the user's browser workspace. It relies on page markup, stylesheets, and client-side scripts packaged together as a deployable frontend unit.
+
+It works at a glance through a set of formatting and state-management utilities defined in `fragments/govcon-market-intelligence/solicitation-detail-page/index.js`, alongside asynchronous API interaction routines. It coordinates DOM manipulation through jQuery calls to switch between skeleton loaders, error messages, and real content areas.
+
+It deliberately leaves authentication token retrieval, routing logic, and backend data persistence to the host platform and connected backend modules rather than implementing them locally.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  subgraph Solicitation["Solicitation Detail Page"]
+    UI["DOM Containers (#pageSkeleton, #realContent, #pageError)"]
+    Fmt["Formatters (formatToUSDateTime, formatAwardAmount, toTitleCase)"]
+    Api["API Interactions (checkSamGovExistence)"]
+  end
+  UI -->|toggled by| Fmt
+  Api -->|fetches existence for| UI
+```
+
+The diagram above illustrates the internal structure of the Solicitation Detail Page, separating the DOM container states from the formatting helper functions and the remote existence check logic.
+
+## How It Works
+
+The fragment is structured around a main script file (`index.js`) supported by configuration descriptors (`configuration.json`, `fragment.json`), styling (`index.css`), and layout markup (`index.html`). 
+
+### Core Functions and Helpers
+
+The script implements several helper functions to transform raw data into user-facing strings and manage interface visibility:
+
+- `formatToUSDateTime`: Accepts a date string, validates it against a standard ISO date pattern, and returns a localized US date format or a fallback string.
+- `formatTimeToAction`: Calculates time duration in days or months between a posted date and a response deadline using `Math.floor`.
+- `formatAwardAmount`: Converts numeric award values into scaled string representations with suffixes like `B`, `M`, or `K`.
+- `showSkeleton`, `showRealContent`, and `showError`: Manage visibility states of respective DOM elements using jQuery selectors.
+- `toTitleCase` and `getProcurementLabel`: Handle text capitalization and procurement type mapping.
+- `getNoticeIdBySolicitationNumber`: Retrieves an access token and coordinates asynchronous notice ID lookups.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+  participant Page as Solicitation Detail Page
+  participant DOM as DOM Elements
+  participant API as Backend Service
+  Page->>DOM: showSkeleton()
+  Page->>API: checkSamGovExistence (POST)
+  API-->>Page: Existence Response
+  Page->>DOM: showRealContent() or showError()
+```
+
+The sequence diagram above depicts the lifecycle of a data load operation, where the page first displays a skeleton loader, sends an existence verification request to the backend, and updates the DOM based on the response outcome.
+
+## When It Runs
+
+The fragment executes upon load within pages configured in the govcon market intelligence section. It awaits an authentication token via `window.getAccessToken()` and issues a POST request to verify solicitation existence before populating the view.
+
+## Dependencies and Data
+
+The component interacts with backend endpoints to verify records and relies on sibling pages and shared directories within the platform.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| `nl-business-development` | Verifies existence of solicitation records against market intelligence data | POST `portalURL + "/o/nl-sam-gov/v1.0/solicitations/existence?p_auth=" + encodeURIComponent(authToken)` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+
+The unit also maintains navigation and reference links to related frontend views such as [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), and [Awards-details](./awards-details.mdx), as well as the parent [Fragments directory](../index.mdx).
+
+## Build and Deployment
+
+The unit is packaged as a client extension fragment containing its configuration, HTML template, stylesheets, and JavaScript entry point. It is deployed as part of the frontend asset collection and interpreted at runtime by the host portal container.
+
+## How this page connects
+
+This section shows where this fragment sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["Solicitation Detail Page"]:::subject
+    E1["nl-business-development"]:::soft
+    S -->|"1 call"| E1
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Backend calls and who serves them
+
+| Method | Endpoint | Served by |
+| :--- | :--- | :--- |
+| `POST` | `portalURL + "/o/nl-sam-gov/v1.0/solicitations/existence?p_auth=" + encodeURIComponent(authToken)` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+
+### Related pages
+
+Other pages in the same group: [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), [Awards-details](./awards-details.mdx).
+
+Back to the [Fragments directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Portal authentication flow and token generation | Handled by the host platform authentication provider | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| Server-side solicitation data storage and indexing | Managed by backend persistence modules | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| Runtime environment variables and portal URL resolution | Set per environment by the deployment platform | Deployment configuration |

@@ -1,0 +1,121 @@
+---
+id: "govcon-instance-settings"
+title: "govcon-instance-settings"
+sidebar_position: 14
+description: "The govcon-instance-settings client extension provides administrative configuration capabilities for the GovCon domain through instance settings."
+---
+
+## What This Unit Does
+
+The `govcon-instance-settings` client extension provides administrative configuration capabilities for the GovCon domain through specialized instance settings. From an administrator's point of view, this unit supplies the UI extension points and configuration schemas needed to manage platform behavior across the workspace. It exists to store and apply instance-level preferences and administrative parameters that govern how GovCon features operate. 
+
+The extension works by registering two distinct configuration targets: the primary instance configuration (`nl-analytics-govcon-primary-instance-configuration`) and the layout provider configuration (`nl-govcon-layout-provider-instance-configuration`). These configurations allow administrators to customize analytics thresholds, primary settings, and layout rendering rules without altering core platform code.
+
+This unit deliberately does not handle backend data persistence logic or runtime business rule execution; those responsibilities are left to the core platform object services and backend batch extensions such as [govcon-business-development-batch](./govcon-business-development-batch.mdx) or [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx).
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    Admin["Administrator"] -->|manages| Ext["govcon-instance-settings"]
+    Ext -->|defines| ConfigA["NL Analytics Govcon Primary Instance Configuration"]
+    Ext -->|defines| ConfigB["NL GovCon Layout Provider Instance Configuration"]
+    ConfigA -->|stores via| Host["Host Platform Instance Settings"]
+    ConfigB -->|stores via| Host
+```
+
+The diagram above illustrates the administrative flow:
+1. **Administrator**: The user interacting with the platform administrative console.
+2. **govcon-instance-settings**: The client extension package containing the configuration definitions.
+3. **NL Analytics Govcon Primary Instance Configuration**: Manages primary analytics parameters for the domain.
+4. **NL GovCon Layout Provider Instance Configuration**: Manages layout provider preferences for the user interface.
+5. **Host Platform Instance Settings**: The underlying platform storage layer that persists the configuration values.
+
+## How It Works
+
+The extension is structured around client-side descriptor configurations and administrative UI entry points. It integrates directly with the platform's instance settings framework, exposing key-value structures that administrators can modify through the portal interface.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    UI["Admin Portal UI"] -->|loads descriptor| Ext["govcon-instance-settings"]
+    Ext -->|registers| KeyA["nl-analytics-govcon-primary-instance-configuration"]
+    Ext -->|registers| KeyB["nl-govcon-layout-provider-instance-configuration"]
+    KeyA -->|persists to| Store[("Platform Instance Store")]
+    KeyB -->|persists to| Store
+```
+
+The architecture relies on the instance settings registry:
+1. **Admin Portal UI**: Initiates the configuration loading sequence.
+2. **govcon-instance-settings**: Supplies the metadata and schema definitions for the domain.
+3. **nl-analytics-govcon-primary-instance-configuration**: The configuration key handling primary analytics settings.
+4. **nl-govcon-layout-provider-instance-configuration**: The configuration key handling layout provider options.
+5. **Platform Instance Store**: The secure storage backend where setting values are saved.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant Admin as Administrator
+    participant Portal as Admin Portal
+    participant Ext as govcon-instance-settings
+    participant Store as Instance Store
+
+    Admin->>Portal: Navigate to Instance Settings
+    Portal->>Ext: Request configuration schemas
+    Ext-->>Portal: Return primary and layout settings descriptors
+    Admin->>Portal: Update configuration values
+    Portal->>Store: Save configuration changes
+    Store-->>Portal: Confirm save success
+```
+
+The sequence above outlines the runtime lifecycle of the extension:
+1. **Administrator** navigates to the instance settings screen in the portal.
+2. **Admin Portal** requests the configuration schemas from the extension.
+3. **govcon-instance-settings** returns the descriptors for primary analytics and layout provider settings.
+4. **Administrator** updates the configuration values in the interface.
+5. **Admin Portal** writes the updated configuration data to the platform **Instance Store**.
+6. **Instance Store** confirms the persistence operation.
+
+## Dependencies and Data
+
+The `govcon-instance-settings` extension relies on the host platform's instance settings architecture and shares the workspace with several sibling client extensions in the GovCon domain. It does not issue direct REST calls to backend modules via `callsEndpoints`, but operates alongside other administrative and functional extensions.
+
+| Sibling Extension | Relationship Purpose | Target Link |
+| :--- | :--- | :--- |
+| cf-turnstile-global-js | Shared global security script in the domain | [cf-turnstile-global-js](./cf-turnstile-global-js.mdx) |
+| govcon-ai-settings | Co-exists for administrative AI configuration | [govcon-ai-settings](./govcon-ai-settings.mdx) |
+| govcon-business-development-batch | Co-exists for business development data imports | [govcon-business-development-batch](./govcon-business-development-batch.mdx) |
+| govcon-clause-library | Co-exists for clause library management | [govcon-clause-library](./govcon-clause-library.mdx) |
+| govcon-commerce-objects-batch | Co-exists for commerce data processing | [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx) |
+| govcon-common-utilities-batch | Co-exists for common utility batch operations | [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx) |
+| govcon-company-default-filters | Co-exists for company filtering preferences | [govcon-company-default-filters](./govcon-company-default-filters.mdx) |
+| govcon-company-information | Co-exists for company profile management | [govcon-company-information](./govcon-company-information.mdx) |
+| govcon-customer-content | Co-exists for customer content rendering | [govcon-customer-content](./govcon-customer-content.mdx) |
+| govcon-dashboard | Co-exists for dashboard UI rendering | [govcon-dashboard](./govcon-dashboard.mdx) |
+
+For navigation back to the parent directory, refer to the [Client Extensions directory](../index.mdx).
+
+## Build and Deployment
+
+The extension is packaged as a standard client extension module (`client-extensions/govcon/govcon-instance-settings`) within the repository. It is built using the platform's client extension build tooling, which compiles the JSON configuration descriptors and bundles any associated assets for deployment to the runtime environment.
+
+## How this page connects
+
+This section shows where this client extension sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+### Related pages
+
+Other pages in the same group: [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), [govcon-dashboard](./govcon-dashboard.mdx).
+
+Back to the [Client Extensions directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Runtime setting values | set per environment by the deployment platform, not in the code | Platform configuration settings |
+| Access control policies | enforced by the platform rather than by this unit | User management and roles documentation |

@@ -1,0 +1,141 @@
+---
+id: "phone-number-with-country-code"
+title: "Phone Number with Country Code"
+sidebar_position: 4
+description: "This page explains how the phone-number-with-country-code fragment manages country selection, caching, and phone input validation in forms."
+---
+
+## What This Unit Does
+
+The `phone-number-with-country-code` input fragment provides an interactive telephone number input field combined with a searchable country code dropdown selector. Users see a streamlined form element that automatically populates international dialing codes, searches country options dynamically, and formats values for submission. It sits within the `govcon-form-fragments` collection as a specialised input component designed for government contracting forms where international telephone numbers with correct country calling codes are required.
+
+The fragment exists to standardise phone number collection across web forms without requiring hardcoded lists of countries or external heavy libraries. It relies on local browser storage for caching country data and communicates directly with platform endpoints to retrieve the complete, up-to-date list of global administrative regions. Other form fragments in the same directory, such as [Validated Text Input](./validated-text-input.mdx) and [Pick List DropDown](./pick-list-dropdown.mdx), handle adjacent input requirements.
+
+At a glance, the unit works through a central JavaScript controller (`index.js`) that coordinates DOM rendering, keyboard focus navigation, local storage caching, and asynchronous data fetching. It manages dropdown visibility states, filters country options by search queries, and constructs a unified hidden value combining the selected dial code and the user's phone number input. It deliberately avoids managing form submission state directly, leaving submission handling to the parent form container and host page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  User["User / Host Page"] -->|Interacts| Trigger["Country Trigger & Input"]
+  Trigger -->|Opens / Searches| Dropdown["Country Dropdown List"]
+  Dropdown -->|Renders Options| RenderFn["renderCountryOptions"]
+  Trigger -->|Updates Value| Hidden["updateHiddenValue"]
+  LoadFn["loadCountries"] -->|Fetches / Cache| API["/o/headless-admin-address/v1.0/countries"]
+```
+
+The diagram above illustrates how user interactions flow through the trigger and dropdown components, invoking rendering and update functions while fetching country records from the administrative endpoint.
+
+## How It Is Built
+
+The fragment is built from a standard set of front-end descriptor files located in `fragments/govcon-form-fragments/fragments/phone-number-with-country-code`. The implementation relies on vanilla JavaScript functions defined in `index.js` along with layout and styling rules defined in `index.html`, `index.css`, `configuration.json`, and `fragment.json`.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+  subgraph Controller["JavaScript Controller"]
+    LC["loadCountries"]
+    PS["populateSelect"]
+    OD["openDropdown"]
+    RO["renderCountryOptions"]
+    SC["selectCountry"]
+  end
+  subgraph DOM["DOM Elements"]
+    DT["countryTrigger"]
+    DD["countryDropdown"]
+    CL["countryList"]
+    PI["phoneInput"]
+  end
+  LC -->|Calls| PS
+  OD -->|Calls| RO
+  RO -->|Filters & Appends| CL
+  SC -->|Updates| PI
+```
+
+### Core Functions and Responsibilities
+
+The JavaScript controller contains several key functions that manage state, UI transitions, and data retrieval:
+
+- `loadCountries`: An asynchronous function that checks browser `localStorage` for cached country data, falls back to a network `fetch` request against the administrative endpoint if needed, and initialises default selections.
+- `openDropdown`: Opens the country selector interface, updates `aria-expanded` attributes, and triggers option rendering.
+- `closeDropdown`: Hides the country list dropdown and updates accessibility attributes on the trigger element.
+- `renderCountryOptions`: Filters the master country array based on search queries and populates the dropdown list elements.
+- `setFocusedIndex`: Manages keyboard navigation bounds and applies visual focus classes to options in the list.
+- `selectCountry`: Updates the active country selection state, calls `updateHiddenValue`, and closes the dropdown container.
+- `updateHiddenValue`: Combines the trimmed dial code display text with the user's phone number input value for form submission.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+  participant User as User
+  participant Fragment as Fragment JS
+  participant Cache as localStorage
+  participant API as Headless Address API
+
+  User->>Fragment: Loads form page
+  Fragment->>Cache: Checks for cached country data
+  alt Cache exists and valid
+    Cache-->>Fragment: Returns cached countries
+  else Cache missing or expired
+    Fragment->>API: GET /o/headless-admin-address/v1.0/countries
+    API-->>Fragment: Returns country list JSON
+    Fragment->>Cache: Updates cache store
+  end
+  Fragment->>User: Renders country dropdown and phone input
+  User->>Fragment: Selects country and enters number
+  Fragment->>Fragment: updateHiddenValue() combines values
+```
+
+When a form containing the fragment loads in the browser, `loadCountries` executes asynchronously to populate the country list. It inspects browser local storage to avoid redundant network requests. If valid cached data is found, it populates the select options immediately. Otherwise, it executes a `fetch` request, parses the response, and caches the result. Once populated, user interactions such as clicking the trigger or typing into the phone input invoke dropdown rendering and value synchronization functions.
+
+## Dependencies and Data
+
+The fragment relies on browser storage APIs, DOM query methods, and a single external administrative endpoint served by the platform runtime.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| Headless Address API | Retrieves the complete list of global countries, sorting names alphabetically with pagination. | GET `/o/headless-admin-address/v1.0/countries?pageSize=300&sort=name:asc` | `headless-admin-address` |
+
+In addition to the backend endpoint, the unit depends on sibling fragments within the collection for consistent UI patterns, such as [Custom CheckBox](./custome-checkbox.mdx), [Input Suggestion Disabler](./input-suggestion-disabler.mdx), [Pick List DropDown](./pick-list-dropdown.mdx), [Select Date And Time](./select-date-and-time.mdx), [Text area](./text-area.mdx), and [Validated Text Input](./validated-text-input.mdx). It also references the parent [Fragments directory](../../index.mdx) for navigation.
+
+## Build and Deployment
+
+The fragment is packaged as a portable front-end component using standard JSON descriptors (`fragment.json`, `configuration.json`), HTML markup (`index.html`), and stylesheet definitions (`index.css`). It is deployed as part of the `govcon-form-fragments` collection and is rendered dynamically within the host page layout engine at runtime.
+
+## How this page connects
+
+This section shows where this fragment sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["Phone Number with Country Code"]:::subject
+    E1["headless-admin-address (platform API)"]:::ext
+    S -->|"1 call"| E1
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Backend calls and who serves them
+
+| Method | Endpoint | Served by |
+| :--- | :--- | :--- |
+| `GET` | `/o/headless-admin-address/v1.0/countries?pageSize=300&sort=name:asc` | Platform API (`headless-admin-address`) |
+
+### Related pages
+
+Other pages in the same group: [Custom CheckBox](./custome-checkbox.mdx), [Input Suggestion Disabler](./input-suggestion-disabler.mdx), [Pick List DropDown](./pick-list-dropdown.mdx), [Select Date And Time](./select-date-and-time.mdx), [Text area](./text-area.mdx), [Validated Text Input](./validated-text-input.mdx).
+
+Back to the [Fragments directory](../../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Endpoint routing and address schema definitions | Managed by the backend REST service layer rather than the front-end fragment code. | `headless-admin-address` service documentation |
+| Form container validation rules | Enforced by the host page or parent form builder component rather than individual input fragments. | Host form container configuration |

@@ -1,0 +1,168 @@
+---
+id: "nl-marketing-accelerator"
+title: "nl-marketing-accelerator"
+sidebar_position: 4
+description: "The nl-marketing-accelerator module provides comprehensive marketing metadata management, analytics integration, and asynchronous sitemap generation capabilities."
+---
+
+## What This Module Does
+
+The `nl-marketing-accelerator` module is a backend service component that delivers advanced SEO, metadata management, page analysis, and sitemap generation capabilities for the platform. It provides REST APIs and background execution logic that allow administrators and automated tools to manage search engine optimization attributes, Open Graph configurations, friendly URLs, analytics integration, and multi-threaded sitemap compilation across portal sites.
+
+This module exists within the backend services layer to bridge the gap between front-end marketing client extensions and core content management services. It is utilized directly by front-end client extensions such as [nl-marketing-accelerator-frontend](../../client-extensions/marketing-accelerator/nl-marketing-accelerator-frontend.mdx) to fetch and persist page metadata, and it relies on helper utilities from [nl-govcon-api-helper](../govcon360/nl-govcon-api-helper.mdx) for gateway and API integration tasks. Sibling modules like [nl-asset-display-page-resolver](./nl-asset-display-page-resolver.mdx) and [nl-custom-friendlyurl-resolver](./nl-custom-friendlyurl-resolver.mdx) work alongside it to handle specialized routing and display resolution.
+
+At a glance, the module operates through three main pillars: a collection of JAX-RS resource implementations (`AnalyticsResourceImpl`, `PageMetadataResourceImpl`, `SitemapResponseResource`, etc.) that expose versioned REST contracts; a robust set of helper and utility classes (`SitemapJobHelper`, `MetadataUtil`, `SitemapImageHelper`) that handle asynchronous processing, document building, and validation; and request filters like `SitemapXmlFilter` that intercept XML folder routing at runtime.
+
+The module deliberately leaves underlying database storage engines, identity verification, and core portal container lifecycles to the host platform runtime, focusing exclusively on marketing metadata logic, sitemap generation algorithms, and SEO configuration persistence.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    subgraph Resources["REST Resource Layer"]
+        PM[PageMetadataResourceImpl]
+        SR[SitemapResponseResourceImpl]
+        PA[PageAnalyzerResourceImpl]
+        CM[CustomMetaResourceImpl]
+    end
+
+    subgraph Helpers["Helpers & Utilities"]
+        SJH[SitemapJobHelper]
+        SIH[SitemapImageHelper]
+        SSW[SitemapStreamWriter]
+        MU[MetadataUtil]
+    end
+
+    subgraph Filters["Filters & Security"]
+        SXF[SitemapXmlFilter]
+        LPC[LiberalPermissionChecker]
+    end
+
+    PM -->|uses| MU
+    SR -->|delegates to| SJH
+```
+
+## How It Works
+
+The internal structure of `nl-marketing-accelerator` is partitioned into REST endpoint implementations, background processing helpers, configuration definitions, and security extensions. The resource implementations inherit from base classes generated from OpenAPI specifications and register as OSGi components. They inject standard portal services (such as `LayoutLocalService`, `JournalArticleLocalService`, and `DDMStorageEngineManager`) to read and update structural metadata, dynamic data mapping (DDM) structures, and friendly URLs.
+
+### Core Resource Classes
+
+- `PageMetadataResourceImpl`: Extends `BasePageMetadataResourceImpl` and handles comprehensive site page metadata retrieval, page copying, and configuration propagation across locales and layouts.
+- `SitemapResponseResourceImpl`: Extends `BaseSitemapResponseResourceImpl` and exposes endpoints to trigger asynchronous sitemap generation, stream gzipped part files, and manage dynamic entity configurations.
+- `PageAnalyzerResourceImpl`: Extends `BasePageAnalyzerResourceImpl` and integrates page speed analysis, caching, and document storage in the document library.
+- `CustomMetaResourceImpl`: Extends `BaseCustomMetaResourceImpl` and manages custom metadata tags by interacting with DDM storage engines and SEO local services.
+
+### Helpers and Filters
+
+- `SitemapJobHelper`: A helper class that coordinates multi-threaded sitemap building, entity retrieval from APIs, and image extraction.
+- `SitemapXmlFilter`: Extends `BaseFilter` to handle XML folder routing and intercept sitemap requests at the servlet filter level.
+- `LiberalPermissionChecker`: Implements `PermissionChecker` to provide relaxed permission evaluations during automated background processing tasks.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph REST["REST Endpoints"]
+        R1[PageMetadataResourceImpl]
+        R2[SitemapResponseResourceImpl]
+    end
+
+    subgraph Processing["Background Processing"]
+        H1[SitemapJobHelper]
+        H2[SitemapStreamWriter]
+    end
+
+    subgraph Storage["Host Services"]
+        S1[LayoutLocalService]
+        S2[DDMStorageEngineManager]
+    end
+
+    R1 -->|injects| S1
+    R1 -->|injects| S2
+    R2 -->|calls| H1
+```
+
+## When It Runs
+
+The module responds to runtime triggers originating from incoming HTTP REST requests and servlet filter interceptions. 
+
+| Trigger | Class | What starts it |
+| :--- | :--- | :--- |
+| incoming request | `AnalyticsResourceImpl` | External or frontend calls to analytics endpoints |
+| incoming request | `SitemapJobHelper` | Asynchronous sitemap generation job execution |
+| request filter | `SitemapXmlFilter` | HTTP requests matching sitemap XML folder routing patterns |
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant Client as Frontend Client
+    participant Filter as SitemapXmlFilter
+    participant Resource as SitemapResponseResourceImpl
+    participant Helper as SitemapJobHelper
+
+    Client->>Filter: HTTP Request for Sitemap XML
+    Filter->>Resource: Route through XML folder handler
+    Resource->>Helper: generateSitemapAsync()
+    Helper-->>Resource: Job queued / processed
+    Resource-->>Client: Sitemap Response / Status
+```
+
+## Dependencies and Consumers
+
+The module depends on shared libraries and external packages to function correctly within the overall architecture. 
+
+| From | To | What flows | Why |
+| :--- | :--- | :--- | :--- |
+| `nl-marketing-accelerator` | [nl-govcon-api-helper](../govcon360/nl-govcon-api-helper.mdx) | API helper utilities and gateway references | Uses packages this module defines for API communication |
+
+The module is directly consumed by front-end components, specifically [nl-marketing-accelerator-frontend](../../client-extensions/marketing-accelerator/nl-marketing-accelerator-frontend.mdx), which calls the REST endpoints served by this module to render management interfaces and update page metadata. It also maintains sibling relationships with [nl-asset-display-page-resolver](./nl-asset-display-page-resolver.mdx) and [nl-custom-friendlyurl-resolver](./nl-custom-friendlyurl-resolver.mdx) for specialized content resolution.
+
+## Interfaces and Configuration
+
+The module exposes thirteen REST API resource contracts (`AnalyticsResource`, `CustomMetaResource`, `FriendlyURLResource`, `OpenGraphResource`, `PageAnalyzerResource`, `PageMetadataResource`, `SEOResource`, `SitePageResponseResource`, `SitemapByJobIdResource`, `SitemapJobStatusResponseResource`, `SitemapResource`, `SitemapResponseResource`, and `WebContentManagementResource`) alongside nineteen DTO models (`AnalyticsResponse`, `CopyPage`, `CopyWebContent`, `ErrorResponse`, `FriendlyURLConfig`, `MetaTag`, `MetaTagUpsert`, `OpenGraphConfig`, `PageMetadataResponse`, `Pages`, `PropogateChanges`, `SeoConfig`, `SitePageRequest`, `SitePageResponse`, `SitemapConfig`, `SitemapDataResponse`, `SitemapJobStatusResponse`, `SitemapRequest`, and `SitemapResponse`).
+
+Configuration is managed through property files and OSGi configuration interfaces such as `SitemapConfiguration` and `DynamicSitemapEntityConfiguration`, which define property settings for sitemap folder IDs, URL limits, compression options, and dynamic entity endpoints.
+
+## Things to Know Before Changing It
+
+Changing resource implementations or altering DTO contracts directly impacts front-end consumers such as [nl-marketing-accelerator-frontend](../../client-extensions/marketing-accelerator/nl-marketing-accelerator-frontend.mdx). Because the module relies heavily on portal service injections (`LayoutLocalService`, `DDMStorageEngineManager`, etc.), any modifications to underlying portal schemas or service method signatures will require corresponding updates in `nl-marketing-accelerator`. Furthermore, asynchronous sitemap generation relies on robust background exception handling; modifying `SitemapJobHelper` requires careful attention to thread safety and job status persistence.
+
+## How this page connects
+
+This section shows where this module sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["nl-marketing-accelerator"]:::subject
+    N1["nl-marketing-accelerator-frontend"]:::soft
+    N1 -->|calls| S
+    N2["nl-govcon-api-helper"]:::soft
+    S -->|uses| N2
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Relationships
+
+| Direction | Page | Why |
+| :--- | :--- | :--- |
+| This module relies on | [nl-govcon-api-helper](../govcon360/nl-govcon-api-helper.mdx) | uses packages this module defines |
+| Called by | [nl-marketing-accelerator-frontend](../../client-extensions/marketing-accelerator/nl-marketing-accelerator-frontend.mdx) | calls an endpoint this module serves |
+
+### Related pages
+
+Other pages in the same group: [nl-asset-display-page-resolver](./nl-asset-display-page-resolver.mdx), [nl-custom-friendlyurl-resolver](./nl-custom-friendlyurl-resolver.mdx).
+
+Back to the [Modules directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Runtime environment settings and API keys | set per environment by the deployment platform, not in the code | deployment configuration |
+| Database schema tables and storage indexes | held in data files or the database rather than in code | Data Architecture section |
+| OSGi bundle deployment lifecycle | enforced by the platform rather than by this unit | platform runtime documentation |

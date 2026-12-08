@@ -1,0 +1,149 @@
+---
+id: "govcon-partner-finder"
+title: "govcon-partner-finder"
+sidebar_position: 19
+description: "The govcon-partner-finder client extension provides React components and services for discovering, shortlisting, and managing government contractors."
+---
+
+## What This Unit Does
+
+The `govcon-partner-finder` client extension provides a comprehensive React-based user interface for government contractors to discover, evaluate, shortlist, and manage teaming partners. It delivers three custom elements mapped to friendly URLs (`partner-finder`, `my-partners`, and `deal-registrations`), empowering business development teams to search vendor databases, compare partner qualifications, track outreach invitations, and manage deal registrations directly within the portal.
+
+The application exists to streamline federal subcontracting and teaming workflows by bridging raw vendor datasets with interactive comparison matrices and invitation workflows. It sits within the frontend client extensions tier of the platform, interacting with backend headless services, notification endpoints, and shared UI libraries. Users such as prime contractors and business developers rely on it to identify capable small businesses, review SBA certifications, and coordinate joint pursuits.
+
+At a glance, the extension is structured around a core application component (`PartnerFinder`) in `src/App.jsx`, dedicated domain views like `ComparePartners.jsx`, `PartnerDetails.jsx`, and `DealRegistrations.jsx`, and supporting service modules that handle API communication and state persistence. It deliberately avoids managing low-level server-side authentication or database schemas directly, delegating those responsibilities to the host portal and platform REST endpoints.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  subgraph Frontend["Frontend Client Extension"]
+    UI["PartnerFinder / App"]
+    Views["ComparePartners & DealRegistrations"]
+    Svcs["vendorService & shortlistService"]
+  end
+  subgraph Platform["Platform & Modules"]
+    Address["headless-admin-address API"]
+    Notif["nl-govcon-notification"]
+  end
+  UI -->|calls| Svcs
+  Views -->|calls| Svcs
+  Svcs -->|GET /o/headless-admin-address/...| Address
+  Svcs -->|POST /o/nl-govcon-notification-rest/...| Notif
+```
+
+1. The user interacts with the `PartnerFinder` or `DealRegistrations` React components rendered by custom elements.
+2. Components invoke service wrappers (`vendorService.js`, `shortlistService.js`, `partnerComparisonService.js`) to query or mutate data.
+3. Services execute `fetch` requests against platform APIs such as `headless-admin-address` or notification modules.
+4. UI state updates via `@tanstack/react-query` hooks, rendering data tables, comparison grids, and modal dialogs.
+
+## How It Is Built
+
+The codebase comprises 24 files organized into React components, custom hooks, and utility services. Build configuration is managed through `craco.config.js`, which configures Webpack path resolutions to share modules with adjacent units such as [govcon-clause-library](./govcon-clause-library.mdx).
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  subgraph Architecture["Client Extension Structure"]
+    App["src/App.jsx"]
+    Comp["src/ComparePartners.jsx"]
+    Deal["src/DealRegistrations.jsx"]
+    Detail["src/PartnerDetails.jsx"]
+    Svc["src/shortlistService.js & vendorService.js"]
+  end
+  App -->|renders| Comp
+  App -->|renders| Deal
+  App -->|renders| Detail
+  Comp -->|imports| Svc
+  Deal -->|imports| Svc
+  Detail -->|imports| Svc
+```
+
+### Core Components and Modules
+
+- **`App.jsx`**: Houses the primary `PartnerFinder` component, managing search state, filtering, keyword applications, and coordination of shortlisted entities.
+- **`ComparePartners.jsx`**: Renders side-by-side comparison grids for selected vendors, integrating SBA entity retrieval and custom text truncation components.
+- **`DealRegistrations.jsx`**: Provides data table views, search filtering, and CSV export capabilities for deal registrations owned by the current user.
+- **`PartnerDetails.jsx`**: Displays deep-dive profiles for individual vendors, incorporating assignment cards and invitation triggers via `InvitePartnerModal.jsx`.
+- **`shortlistService.js`**: Manages React Query hooks (`useShortlist`) and API mutations for adding or removing vendors from user shortlists using external reference codes.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+  participant User as User / Browser
+  participant CE as PartnerFinder UI
+  participant Svc as shortlistService
+  participant API as Platform REST API
+  User->>CE: Accesses Partner Finder custom element
+  CE->>Svc: useShortlist() triggers query
+  Svc->>API: GET shortlistedPartners (filtered by user)
+  API-->>Svc: Returns shortlisted records
+  Svc-->>CE: Populates shortlist state
+  CE-->>User: Renders search grid and shortlist counter
+```
+
+1. The browser loads the custom element, executing `index.js` which waits for access tokens and mounts the React root.
+2. The `PartnerFinder` component mounts and invokes `useShortlist`, initiating a React Query fetch to load the user's shortlisted partners.
+3. The platform REST API responds with existing records, updating the application state.
+4. The user interacts with search filters, partner comparison modals, or deal registration exports, triggering targeted API calls through respective service modules.
+
+## Dependencies and Data
+
+The extension relies on external npm packages including `@tanstack/react-query`, `lodash`, `prop-types`, and `react`, alongside internal integration with the [govcon-clause-library](./govcon-clause-library.mdx) for shared DataTable components.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| `headless-admin-address` | Fetches country lists for address and location selectors | `GET /o/headless-admin-address/v1.0/countries?pageSize=500` | `headless-admin-address` |
+| `nl-govcon-notification` | Sends teaming request and invitation emails | `POST /o/nl-govcon-notification-rest/v1.0/sites/${siteId}/emails` | [nl-govcon-notification](../../modules/common/nl-govcon-notification.mdx) |
+| Notification module | Fetches notification templates by external reference code | `GET /o/notification/v1.0/notification-templates/by-external-reference-code/...` | `notification` |
+| Dynamic Endpoints | Executes dynamic queries for comparisons, shortlists, and partner invitations | `ANY / GET / POST (dynamic)` | `endpoint built at runtime` |
+
+## Build and Deployment
+
+The extension is packaged as a Liferay client extension (`client-extension.yaml`), defining three custom elements (`partner-finder`, `my-partners`, and `deal-registrations`). The build process assembles static assets into `static/` as specified in the `assemble` configuration. Local development builds leverage Webpack via Craco to resolve shared paths with sibling client extensions in the repository.
+
+## How this page connects
+
+This section shows where this client extension sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["govcon-partner-finder"]:::subject
+    E1["nl-govcon-notification"]:::soft
+    S -->|"1 call"| E1
+    E2["URLs built at runtime"]:::ext
+    S -->|"4 calls"| E2
+    E3["headless-admin-address (platform API)"]:::ext
+    S -->|"1 call"| E3
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Backend calls and who serves them
+
+| Method | Endpoint | Served by |
+| :--- | :--- | :--- |
+| `GET` | `/o/headless-admin-address/v1.0/countries?pageSize=500` | Platform API (`headless-admin-address`) |
+| `POST` | `/o/nl-govcon-notification-rest/v1.0/sites/${siteId}/emails` | [nl-govcon-notification](../../modules/common/nl-govcon-notification.mdx) |
+| — | 4 further calls whose URL is assembled at runtime | Decided at runtime by configuration or code, so it cannot be read from the source |
+
+### Related pages
+
+Other pages in the same group: [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), [govcon-dashboard](./govcon-dashboard.mdx).
+
+Back to the [Client Extensions directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Authentication tokens and session lifecycles | Handled by the host portal runtime and environment injection | [cf-turnstile-global-js](./cf-turnstile-global-js.mdx) |
+| Backend object definitions and schema storage | Owned by headless batch extension modules | [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx) |
+| Global AI and notification settings | Configured via platform deployment descriptors | [govcon-ai-settings](./govcon-ai-settings.mdx) |
+| Shared UI table components and styles | Maintained in an adjacent client extension module | [govcon-clause-library](./govcon-clause-library.mdx) |

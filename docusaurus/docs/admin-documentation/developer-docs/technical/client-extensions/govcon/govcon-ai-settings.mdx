@@ -1,0 +1,125 @@
+---
+id: "govcon-ai-settings"
+title: "govcon-ai-settings"
+sidebar_position: 3
+description: "The govcon-ai-settings client extension provides a custom element interface for configuring AI integration parameters within the platform."
+---
+
+## What This Unit Does
+
+The `govcon-ai-settings` client extension provides a custom element interface that allows users to configure and manage artificial intelligence integration settings within the platform. Users interact with this interface to view, update, and store connection parameters such as endpoint URLs, model names, and API keys.
+
+It exists as a specialized frontend client extension deployed directly into the host portal environment, serving administrators and workspace users who need to configure AI capabilities. It relies on shared UI components and platform-provided authentication tokens to secure its operations.
+
+The extension works through a modular React architecture. The entry script initializes the custom element, mounting a page component that resolves the current workspace scope and renders a form viewer component backed by dedicated service helpers.
+
+This unit does not handle the underlying backend AI inference logic or store encrypted service secrets directly; those capabilities are delegated to backend services and platform-managed storage configurations.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  Index["index.tsx"] -->|renders| Page["AISettingsPage.tsx"]
+  Page -->|uses| Hook["useClientUEI.ts"]
+  Page -->|renders| Element["AISettings.tsx"]
+  Element -->|imports| Service["AISettingsService.ts"]
+  Element -->|renders| UI["ReactFormViewer"]
+```
+
+1. `index.tsx` initializes the custom element runtime and mounts the root container.
+2. `AISettingsPage.tsx` acts as the primary page container, invoking `useClientUEI.ts` to retrieve the active client identifier.
+3. `AISettings.tsx` manages form state and renders the `ReactFormViewer` component.
+4. `AISettingsService.ts` executes fetch requests against the backend configuration endpoints.
+
+## How It Is Built
+
+The extension is structured around a set of React components, custom hooks, and utility modules located in `client-extensions/govcon/govcon-ai-settings`. It utilizes Vite for bundling and packages its assets as a custom HTML element named `govcon-ai-settings`.
+
+### Core Frontend Files
+
+- `src/index.tsx`: Entry point that defines the custom element lifecycle callbacks (`connectedCallback`, `disconnectedCallback`), waits for runtime access tokens via `waitForAccessToken`, and mounts the React root.
+- `src/elements/ai-settings/AISettingsPage.tsx`: Top-level page component that invokes `useClientUEI` to resolve scope identifiers before rendering the settings component.
+- `src/elements/ai-settings/AISettings.tsx`: Main component managing form state (`config`, `loading`, `formVersion`), data loading, and save handling via `ReactFormViewer`.
+- `src/services/AISettingsService.ts`: Service module containing `getAISettings`, `saveAISettings`, and `mapFromAISettingsApi` for communicating with backend persistence layers using `window.Liferay.Util.fetch`.
+- `src/utils/useClientUEI.ts`: Custom hook that fetches the current scope group ID via `themeDisplay.getScopeGroupId` and queries the client provisioning endpoint.
+- `src/utils/apiLoader.ts`: Intercepts `window.fetch` requests to manage global API loading states and block UI interactions during active requests.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+  participant Host as Host Page
+  participant Index as index.tsx
+  participant Page as AISettingsPage
+  participant Hook as useClientUEI
+  participant Service as AISettingsService
+
+  Host->>Index: connectedCallback()
+  Index->>Index: prepareRuntimeConfiguration()
+  Index->>Page: Renders AISettingsPage
+  Page->>Hook: useClientUEI()
+  Hook->>Host: themeDisplay.getScopeGroupId()
+  Hook->>Service: GET /o/govcon-client-rest/v1.0/getClientUEI/{groupId}
+  Service-->>Page: Returns Client UEI
+  Page->>Service: getAISettings(clientUEI)
+  Service-->>Page: Returns AI Configuration
+```
+
+1. The host portal page loads the custom element, triggering `connectedCallback` in `index.tsx`.
+2. `prepareRuntimeConfiguration` awaits access token availability before mounting the React application root.
+3. `AISettingsPage` mounts and invokes the `useClientUEI` hook.
+4. The hook queries `themeDisplay.getScopeGroupId()` and fetches the client UEI from the provisioning service served by [nl-provisioning](../../modules/common/nl-provisioning.mdx).
+5. Once the client UEI is resolved, `AISettings` retrieves existing configuration records and populates the form view.
+
+## Dependencies and Data
+
+The extension interacts with backend services through defined REST endpoints and relies on external npm packages for UI rendering, state management, and build tooling.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| `/o/govcon-client-rest/v1.0/getClientUEI/${groupId}` | Retrieves the client unique entity identifier for scope-based configuration loading. | GET | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+
+### External Dependencies
+
+The unit imports libraries including `@tanstack/react-query`, `react`, `react-dom`, and `@package/ui` for shared component rendering. Build and linting tasks are managed via Vite, TypeScript, and ESLint plugins.
+
+## Build and Deployment
+
+The extension is defined by `client-extension.yaml` and packaged as a custom element module. It is assembled by copying build artifacts from the `.vite` output directory into static storage destinations during the platform build phase.
+
+## How this page connects
+
+This section shows where this client extension sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["govcon-ai-settings"]:::subject
+    E1["nl-provisioning"]:::soft
+    S -->|"1 call"| E1
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Backend calls and who serves them
+
+| Method | Endpoint | Served by |
+| :--- | :--- | :--- |
+| `GET` | `/o/govcon-client-rest/v1.0/getClientUEI/${groupId}` | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+
+### Related pages
+
+Other pages in the same group: [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), [govcon-dashboard](./govcon-dashboard.mdx), [govcon-email-sender](./govcon-email-sender.mdx).
+
+Back to the [Client Extensions directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Authentication tokens and session lifecycle | Handled by the platform runtime and identity provider rather than by this unit. | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| Backend AI model execution and secret storage | Owned by backend REST modules and secure credential stores. | [Client Extensions directory](../index.mdx) |

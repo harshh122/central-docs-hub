@@ -1,0 +1,98 @@
+---
+id: "calculatereadtime"
+title: "CalculateReadTime"
+sidebar_position: 2
+description: "This page explains how the CalculateReadTime fragment computes and displays estimated reading times for GovConResources articles."
+---
+
+## What This Unit Does
+
+The CalculateReadTime fragment is a frontend component within the `govconresources` collection that automatically computes and displays estimated reading times for articles. From the user's perspective, when an article page renders, the unit scans the content container, counts the words in the paragraphs, estimates the reading duration based on a standard words-per-minute formula, and updates the designated read time element in the UI.
+
+This unit exists to enhance the reading experience on content-heavy resource pages by providing users with an immediate estimate of how long an article will take to read. It sits directly in the browser runtime as part of the frontend fragment layer, executing client-side DOM queries without requiring server-side rendering for the calculation.
+
+The unit works by locating the container element with class `resourcescontent`, iterating through its child paragraph components, tokenizing and counting the text words, dividing the total by a reading speed constant, rounding up using standard math utilities, and injecting the resulting string into the element with ID `read-time`. It deliberately leaves backend data storage, article authoring, and routing to other platform services or sibling fragments such as [GovConResources-BlogsTOC](./govconresources-blogstoc.mdx) and [resourceShare](./resourceshare.mdx).
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    Init["Fragment Script Init"] --> FindContainer["Find Container .resourcescontent"]
+    FindContainer --> ScanParas["Scan .component-paragraph Elements"]
+    ScanParas --> CountWords["Trim and Split Text Into Words"]
+    CountWords --> CalcMinutes["Math.ceil(words / wordsPerMinute)"]
+    CalcMinutes --> RenderUI["Update #read-time Text"]
+```
+
+1. **Fragment Script Init**: The entry script `index.js` initializes upon DOM load within the fragment boundary.
+2. **Find Container**: The code targets the main content area using the selector `$('.resourcescontent')`.
+3. **Scan Paras**: It locates all paragraph elements within the container matching `.component-paragraph`.
+4. **Count Words**: Each paragraph's text is extracted, trimmed, and split by whitespace to yield a total word count.
+5. **Calc Minutes**: The total word count is divided by the words-per-minute threshold and rounded up via `Math.ceil`.
+6. **Render UI**: The final formatted string (e.g., `5 min read`) is written directly into the `#read-time` element.
+
+## How It Built
+
+The fragment package is structured around standard web frontend files located in `fragments/govconresources/calculatereadtime`. It includes a styling sheet (`index.css`), markup structure (`index.html`), configuration descriptors (`configuration.json` and `fragment.json`), and the primary logic script (`index.js`).
+
+### Core Components and Functions
+
+The core functionality resides in `index.js` within the `calculateReadTime` function.
+
+- **`calculateReadTime`**: Serves as the primary routine that orchestrates the DOM traversal, text tokenization, word summation, time division, and DOM update. It relies heavily on jQuery-style selectors (`$`, `$container.find`) and native JavaScript string manipulation (`trim`, `split`, `filter`) alongside math utilities (`Math.ceil`).
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant Browser as Browser DOM
+    participant Script as calculateReadTime
+    participant Target as #read-time Element
+    
+    Browser->>Script: DOM Ready Trigger
+    Script->>Browser: Select .resourcescontent container
+    Script->>Browser: Find all .component-paragraph elements
+    Note over Script: Accumulate word count and compute Math.ceil(words / wpm)
+    Script->>Target: Update text with minutes + ' min read'
+```
+
+1. **DOM Ready Trigger**: The browser finishes loading the host page and invokes the fragment script.
+2. **Select Container**: The script queries the DOM for the `.resourcescontent` wrapper.
+3. **Find Paragraphs**: It queries all descendant `.component-paragraph` nodes to read their text contents.
+4. **Compute Read Time**: Words are split by whitespace, filtered, counted, and divided by the reading speed benchmark.
+5. **Update Target**: The computed minute value is formatted and injected into the `#read-time` DOM node.
+
+## Dependencies and Data
+
+This fragment operates entirely client-side on the DOM structure provided by the host page. It does not invoke any backend endpoints via `callsEndpoints` and therefore maintains no direct synchronous network dependencies on REST services. It interacts with sibling fragments within the `govconresources` collection to form a cohesive resource reading interface.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| GovConResources-BlogsTOC | Provides table of contents navigation alongside this content viewer | None (Client-side layout relationship) | [GovConResources-BlogsTOC](./govconresources-blogstoc.mdx) |
+| GovConResources-ModalForm | Supplies download modals for gated resource content | None (Client-side layout relationship) | [GovConResources-ModalForm](./govconresources-downloads.mdx) |
+| resourceShare | Enables sharing actions for the currently read article | None (Client-side layout relationship) | [resourceShare](./resourceshare.mdx) |
+| SearchboxClear | Clears search input states when navigating resource views | None (Client-side layout relationship) | [SearchboxClear](./searchboxclear.mdx) |
+| Fragments directory | Acts as the parent directory for all frontend fragment definitions | None (Registry structure) | [Fragments directory](../index.mdx) |
+
+## Build and Deployment
+
+The unit is packaged as a standard frontend fragment configured via `fragment.json` and `configuration.json`. It relies on the build tooling of the host platform to bundle `index.js`, `index.css`, and `index.html` for deployment to the fragment registry.
+
+## How this page connects
+
+This section shows where this fragment sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+### Related pages
+
+Other pages in the same group: [GovConResources-BlogsTOC](./govconresources-blogstoc.mdx), [GovConResources-ModalForm](./govconresources-downloads.mdx), [resourceShare](./resourceshare.mdx), [SearchboxClear](./searchboxclear.mdx).
+
+Back to the [Fragments directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Words-per-minute threshold constant | Defined in configuration files rather than hardcoded in function logic | `configuration.json` |
+| Fragment layout positioning and container styling | Controlled by CSS rules and markup structure | `index.css` and `index.html` |
+| Host page container classes (`.resourcescontent`) | Rendered by parent page templates or sibling fragments | [GovConResources-BlogsTOC](./govconresources-blogstoc.mdx) |

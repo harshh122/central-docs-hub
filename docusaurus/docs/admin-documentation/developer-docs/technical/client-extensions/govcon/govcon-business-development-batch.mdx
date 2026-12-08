@@ -1,0 +1,114 @@
+---
+id: "govcon-business-development-batch"
+title: "govcon-business-development-batch"
+sidebar_position: 4
+description: "GovCon Business Development Batch is a client extension packaging ten data import streams for business development workflows."
+---
+
+## What This Unit Does
+
+GovCon Business Development Batch is a specialised client extension that provides automated data import and provisioning capabilities for the government contracting domain. From an administrator or system integrator point of view, this unit supplies a structured bundle of batch data sets—including account relationships, recompetes, procurement notices, workspaces, and partner finder configurations—so that business development environments can be seeded efficiently without manual data entry.
+
+The extension exists to standardise and automate the bulk ingestion of government contracting datasets, sitting within the platform's client extension layer. It is used during platform initialization, deployment pipelines, and scheduled synchronization tasks to keep domain records aligned with external data feeds. Other units such as [govcon-dashboard](./govcon-dashboard.mdx) or user-facing extensions rely on the data structures and records that these batch pipelines establish.
+
+At a glance, the unit works by assembling ten distinct batch directories under a unified configuration, backed by an OAuth application configuration that grants headless permissions for object administration, batch execution, site management, and notifications. It does not handle user interface rendering or real-time event handling, leaving those responsibilities to frontend widgets and backend services respectively.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph Client["GovCon Business Development Batch"]
+        Config["Batch Configuration"]
+        OAuth["OAuth Application Server"]
+        Assemble["Assemble Pipeline (10 Batch Streams)"]
+    end
+    Config -->|defines| Assemble
+    OAuth -->|authorizes| Assemble
+```
+
+The diagram above illustrates the internal structure of the unit. The batch configuration governs the assembly pipeline, which processes ten distinct sub-directories, while the OAuth application provides the security context required for headless engine interactions.
+
+## How It Is Built
+
+The extension is structured around a primary batch configuration and a companion OAuth headless server configuration. The build and assembly definitions map ten source directories into corresponding batch endpoints, covering account relationships, market intelligence, and operational workspaces.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    Start["Batch Trigger"] --> OAuth["OAuth Scopes Validation"]
+    OAuth --> Streams["Assemble Streams (00 to 09)"]
+    Streams --> Target["Headless Engine Ingestion"]
+```
+
+The pipeline above outlines the execution sequence. When a batch run is triggered, the OAuth scopes validate the request, the assembly streams process each of the ten directories in sequence, and the records are submitted to the platform's batch engine.
+
+### Core Components and Configurations
+
+The unit is defined by two key configuration blocks that dictate its runtime behaviour and integration permissions.
+
+- **GovCon Business Development Batch**: The primary batch descriptor (`govcon-business-development-batch`) that aggregates import files from ten source paths into executable batch tasks.
+- **GovCon Business Development Batch OAuth Application**: The headless server OAuth application (`govcon-business-development-batch-oauth-application`) that authorises automated data ingestion across object administration, batch engines, sites, and notifications.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant Admin as Platform Administrator
+    participant Batch as GovCon Business Development Batch
+    participant OAuth as OAuth Application
+    participant Engine as Headless Batch Engine
+
+    Admin->>Batch: Trigger batch import deployment
+    Batch->>OAuth: Request token with scopes
+    OAuth-->>Batch: Issue access token
+    Batch->>Engine: Submit assembled batch streams (00-09)
+    Engine-->>Batch: Confirm data ingestion
+```
+
+The sequence diagram above demonstrates the execution flow when the batch extension runs. An administrator or automated deployment script triggers the batch import, the unit authenticates via its OAuth configuration, and the ten assembled streams are transmitted to the platform's headless batch engine for persistence.
+
+## Dependencies and Data
+
+The unit depends on the platform's headless object, batch, site, and notification engines, as authorised by its OAuth scopes: `Liferay.Headless.Admin.Object.everything`, `Liferay.Headless.Batch.Engine.everything`, `Liferay.Headless.Site.everything`, and `Liferay.Notification.REST.everything`. It does not execute direct REST calls to sibling client extensions at runtime, but it provides foundational data consumed across the workspace.
+
+The table below lists the assembly mappings defined in the extension package, showing how each source directory is mapped into the batch processing pipeline.
+
+| Source Path | Target Stream | Purpose |
+| :--- | :--- | :--- |
+| `batch/00-account-relationships` | `batch/00-account-relationships` | Imports account hierarchy and relationship data |
+| `batch/01-recompetes` | `batch/01-recompetes` | Imports recompete contract tracking records |
+| `batch/02-sam-gov` | `batch/02-sam-gov` | Imports data feeds originating from SAM.gov |
+| `batch/03-procurement-notices` | `batch/03-procurement-notices` | Ingests procurement notices and solicitations |
+| `batch/04-workspace` | `batch/04-workspace` | Seeds workspace configurations and structures |
+| `batch/05-audit` | `batch/05-audit` | Ingests baseline audit and compliance records |
+| `batch/06-contacts` | `batch/06-contacts` | Seeds business development contact directories |
+| `batch/07-find-and-nurture` | `batch/07-find-and-nurture` | Configures find and nurture pipeline parameters |
+| `batch/08-lead-prospector-configuration` | `batch/08-lead-prospector-configuration` | Seeds lead prospector rule configurations |
+| `batch/09-partner-finder` | `batch/09-partner-finder` | Ingests partner directory and matching data |
+
+For related UI views and feature settings that rely on these data streams, developers should consult [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), [govcon-dashboard](./govcon-dashboard.mdx), [govcon-email-sender](./govcon-email-sender.mdx), and [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), or return to the [Client Extensions directory](../index.mdx).
+
+## Build and Deployment
+
+The extension is packaged as a standard client extension bundle for the platform. During the build and deployment lifecycle, the workspace assembler reads the `assemble` declarations to package the JSON or CSV payload files from each source folder into the final bundle structure. The deployment platform evaluates the `client-extension.yaml` descriptors to register the batch jobs and provision the OAuth application credentials automatically.
+
+## How this page connects
+
+This section shows where this client extension sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+### Related pages
+
+Other pages in the same group: [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), [govcon-dashboard](./govcon-dashboard.mdx), [govcon-email-sender](./govcon-email-sender.mdx).
+
+Back to the [Client Extensions directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Actual payload data files (CSV/JSON records) | Stored as raw data files within the source directories rather than in application code | `client-extensions/govcon/govcon-business-development-batch/batch/` |
+| OAuth credential secrets and token generation | Set per environment by the deployment platform, not in the code | Platform System Settings and OAuth Administration |
+| Execution schedules and Cron triggers | Handled by the platform scheduler rather than by this unit | Platform Scheduler Administration |

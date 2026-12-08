@@ -1,0 +1,167 @@
+---
+id: "govcon-commerce"
+title: "govcon-commerce"
+sidebar_position: 3
+description: "The govcon-commerce client extension provides commerce, payment management, and customer contract capabilities within the Liferay portal."
+---
+
+## What This Unit Does
+
+The `govcon-commerce` client extension is a React-based frontend application packaged for the Liferay portal. It provides administrative and user-facing capabilities for managing government contractor commerce workflows, including billing contracts, invoices, payment records, and contract renewals. Users interact with this unit to review active subscriptions, upload and inspect invoices, track seat capacities, and update billing contacts.
+
+This unit exists as a custom element client extension in the commerce domain, bridging the Liferay platform backend with custom administrative views. It relies on standard browser custom elements through `src/index.js` to mount React roots into the portal page. It works alongside sibling extensions such as [govcon-billing-cron](./govcon-billing-cron.mdx) and integrates with backend services via TanStack React Query and custom service wrappers.
+
+This unit deliberately does not handle raw database persistence or direct server-side scheduling; those operations are delegated to headless REST APIs, object stores, and backend modules like [nl-provisioning](../../modules/common/nl-provisioning.mdx).
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    Portal["Liferay Portal Custom Element"] -->|mounts| Index["src/index.js"]
+    Index -->|renders| App["src/App.jsx & PaymentManagement"]
+    App -->|renders pages| Pages["CustomerContracts & InvoicesAndPayment"]
+    Pages -->|calls hooks| Hooks["src/hooks.js"]
+    Hooks -->|fetches via REST| Services["src/services.js"]
+```
+
+1. **Liferay Portal Custom Element**: The portal instantiates the custom element defined by `src/index.js`.
+2. **React Root Mounting**: `src/index.js` creates a React root and renders the primary application component.
+3. **Page Views**: The application routes between contract management, invoice views, and upload workflows (`src/App.jsx`).
+4. **Hooks and Data Fetching**: React Query hooks in `src/hooks.js` coordinate data loading through `src/services.js`.
+
+---
+
+## How It Is Built
+
+The extension is structured around React components, custom hooks, and utility modules located under `src/`. State management relies heavily on TanStack React Query for server state and local React `useState` hooks for modal visibility and form inputs.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph UI["UI Components & Pages"]
+        App["src/App.jsx"]
+        Contracts["CustomerContracts.jsx"]
+        Invoices["InvoicesAndPayment.jsx"]
+        Modals["ContractModal & InvoiceViewModal"]
+    end
+    subgraph State["State & Data Access"]
+        Hooks["src/hooks.js"]
+        Services["src/services.js"]
+        Urls["src/urls.js"]
+    end
+    UI -->|uses hooks| Hooks
+    Hooks -->|calls fetcher| Services
+    Services -->|builds endpoints| Urls
+```
+
+### Core Components and Modules
+
+- **`src/App.jsx`**: Acts as the main entry point for the commerce application, managing top-level view state between invoices, payment summaries, and recipient selection modals.
+- **`src/pages/CustomerContracts.jsx`**: Renders contract lists, contract detail views, and triggers renewal workflows using `ContractModal.jsx`.
+- **`src/pages/InvoicesAndPayment.jsx`**: Provides searchable data tables for orders and invoices, integrating stat cards and modal triggers for marking payments or viewing invoice templates.
+- **`src/hooks.js`**: Contains reusable query hooks such as `useAccounts`, `useBillingContracts`, `useBillingContract`, and `useOrder` built on top of TanStack React Query.
+- **`src/services.js`**: Houses API interaction functions (`liferayFetch`, `fetchActiveContracts`, `provisionContractProduct`, `markAsPaid`) that communicate with Liferay headless endpoints.
+
+---
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant Browser as Browser / Portal
+    participant Index as src/index.js
+    participant App as App Component
+    participant Hooks as useBillingContracts()
+    participant Liferay as Liferay REST APIs
+    
+    Browser->>Index: Custom Element connectedCallback()
+    Index->>App: createRoot().render(<App />)
+    App->>Hooks: Invoke useBillingContracts()
+    Hooks->>Liferay: liferayFetch(billingContractsUrl())
+    Liferay-->>Hooks: Return contract items JSON
+    Hooks-->>App: Provide data and isLoading state
+    App-->>Browser: Render DataTable and views
+```
+
+1. **Custom Element Initialization**: When the browser attaches the custom element to the DOM, `src/index.js` executes `connectedCallback` and mounts the React application.
+2. **Data Querying**: Components invoke custom hooks from `src/hooks.js`, which trigger TanStack queries.
+3. **API Request Execution**: Hooks call `liferayFetch` in `src/services.js` using endpoints defined in `src/urls.js`.
+4. **Render Update**: Upon receiving data from Liferay, components render data tables, statistics cards, and interactive modals.
+
+---
+
+## Dependencies and Data
+
+The application relies on external packages like `@tanstack/react-query`, `react`, `date-fns`, and `@package/ui`. Communication with backend REST services is handled through configured endpoint functions.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| Client Profiles | Resolves B2B account lists and profile data | ANY `/o/govcon-client-rest/v1.0/client-profiles` | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| User Provisioning | Fetches account users and memberships | ANY `/o/nl-user-provisioning-rest/v1.0/users` | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| Account Masters | Fetches account master entries for UEI mapping | ANY `/o/c/accountmasters` | objects API: accountmasters |
+| Admin Orders | Manages administrative order records and details | ANY `/o/headless-commerce-admin-order/v1.0/orders` | headless-commerce-admin-order |
+| Delivery Orders | Retrieves customer-facing orders and invoices | ANY `/o/headless-commerce-delivery-order/v1.0/company/channels/by-externa` | headless-commerce-delivery-order |
+| Delivery Catalog | Fetches catalog products by channel | ANY `/o/headless-commerce-delivery-catalog/v1.0/channels/${channelId}/prod` | headless-commerce-delivery-catalog |
+| Admin Catalog | Retrieves subscription configurations for products | ANY `/o/headless-commerce-admin-catalog/v1.0/products/${productId}/subscri` | headless-commerce-admin-catalog |
+
+---
+
+## Build and Deployment
+
+The client extension is built using custom Webpack configuration via `craco.config.js`. Static assets are assembled from `build/static` into `static` and `src/assets` into `static/assets` as defined in `client-extension.yaml`. The package defines three custom element configurations (`commerce`, `payment-management`, and `customer-contract`), each mapping to respective HTML element names with ES module support enabled.
+
+---
+
+## How this page connects
+
+This section shows where this client extension sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["govcon-commerce"]:::subject
+    E1["nl-provisioning"]:::soft
+    S -->|"2 calls"| E1
+    E2["headless-commerce-admin-catalog (platform API)"]:::ext
+    S -->|"1 call"| E2
+    E3["headless-commerce-admin-order (platform API)"]:::ext
+    S -->|"1 call"| E3
+    E4["headless-commerce-delivery-catalog (platform …"]:::ext
+    S -->|"1 call"| E4
+    E5["headless-commerce-delivery-order (platform AP…"]:::ext
+    S -->|"1 call"| E5
+    E6["objects API: accountmasters (platform API)"]:::ext
+    S -->|"1 call"| E6
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Backend calls and who serves them
+
+| Method | Endpoint | Served by |
+| :--- | :--- | :--- |
+| `ANY` | `/o/govcon-client-rest/v1.0/client-profiles` | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| `ANY` | `/o/nl-user-provisioning-rest/v1.0/users` | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| `ANY` | `/o/c/accountmasters` | Platform API (`objects API: accountmasters`) |
+| `ANY` | `/o/headless-commerce-admin-order/v1.0/orders` | Platform API (`headless-commerce-admin-order`) |
+| `ANY` | `/o/headless-commerce-delivery-order/v1.0/company/channels/by-externa` | Platform API (`headless-commerce-delivery-order`) |
+| `ANY` | `/o/headless-commerce-delivery-catalog/v1.0/channels/${channelId}/prod` | Platform API (`headless-commerce-delivery-catalog`) |
+| `ANY` | `/o/headless-commerce-admin-catalog/v1.0/products/${productId}/subscri` | Platform API (`headless-commerce-admin-catalog`) |
+
+### Related pages
+
+Other pages in the same group: [govcon-billing-cron](./govcon-billing-cron.mdx).
+
+Back to the [Client Extensions directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Cron billing schedules | Handled by a different module | [govcon-billing-cron](./govcon-billing-cron.mdx) |
+| Backend REST implementation | Owned by backend provisioning modules | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| Portal deployment configuration | Enforced by the platform rather than by this unit | `client-extension.yaml` |

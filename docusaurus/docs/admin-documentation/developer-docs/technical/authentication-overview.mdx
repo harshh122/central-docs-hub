@@ -1,0 +1,209 @@
+---
+id: "authentication-overview"
+title: "Authentication Overview"
+sidebar_position: 4
+description: "Overview of authentication, OpenID Connect federation, identity provider management, and single sign-on provisioning across backend modules and frontend extensions."
+---
+
+The authentication and identity management subsystem provides secure user federation, single sign-on (SSO) integration, OpenID Connect (OIDC) protocol handling, and automated role synchronisation across the platform. It bridges the host portal environment with external identity providers through dedicated backend modules and client extensions.
+
+The subsystem exists to enforce centralised authentication policies, manage tenant realms, synchronise enterprise roles upon sign-in, and provision user identities securely. It sits between external clients, administrative frontends, and the platform runtime services, relying on modules such as [nl-keycloak](./modules/common/nl-keycloak.mdx) and [nl-login](./modules/common/nl-login.mdx) to handle protocol exchanges and session lifecycles.
+
+Operationally, the subsystem works through a combination of HTTP filters, post-login lifecycle actions, scheduled role synchronization jobs, and REST application endpoints. Key components process OIDC redirects, intercept logout requests, validate tenant configurations, and map external roles to platform permissions.
+
+Session token generation, credential storage, and external identity provider cryptographic key material are handled outside the scope of this repository by the underlying deployment platform and external identity providers.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph Client["Frontend Units"]
+        SsoSetup["govcon-sso-setup"]
+        UserMgmt["govcon-user-management"]
+    end
+    subgraph LoginModule["nl-login Module"]
+        LoginFilter["Govcon360RedirectFilter"]
+        OidcFilter["OidcCallbackResultFilter"]
+        LoginAction["NLB2BLoginMVCActionCommand"]
+    end
+    subgraph KeycloakModule["nl-keycloak & Provisioning"]
+        KeycloakCore["KeycloakAuth & KeycloakConnection"]
+        OidcCore["RoleSyncPostLoginAction"]
+        ProvService["B2BSsoProvisioningService"]
+    end
+    Client -->|interacts with| LoginModule
+    LoginModule -->|delegates to| KeycloakModule
+```
+
+1. Frontend units (`govcon-sso-setup` and `govcon-user-management`) provide user interfaces for configuring SSO settings and managing accounts.
+2. The `nl-login` module intercepts incoming requests using filters like `Govcon360RedirectFilter` and `OidcCallbackResultFilter`.
+3. Authentication commands and filters delegate identity and realm queries to the `nl-keycloak` core services and `B2BSsoProvisioningService`.
+
+## Sign-In Flow
+
+The sign-in flow handles user authentication via integrated OpenID Connect identity providers, callback validation, and post-login session initialization.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant User as Browser
+    participant Filter as Govcon360RedirectFilter
+    participant Login as NLB2BLoginMVCActionCommand
+    participant Oidc as OidcCallbackResultFilter
+    participant RoleSync as RoleSyncPostLoginAction
+    User->>Filter: Request protected resource
+    Filter-->>User: Redirect to OIDC provider
+    User->>Oidc: Return with authorization code
+    Oidc->>Login: Process login callback
+    Login->>RoleSync: Trigger post-login actions & role sync
+    RoleSync-->>User: Establish authenticated session
+```
+
+1. A user requests a protected resource, triggering `Govcon360RedirectFilter` or `OidcLoginRedirectAction` to redirect the browser to the configured OpenID Connect provider.
+2. The external identity provider authenticates the user and returns an authorization code to the platform callback URL.
+3. `OidcCallbackResultFilter` captures the callback result and hands execution to `NLB2BLoginMVCActionCommand`.
+4. Upon successful validation, `RoleSyncPostLoginAction` executes role synchronisation and tenant provisioning tasks.
+5. The session is established, and the user is redirected to their designated home URL via `HomeURLFilter`.
+
+## Token and Session Validation
+
+Token and session validation ensures that incoming API requests and active web sessions carry valid credentials issued by trusted realms. The [nl-keycloak](./modules/common/nl-keycloak.mdx) module provides foundational classes such as `KeycloakAuth` and `KeycloakConnection` to communicate with identity provider endpoints, inspect tokens, and manage realm configurations.
+
+When token validation fails or sessions expire, exception mappers such as `KeycloakExceptionMapper` translate underlying service errors into standard HTTP responses. Lifecycle actions like `PostLoginLifecycleAction` and `PreLogoutLifecycleAction` manage session state transitions, while `OidcLogoutFilter` and `OidcLogoutURLBuilder` handle single logout (SLO) workflows across connected domains.
+
+## Authorization and Roles
+
+Authorization is enforced through role synchronisation and automated mapping between identity provider claims and platform roles. The `RoleSyncService`, `RoleSyncServiceImpl`, and `RoleSyncScheduler` components handle periodic background synchronization of user roles.
+
+The `RoleSyncPostLoginAction` ensures that user roles are evaluated immediately upon sign-in. Additional domain listeners, such as `UserRoleModelListener`, monitor role modifications and propagate changes across tenant boundaries in coordination with the [nl-provisioning](./modules/common/nl-provisioning.mdx) module.
+
+## Components Involved
+
+The authentication and provisioning architecture is composed of independent extension points, filters, and service implementations distributed across modules. 
+
+| Component | Role in the flow | Page |
+| :--- | :--- | :--- |
+| `KeycloakAuth` & `KeycloakConnection` | Encapsulates connection details and authentication operations against the identity provider backend. | [nl-keycloak](./modules/common/nl-keycloak.mdx) |
+| `OidcConnectionService` | Manages OpenID Connect connection definitions and realm mappings. | [nl-keycloak](./modules/common/nl-keycloak.mdx) |
+| `RoleSyncPostLoginAction` | Triggers role synchronisation immediately after a user completes authentication. | [nl-keycloak](./modules/common/nl-keycloak.mdx) |
+| `Govcon360RedirectFilter` & `HomeURLFilter` | Intercepts HTTP traffic to enforce sign-in redirects and determine post-login landing pages. | [nl-login](./modules/common/nl-login.mdx) |
+| `OidcCallbackResultFilter` | Processes incoming authentication responses and callback parameters from external identity providers. | [nl-login](./modules/common/nl-login.mdx) |
+| `B2BSsoProvisioningService` | Provisions tenant accounts, enterprise structures, and client bindings during SSO onboarding. | [nl-provisioning](./modules/common/nl-provisioning.mdx) |
+
+## Supporting Endpoints and Configuration
+
+The authentication subsystem exposes REST APIs and configuration components to support administrative management of realms, clients, and identity provider connections.
+
+- **`NlKeycloakClientRestApplication`**: Exposes REST endpoints for managing Keycloak client configurations and client integrations.
+- **`NlKeycloakOidcRestApplication`**: Provides API routes for configuring OIDC connections and identity provider mappings.
+- **`NlKeycloakRealmRestApplication`**: Exposes endpoints for managing tenant realms and realm-level settings.
+- **`NlKeycloakUserRestApplication`**: Handles user-centric administrative operations and identity lookups.
+- **`B2BSsoProvisioningConfiguration`**: Defines configuration parameters for business-to-business SSO provisioning rules.
+- **`GovconOAuth2ScopeConfiguration`**: Manages OAuth2 scope mappings required by backend client extensions.
+
+## Authentication Components
+These classes come from the login, Keycloak, OIDC and provisioning modules. The analysis has no call graph, so they are listed as independent components with the trigger type the code declares, not as an ordered sequence.
+| Class | Module | Kind (evidence) |
+| :--- | :--- | :--- |
+| `B2BSsoProvisioningConfiguration` | `nl-client-provisioning-core` | component |
+| `B2BSsoProvisioningService` | `nl-client-provisioning-core` | component |
+| `B2BSsoProvisioningServiceImpl` | `nl-client-provisioning-core` | component |
+| `BaseNavigationMenuModelListener` | `nl-client-provisioning-core` | model listener (extends BaseModelListener) |
+| `CustomerPortalObjectPermissionModelListener` | `nl-client-provisioning-core` | model listener (extends BaseModelListener) |
+| `GovconOAuth2ScopeConfiguration` | `nl-client-provisioning-core` | component |
+| `GovconOAuth2ScopeConfigurationProvider` | `nl-client-provisioning-core` | component |
+| `OAuth2Service` | `nl-client-provisioning-core` | component |
+| `OAuth2ServiceImpl` | `nl-client-provisioning-core` | component |
+| `PrivateNavigationMenuIconModelListener` | `nl-client-provisioning-core` | model listener (extends BaseModelListener) |
+| `PrivateNavigationMenuModelListener` | `nl-client-provisioning-core` | model listener (extends BaseModelListener) |
+| `PublicNavigationMenuModelListener` | `nl-client-provisioning-core` | model listener (extends BaseModelListener) |
+| `TenantFirstLoginAction` | `nl-client-provisioning-core` | lifecycle action (implements LifecycleAction) |
+| `NlKeycloakClientRestApplication` | `nl-keycloak-client-rest-impl` | component |
+| `KeycloakAuth` | `nl-keycloak-core` | component |
+| `KeycloakConnection` | `nl-keycloak-core` | component |
+| `KeycloakExceptionMapper` | `nl-keycloak-core` | component |
+| `KeycloakServiceException` | `nl-keycloak-core` | component |
+| `KeycloakUtil` | `nl-keycloak-core` | component |
+| `NlKeycloakConfiguration` | `nl-keycloak-core` | component |
+| `NlKeycloakRealmConfiguration` | `nl-keycloak-core` | component |
+| `OidcConnectionService` | `nl-keycloak-oidc-core` | component |
+| `OidcConnectionServiceImpl` | `nl-keycloak-oidc-core` | component |
+| `RoleSyncConfiguration` | `nl-keycloak-oidc-core` | component |
+| `RoleSyncPostLoginAction` | `nl-keycloak-oidc-core` | lifecycle action (implements LifecycleAction) |
+| `RoleSyncScheduler` | `nl-keycloak-oidc-core` | scheduler / dispatch task (implements SchedulerJobConfiguration) |
+| `RoleSyncService` | `nl-keycloak-oidc-core` | component |
+| `RoleSyncServiceImpl` | `nl-keycloak-oidc-core` | component |
+| `UserRoleModelListener` | `nl-keycloak-oidc-core` | model listener (extends BaseModelListener) |
+| `OidcConnectionResource` | `nl-keycloak-oidc-rest-api` | component |
+| `BaseOidcConnectionResourceImpl` | `nl-keycloak-oidc-rest-impl` | component |
+| `NlKeycloakOidcRestApplication` | `nl-keycloak-oidc-rest-impl` | component |
+| `OidcConnectionResourceFactoryImpl` | `nl-keycloak-oidc-rest-impl` | component |
+| `OidcConnectionResourceImpl` | `nl-keycloak-oidc-rest-impl` | component |
+| `OidcIdentityProviderCreateBody` | `nl-keycloak-realm-rest-api` | component |
+| `NlKeycloakRealmRestApplication` | `nl-keycloak-realm-rest-impl` | component |
+| `NlKeycloakUserRestApplication` | `nl-keycloak-user-rest-impl` | component |
+| `CaptchaMVCResourceCommand` | `nl-login` | MVC command (extends BaseMVCResourceCommand) |
+| `GOVCON360LiveCheck` | `nl-login` | scheduler / dispatch task (implements SchedulerJobConfiguration) |
+| `Govcon360RedirectFilter` | `nl-login` | servlet / JAX-RS filter or interceptor (implements Filter) |
+| `HomeURLFilter` | `nl-login` | servlet / JAX-RS filter or interceptor (extends BaseFilter) |
+| `LoginHistoryCleanupScheduler` | `nl-login` | scheduler / dispatch task (implements SchedulerJobConfiguration) |
+| `NLB2BLoginMVCActionCommand` | `nl-login` | MVC command (extends BaseMVCActionCommand) |
+| `NLLoginB2BPortlet` | `nl-login` | portlet (extends MVCPortlet) |
+| `OidcCallbackResultFilter` | `nl-login` | servlet / JAX-RS filter or interceptor (extends BaseFilter) |
+| `OidcLoginError` | `nl-login` | component |
+| `OidcLoginRedirectAction` | `nl-login` | lifecycle action (implements LifecycleAction) |
+| `OidcLoginRedirectConfiguration` | `nl-login` | component |
+| `OidcLogoutFilter` | `nl-login` | servlet / JAX-RS filter or interceptor (extends BaseFilter) |
+| `OidcLogoutURLBuilder` | `nl-login` | component |
+| `OidcProviderResolver` | `nl-login` | component |
+| `OidcRedirectPolicy` | `nl-login` | component |
+| `OidcRedirectState` | `nl-login` | component |
+| `PostLoginLifecycleAction` | `nl-login` | lifecycle action (implements LifecycleAction) |
+| `PreLogoutLifecycleAction` | `nl-login` | lifecycle action (implements LifecycleAction) |
+| `ProvisioningPostLoginConfiguration` | `nl-login` | component |
+| `ProvisioningPostLoginUtil` | `nl-login` | component |
+| `SearchUEIMVCResource` | `nl-login` | MVC command (extends BaseMVCResourceCommand) |
+| `OidcSsoIdentityProviderRequest` | `nl-sso-provisioning-rest-api` | component |
+| `SamlSsoIdentityProviderRequest` | `nl-sso-provisioning-rest-api` | component |
+| `SsoConfiguration` | `nl-sso-provisioning-rest-api` | component |
+| `SsoConfigurationResource` | `nl-sso-provisioning-rest-api` | component |
+| `SsoConnectionTest` | `nl-sso-provisioning-rest-api` | component |
+| `SsoIdentityProvider` | `nl-sso-provisioning-rest-api` | component |
+| `SsoIdentityProviderResource` | `nl-sso-provisioning-rest-api` | component |
+| `SsoIdentityProviderUpdateRequest` | `nl-sso-provisioning-rest-api` | component |
+| `SsoRedirectUri` | `nl-sso-provisioning-rest-api` | component |
+| `SsoSettings` | `nl-sso-provisioning-rest-api` | component |
+| `BaseSsoConfigurationResourceImpl` | `nl-sso-provisioning-rest-impl` | component |
+| `BaseSsoIdentityProviderResourceImpl` | `nl-sso-provisioning-rest-impl` | component |
+| `NlSsoProvisioningRestApplication` | `nl-sso-provisioning-rest-impl` | component |
+| `SsoAuthorization` | `nl-sso-provisioning-rest-impl` | component |
+| `SsoCompanyContext` | `nl-sso-provisioning-rest-impl` | component |
+| `SsoConfigurationResourceFactoryImpl` | `nl-sso-provisioning-rest-impl` | component |
+| `SsoConfigurationResourceImpl` | `nl-sso-provisioning-rest-impl` | component |
+| `SsoIdentityProviderMapper` | `nl-sso-provisioning-rest-impl` | component |
+| `SsoIdentityProviderResourceFactoryImpl` | `nl-sso-provisioning-rest-impl` | component |
+| `SsoIdentityProviderResourceImpl` | `nl-sso-provisioning-rest-impl` | component |
+
+## Authentication Configuration Classes
+| Configuration class | Module |
+| :--- | :--- |
+| `B2BSsoProvisioningConfiguration` | `nl-client-provisioning-core` |
+| `GovconOAuth2ScopeConfiguration` | `nl-client-provisioning-core` |
+| `SharedRealmProvisioningConfiguration` | `nl-client-provisioning-core` |
+| `NlKeycloakConfiguration` | `nl-keycloak-core` |
+| `NlKeycloakRealmConfiguration` | `nl-keycloak-core` |
+| `RoleSyncConfiguration` | `nl-keycloak-oidc-core` |
+| `HomeURLFilterConfiguration` | `nl-login` |
+| `LoginHistoryCleanupConfiguration` | `nl-login` |
+| `OidcLoginRedirectConfiguration` | `nl-login` |
+| `ProvisioningPostLoginConfiguration` | `nl-login` |
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Client secrets and OIDC credentials | set per environment by the deployment platform, not in the code | Deployment configuration |
+| Identity provider cryptographic keys | handled by external identity provider vendor | Identity provider administration console |
+| Database session persistence | held in data files or the database rather than in code | [Data Architecture](./data-architecture.mdx) |

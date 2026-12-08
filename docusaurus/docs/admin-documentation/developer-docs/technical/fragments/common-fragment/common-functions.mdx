@@ -1,0 +1,140 @@
+---
+id: "common-functions"
+title: "Common Functions"
+sidebar_position: 5
+description: "Common Functions provides shared JavaScript utilities for grid filtering, template string replacement, and backend data fetching within the common fragment collection."
+---
+
+## What This Unit Does
+
+Common Functions provides shared JavaScript utilities for user interface interaction within the `common-fragment` collection. From the user's point of view, this unit supplies helper routines that power search criteria selection, filter row styling updates, template string formatting, and asynchronous retrieval of saved or shared grid filters. It exists to centralise common client-side operations so that multiple UI components and dashboards can share consistent behavior without duplicating code logic.
+
+The unit works by exposing standalone functions in `fragments/common-fragment/common-functions/index.js` that interact with the Document Object Model, manipulate selector elements, and execute AJAX requests against backend REST endpoints. It relies on standard portal utilities such as `themeDisplay.getPortalURL()` to construct endpoint URLs dynamically. It deliberately does not implement its own styling frameworks or manage persistent client-side caching, leaving those concerns to host pages and backend storage modules.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  CF["Common Functions (index.js)"] -->|updates text| UI["DOM / UI Elements"]
+  CF -->|manages opacity| DOM["Filter Container"]
+  CF -->|fetches saved filter| RS["nl-govcon-grid-rest-service"]
+  CF -->|fetches shared filter| RS
+  CF -->|formats template| TP["Template String"]
+```
+
+1. The Common Functions script (`index.js`) receives calls from user interface triggers or other fragment scripts.
+2. It interacts with DOM elements to update search criteria display labels, adjust filter row opacities, or populate dropdown lists.
+3. It issues AJAX POST requests to the backend grid service module ([nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx)) to fetch saved and shared filters.
+4. It processes responses to populate selection components and replace placeholders in template strings.
+
+## How It Built
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+  subgraph Functions["JavaScript Functions"]
+    SC["selectSearchCriteria"]
+    UD["updateDeleteIconOpacity"]
+    FSF["fetchSavedFilter / success"]
+    FShF["fetchSharedFilter / success"]
+    PT["populateTemplate"]
+  end
+  subgraph DOM["DOM Operations"]
+    JQ["jQuery Selectors ($)"]
+    EL["document.createElement / getElementById"]
+  end
+  subgraph Backend["Backend Integration"]
+    AJAX["$.ajax (POST)"]
+  end
+  SC --> JQ
+  UD --> EL
+  FSF --> AJAX
+  FShF --> AJAX
+  PT --> JQ
+```
+
+The frontend unit is structured around a collection of utility functions defined in `fragments/common-fragment/common-functions/index.js`, alongside layout and configuration files (`index.html`, `index.css`, `fragment.json`, and `configuration.json`). 
+
+### Core Functions
+
+- `selectSearchCriteria`: Accepts `btnclass` and `criteria` parameters, using jQuery to update the text of the matching button element with the selected criteria.
+- `updateDeleteIconOpacity`: Accepts `filterContainer`, uses `document.getElementById` and query selectors to locate filter rows and toggle the `opacity_none` CSS class on delete icons.
+- `fetchSavedFilter`: Accepts `selectId` and `gridName`, empties the target select element, and executes an AJAX POST request to fetch saved filter configurations.
+- `fetchSharedFilter`: Accepts `selectId` and `gridName`, empties the target select element, creates a blank option element, appends it to the shared filter list, and executes an AJAX POST request.
+- `populateTemplate`: Accepts `template` and `item`, performing regular expression replacements to substitute object properties into template strings.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+  participant UI as User Interface
+  participant CF as Common Functions
+  participant BE as nl-govcon-grid-rest-service
+
+  UI->>CF: Trigger fetchSavedFilter(selectId, gridName)
+  CF->>CF: Empty target select element ($("#" + selectId))
+  CF->>BE: AJAX POST /o/nl-govcon-grid-rest-service/v1.0/fetchSavedFilte
+  BE-->>CF: Return response items
+  CF->>UI: Populate select2 dropdown with response items
+```
+
+1. The user action or host page event invokes `fetchSavedFilter` or `fetchSharedFilter` with specific target element identifiers and grid names.
+2. The function clears any existing options in the specified dropdown element using jQuery selectors.
+3. An AJAX POST request is dispatched to the backend grid service using the portal URL retrieved from `themeDisplay.getPortalURL()`.
+4. Upon successful completion, the accompanying callback iterates over response items and initializes or updates select components.
+
+## Dependencies and Data
+
+The unit communicates with backend REST services to retrieve filter definitions. The table below lists the endpoints called by these routines.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| `nl-govcon-grid-rest-service` | Retrieves saved filter configurations for grid components. | ANY `/o/nl-govcon-grid-rest-service/v1.0/fetchSavedFilte` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| `nl-govcon-grid-rest-service` | Retrieves shared filter configurations for grid components. | ANY `/o/nl-govcon-grid-rest-service/v1.0/fetchSharedFilt` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+
+In addition to backend endpoints, the script interacts with various sibling fragments within the `common-fragment` collection, such as [Associated entries](./associated-entries.mdx), [Business Types](./business-types.mdx), [Cards](./cards.mdx), [Comparison Image](./comparison-image.mdx), [Confirmation Before Removal](./confirmation-before-removal.mdx), [ContactFormSubmit](./contactformsubmit.mdx), [Convert to US date format](./convert-to-us-date-format.mdx), [Convert to USD format](./convert-to-usd-format.mdx), [Cookie Floating Icon](./cookie-floating-icon.mdx), and [Dashboard](./dashboard.mdx). It also shares functional implementations with [Common Functions (govcon-market-intelligence)](../govcon-market-intelligence/common-functions.mdx) and references the [Fragments directory](../index.mdx).
+
+## Build and Deployment
+
+The unit is packaged as a standard portal fragment containing markup, stylesheets, and client-side JavaScript. It relies on the fragment descriptor file (`fragment.json`) and configuration metadata (`configuration.json`) for deployment within the host platform runtime environment.
+
+## How this page connects
+
+This section shows where this fragment sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["Common Functions"]:::subject
+    E1["nl-govcon-grid-rest-service"]:::soft
+    S -->|"2 calls"| E1
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Backend calls and who serves them
+
+| Method | Endpoint | Served by |
+| :--- | :--- | :--- |
+| `ANY` | `/o/nl-govcon-grid-rest-service/v1.0/fetchSavedFilte` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| `ANY` | `/o/nl-govcon-grid-rest-service/v1.0/fetchSharedFilt` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+
+### Related pages
+
+A fragment with the same name also exists in: [Common Functions (govcon-market-intelligence)](../govcon-market-intelligence/common-functions.mdx). Their contents may differ, so check each one before assuming they are the same.
+
+Other pages in the same group: [Associated entries](./associated-entries.mdx), [Business Types](./business-types.mdx), [Cards](./cards.mdx), [Comparison Image](./comparison-image.mdx), [Confirmation Before Removal](./confirmation-before-removal.mdx), [ContactFormSubmit](./contactformsubmit.mdx), [Convert to US date format](./convert-to-us-date-format.mdx), [Convert to USD format](./convert-to-usd-format.mdx), [Cookie Floating Icon](./cookie-floating-icon.mdx), [Dashboard](./dashboard.mdx).
+
+Back to the [Fragments directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Backend service implementation | Handled by a different module | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| Portal runtime configuration and environment URLs | Set per environment by the deployment platform | deployment configuration |
+| Fragment packaging and asset bundling | Created at build or deploy time | `fragment.json` |

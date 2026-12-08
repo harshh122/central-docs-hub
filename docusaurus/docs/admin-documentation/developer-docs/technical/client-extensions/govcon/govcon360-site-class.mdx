@@ -1,0 +1,115 @@
+---
+id: "govcon360-site-class"
+title: "govcon360-site-class"
+sidebar_position: 30
+description: "govcon360-site-class is a client extension that injects global JavaScript across public, main portal, and customer portal environments."
+---
+
+## What This Unit Does
+
+The `govcon360-site-class` client extension injects global JavaScript assets into various portal sites to support the GovCon360 user interface experience. From the user point of view, it ensures that distinct styling or behavior hooks are applied consistently whether a visitor is browsing the public site, logging into the main portal, or navigating the customer portal. It runs automatically as part of the host platform's asset delivery mechanism when pages load within these targeted environments.
+
+This unit exists to bridge the gap between static hosting and dynamic site behavior, allowing custom scripts to execute across different portal boundaries without modifying core application templates. It sits within the client extensions directory alongside sibling extensions such as [govcon-dashboard](./govcon-dashboard.mdx) and [govcon-company-information](./govcon-company-information.mdx), participating in the broader GovCon frontend architecture.
+
+At a glance, the extension works by bundling asset definitions via a root configuration file (`client-extension.yaml`) and registering three separate global JavaScript configurations. These configurations target the public site, the main portal, and the customer portal respectively. It relies entirely on the host platform's runtime environment to serve and execute these scripts.
+
+This unit deliberately does not handle backend business logic, database queries, or server-side authentication checks; those responsibilities are left to backend modules, batch extensions, and platform services.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph ClientExtensions["Client Extensions"]
+        CE["govcon360-site-class"]
+        Pub["govcon360-site-class-public"]
+        Main["govcon360-site-class-main"]
+        Cust["govcon360-site-class-customer"]
+    end
+    
+    CE -->|registers| Pub
+    CE -->|registers| Main
+    CE -->|registers| Cust
+    
+    Pub -->|executes on| HostPublic["Public Site"]
+    Main -->|executes on| HostMain["Main Portal"]
+    Cust -->|executes on| HostCust["Customer Portal"]
+```
+
+The flowchart above illustrates how the `govcon360-site-class` root module registers three distinct global JavaScript configurations (`govcon360-site-class-public`, `govcon360-site-class-main`, and `govcon360-site-class-customer`), each executing within its respective portal or site environment on the host platform.
+
+## How It Built
+
+The module architecture is structured around the `client-extensions/govcon/govcon360-site-class` path, containing three files tracked in the repository. Its primary build instruction assembles files from the `assets` directory into a `static` destination folder during the build lifecycle.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    Source["Assets Directory"] -->|assemble action| Static["Static Output"]
+    Static -->|packaged by| YAML["client-extension.yaml"]
+    YAML -->|deployed as| Configs["Global JS Configurations"]
+```
+
+The pipeline above demonstrates the build sequence: raw assets are gathered from the source directory, assembled into static outputs, and governed by the root descriptor file to produce the deployed configurations.
+
+### Configuration Components
+
+- **GovCon360 Site Class - Public Site (`govcon360-site-class-public`)**: Injected as a global JavaScript asset on public-facing pages to apply site-wide initialization scripts for unauthenticated visitors.
+- **GovCon360 Site Class - Main Portal (`govcon360-site-class-main`)**: Delivered across the primary application portal to initialize core navigation and portal-level behaviors.
+- **GovCon360 Site Class - Customer Portal (`govcon360-site-class-customer`)**: Loaded within customer-specific views to provide tailored client portal enhancements.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant Browser as Browser Client
+    participant Platform as Host Platform
+    participant Extension as govcon360-site-class
+    
+    Browser->>Platform: Request portal or public page
+    Platform->>Extension: Resolve globalJS configurations
+    Extension-->>Platform: Serve static assets
+    Platform-->>Browser: Render page with injected scripts
+```
+
+The sequence diagram above outlines the runtime lifecycle: when a browser requests a page, the host platform resolves the registered global JavaScript configurations for that specific site context, serves the static assets defined by the extension, and renders the page with the active scripts.
+
+## Dependencies and Data
+
+This extension operates as a static asset package and does not declare direct backend API endpoints or HTTP calls within its configuration metadata. It coexists with several sibling client extensions in the workspace, sharing the same client-extension ecosystem managed by the platform.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| cf-turnstile-global-js | Sibling global script extension in the client extensions directory | Not applicable | [cf-turnstile-global-js](./cf-turnstile-global-js.mdx) |
+| govcon-ai-settings | Sibling configuration extension for AI features | Not applicable | [govcon-ai-settings](./govcon-ai-settings.mdx) |
+| govcon-business-development-batch | Sibling batch import extension | Not applicable | [govcon-business-development-batch](./govcon-business-development-batch.mdx) |
+| govcon-clause-library | Sibling clause library extension | Not applicable | [govcon-clause-library](./govcon-clause-library.mdx) |
+| govcon-commerce-objects-batch | Sibling commerce batch extension | Not applicable | [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx) |
+| govcon-common-utilities-batch | Sibling common utilities batch extension | Not applicable | [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx) |
+| govcon-company-default-filters | Sibling company filters extension | Not applicable | [govcon-company-default-filters](./govcon-company-default-filters.mdx) |
+| govcon-company-information | Sibling company information extension | Not applicable | [govcon-company-information](./govcon-company-information.mdx) |
+| govcon-customer-content | Sibling customer content extension | Not applicable | [govcon-customer-content](./govcon-customer-content.mdx) |
+| govcon-dashboard | Sibling dashboard extension | Not applicable | [govcon-dashboard](./govcon-dashboard.mdx) |
+
+## Build and Deployment
+
+The extension is packaged according to the host platform's client extension standards, driven by the `client-extension.yaml` root evidence file. During the build process, the assemble directive copies files from the `assets` directory into the `static` directory, producing artifacts ready for deployment across the target environments. For further details on navigating the extension ecosystem, consult the [Client Extensions directory](../index.mdx).
+
+## How this page connects
+
+This section shows where this client extension sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+### Related pages
+
+Other pages in the same group: [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), [govcon-dashboard](./govcon-dashboard.mdx).
+
+Back to the [Client Extensions directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Execution behaviour of injected scripts | Handled by the browser runtime and host platform script loader | Host platform documentation or browser developer tools |
+| Environment-specific script values | Set per environment by the deployment platform | Deployment configuration |

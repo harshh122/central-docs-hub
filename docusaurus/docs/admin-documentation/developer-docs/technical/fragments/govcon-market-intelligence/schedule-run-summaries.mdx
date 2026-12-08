@@ -1,0 +1,139 @@
+---
+id: "schedule-run-summaries"
+title: "Schedule Run Summaries"
+sidebar_position: 56
+description: "This page explains how the Schedule Run Summaries UI component is structured, configured, and integrated with backend services."
+---
+
+## What This Unit Does
+
+The Schedule Run Summaries unit is a user-facing interface component within the `govcon-market-intelligence` collection that displays scheduled execution details and run statuses for government contracting data pipelines. Users see a tabular grid listing customer names, unique entity identifiers (UEIs), product names, log locations, and job statuses, allowing them to track and audit automated background processing.
+
+It exists to provide operators and analysts with visibility into scheduled tasks directly within the portal workspace, bridging raw background job execution logs with an interactive dashboard view. It sits in the frontend presentation layer, consuming data via asynchronous endpoints and rendering tables through client-side scripting.
+
+At a glance, the unit works by initializing a tabular data component via `showScheduleRunSummariesTableList`, parsing URL parameters through `applyFiltersFromURL` to scope views, and executing AJAX requests via `ajax` to populate rows with data returned from server endpoints. Date strings are formatted into readable timestamps using `formatDateTime`.
+
+This unit deliberately does not handle the underlying scheduling logic, job execution, or log generation; those responsibilities are left to backend schedulers and external services.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  User["User Browser"] -->|Loads Page| UI["Schedule Run Summaries UI"]
+  UI -->|Applies Filters| URL["URL Parameters"]
+  UI -->|Fetches Data| Ajax["AJAX Controller"]
+  Ajax -->|Requests Entries| Endpoint1["/o/c/schedulerunsummaries"]
+  Ajax -->|Requests Entries| Endpoint2["/o/nl-govcon-grid-rest-service/v1.0/fetchObjectEntries"]
+```
+
+1. The user browser loads the Schedule Run Summaries UI component from the fragment bundle.
+2. The UI reads URL parameters to apply initial filters such as customer name, UEI, or schedule date.
+3. The AJAX controller executes asynchronous calls to retrieve raw run records.
+4. Data is fetched from either the platform objects endpoint or the [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) depending on the configuration.
+
+## How It Built
+
+The frontend unit is organized around a core JavaScript file (`index.js`) supported by markup, styling, and configuration descriptors within the `fragments/govcon-market-intelligence/schedule-run-summaries` directory. 
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  subgraph Files["Folder Structure"]
+    CFG["configuration.json"]
+    FGC["fragment.json"]
+    CSS["index.css"]
+    HTML["index.html"]
+    JS["index.js"]
+  end
+  JS -->|Configures UI| HTML
+  CSS -->|Styles Table| HTML
+```
+
+### Core Functions and Handlers
+
+The script defines several utility and rendering functions to manage data presentation and interaction:
+
+- `formatDateTime`: Takes a timestamp string, validates and formats it using moment utilities into `MM/DD/YYYY HH:mm:ss`, falling back to `'N/A'` or raw strings on error.
+- `applyFiltersFromURL`: Extracts `customerName`, `uei`, and `scheduleDate` parameters from the URL query string and schedules a delayed filter application.
+- `showScheduleRunSummariesTableList`: Initializes the underlying data table with fixed vertical scrolling, auto-width, and horizontal scrolling.
+- `ajax`: Manages asynchronous data retrieval, communicating with platform endpoints and formatting requests with authentication tokens.
+- `success` (callbacks): Receives responses from data endpoints and passes mapped item arrays back to the table renderer.
+- `render` (column formatters): Generates HTML markup for customer UEI badges, product names, log location links, and job status badges.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+  participant Browser as User Browser
+  participant Script as index.js
+  participant Table as DataTable Component
+  participant API as Backend Endpoint
+
+  Browser->>Script: Load fragment markup and script
+  Script->>Table: showScheduleRunSummariesTableList()
+  Script->>Script: applyFiltersFromURL()
+  Script->>API: ajax() request with auth token
+  API-->>Script: Return JSON items response
+  Script->>Table: Render rows and format columns
+```
+
+1. The browser loads the fragment, triggering the execution of `index.js`.
+2. The script initializes the DataTable instance via `showScheduleRunSummariesTableList`.
+3. `applyFiltersFromURL` inspects search parameters and queues filter application.
+4. The `ajax` function dispatches a GET request to fetch object entries using the current Liferay authentication token.
+5. The endpoint returns items, which are processed by success handlers and rendered into formatted table columns.
+
+## Dependencies and Data
+
+The component relies on external endpoints and shared libraries to fetch and display tabular data.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| `/o/c/schedulerunsummaries` | Fetches custom object entries for schedule run summaries directly from the platform. | ANY | objects API: schedulerunsummaries |
+| `/o/nl-govcon-grid-rest-service/v1.0/fetchObjectEntries` | Retrieves structured grid data and object entries via the custom grid service module. | ANY | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+
+The unit also relies on external frontend libraries present in the portal runtime environment, including jQuery (`$`), DataTables, and Moment.js for date manipulation.
+
+## Build and Deployment
+
+The unit is packaged as a Liferay client extension fragment. Its directory structure contains `configuration.json` for fragment settings, `fragment.json` for metadata, `index.css` for styling, `index.html` for markup structure, and `index.js` for runtime behavior. It is deployed as part of the `govcon-market-intelligence` fragment collection.
+
+## How this page connects
+
+This section shows where this fragment sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["Schedule Run Summaries"]:::subject
+    E1["nl-govcon-grid-rest-service"]:::soft
+    S -->|"1 call"| E1
+    E2["objects API: schedulerunsummaries (platform A…"]:::ext
+    S -->|"1 call"| E2
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Backend calls and who serves them
+
+| Method | Endpoint | Served by |
+| :--- | :--- | :--- |
+| `ANY` | `/o/c/schedulerunsummaries` | Platform API (`objects API: schedulerunsummaries`) |
+| `ANY` | `/o/nl-govcon-grid-rest-service/v1.0/fetchObjectEntries` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+
+### Related pages
+
+Other pages in the same group: [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), [Awards-details](./awards-details.mdx).
+
+Back to the [Fragments directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Authentication tokens and session validation | Managed by the host platform session lifecycle | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| Backend scheduler execution and log generation | Handled by scheduled background worker jobs outside frontend scope | Deployment configuration |

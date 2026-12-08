@@ -1,0 +1,122 @@
+---
+id: "govcon360-site-initializer"
+title: "govcon360-site-initializer"
+sidebar_position: 31
+description: "The govcon360-site-initializer client extension packages and deploys site initialization assets, headless OAuth applications, and instance configurations."
+---
+
+## What This Unit Does
+
+The `govcon360-site-initializer` is a client extension unit that provisions and configures public portal environments for the Govcon platform. From an administrator and user perspective, it automates the setup of site structures, page layouts, content templates, and essential site behaviors upon deployment. By bundling layout definitions, asset packages, and site configurations into a single deployable artifact, it ensures that every environment spins up with a consistent, production-ready baseline.
+
+The unit exists to bridge the gap between code repositories and platform state, removing manual setup steps for site administrators. It sits within the client extensions layer of the platform, executing during the initialization and provisioning lifecycle to establish the portal foundation that other frontend and backend modules rely on. It works by assembling site-initializer templates and registering headless OAuth applications and instance-level settings with the host environment.
+
+This unit deliberately does not handle runtime request handling, business logic execution, or custom user interactions. Those capabilities are delegated to runtime client extensions and backend services such as [govcon-dashboard](./govcon-dashboard.mdx), [govcon-ai-settings](./govcon-ai-settings.mdx), and [cf-turnstile-global-js](./cf-turnstile-global-js.mdx).
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph Extension["govcon360-site-initializer"]
+        A["Site Initializer Template"] -->|provisions| B["Public Portal Structure"]
+        C["OAuth Headless Server"] -->|authorizes| D["Headless Site Operations"]
+        E["Instance Settings"] -->|configures| F["Global Site Behaviors"]
+    end
+```
+
+1. The `govcon360-site-initializer` reads the bundled template files from the `site-initializer` assembly folder.
+2. It provisions the public portal structure, creating pages, navigation trees, and default content.
+3. It registers the headless OAuth application with the `Liferay.Headless.Site.everything` scope to grant authorized headless API access.
+4. It applies multiple instance settings, including accessibility menus, cookie management, content security policies, analytics, and home URL filters.
+
+## How It Is Built
+
+The extension is organized around a collection of configuration entries and an assembly mapping that defines how files are packaged. The configuration descriptors define the site initializer, an OAuth application headless server, and ten distinct instance-level settings covering cookie consent, accessibility, sitemaps, and security policies.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph Build["Assembly & Packaging"]
+        S["site-initializer Source"] -->|assembles into| T["site-initializer Target"]
+    end
+    subgraph Configs["Configuration Definitions"]
+        C1["Govcon 360 Public Site Initializer"]
+        C2["OAuth Headless Server"]
+        C3["Instance Settings (Accessibility, Cookie, CSP, Analytics, etc.)"]
+    end
+    T -->|deploys with| C1
+    T -->|deploys with| C2
+    T -->|deploys with| C3
+```
+
+### Configuration and Assembly Components
+
+The unit relies on static configuration metadata rather than runtime code execution. The primary components defined in the extension metadata include:
+
+- **Govcon 360 Public Site Initializer**: The core `siteInitializer` configuration key (`govcon-360-public-site-initializer`) that triggers site layout and structure generation.
+- **Govcon 360 Public OAuth Application Headless Server**: An `oAuthApplicationHeadlessServer` configuration that provisions headless access tokens restricted to the `Liferay.Headless.Site.everything` scope.
+- **Instance Settings Group**: A collection of ten `instanceSettings` configurations that enforce platform-wide behaviors such as content security policies (`lr-csp-govcon-public-site-configuration`), cookie consent handling (`lr-cookie-consent-govcon-public-site-configuration`), sitemap rules (`lr-sitemap-configuration`), and post-login provisioning (`lr-provisioning-post-login-configuration`).
+- **Assembly Mapping**: Directs the build system to map files from the local `site-initializer` source directory into the target bundle.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant Platform as Platform Runtime
+    participant Initializer as govcon360-site-initializer
+    participant Store as Platform Store
+    Platform->>Initializer: Trigger deployment and initialization
+    Initializer->>Store: Register site initializer template
+    Initializer->>Store: Register OAuth headless server & scopes
+    Initializer->>Store: Apply instance settings & policies
+    Store-->>Platform: Initialization complete
+```
+
+1. The platform runtime triggers the deployment of the `govcon360-site-initializer` extension package.
+2. The unit registers its site initializer template with the platform store to generate the portal structure.
+3. It provisions the OAuth headless server registration and assigns the required scopes.
+4. It applies all instance-level configurations, setting up security, analytics, and cookie preferences across the environment.
+
+## Dependencies and Data
+
+This client extension operates as a foundational provisioning unit. It does not invoke runtime API endpoints via `callsEndpoints`, but it shares the client extension ecosystem with several sibling packages that provide batch data imports, AI configurations, clause libraries, and user interface utilities. Developers modifying this unit should be aware of how its provisioned site structure interacts with downstream extensions.
+
+| Sibling Extension | Relationship / Purpose | Target Link |
+| :--- | :--- | :--- |
+| cf-turnstile-global-js | Companion frontend security script deployed alongside public portal assets | [cf-turnstile-global-js](./cf-turnstile-global-js.mdx) |
+| govcon-ai-settings | Configures artificial intelligence integration parameters for the initialized site | [govcon-ai-settings](./govcon-ai-settings.mdx) |
+| govcon-business-development-batch | Seeds business development data structures into the initialized environment | [govcon-business-development-batch](./govcon-business-development-batch.mdx) |
+| govcon-clause-library | Provides legal and contract clause data utilized within the portal | [govcon-clause-library](./govcon-clause-library.mdx) |
+| govcon-commerce-objects-batch | Imports commerce-related object definitions and initial records | [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx) |
+| govcon-common-utilities-batch | Seeds shared utility records and configuration data | [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx) |
+| govcon-company-default-filters | Sets up default filtering criteria for company data views | [govcon-company-default-filters](./govcon-company-default-filters.mdx) |
+| govcon-company-information | Supplies foundational company profile data structures | [govcon-company-information](./govcon-company-information.mdx) |
+| govcon-customer-content | Deploys customer-facing content assets and articles into the site | [govcon-customer-content](./govcon-customer-content.mdx) |
+| govcon-dashboard | Provides user dashboard interfaces built on top of the initialized site | [govcon-dashboard](./govcon-dashboard.mdx) |
+
+For navigation back to the wider workspace, consult the [Client Extensions directory](../index.mdx).
+
+## Build and Deployment
+
+The unit is packaged as a standard client extension module. It uses an assembly directive (`assemble`) to bundle the `site-initializer` directory into the final deployment artifact. During the build phase, the client extension packaging tool reads the JSON configuration manifest and compiles the instance settings and OAuth definitions into format-compliant descriptor files recognized by the host container runtime.
+
+## How this page connects
+
+This section shows where this client extension sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+### Related pages
+
+Other pages in the same group: [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), [govcon-dashboard](./govcon-dashboard.mdx).
+
+Back to the [Client Extensions directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Runtime site activation and provisioning logs | Handled by the platform container runtime rather than by this unit | Platform deployment logs |
+| OAuth credential generation and secret storage | Managed securely by the platform identity provider and deployment environment | Identity provider configuration |
+| Actual page layout templates and static assets | Stored as file assets within the `site-initializer` source directory | `client-extensions/govcon/govcon360-site-initializer/site-initializer` |

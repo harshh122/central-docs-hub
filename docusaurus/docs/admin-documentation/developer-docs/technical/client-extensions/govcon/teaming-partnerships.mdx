@@ -1,0 +1,113 @@
+---
+id: "teaming-partnerships"
+title: "teaming-partnerships"
+sidebar_position: 33
+description: "The teaming-partnerships client extension provides a custom element interface for managing teaming partner invitations and collaboration workflows."
+---
+
+## What This Unit Does
+
+The `teaming-partnerships` client extension provides a browser custom element interface for managing government contracting teaming partner invitations, opportunities, and collaboration workflows. Users can view invitation statuses, search and filter partner records, and inspect detailed information regarding specific teaming opportunities through an interactive React application.
+
+This extension exists within the government contracting domain frontend architecture to give business development teams a dedicated UI for reviewing prospective partners. It relies on shared UI components from [govcon-clause-library](./govcon-clause-library.mdx) and packages such as `@tanstack/react-query` to manage client-side state and data fetching.
+
+The application works by bootstrapping a React root into a custom element via `src/index.js`, mounting the main `App` component, and rendering data tables alongside detail views. It manages user interactions such as tab switching, search filtering, and record selection entirely within the browser while supporting mock data fallbacks via `src/partnersData.js`.
+
+This unit deliberately avoids implementing server-side persistence or business logic directly; all persistent data storage and backend orchestration are left to backend services and batch import extensions such as [govcon-business-development-batch](./govcon-business-development-batch.mdx).
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    Index["src/index.js"] -->|mounts| App["src/App.jsx"]
+    App -->|renders| DataTable["DataTable Component"]
+    App -->|renders| Details["src/InvitationDetails.jsx"]
+    Details -->|fetches from| Data["src/partnersData.js"]
+    App -->|imports from| Data
+```
+
+1. **`src/index.js`** initializes the custom element via `connectedCallback` and renders the React tree using `createRoot`.
+2. **`src/App.jsx`** manages top-level navigation, tab switching, search keywords, and rendering either the summary list or detail views.
+3. **`src/InvitationDetails.jsx`** renders deep-dive properties, address lines, business types, and communication history for a selected invitation.
+4. **`src/partnersData.js`** provides static mock datasets, column definitions, and a mocked fetch interceptor for local testing and development.
+
+## How It Is Built
+
+The extension is structured around a central React application configuration built with Craco. It resolves internal path aliases to consume shared components from sibling client extensions and encapsulates state management locally via React hooks.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph Frontend["Teaming Partnerships Frontend"]
+    Craco["craco.config.js"] -->|resolves path| ClauseLib["govcon-clause-library"]
+    Index["src/index.js"] -->|renders| App["App.jsx"]
+    App -->|uses state| Hooks["useState Hooks"]
+    App -->|renders| Details["InvitationDetails.jsx"]
+    Details -->|calls| Data["partnersData.js"]
+    end
+```
+
+### Core Components and Modules
+
+- **`craco.config.js`**: Configures Webpack resolution rules to allow imports directly from the sibling [govcon-clause-library](./govcon-clause-library.mdx) source tree and handles inline SVG assets.
+- **`src/App.jsx`**: Houses the main `App` component, tracking state for active tabs, search criteria, sort orders, export parameters, and selected invitations. It utilizes helper functions like `getStatusCount` and `handleTabChange`.
+- **`src/InvitationDetails.jsx`**: Implements the `InvitationDetails` component which accepts an invitation prop, invokes `getInvitationDetails`, and displays associated business types, focus areas, and documents.
+- **`src/partnersData.js`**: Exports mock data structures including `STATIC_PARTNERS`, `PARTNER_DETAILS`, and a custom `fetch` interceptor (`mockPartnersFetch`) that simulates server pagination.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant Browser as Host Browser
+    participant Index as src/index.js
+    participant App as App.jsx
+    participant Data as partnersData.js
+    Browser->>Index: connectedCallback()
+    Index->>App: createRoot().render(<App />)
+    App->>Data: fetch or mock query
+    Data-->>App: return partner items
+    App-->>Browser: render dashboard UI
+```
+
+1. **Custom Element Mount**: When the host environment inserts the custom element into the DOM, `connectedCallback` in `src/index.js` executes and initializes the React root.
+2. **Application Initialization**: `App.jsx` mounts, initializing default states such as the active tab (`'Invitations'`) and search filters.
+3. **Data Retrieval**: Components request partner datasets and invitation details through `partnersData.js`, which supplies mock records and pagination metadata.
+4. **User Interaction**: Users switch tabs via `handleTabChange`, select invitations via `handleSelectInvitation`, or trigger exports, updating local component state instantly.
+
+## Dependencies and Data
+
+The extension depends on external libraries and integrates with sibling frontend extensions within the repository.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| govcon-clause-library | Reuses the DataTable component for listing records | Component import | [govcon-clause-library](./govcon-clause-library.mdx) |
+| partnersData.js | Provides mock data fetcher and static records | Local module import | Local file |
+| @tanstack/react-query | Manages asynchronous state and caching | External package | External library |
+| react | Powers component lifecycle and rendering hooks | External package | External library |
+
+External dependencies listed in `package.json` include `@package/eslint-plugin`, `@tanstack/react-query`, `classnames`, `path`, `react`, `react-dom`, and `web-vitals`.
+
+## Build and Deployment
+
+The extension is packaged as a custom element client extension. It defines build assembly rules in its configuration to map static assets from `build/static` and `src/assets` into the platform runtime output directories. Local development relies on mocked fetch implementations defined in `partnersData.js` to simulate backend API responses without requiring a live server connection.
+
+## How this page connects
+
+This section shows where this client extension sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+### Related pages
+
+Other pages in the same group: [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), [govcon-dashboard](./govcon-dashboard.mdx).
+
+Back to the [Client Extensions directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Production backend REST endpoints | Handled by backend modules and batch import extensions | [govcon-business-development-batch](./govcon-business-development-batch.mdx) |
+| Global portal authentication and tokens | Managed by the host platform runtime environment | [Client Extensions directory](../index.mdx) |
+| Shared UI design tokens and global styles | Owned by the common clause library component package | [govcon-clause-library](./govcon-clause-library.mdx) |

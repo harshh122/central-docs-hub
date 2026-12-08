@@ -1,0 +1,122 @@
+---
+id: "govcon-recompetes"
+title: "govcon-recompetes"
+sidebar_position: 23
+description: "The govcon-recompetes client extension provides a React-based search and filter interface for government contract recompete opportunities."
+---
+
+## What This Unit Does
+
+The `govcon-recompetes` client extension provides a dedicated user interface for discovering and filtering government contract recompete opportunities. Users can search by keywords across specific scopes, refine results using a multi-category sidebar with collapsible sections and nested checkboxes, and view opportunities in a structured grid. It renders directly into the host platform as a custom element mapped to the `/recompetes` friendly URL.
+
+This unit exists within the frontend tier of the platform to give government contractors a responsive, interactive tool for analyzing upcoming recompete contracts without needing full-page reloads for filtering operations. It relies on local mock datasets and state utility modules to manage user selections and instantly update the displayed card grid.
+
+The extension works through a central `Recompetes` page component that orchestrates state for search keywords, active filters, and view modes, delegating layout to the `SearchToolbar`, `FilterSidebar`, and `RecompeteGrid` components. It deliberately handles presentation and local state filtering rather than persistent backend record mutations, leaving backend storage and headless API synchronization to companion services or batch extensions such as [govcon-business-development-batch](./govcon-business-development-batch.mdx).
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  Host["Host Platform Custom Element"] -->|mounts| App["App Component"]
+  App -->|renders| Recompetes["Recompetes Page"]
+  Recompetes -->|renders| SearchToolbar["SearchToolbar"]
+  Recompetes -->|renders| FilterSidebar["FilterSidebar"]
+  Recompetes -->|renders| RecompeteGrid["RecompeteGrid"]
+  FilterSidebar -->|uses| FilterState["filterState.js Utility"]
+  RecompeteGrid -->|renders| RecompeteCard["RecompeteCard"]
+  Recompetes -->|reads| MockData["MOCK_RECOMPETES"]
+```
+
+1. The host platform mounts the custom element, triggering `connectedCallback` in `src/index.jsx` which renders the root `App` component.
+2. The `App` component loads the `Recompetes` page, initializing state for search scope, keywords, view mode, and checkbox filters.
+3. Users interact with the `SearchToolbar` to enter keywords and the `FilterSidebar` to check criteria, updating local state via `filterState.js`.
+4. The `RecompeteGrid` filters `MOCK_RECOMPETES` in memory and maps the matching items into individual `RecompeteCard` components.
+
+## How It Is Built
+
+The extension is structured around a React single-page architecture packaged with Vite and configured as an ES module custom element. Styling and asset bundling are handled during build time, combining assets into predictable output names.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  Index["src/index.jsx"] -->|mounts| App["src/App.jsx"]
+  App -->|imports| Page["src/pages/Recompetes.jsx"]
+  Page -->|imports| Toolbar["SearchToolbar.jsx"]
+  Page -->|imports| Sidebar["FilterSidebar.jsx"]
+  Page -->|imports| Grid["RecompeteGrid.jsx"]
+  Sidebar -->|imports| Section["FilterSection.jsx"]
+  Sidebar -->|imports| Nested["NestedCheckboxGroup.jsx"]
+  Nested -->|imports| Checkbox["Checkbox.jsx"]
+  Grid -->|imports| Card["RecompeteCard.jsx"]
+```
+
+### Core Components and Modules
+
+- **`src/index.jsx`**: Acts as the custom element entry point, defining `connectedCallback` to create the React root and `disconnectedCallback` to unmount it safely.
+- **`src/pages/Recompetes.jsx`**: Manages top-level state including search scopes, keywords, active checkboxes, and collapsible filter sections using React hooks (`useState` and `useMemo`).
+- **`src/components/filters/FilterSidebar.jsx`**: Renders category sections and nested checkbox groups, allowing users to narrow down recompete criteria.
+- **`src/components/recompetes/SearchToolbar.jsx`**: Provides keyword input, scope selection menus, and view mode toggles.
+- **`src/components/recompetes/RecompeteGrid.jsx`**: Iterates over filtered recompete records and renders individual `RecompeteCard` instances.
+- **`src/utils/filterState.js`**: Provides helper functions `buildDefaultCheckboxState` and `getAllSectionIds` to initialize and manage sidebar filter states against `FILTER_SECTIONS`.
+
+## When It Runs
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+  participant Host as Host Platform
+  participant Index as src/index.jsx
+  participant App as App Component
+  participant Page as Recompetes Page
+  participant Grid as RecompeteGrid
+
+  Host->>Index: connectedCallback()
+  Index->>App: render <App />
+  App->>Page: render <Recompetes />
+  Page->>Grid: render filtered recompetes
+  Note over Page,Grid: User applies filters or keyword search
+  Page->>Page: useMemo recalculates filtered items
+  Page->>Grid: re-render with updated items
+```
+
+1. The host container invokes `connectedCallback` inside `src/index.jsx`, instantiating the React root on the custom element DOM node.
+2. The `App` component mounts and renders the `Recompetes` page, which sets up default checkbox states and loads mock recompete data.
+3. As the user modifies search keywords or toggles filters, callback functions update component state variables.
+4. `useMemo` hooks recalculate the filtered dataset, passing the updated array down to `RecompeteGrid` for immediate visual feedback.
+
+## Dependencies and Data
+
+This client extension operates primarily on local constants and state utilities bundled within the package. It does not invoke external headless REST endpoints directly within the reviewed source files.
+
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| `src/constants/mockRecompetes.js` | Supplies initial dataset of recompete records | In-memory array mapping | Local bundle |
+| `src/constants/filterSections.js` | Defines sidebar filter categories and options | Static configuration import | Local bundle |
+| `src/constants/searchScopes.js` | Defines available scope options for keyword searches | Static configuration import | Local bundle |
+| `src/utils/filterState.js` | Builds default checkbox states and retrieves section IDs | Function calls (`buildDefaultCheckboxState`, `getAllSectionIds`) | Local bundle |
+
+## Build and Deployment
+
+The extension is defined by `client-extension.yaml` and packaged as a custom element using Vite. During the build process, Vite bundles the React application into static ES modules and outputs asset definitions according to `vite.config.js`. 
+
+Related frontend units and configuration extensions within the platform can be explored via the [Client Extensions directory](../index.mdx), alongside companion features like [govcon-ai-settings](./govcon-ai-settings.mdx) and [govcon-dashboard](./govcon-dashboard.mdx).
+
+## How this page connects
+
+This section shows where this client extension sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+### Related pages
+
+Other pages in the same group: [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), [govcon-dashboard](./govcon-dashboard.mdx).
+
+Back to the [Client Extensions directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Production backend data persistence | Managed via headless object definitions rather than client extension source code | [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx) |
+| Global authentication and token handling | Enforced by the host platform runtime container | [cf-turnstile-global-js](./cf-turnstile-global-js.mdx) |
+| Tenant-specific filter defaults | Configured through platform administration settings | [govcon-company-default-filters](./govcon-company-default-filters.mdx) |
