@@ -2,110 +2,100 @@
 id: "solicitation"
 title: "Solicitation"
 sidebar_position: 59
-description: "This page explains the Solicitation frontend fragment within the GovCon Market Intelligence collection, detailing its functions, data fetching, and grid integration."
+description: "The Solicitation UI component displays and manages government contracting solicitations, fetching dynamic grid configurations and records."
 ---
 
 ## What This Unit Does
 
-The Solicitation user interface fragment provides a structured view for government contracting opportunities and solicitation records within the GovCon Market Intelligence collection. Users can view solicitation details, toggle between list and card display modes, filter records by agency parameters, and inspect customizable grid configurations. The component serves as a dynamic market intelligence surface where stakeholders evaluate procurement opportunities and manage agency relationships.
+The Solicitation UI component provides a specialized interface within the government contracting market intelligence collection, allowing users to view, filter, and manage solicitation records and card views. It surfaces dynamic agency-specific data, coordinates interactive tabular displays, and handles encoding cleanup for rendered text fields.
 
-The fragment exists within the frontend component hierarchy to bridge user interactions with backend data services, operating as part of the page layout under the collection directory. It relies on standard browser interfaces, asynchronous requests, and table rendering libraries to present tabular data. It does not handle authentication state management or manage persistent data storage directly, leaving those responsibilities to the host runtime and backend services.
+The unit exists as a frontend fragment inside the `govcon-market-intelligence` collection, serving analysts and end users who need to inspect solicitations and associated recompete listings. It relies on remote services to populate its views and operates directly within the browser runtime hosted by the platform.
 
-At a glance, the unit initializes through `initializeSolicitationSection`, coordinates column definitions with `loadColumnConfiguration`, and constructs data tables using the `render` and `prepareColumns` functions. Error handling paths manage failed requests and clean up UI elements such as loader displays.
+The component works by initializing its section upon load, querying headless object storage for solicitation entries, and calling a dedicated grid configuration service to structure the underlying data tables. It manages two separate view modes (`solicitationTable` and `solicitationCardViewTable`) while delegating persistence and raw data management to external backend modules and platform endpoints.
+
+This unit deliberately avoids managing direct database connections, server-side session authentication, or persistent storage operations, leaving those responsibilities to the backend modules and platform infrastructure.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  User["User / Host Page"] -->|triggers| Init["initializeSolicitationSection"]
-  Init -->|fetches objects| Portal["objects API: mysolicitations"]
-  Init -->|fetches columns| GridService["nl-govcon-grid-rest-service"]
-  GridService -->|returns config| Success["success handler"]
-  Success -->|parses & builds| Tables["DataTable instances"]
-  Tables -->|renders rows| View["Solicitation UI Views"]
+  subgraph Frontend["Solicitation UI Component"]
+    IS[initializeSolicitationSection] -->|requests records| OC["objects API: mysolicitations"]
+    IS -->|fetches layout| LCC[loadColumnConfiguration]
+    LCC -->|posts to service| GRS[nl-govcon-grid-rest-service]
+    GRS -->|returns config| PC[prepareColumns]
+    PC -->|builds tables| DT[DataTable Views]
+  end
 ```
 
-1. The host page or user action invokes `initializeSolicitationSection` with agency keys and names.
-2. The initialization routine triggers asynchronous requests to the `/o/c/mysolicitations` objects API and the `nl-govcon-grid-rest-service` module.
-3. The column configuration success handler parses raw responses and destroys existing table instances on `#solicitationTable` and `#solicitationCardViewTable`.
-4. Column definitions are prepared, initial filters are applied, and the tables render the final solicitation dataset.
+1. `initializeSolicitationSection` triggers on load, initiating an AJAX request to fetch entries from the objects API while invoking `loadColumnConfiguration`.
+2. `loadColumnConfiguration` posts parameters to `nl-govcon-grid-rest-service` to retrieve column metadata.
+3. Successful responses are parsed to destroy existing tables, run `prepareColumns`, and set up initial filters via `prepareInitialFilters`.
+4. The DataTable views (`solicitationTable` and `solicitationCardViewTable`) render the final data with custom formatters.
 
 ## How It Built
 
-The fragment is structured around a set of JavaScript functions housed in `fragments/govcon-market-intelligence/solicitation/index.js`, alongside HTML, CSS, and descriptor files in the component folder. 
+The component is built using standard frontend scripting files located in `fragments/govcon-market-intelligence/solicitation`. It comprises markup, stylesheets, configuration metadata, and an implementation script (`index.js`).
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-  subgraph FrontendComponent["Solicitation Fragment"]
-    IS["initializeSolicitationSection"]
-    LCC["loadColumnConfiguration"]
-    PC["prepareColumns"]
-    PIF["prepareInitialFilters"]
-    FE["fixEncoding"]
-    RD["render"]
+flowchart LR
+  subgraph ComponentFiles["Folder Structure"]
+    CFG[configuration.json]
+    FRG[fragment.json]
+    CSS[index.css]
+    HTML[index.html]
+    JS[index.js]
   end
-  IS -->|calls| LCC
-  LCC -->|invokes| PC
-  PC -->|calls| PIF
-  PC -->|uses| RD
-  PC -->|normalizes| FE
+  JS -->|parses layout| DT[DataTables Engine]
+  JS -->|normalizes text| FE[fixEncoding]
 ```
 
-### Core Functions and Responsibilities
+### Core Functions
 
-- **`initializeSolicitationSection`**: Accepts `agencyOrgKey` and `agencyName` parameters, checks URL conditions, manages AJAX calls to the portal solicitations endpoint, and initiates column configuration loading.
-- **`loadColumnConfiguration`**: Sends a POST request to fetch grid column configurations for the specified agency organization key and name.
-- **`prepareColumns`**: Iterates through column configurations, pushes definitions into grid arrays, and binds custom render callbacks.
-- **`prepareInitialFilters`**: Manages view visibility by toggling card and list view classes, hiding sort sections, and applying initial filter criteria via `solicitationAddFilter`.
-- **`fixEncoding`**: Normalizes text strings by replacing broken character sequences and placeholder patterns to ensure clean data display.
-- **`render`**: Evaluates row data against recompete collections, returning customized HTML anchor tags for user actions and modal triggers.
+- **`initializeSolicitationSection`**: Accepts `agencyOrgKey` and `agencyName` parameters, checks the current URL, and launches initial AJAX requests for solicitation objects and column configurations.
+- **`loadColumnConfiguration`**: Sends a POST request with agency details to retrieve column definitions for the UI tables.
+- **`prepareColumns`**: Iterates through column configurations, pushing definitions into the grid array and handling cell rendering logic.
+- **`render`**: Formats individual table cells, checking recompete listings and constructing anchor elements for interaction.
+- **`fixEncoding`**: Normalizes text strings by replacing broken character sequences and unknown markers with standard dashes or fallback values.
 
 ## When It Runs
+
+The component executes when loaded into a host page within the portal. It immediately evaluates context parameters and initiates asynchronous data retrieval.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-  participant Host as Host Page
-  participant Frag as Solicitation Fragment
-  participant ObjAPI as objects API: mysolicitations
-  participant GridSvc as nl-govcon-grid-rest-service
+  participant UI as Solicitation Fragment
+  participant API as Objects API
+  participant Svc as nl-govcon-grid-rest-service
+  participant DT as DataTable
 
-  Host->>Frag: initializeSolicitationSection(agencyOrgKey, agencyName)
-  Frag->>ObjAPI: GET /o/c/mysolicitations?p_auth=...
-  Frag->>GridSvc: POST /o/nl-govcon-grid-rest-service/.../fetchGridColumnsConfiguration
-  GridSvc-->>Frag: rawResponse
-  Note over Frag: Parses configuration and destroys old tables
-  Frag->>Frag: prepareColumns()
-  Frag->>Frag: prepareInitialFilters(agencyOrgKey, agencyName)
+  UI->>API: GET /o/c/mysolicitations
+  UI->>Svc: POST fetchGridColumnsConfiguration
+  Svc-->>UI: Column metadata response
+  UI->>DT: Destroy existing instances
+  UI->>DT: Initialize solicitationTable and solicitationCardViewTable
 ```
 
-1. The host page loads the fragment and calls `initializeSolicitationSection` with agency parameters.
-2. The fragment issues parallel requests to the portal objects endpoint and the grid configuration service.
-3. Upon receiving the column configuration response, the success handler parses the JSON payload.
-4. Existing DataTable instances are cleared and destroyed before new columns and initial filters are applied to render the interface.
+1. The fragment sends a GET request to `/o/c/mysolicitations` with authentication tokens.
+2. The fragment sends a POST request to `/o/nl-govcon-grid-rest-service/v1.0/fetchGridColumnsConfiguration` to retrieve table layouts.
+3. Upon receiving column definitions, the script cleans up active tables.
+4. DataTables initializes both list and card views with the prepared columns and initial filters.
 
 ## Dependencies and Data
 
-The fragment interacts with external backend services to populate its tables and configure its columns. It depends on platform object endpoints and custom REST modules to fetch data.
+The component interacts with platform object services and backend modules to fetch its required runtime data.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| mysolicitations | Fetches solicitation records for the active portal session | `ANY /o/c/mysolicitations` | objects API: mysolicitations |
-| fetchGridColumnsConfiguration | Retrieves dynamic column layout and configuration for agency grids | `ANY /o/nl-govcon-grid-rest-service/v1.0/fetchGridColumnsConfiguration` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| `/o/c/mysolicitations` | Fetches solicitation records for the current user and context | ANY | objects API: mysolicitations |
+| `/o/nl-govcon-grid-rest-service/v1.0/fetchGridColumnsConfiguration` | Retrieves dynamic column configurations for data tables | ANY | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
 
-The unit also interacts with sibling fragments within the `govcon-market-intelligence` collection, such as [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), and [Awards-details](./awards-details.mdx), sharing common UI patterns and navigation structures defined in the [Fragments directory](../index.mdx).
+The unit also interacts with sibling fragments within the `govcon-market-intelligence` collection, such as [Accounts](./accounts.mdx), [Add Solicitation](./add-solicitation.mdx), [Agency Details](./agency-details.mdx), and [Awards-details](./awards-details.mdx), allowing users to navigate between related market intelligence views.
 
 ## Build and Deployment
 
-The unit is packaged as a frontend component fragment within the Liferay client extension framework. It consists of five primary files located in `fragments/govcon-market-intelligence/solicitation`:
-
-- `configuration.json`: Defines fragment metadata and editable configuration properties.
-- `fragment.json`: Specifies component registration and type definitions.
-- `index.html`: Provides the markup structure for list views, card views, loaders, and table containers.
-- `index.css`: Styles layout elements, table containers, and visibility toggle classes.
-- `index.js`: Contains the runtime logic, AJAX calls, DataTable initialization routines, and data renderers.
-
----
+The unit is packaged as a standard Liferay fragment bundle containing `fragment.json`, `configuration.json`, stylesheet assets, HTML templates, and the primary JavaScript execution file. It is deployed as part of the frontend component structure and rendered dynamically within portal pages.
 
 ## How this page connects
 
@@ -144,6 +134,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Authentication tokens and session validation | Handled by the host platform and portal security layer | nl-keycloak |
-| Backend grid configuration business logic | Owned by the backend service module | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
-| Object schema definitions and database persistence | Managed by the platform object storage engine | Data Architecture section |
+| Object schema definitions | Defined and managed in the platform headless object configuration rather than component code | Platform Object Definitions |
+| Portal authentication tokens (`Liferay.authToken`) | Injected at runtime by the hosting portal platform environment | Platform Runtime Environment |

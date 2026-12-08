@@ -2,95 +2,78 @@
 id: "nirvanalogic-favicon"
 title: "nirvanalogic-favicon"
 sidebar_position: 2
-description: "This page explains how the nirvanalogic-favicon client extension packages and delivers site icon assets for the NirvanaLogic platform."
+description: "Explains how the nirvanalogic-favicon client extension packages static favicon assets and registers the NirvanaLogic Favicon theme configuration."
 ---
 
 ## What This Unit Does
 
-The `nirvanalogic-favicon` client extension provides custom site icon assets for the NirvanaLogic platform. From a user's point of view, it ensures that browsers display the correct brand icon in tabs, bookmarks, and shortcut menus whenever they visit the platform. It packages static asset files and registers them with the host runtime so that visual branding remains consistent across all pages and views.
+`nirvanalogic-favicon` is a frontend client extension that provides the browser favicon for the `nirvanalogic` domain. It packages static icon assets and registers them with the host platform under the `themeFavicon` extension type so that pages using the NirvanaLogic theme display a consistent site icon.
 
-It exists to separate brand-specific visual styling and assets from core application logic, allowing designers and developers to update platform icons without modifying backend modules or shared packages. It sits within the client extensions tier of the repository, operating alongside other branding and initialization units.
+This unit exists to separate branding assets from backend business logic and site-wide initialization. It sits alongside other `nirvanalogic` client extensions in the [Client Extensions directory](../index.mdx), such as [nirvanalogic-site-initializer](./nirvanalogic-site-initializer.mdx) and [nirvanalogic-objects-batch](./nirvanalogic-objects-batch.mdx), and is consumed by the host platform's theming layer whenever a site or page is configured to use the NirvanaLogic Favicon.
 
-It works by taking source assets from an asset directory and assembling them into static targets during the build or packaging stage, relying on a configuration descriptor that declares its theme role. It deliberately does not handle dynamic image generation, user preference storage, or runtime icon switching, leaving those responsibilities to the host portal environment.
+At a glance, the extension works through two parts: a `themeFavicon` configuration entry named `NirvanaLogic Favicon` (keyed as `nirvanalogic-favicon`) and an assembly rule that copies files from the `assets` folder into `static` output.
+
+`nirvanalogic-favicon` deliberately does not contain application logic, API calls, or dynamic UI components. It leaves site creation, object definitions, and runtime page rendering to the host platform and sibling extensions.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph Extension["nirvanalogic-favicon Client Extension"]
-        Assets["Source Assets Directory"]
-        Assemble["Assemble Process"]
-        Static["Static Output"]
-    end
-    subgraph Host["Host Platform"]
-        Browser["Browser Tab & Bookmarks"]
-    end
-    Assets -->|copies files| Assemble
-    Assemble -->|places into| Static
-    Static -->|renders icon| Browser
+    Assets["assets/ directory"] -->|assembled into| Static["static/ output"]
+    Config["themeFavicon config (nirvanalogic-favicon)"] -->|registers| Host["Host Platform Theme Layer"]
+    Static -->|served by| Host
+    Host -->|renders icon in| Browser["User Browser"]
 ```
 
-1. The source assets folder holds the raw image files for the favicon.
-2. The assembly process copies files from the assets directory into the static output destination defined in the configuration.
-3. The host platform serves the static output so that visiting browsers can load and display the favicon.
+1. `Assets` holds the raw favicon files inside the extension's `assets` directory.
+2. During packaging, those files are copied into `Static` (`static/`).
+3. `Config` registers the `nirvanalogic-favicon` (`themeFavicon`) definition with `Host`, which serves the static icon to `Browser`.
 
 ## How It Is Built
 
-The structure of `nirvanalogic-favicon` centers around its configuration descriptor and asset assembly rules. It is defined as a theme favicon extension type, meaning the host platform automatically discovers and registers its output when deployed.
+The extension is defined declaratively in `client-extensions/nirvanalogic/nirvanalogic-favicon` without custom JavaScript or Java source code. Its structure consists of a configuration block that declares the extension type and an assembly rule that maps static assets into the deployable bundle.
 
-### Configuration and Asset Rules
+### Theme Favicon Configuration
 
-The extension is driven by a configuration entry and an assembly rule. The configuration key is `nirvanalogic-favicon`, named "NirvanaLogic Favicon", with the type `themeFavicon`. The assembly rule takes files from the `assets` folder and places them into the `static` directory during packaging.
+The configuration entry registers `nirvanalogic-favicon` with the human-readable name `NirvanaLogic Favicon` and the platform type `themeFavicon`. This tells the host platform that the bundle supplies a favicon asset rather than a custom element, script, or batch data definition.
 
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-    Config["Configuration (themeFavicon)"] -->|drives| Build["Assembly Rule"]
-    Build -->|maps| Source["assets Folder"]
-    Source -->|copies into| Target["static Folder"]
-    Target -->|delivered by| HostRuntime["Host Runtime"]
-```
+### Static Asset Assembly
 
-1. The configuration specifies the `themeFavicon` type under the key `nirvanalogic-favicon`.
-2. The build assembly maps the source `assets` directory.
-3. The packaging engine copies those files into the `static` target destination.
-4. The host runtime picks up the static files for delivery to clients.
+The `assemble` configuration maps the local `assets` directory into the `static` output directory. When the client extension is built, everything placed in `assets` is packaged as static resources that the host platform can serve directly over HTTP.
 
 ## When It Runs
 
-The favicon extension runs at build and packaging time when static assets are assembled, and subsequently at runtime whenever a browser requests the site icon while loading a platform page. 
+At runtime, the host platform resolves the configured `themeFavicon` for the active site and instructs the browser to fetch the icon from the extension's static output.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Browser as Browser
+    participant Browser as User Browser
     participant Host as Host Platform
-    participant Favicon as nirvanalogic-favicon Static Output
+    participant Static as Static Asset Store
 
-    Browser->>Host: Request page load
-    Host->>Favicon: Request favicon asset
-    Favicon-->>Host: Return static icon file
-    Host-->>Browser: Render page with favicon
+    Browser->>Host: Request site page
+    Host-->>Browser: Return HTML with favicon link
+    Browser->>Static: Fetch favicon from static output
+    Static-->>Browser: Return icon asset
 ```
 
-1. A browser requests a page load from the host platform.
-2. The host platform requests the favicon asset from the static output provided by `nirvanalogic-favicon`.
-3. The favicon static output returns the icon file.
-4. The host platform renders the page complete with the correct browser icon.
+1. `Browser` requests a page from `Host`.
+2. `Host` returns the page HTML referencing the configured `NirvanaLogic Favicon` (`nirvanalogic-favicon`).
+3. `Browser` requests the icon file from `Static`, which serves the packaged asset.
 
 ## Dependencies and Data
 
-The unit operates independently of backend APIs and does not invoke REST endpoints or service SDKs. Its interactions are limited to asset packaging and platform registration alongside sibling client extensions within the [Client Extensions directory](../index.mdx).
+`nirvanalogic-favicon` does not call any backend REST endpoints or depend on shared frontend packages.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| nirvanalogic-objects-batch | Shares the deployment space for batch data definitions | No backend call is made | [nirvanalogic-objects-batch](./nirvanalogic-objects-batch.mdx) |
-| nirvanalogic-site-initializer | Shares the initialization workflow for platform setup | No backend call is made | [nirvanalogic-site-initializer](./nirvanalogic-site-initializer.mdx) |
+| None | No backend call is shown for this static theme extension | — | — |
 
-It relates to [nirvanalogic-objects-batch](./nirvanalogic-objects-batch.mdx) and [nirvanalogic-site-initializer](./nirvanalogic-site-initializer.mdx) as sibling units packaged together under the NirvanaLogic client extension umbrella, though no direct runtime data flows between them.
+Within the `nirvanalogic` domain, this extension sits alongside [nirvanalogic-objects-batch](./nirvanalogic-objects-batch.mdx) and [nirvanalogic-site-initializer](./nirvanalogic-site-initializer.mdx) under the [Client Extensions directory](../index.mdx).
 
 ## Build and Deployment
 
-The extension is packaged according to client extension specifications, using its configuration file to declare its identity and asset mappings. During the build phase, files inside the `assets` directory are copied into the `static` output directory as specified by the assembly rule. Environment-specific deployment values and distribution mechanisms are managed by the deployment platform.
+The extension is built from `client-extensions/nirvanalogic/nirvanalogic-favicon` using the workspace client-extension build pipeline, which executes the `assemble` rule (`assets` into `static`) and packages the `themeFavicon` descriptor for deployment to the host platform.
 
 ## How this page connects
 
@@ -109,5 +92,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Asset source image design and creation | Created by designers outside the codebase | Design assets repository |
-| Runtime asset caching headers and CDN routing | Handled by the deployment platform and edge gateway | Platform deployment configuration |
+| Exact icon file names and formats | Held in data files or the database rather than in code | `client-extensions/nirvanalogic/nirvanalogic-favicon/assets` |
+| Which sites use NirvanaLogic Favicon | Chosen at runtime or owned by another service or vendor | Host platform site and theme settings |
+| Static asset caching and CDN headers | Set per environment by the deployment platform, not in the code | Deployment configuration |

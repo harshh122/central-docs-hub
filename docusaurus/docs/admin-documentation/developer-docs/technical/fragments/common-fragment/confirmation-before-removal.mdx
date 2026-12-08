@@ -2,76 +2,76 @@
 id: "confirmation-before-removal"
 title: "Confirmation Before Removal"
 sidebar_position: 7
-description: "The confirmation-before-removal fragment provides a reusable user interface dialog that requires explicit user confirmation before executing deletion actions."
+description: "The confirmation before removal frontend fragment provides a reusable deletion safety dialog for user actions across views."
 ---
 
 ## What This Unit Does
 
-The `confirmation-before-removal` fragment provides a reusable user interface component within the `common-fragment` collection that intercepts destructive operations to prevent accidental data loss. From a user's point of view, when an engineer or end-user triggers a removal action, this component presents an interactive prompt displaying dynamic content and a confirmation choice. It exists to safeguard critical records and resources across the platform by ensuring no deletion proceeds without deliberate human authorization.
+The Confirmation Before Removal fragment provides a reusable user interface capability that interrupts destructive actions with a confirmation dialog. It ensures that users cannot accidentally delete records or remove content without explicitly affirming their intent through an interactive prompt. 
 
-The unit works by wrapping confirmation dialog logic inside a dedicated JavaScript module that interfaces with global confirmation handlers. It relies primarily on the `confirmBeforeRemoval` function to initialize the dialog and the `action` function to execute the deferred callback when the user agrees. It deliberately leaves styling to local CSS definitions and underlying data mutations to the parent pages or services that invoke it.
+This unit sits within the common-fragment collection of frontend components, serving as a utility pattern that other dashboard views, cards, and data management interfaces invoke when an item is targeted for deletion. It prevents accidental data loss by interposing a modal or dialog box between the user's click and the execution of the removal routine.
+
+The fragment works by exposing primary functions in `fragments/common-fragment/confirmation-before-removal/index.js`, specifically `confirmBeforeRemoval` and `action`, which coordinate with a confirmation library (`$.confirm`) to render prompt dialogs and handle callback execution when the user confirms. It deliberately delegates the actual deletion logic and backend persistence to whatever calling routine provides the `confirmAction` parameter, keeping itself strictly focused on the user interaction layer.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph Fragment["Confirmation Before Removal"]
-        UI["index.html and index.css"]
-        JS["index.js"]
-        FuncC["confirmBeforeRemoval function"]
-        FuncA["action function"]
-        UI -->|loads| JS
-        JS -->|defines| FuncC
-        JS -->|defines| FuncA
-        FuncC -->|invokes| ConfirmDialog["$.confirm dialog"]
-        FuncA -->|invokes| ConfirmCallback["confirmAction callback"]
-    end
+  subgraph Fragment["Confirmation Before Removal"]
+    JS["index.js"]
+    CFM["confirmBeforeRemoval"]
+    ACT["action"]
+    CONF["$.confirm"]
+  end
+  
+  JS -->|defines| CFM
+  JS -->|defines| ACT
+  CFM -->|calls| CONF
+  ACT -->|invokes| CA["confirmAction"]
 ```
 
-The diagram above illustrates the structural relationship within the fragment folder. The static markup and styling in `index.html` and `index.css` provide the visual presentation, while `index.js` houses the script definitions. Within `index.js`, the `confirmBeforeRemoval` function sets up and displays the dialog using `$.confirm`, and the `action` function invokes the `confirmAction` parameter when triggered.
+The diagram above outlines the internal layout of the fragment. The entry script `index.js` defines two main behaviors: `confirmBeforeRemoval` which triggers the `$.confirm` interface with dynamic content and buttons, and `action` which executes the supplied `confirmAction` callback upon user affirmation.
 
 ## How It Is Built
 
-The implementation of `confirmation-before-removal` resides in `fragments/common-fragment/confirmation-before-removal`, structured around a core JavaScript file accompanied by styling, markup, configuration, and descriptor files. 
+The fragment is structured around a small set of frontend files located under `fragments/common-fragment/confirmation-before-removal`. These files include the runtime script (`index.js`), styling definitions (`index.css`), markup template (`index.html`), and metadata descriptors (`configuration.json` and `fragment.json`).
+
+### Component Structure
+
+- **index.js**: Houses the core logic functions `confirmBeforeRemoval` and `action`. The `confirmBeforeRemoval` function accepts `content` and `confirmAction` parameters, setting up a confirmation modal titled 'Confirm Deletion' via `$.confirm`. The `action` function executes the passed `confirmAction` parameter to finalize the removal process.
+- **index.css**: Contains style definitions that govern the appearance of the confirmation prompt and its associated action buttons.
+- **index.html**: Provides the underlying markup structure rendered when the fragment is mounted on a host page.
+- **configuration.json and fragment.json**: Store metadata and configuration properties required by the host platform to register and render the fragment correctly.
+
+## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant User as End User
-    participant Script as index.js
-    participant Global as Global Confirm Handler
-    participant Callback as confirmAction
-    User->>Script: Trigger removal action
-    Script->>Global: confirmBeforeRemoval(content, confirmAction)
-    Global-->>User: Display Confirm Deletion dialog
-    User->>Global: Confirm removal
-    Global->>Script: Execute action()
-    Script->>Callback: Invoke confirmAction()
-    Callback-->>User: Complete removal
+  participant User as User
+  participant Frag as index.js
+  participant Lib as $.confirm
+  participant Routine as confirmAction
+  
+  User->>Frag: Initiates removal action
+  Frag->>Lib: confirmBeforeRemoval(content, confirmAction)
+  Lib-->>User: Displays confirmation dialog
+  User->>Lib: Confirms deletion
+  Lib->>Frag: Triggers action()
+  Frag->>Routine: Calls confirmAction()
+  Routine-->>Frag: Removal completed
 ```
 
-The sequence diagram above traces the runtime execution when a removal is requested. First, the user triggers the removal action, which calls `confirmBeforeRemoval` in `index.js` passing the dynamic content and callback. Next, the global confirmation handler presents the deletion dialog to the user. Once the user confirms, the script invokes the `action` function, which executes the `confirmAction` callback to complete the operation.
-
-### Component Structure
-
-- **`confirmBeforeRemoval`**: Accepts `content` and `confirmAction` parameters, calling `$.confirm` with a title of 'Confirm Deletion', the provided dynamic content, and button configurations.
-- **`action`**: A function that executes and returns the result of the `confirmAction` parameter.
-- **Folder Files**: Comprises `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js` to package the fragment for the platform.
-
-## When It Runs
-
-The fragment is evaluated and rendered when loaded into host pages or dashboards within the platform. It remains dormant until a user action invokes `confirmBeforeRemoval`. Upon invocation, it intercepts the execution thread to wait for user input before allowing the bound callback to proceed.
+The sequence above outlines the lifecycle of a removal confirmation. First, a user initiates a removal action from a host view. The fragment invokes `confirmBeforeRemoval` with the specified content and the callback function `confirmAction`. The global confirmation utility `$.confirm` renders the modal dialog to the user. Once the user interacts with the prompt to confirm, the internal action handler invokes the `confirmAction` callback to execute the underlying deletion routine.
 
 ## Dependencies and Data
 
-This fragment is self-contained regarding its user interface logic and does not issue direct REST API calls or backend queries through `callsEndpoints`. It operates purely as a client-side utility function that executes passed callbacks. It shares architectural space with several sibling fragments in the [Fragments directory](../index.mdx), such as [Associated entries](./associated-entries.mdx), [Business Types](./business-types.mdx), [Cards](./cards.mdx), [Common Functions](./common-functions.mdx), [Comparison Image](./comparison-image.mdx), [ContactFormSubmit](./contactformsubmit.mdx), [Convert to US date format](./convert-to-us-date-format.mdx), [Convert to USD format](./convert-to-usd-format.mdx), [Cookie Floating Icon](./cookie-floating-icon.mdx), and [Dashboard](./dashboard.mdx).
+This fragment is self-contained in its presentation logic and relies exclusively on parameters passed into its exported functions, such as `content` strings and `confirmAction` callbacks. It does not invoke direct backend REST endpoints or interact with remote APIs on its own; instead, it delegates data mutation back to the parent component or page that embeds it.
 
-| Depends on | Why | Method / Endpoint | Served by |
-| :--- | :--- | :--- | :--- |
-| No backend calls | This unit executes entirely on the client and relies on passed callback functions. | None | not matched to a documented module |
+The unit works alongside several sibling fragments and navigation items within the platform's fragment directory. Developers can explore related patterns such as [Associated entries](./associated-entries.mdx), [Business Types](./business-types.mdx), [Cards](./cards.mdx), [Common Functions](./common-functions.mdx), [Comparison Image](./comparison-image.mdx), [ContactFormSubmit](./contactformsubmit.mdx), [Convert to US date format](./convert-to-us-date-format.mdx), [Convert to USD format](./convert-to-usd-format.mdx), [Cookie Floating Icon](./cookie-floating-icon.mdx), and the [Dashboard](./dashboard.mdx). To return to the top-level directory, consult the [Fragments directory](../index.mdx).
 
 ## Build and Deployment
 
-The fragment is packaged as a standard frontend component unit using its configuration files (`fragment.json` and `configuration.json`) and style sheets (`index.css`). It is built alongside other UI fragments in the repository and deployed into the platform's fragment registry for use across pages.
+The fragment is packaged as part of the frontend theme and fragment distribution bundle. It is built using the standard frontend asset pipeline defined in the repository and deployed using its `fragment.json` and `configuration.json` descriptors. Environment-specific behaviors and styling overrides are governed by the hosting portal platform rather than hardcoded configurations.
 
 ## How this page connects
 
@@ -82,13 +82,3 @@ This section shows where this fragment sits in the wider system: what it relies 
 Other pages in the same group: [Associated entries](./associated-entries.mdx), [Business Types](./business-types.mdx), [Cards](./cards.mdx), [Common Functions](./common-functions.mdx), [Comparison Image](./comparison-image.mdx), [ContactFormSubmit](./contactformsubmit.mdx), [Convert to US date format](./convert-to-us-date-format.mdx), [Convert to USD format](./convert-to-usd-format.mdx), [Cookie Floating Icon](./cookie-floating-icon.mdx), [Dashboard](./dashboard.mdx).
 
 Back to the [Fragments directory](../index.mdx).
-
-## Scope and Further Reading
-
-This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
-
-This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
-| Topic | Why it is not covered here | Where to look |
-| :--- | :--- | :--- |
-| Global `$.confirm` library implementation | Provided by the runtime host environment rather than this fragment's source code | The platform frontend runtime configuration |
-| Host page integration and event binding | Implemented by parent fragments and pages that consume this component | [Dashboard](./dashboard.mdx) or [Fragments directory](../index.mdx) |

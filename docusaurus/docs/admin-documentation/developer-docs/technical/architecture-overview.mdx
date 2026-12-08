@@ -2,141 +2,132 @@
 id: "architecture-overview"
 title: "Architecture Overview"
 sidebar_position: 2
-description: "This page explains the overall system architecture, repository layout, shared packages, and high-level request flows for the platform."
+description: "High-level architectural overview of the Liferay workspace repository, detailing shared packages, backend modules, and client extensions."
 ---
 
 ## Purpose and Scope
 
-This platform is a modular, enterprise-grade software solution built on a workspace foundation, combining backend service modules, frontend client extensions, UI components, and reusable SDK packages. It delivers domain-specific capabilities such as business development tools, government contracting (GovCon) features, search integrations, user provisioning, and customized UI components.
+This architectural overview describes the structure, layers, and communication patterns of the `azure-source-code` platform repository. Built as a Liferay Workspace (`liferayWorkspace: true`), the codebase integrates backend service modules, frontend client extensions, and reusable UI/SDK packages into a unified enterprise portal. It provides the foundational plumbing for authentication, data access, form building, and domain-specific business logic.
 
-The repository serves as a centralized workspace organizing code into distinct architectural tiers. It sits between external clients and underlying platform services, providing developers and administrators with a structured environment to build, extend, and deploy rich web applications and backend business logic.
+The repository exists to deliver modular business capabilities on top of a core platform runtime. It is utilized by administrative users, business developers, and automated deployment pipelines that provision tenants and sync object definitions.
 
-The architecture relies on three primary building blocks: backend modules residing in the modules directory that execute core business logic and expose APIs; shared packages (`packages/sdk` and `packages/ui`) that standardize API interaction, data fetching, and user interface components; and frontend client extensions and fragments that render custom user experiences.
+At a glance, the repository is organized into three primary source folders: `modules` (server-side OSGi bundles), `client-extensions` (front-end deployable widgets and micro-frontends), and `fragments` (page fragments). These units rely on shared packages (`packages/sdk` and `packages/ui`) for standardized API communication, design components, and form handling.
 
-This documentation deliberately leaves out environment-specific runtime values, deployment secrets, and underlying infrastructure provisioning, delegating those concerns entirely to the target deployment platform.
+This page deliberately does not cover individual business workflows in deep functional detail or operational infrastructure provisioning, leaving those topics to the targeted guides linked below.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph Frontend["Frontend Client Tier"]
-        CE["Client Extensions & Fragments"]
+    subgraph Frontend["Client Layer"]
+        CE["Client Extensions"]
+        FR["Fragments"]
+    end
+    subgraph Shared["Shared Packages"]
+        SDK["packages/sdk"]
         UI["packages/ui"]
     end
-    subgraph Shared["Shared SDK Tier"]
-        SDK["packages/sdk"]
+    subgraph Backend["Backend Modules"]
+        MOD["OSGi Modules"]
     end
-    subgraph Backend["Backend Module Tier"]
-        MOD["Backend Modules"]
-    end
-    CE -->|uses| UI
-    CE -->|uses| SDK
+    
+    CE -->|imports| SDK
+    CE -->|imports| UI
 ```
 
-1. Frontend Client Extensions and Fragments render interactive user interfaces and rely on `packages/ui` for styled components and form builders.
-2. `packages/ui` and client extensions utilize `packages/sdk` for centralized data access and authenticated service calls.
-3. `packages/sdk` executes HTTP requests against backend module REST endpoints and headless services.
-4. Backend Modules process business logic, handle provisioning, and coordinate with persistent storage.
+Above is the high-level architecture diagram. Client extensions and fragments sit at the top, consuming shared JavaScript SDKs and UI component libraries, which in turn communicate with backend OSGi modules through REST and headless APIs.
 
 ## How to Read This Documentation
 
-Developers exploring the platform should consult the reference guides below based on their specific implementation or integration tasks. Each section covers a dedicated architectural domain.
+The documentation is organized into focused pages covering specific architectural domains. Use the following guide to navigate the repository specifications.
 
 | Section | What it explains | Read it when |
 | :--- | :--- | :--- |
-| [Architecture Overview](./architecture-overview.mdx) | Purpose, scope, system building blocks, runtime view, and how requests and data flow. | Getting started with the system design and repository layout. |
-| [Data Architecture](./data-architecture.mdx) | Data stores, data model, ownership, and how data is read, written, indexed, and migrated. | Designing database interactions, object definitions, or batch imports. |
-| [Authentication Overview](./authentication-overview.mdx) | How users and services sign in, how tokens and sessions are validated, and how roles are enforced. | Implementing security rules, token handling, or identity providers. |
-| [Integrations Overview](./integrations-overview.mdx) | External systems the platform integrates with, what triggers each integration, and what data is exchanged. | Connecting external APIs or configuring external service endpoints. |
-| [Infrastructure Overview](./infrastructure-overview.mdx) | What runs in the deployment platform, how services connect, how configuration is delivered, and where to find logs. | Configuring runtime deployments, networking, or observability. |
-| [Modules](./modules/index.mdx) | What each unit in Modules does, when it runs, and what it depends on. | Developing or modifying backend OSGi modules and REST services. |
-| [Client Extensions](./client-extensions/index.mdx) | What each unit in Client Extensions does, when it runs, and what it depends on. | Building frontend micro-frontends or extension widgets. |
-| [Fragments](./fragments/index.mdx) | What the fragments in Fragments do, when they render, and what they depend on. | Creating page fragments and visual page components. |
+| [Architecture Overview](./architecture-overview.mdx) | Purpose, scope, system building blocks, runtime view, and how requests and data flow. | You are onboarding to the repository or reviewing global structure. |
+| [Data Architecture](./data-architecture.mdx) | Data stores, data model, ownership, and how data is read, written, indexed, and migrated. | You are working with object definitions, batch imports, or database entities. |
+| [Authentication Overview](./authentication-overview.mdx) | How users and services sign in, how tokens and sessions are validated, and how roles are enforced. | You are configuring identity providers or securing REST endpoints. |
+| [Integrations Overview](./integrations-overview.mdx) | External systems the platform integrates with, what triggers each integration, and what data is exchanged. | You are integrating external APIs or adjusting outbound webhooks. |
+| [Infrastructure Overview](./infrastructure-overview.mdx) | What runs in the deployment platform, how services connect, how configuration is delivered, and where to find logs. | You are deploying services or debugging container and runtime environments. |
+| [Modules](./modules/index.mdx) | What each unit in Modules does, when it runs, and what it depends on. | You are writing or modifying server-side Java OSGi modules. |
+| [Client Extensions](./client-extensions/index.mdx) | What each unit in Client Extensions does, when it runs, and what it depends on. | You are building or updating custom front-end widgets and micro-frontends. |
+| [Fragments](./fragments/index.mdx) | What the fragments in Fragments do, when they render, and what they depend on. | You are designing page templates and visual page fragments. |
 
 ## System Architecture
 
-The system is organized into modular layers that separate concerns between user presentation, shared client logic, and backend services. This layered design allows teams to develop user interfaces independently from backend business rules while sharing common communication protocols.
+The platform architecture is divided into clear horizontal tiers, ensuring separation of concerns between presentation, shared libraries, and core services.
 
-### Frontend and UI Layer
+### Presentation Tier
+The presentation tier consists of `client-extensions` and `fragments`. These components render user interfaces in the browser, leveraging custom React components, form builders, and data tables. They rely strictly on shared packages for communication and styling.
 
-The frontend layer consists of client extensions located in `client-extensions`, visual page components in `fragments`, and shared UI libraries in `packages/ui`. The `packages/ui` package exports React components, data table helpers, form builders (`ReactFormViewer` and `ReactFormBuilder`), and design system integrations using Material-UI and ClayUI. These components interact with the browser DOM and render responsive views.
+### Shared Packages Tier
+Located in the `packages/` directory, this tier includes `packages/sdk`, `packages/ui`, and `packages/eslint`. `packages/sdk` encapsulates REST client calls (via `LiferayService.js` and `ObjectService.js`), while `packages/ui` provides React components, form viewers, and hooks (`useResource`, `useFormSources`).
 
-### SDK and Client Integration Layer
-
-The SDK layer (`packages/sdk`) bridges frontend components and backend modules. It provides `LiferayService.js` for handling authenticated HTTP requests via `liferayFetch`, OAuth2 client token management through `getOAuth2Client`, and `ObjectService.js` for interacting with headless object definitions, user roles, and list type definitions.
-
-### Backend Module Layer
-
-The backend layer, housed in `modules`, contains Java-based modules structured into API and implementation projects (such as `govcon-client-rest-api` and `govcon-client-rest-impl`). These modules register OSGi services, provide headless REST endpoints, handle business logic, and manage data provisioning across the platform.
+### Backend Services Tier
+The backend tier (`modules/`) is composed of OSGi modules implementing business logic, headless REST endpoints, data access layers, and provisioning hooks. These modules interact with core platform services and headless APIs.
 
 ## How the Layers Communicate
 
-Communication across system boundaries follows established patterns, utilizing REST over HTTP for client-server interactions and direct ES module imports within shared packages.
+Communication between platform layers occurs via typed REST contracts, helper services, and ES module imports.
 
 | From | To | Mechanism | Evidence |
 | :--- | :--- | :--- | :--- |
-| `packages/sdk` | `packages/ui` | ES Module Import | `packages/sdk/src/LiferayService.js` imports sweetalert2 helpers |
-| `packages/sdk` | Backend Modules | REST API / Headless fetch | `packages/sdk/src/ObjectService.js` calls `/o/object-admin/v1.0/...` |
-| `packages/ui` | Backend Modules | REST / Custom fetch | `packages/ui/src/form/services.js` fetches `/o/c/forms/...` |
-| Client Extensions | `packages/sdk` | Package Import | Frontend extensions import SDK functions for data retrieval |
+| `client-extensions` | `packages/sdk` | ES Module Imports | SDK functions imported for data fetching and object management. |
+| `client-extensions` | `packages/ui` | ES Module Imports | UI components (`DataTable`, `FormViewer`) imported for rendering. |
+| `packages/sdk` | Backend Modules | Headless REST APIs | `LiferayService.js` executes fetches against `/o/headless-*` endpoints. |
+| `packages/ui` | Backend Modules | REST / Custom Fetch | `services.js` invokes Liferay and GovCon endpoints (`fetchLiferay`, `fetchGovCon`). |
 
 ## Request and Data Flow
 
-Requests originating from user actions flow through the client extension and UI components down to the backend services via the SDK.
-
-### Data Fetching and Resource Query Flow
+Data flows from user interactions in client extensions through the shared SDK layer down to backend REST services and object stores.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-participant UI as UI Component / Table
-participant Res as useResource Hook
-participant SDK as LiferayService / fetch
-participant BE as Backend REST API
-UI->>Res: Request resource with filters and pagination
-Res->>SDK: Construct URL and call fetch
-SDK->>BE: HTTP GET request with auth headers
-BE-->>SDK: JSON response with items and pagination
-SDK-->>Res: Return parsed data
-Res-->>UI: Render updated data state
+    participant UI as Client Extension / UI
+    participant SDK as packages/sdk
+    participant Backend as Backend Modules / Headless API
+    
+    UI->>SDK: Invoke service method (e.g., fetchSites / getObject)
+    SDK->>Backend: HTTP request via liferayFetch / OAuth2 token
+    Backend-->>SDK: Return JSON payload / items array
+    SDK-->>UI: Deliver parsed data or error response
 ```
 
-1. A UI component such as `DataTable` invokes the `useResource` hook with query parameters and endpoint links.
-2. The hook formulates the request URL and utilizes underlying fetch utilities provided by `packages/sdk`.
-3. The request is dispatched to the backend REST endpoint with proper authorization and CSRF tokens.
-4. The backend service processes the query and returns a JSON payload containing items.
-5. The SDK and hooks parse the response, returning the dataset to the component for rendering.
+1. **User Action / Initiation**: A user interacts with a client extension component or form viewer (`ReactFormViewer` or `DataTable`).
+2. **SDK Request**: The component invokes a method from `packages/sdk` (such as `fetchSites` or `ObjectService.get`), which prepares headers and authentication tokens.
+3. **Transport**: `liferayFetch` executes the HTTP call against Liferay headless endpoints or custom REST modules.
+4. **Response Processing**: The backend processes the request and returns JSON data, which flows back up to the UI component for state updates and rendering.
 
 ## Deployment and Runtime View
 
-The platform is packaged for deployment within a portal runtime container. Backend modules are compiled into OSGi bundles and deployed to the application container runtime. Frontend client extensions and fragments are built using Vite and deployed as static assets or remote micro-frontends referencing the portal's headless APIs.
+The platform is packaged for deployment within a Liferay Workspace runtime. Server-side Java classes are compiled into OSGi bundles and deployed to the application container. Front-end assets within `client-extensions` are packaged via Vite configurations (as seen in `packages/sdk/vite.config.js`) and served as remote apps or custom elements. 
 
-Runtime configuration values, database connection strings, and security credentials are supplied dynamically by the deployment platform environment. Developers build and test local packages using package managers without hardcoding environment secrets.
+Runtime configuration values—such as API base URLs and environment secrets—are managed externally by the deployment platform rather than stored in source code.
 
 ## Design Decisions and Constraints
 
-- **Modular separation:** Backend functionality is strictly divided into API and implementation modules to decouple contract definitions from execution logic.
-- **Centralized SDK:** All frontend data access is funneled through `packages/sdk` and `packages/ui` to enforce consistent error handling, authentication token injection, and toast notifications.
-- **Headless API reliance:** Client extensions communicate with the server exclusively through headless REST APIs and object services rather than direct database queries.
+* **Monorepo Structure**: The repository groups backend modules, frontend client extensions, and shared packages in a single workspace to simplify cross-package imports and version alignment.
+* **Decoupled Frontend SDK**: Front-end code communicates with the backend exclusively through standardized headless REST APIs (`/o/headless-*` and `/o/c/`) and the SDK wrapper, preventing direct database coupling.
+* **Platform Reliance**: Security, session tokens (`p_auth`, `x-csrf-token`), and user context are delegated to the underlying container environment via `window.Liferay` and `ThemeDisplay`.
 
 ## Local Build
 
-Developers can build, lint, and test the shared packages and modules using standard package manager commands from the repository root.
+Developers can build and lint the shared packages and modules using standard Node.js and Gradle commands configured in the workspace root.
 
-| Command | Target | Purpose |
+| Command / Tool | Target | Purpose |
 | :--- | :--- | :--- |
-| `npm install` | Workspace root | Installs dependencies across all shared packages and modules |
-| `npm run build` | `packages/sdk` | Compiles the SDK distribution files using Vite |
-| `npm run lint` | `packages/eslint` | Executes code linting across workspace files |
+| `npm run build` (in packages) | `packages/sdk`, `packages/ui` | Compiles ES modules and bundles package outputs using Vite. |
+| `gradlew build` | Workspace Root | Compiles OSGi modules and packages server-side bundles. |
+| `npm run lint` | `packages/eslint` | Enforces linting rules across JavaScript and TypeScript files. |
 
 ## Runtime Entry Points
-The code declares 89 entry-point classes. They are independent: the analysis shows what triggers each one, not the order they run in.
+The code declares 90 entry-point classes. They are independent: the analysis shows what triggers each one, not the order they run in.
 | Kind | Classes |
 | :--- | ---: |
 | MVC command | 36 |
 | lifecycle action | 6 |
 | message listener | 2 |
 | model listener | 11 |
-| portlet | 11 |
+| portlet | 12 |
 | scheduler / dispatch task | 12 |
 | servlet / JAX-RS filter or interceptor | 11 |
 
@@ -205,6 +196,7 @@ The code declares 89 entry-point classes. They are independent: the analysis sho
 | `NlGovconApiAdminPortlet` | portlet | `nl-govcon-api-admin` | extends MVCPortlet |
 | `NlGovconDatalakePortlet` | portlet | `nl-govcon-datalake` | extends MVCPortlet |
 | `Solicitation` | portlet | `nl-govcon-datalake` | extends MVCPortlet |
+| `InstanceBatchConsolePortlet` | portlet | `nl-instance-batch-console` | extends MVCPortlet |
 | `LogManagementPortlet` | portlet | `nl-log-management` | extends MVCPortlet |
 | `NLLoginB2BPortlet` | portlet | `nl-login` | extends MVCPortlet |
 | `CustomNotificationPortlet` | portlet | `nl-notification` | extends MVCPortlet |
@@ -239,6 +231,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Authentication tokens and OAuth2 flows | Managed by external identity providers and platform session handlers | [Authentication Overview](./authentication-overview.mdx) |
-| Database schema storage and indexes | Owned and persisted by the underlying platform database engine | [Data Architecture](./data-architecture.mdx) |
-| Environment-specific configuration and secrets | Set per environment by the deployment platform | [Infrastructure Overview](./infrastructure-overview.mdx) |
+| Environment Secrets and API Keys | set per environment by the deployment platform, not in the code | [Infrastructure Overview](./infrastructure-overview.mdx) |
+| Database Schema and Tables | held in data files or the database rather than in code | [Data Architecture](./data-architecture.mdx) |
+| Identity Provider Configuration | handled by a different module (name and link it) | [Authentication Overview](./authentication-overview.mdx) |

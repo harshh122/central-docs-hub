@@ -2,97 +2,96 @@
 id: "add-as-account-relationship"
 title: "Add As Account Relationship"
 sidebar_position: 4
-description: "Explores the Add As Account Relationship fragment under govcon-market-intelligence, detailing its UI interactions, script functions, and backend API calls."
+description: "The Add As Account Relationship fragment allows users to manage account relationships and persist them via backend APIs."
 ---
 
 ## What This Unit Does
 
-The Add As Account Relationship unit is a user-facing interface component belonging to the `govcon-market-intelligence` collection. It allows users within the market intelligence workspace to associate entities with account relationships through a modal dialog. Users can select relationship types using checkboxes and submit the form to persist the associations.
+The Add As Account Relationship fragment is a user interface component that provides market intelligence users with the capability to link entities as account relationships. Operating within the `govcon-market-intelligence` collection, it renders modal dialogs and form controls that let users select relationship types, check input validations, and submit selections.
 
-The unit exists to bridge user actions in the frontend with backend account relationship services, ensuring that users can capture business development connections directly from data grids and detail pages. It operates as a standard web fragment containing HTML markup, styles, configuration files, and a client-side JavaScript bundle.
+It exists to bridge user actions in the market intelligence interface with backend account relationship services. Positioned as a frontend component, it relies on underlying HTTP endpoints to query existing relationships and persist new ones, communicating directly with business logic modules in the platform.
 
-At a glance, the unit works by initializing a modal dialog (`initAddAccountModal`), tracking checkbox selections to toggle the primary save button (`syncSaveButton`), preparing relationship payloads (`addAsAccount`), and executing asynchronous HTTP requests (`saveAccountRelationship`) to search and create relationships. It relies on standard browser APIs, toast notification libraries, and jQuery event triggers to update the surrounding interface.
-
-This unit does not manage global application state or user authentication tokens directly; it delegates persistence and validation to backend REST endpoints and relies on the host page environment for supporting libraries such as `toastr` and jQuery.
+At a glance, the unit works through a set of client-side JavaScript functions that initialize the modal interface (`initAddAccountModal`), synchronize save button states (`syncSaveButton`), handle user selections (`addAsAccount`), and perform asynchronous persistence (`saveAccountRelationship`). It leaves authentication, routing, and global state management to the host page and platform runtime environment.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    UI["Modal Element (#addAccount)"] -->|initializes| Init["initAddAccountModal"]
-    Init -->|wires checkboxes| Sync["syncSaveButton"]
-    Trigger["User Action (addAsAccount)"] -->|opens modal| UI
-    Sync -->|enables / disables| SaveBtn["Save Button (.btn-primary)"]
-    SaveBtn -->|triggers async| SaveFn["saveAccountRelationship"]
-    SaveFn -->|POST search| API1["/o/nl-account-relationship/v1.0/account-relationships/search"]
-    SaveFn -->|POST create| API2["/o/nl-account-relationship/v1.0/account-relationships"]
+    UI["Modal Interface (HTML/CSS)"] -->|initializes| Init["initAddAccountModal"]
+    Init -->|checks state| Sync["syncSaveButton"]
+    User["User Action"] -->|triggers| Add["addAsAccount"]
+    Add -->|gathers inputs| Save["saveAccountRelationship"]
+    Save -->|POST request| API1["/o/nl-account-relationship/v1.0/account-relationships/search"]
+    Save -->|POST request| API2["/o/nl-account-relationship/v1.0/account-relationships"]
 ```
 
-The diagram above illustrates the primary component lifecycle. The modal element `#addAccount` is bound by `initAddAccountModal`, which attaches event handlers to checkboxes and synchronizes the primary save button state via `syncSaveButton`. When a user action triggers `addAsAccount`, the modal is displayed. Upon clicking save, `saveAccountRelationship` executes search and create operations against the backend account relationship endpoints.
+The diagram above illustrates the primary client-side execution path, moving from the user interface initialization down to backend API submissions.
 
 ## How It Is Built
 
-The fragment is structured around a set of standard frontend assets located in `fragments/govcon-market-intelligence/add-as-account-relationship/`, comprising `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. The JavaScript file orchestrates user interactions through specialized functions that handle DOM selection, event binding, and asynchronous communication.
+The unit is structured around a collection of script functions defined in `fragments/govcon-market-intelligence/add-as-account-relationship/index.js` alongside styling and structural templates.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart LR
-    SubDOM["DOM Query & Selection"] -->|document.getElementById| Modal["initAddAccountModal"]
-    SubDOM -->|document.querySelector| Sync["syncSaveButton"]
-    SubSync["Event Handling"] -->|syncSaveButton| Check["Checkbox Evaluation"]
-    SubAction["Action Triggers"] -->|addAsAccount| Parse["Dataset Parsing (.rel)"]
-    SubAPI["API Integration"] -->|saveAccountRelationship| Fetch["Fetch API & JSON"]
+flowchart TD
+    subgraph Client["Client-Side Script"]
+        Mod["initAddAccountModal"] --> Sync["syncSaveButton"]
+        Act["addAsAccount"] --> Sync
+        Sav["saveAccountRelationship"] --> Cls["closeModalAndReset"]
+        Sav --> Refresh["refreshGridIcons"]
+        Sav --> Mark["markAnchorAsAdded"]
+    end
 ```
 
-### Core JavaScript Functions
+### Core Functions
 
-- **`syncSaveButton`**: Evaluates whether any checkbox matching `#addAccount input.form-check-input:checked` is selected and updates the state of the primary action button.
-- **`initAddAccountModal`**: Retrieves the modal element via `document.getElementById("addAccount")`, iterates through its checkbox inputs, and invokes `syncSaveButton` to set initial control states.
-- **`refreshGridIcons`**: Triggers a jQuery custom event `nl:refresh-action-icons` on the document, passing updated references to refresh visual indicators in data grids.
-- **`markAnchorAsAdded`**: Removes the `onclick` attribute from a processed anchor element and appends the `account-added` CSS class.
-- **`closeModalAndReset`**: Hides the Bootstrap modal instance via `window.addAccountModal.hide()`.
-- **`addAsAccount`**: Parses comma-separated relationship identifiers from `el.dataset.rel`, checks matching modal inputs, synchronizes button states, and displays the modal via `window.addAccountModal.show()`.
-- **`saveAccountRelationship`**: Asynchronously gathers checked relationship options, validates that at least one is selected (displaying a warning via `toastr.warning` if none are chosen), performs a search check via `fetch`, and posts the new relationship payload to the backend.
+- `initAddAccountModal`: Queries the DOM for the `#addAccount` modal element, sets up event listeners on checkbox inputs, and invokes `syncSaveButton`.
+- `syncSaveButton`: Evaluates whether any form check inputs are checked inside `#addAccount` to enable or disable the primary save button.
+- `addAsAccount`: Inspects dataset attributes (`el.dataset.rel`) to parse relationship types and toggle modal display via `window.addAccountModal.show`.
+- `saveAccountRelationship`: An asynchronous function that validates checked relationships, issues a search `POST` request to check existing entries, and posts new records to the account relationship endpoints.
+- `refreshGridIcons`: Triggers a document-level jQuery event (`nl:refresh-action-icons`) with reference identifiers to update grid states.
+- `markAnchorAsAdded`: Removes inline `onclick` attributes and applies the `account-added` CSS class to processed anchor elements.
+- `closeModalAndReset`: Hides the modal dialog using `window.addAccountModal.hide`.
 
 ## When It Runs
+
+When a user triggers the relationship action from the host application, the fragment executes an initialization sequence that binds event listeners and prepares the form inputs.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
     participant User as User
-    participant Frag as Add As Account Fragment
-    participant Modal as Modal Dialog
-    participant API as Backend API
+    participant UI as Modal Interface
+    participant JS as Script (index.js)
+    participant API as [nl-business-development](../../modules/govcon360/nl-business-development.mdx)
 
-    User->>Frag: Clicks add account action
-    Frag->>Modal: addAsAccount(el) parses dataset & shows modal
-    Modal->>Frag: initAddAccountModal & syncSaveButton bind inputs
-    User->>Modal: Selects relationship checkboxes
-    Modal->>Frag: syncSaveButton updates button state
-    User->>Frag: Clicks Save button
-    Frag->>API: POST search / account-relationships/search
-    API-->>Frag: Search response (JSON/text)
-    Frag->>API: POST /o/nl-account-relationship/v1.0/account-relationships
-    API-->>Frag: Creation success / error
-    Frag->>Modal: closeModalAndReset()
-    Frag->>Frag: refreshGridIcons()
+    User->>UI: Click action trigger
+    UI->>JS: addAsAccount(el)
+    JS->>JS: syncSaveButton()
+    UI->>JS: saveAccountRelationship()
+    JS->>API: POST /search (account-relationships)
+    API-->>JS: Search response
+    JS->>API: POST /account-relationships
+    API-->>JS: Creation success
+    JS->>UI: closeModalAndReset()
 ```
 
-The sequence diagram above details the runtime lifecycle of the fragment. When a user initiates the action, `addAsAccount` parses element datasets and presents the modal dialog. User interactions with checkboxes continually update the save button state. Upon saving, the client sends search and creation requests to the backend before closing the modal and triggering grid icon refreshes.
+1. The user interacts with an action element, invoking `addAsAccount` which parses relationship data and opens the modal.
+2. `syncSaveButton` continuously monitors checkbox states to control the availability of the submit button.
+3. Upon clicking save, `saveAccountRelationship` gathers checked inputs and executes a search against the backend.
+4. If validation passes, a second request persists the new relationship, followed by UI cleanup via `closeModalAndReset`.
 
 ## Dependencies and Data
 
-The fragment communicates with backend services to verify and persist account relationships. It depends on REST endpoints served by the business development module.
+The fragment interacts with backend services provided by [nl-business-development](../../modules/govcon360/nl-business-development.mdx) to query and store account relationships. It also shares context with sibling components in the market intelligence collection such as [Accounts](./accounts.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), and [Agency Details](./agency-details.mdx).
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| Account Relationship Search | Verifies existing relationships before creation | `POST /o/nl-account-relationship/v1.0/account-relationships/search` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
-| Account Relationship Creation | Persists new account relationships | `POST /o/nl-account-relationship/v1.0/account-relationships` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
-
-In addition to backend endpoints, the fragment relies on global runtime libraries available in the host environment, including `toastr` for warning notifications, jQuery (`$`) for DOM triggers, and Bootstrap modal control objects (`window.addAccountModal`).
+| Account Relationship Search | Verifies existing relationship records prior to creation | POST `/o/nl-account-relationship/v1.0/account-relationships/search` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| Account Relationship Creation | Persists new account relationships submitted by the user | POST `/o/nl-account-relationship/v1.0/account-relationships` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
 
 ## Build and Deployment
 
-The unit is packaged as a standard client extension fragment. It is defined by `fragment.json` and styled via `index.css`, with runtime behavior governed by `index.js`. During platform deployment, these assets are bundled and registered under the `govcon-market-intelligence` collection.
+The unit is packaged as a standard client extension fragment located in `fragments/govcon-market-intelligence/add-as-account-relationship`. It consists of five primary files managed within the source tree: `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. It is deployed via the platform's fragment registration pipeline.
 
 ## How this page connects
 
@@ -129,6 +128,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Authentication and Token Injection | Handled by the platform gateway and session cookies rather than fragment code | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
-| Notification Styling (`toastr`) | Provided globally by the host theme and layout templates | [Fragments directory](../index.mdx) |
-| Backend Schema Validation Rules | Enforced on the server side within the backend module | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| Global Modal Configuration | Managed by host page templates and external UI libraries rather than fragment code | `fragment.json` |
+| Styling Rules and Variables | Defined in stylesheet declarations rather than business logic scripts | `index.css` |
+| Backend Validation Rules | Enforced by the server-side module rather than frontend error handling | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |

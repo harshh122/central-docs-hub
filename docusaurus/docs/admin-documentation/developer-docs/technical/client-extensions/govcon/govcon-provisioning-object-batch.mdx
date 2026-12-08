@@ -2,87 +2,103 @@
 id: "govcon-provisioning-object-batch"
 title: "govcon-provisioning-object-batch"
 sidebar_position: 22
-description: "Govcon-provisioning-object-batch defines batch data import and headless OAuth configurations for provisioning objects."
+description: "GovCon Provisioning Object Batch is a client extension package that handles bulk data provisioning for GovCon platform objects."
 ---
 
 ## What This Unit Does
 
-The `govcon-provisioning-object-batch` client extension provides automated batch data ingestion and headless API authentication for provisioning object definitions within the GovCon platform domain. From an administrator or system point of view, this unit acts as a declarative package that seeds and updates structured object records without requiring manual user interface interactions. It bridges external data pipelines with the platform persistence layer through defined batch endpoints and secured server-to-server OAuth scopes.
+`govcon-provisioning-object-batch` is a client extension unit responsible for bulk data provisioning of objects within the GovCon platform. It provides the automated batch ingestion capabilities needed to initialize, seed, or update provisioning-related entities without manual administrative intervention. From an operator or system integrator perspective, this unit acts as a scheduled or triggered data importer that reads structured payloads and pushes them into the platform's object storage layers.
 
-This unit exists to standardize how foundational provisioning data enters the platform during deployment and synchronization cycles. It sits within the client-extensions directory alongside other domain-specific batch definitions such as [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx) and [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx). Platform automation tools and deployment runners use these configurations to provision data structures correctly across environments.
+It exists to streamline initial environment setup and bulk data synchronization, sitting within the client extensions tier of the platform architecture. It relies on dedicated headless server authentication scopes to securely communicate with backend batch engines and object administration services. Other batch packages, such as [govcon-business-development-batch](./govcon-business-development-batch.mdx) and [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), handle parallel data domains, while common utilities are shared through [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx).
+
+The unit works by bundling a batch definition configuration alongside an OAuth application configuration. The batch configuration points to a specific directory path (`batch/client-provisioning`), and the OAuth application defines the required headless security scopes (`Liferay.Headless.Admin.Object.everything`, `Liferay.Headless.Batch.Engine.everything`, and `Liferay.Headless.Site.everything`). It deliberately does not implement user interface components, interactive dashboards, or real-time event streaming; those capabilities are delegated to frontend units like [govcon-dashboard](./govcon-dashboard.mdx) or global utilities like [cf-turnstile-global-js](./cf-turnstile-global-js.mdx).
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    Runner["Deployment Runner"] -->|deploys| Extension["govcon-provisioning-object-batch"]
-    Extension -->|configures| Batch["GovCon Provisioning Objects Batch"]
-    Extension -->|registers| OAuth["GovCon Batch OAuth Application"]
-    OAuth -->|authorizes| Scopes["Headless Admin & Batch Scopes"]
-    Batch -->|imports| Engine["Batch Engine Service"]
+    subgraph ClientExtension["GovCon Provisioning Object Batch"]
+        BatchConfig["GovCon Provisioning Objects Batch (batch)"]
+        OAuthConfig["GovCon Batch OAuth Application (oAuthApplicationHeadlessServer)"]
+    end
+
+    subgraph Target["Platform Services"]
+        BatchEngine["Batch Engine API"]
+        ObjectAdmin["Object Admin API"]
+        SiteAPI["Site Management API"]
+    end
+
+    OAuthConfig -->|grants scopes| BatchConfig
+    BatchConfig -->|pushes batch payloads| BatchEngine
+    BatchConfig -->|provisions objects| ObjectAdmin
+    BatchConfig -->|configures site context| SiteAPI
 ```
 
-The diagram above illustrates the operational structure of the unit. First, the deployment runner ingests the extension package. Second, it configures the batch job definition for provisioning objects. Third, it registers the headless OAuth application with the platform identity layer. Fourth, the application acquires necessary scopes for administrative object and batch operations. Finally, the batch definition interacts with the core batch engine service to execute data imports.
-
-This unit deliberately avoids custom user interface rendering, client-side state management, and direct database manipulation, leaving those concerns to frontend extensions and platform storage engines.
+1. The OAuth configuration (`GovCon Batch OAuth Application`) authenticates against the platform runtime using administrative scopes.
+2. The batch configuration (`GovCon Provisioning Objects Batch`) reads data definitions from the local assembly path.
+3. The runtime batch engine processes the structured payloads, interacting with the Object Admin and Site Management APIs to provision records.
 
 ## How It Is Built
 
-The unit is organized as a declarative client extension package under `client-extensions/govcon/govcon-provisioning-object-batch`. It relies on structured configuration entries rather than custom compiled code.
+The unit is structured around two primary configuration entities defined in its client extension metadata. The first configuration, `govcon-provisioning-objects-batch`, establishes the batch import job, pointing to the source folder `batch/client-provisioning`. The second configuration, `govcon-provisioning-batch-oauth-application`, establishes a headless server OAuth credential with elevated administrative scopes across object administration, batch execution, and site management.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart LR
-    Source["batch/client-provisioning"]
-    Target["batch/client-provisioning"]
-    Target -->|processed by| Engine["Platform Batch Engine"]
+    SourceData["batch/client-provisioning"] -->|assembled by| BatchRunner["Batch Configuration"]
+    OAuthApp["OAuth Headless Server"] -->|authorizes| BatchRunner
+    BatchRunner -->|executes ingestion| PlatformStore[("Platform Store")]
 ```
 
-The assembly pipeline maps source data directories into the runtime deployment structure. The source folder `batch/client-provisioning` is assembled directly into the corresponding runtime destination `batch/client-provisioning`, where the platform batch engine discovers and executes it.
+### Configuration Components
 
-### Configurations and Scopes
-
-The extension defines two primary configuration blocks in its descriptor: a batch configuration key and an OAuth application headless server configuration. The batch configuration `govcon-provisioning-objects-batch` identifies the data payload and processing rules for provisioning objects. The OAuth application `govcon-batch-oauth-application` secures headless interactions by requesting specific authorization scopes.
-
-The assigned scopes enable administrative control over objects, batch processing, and site management:
-
-- `Liferay.Headless.Admin.Object.everything`
-- `Liferay.Headless.Batch.Engine.everything`
-- `Liferay.Headless.Site.everything`
-
-These scopes ensure that automated synchronization scripts authenticate successfully when pushing provisioning records into the host environment.
+- **GovCon Provisioning Objects Batch**: Defined with type `batch`, this component governs how data files located in `batch/client-provisioning` are gathered, validated, and submitted to the platform's bulk import pipelines.
+- **GovCon Batch OAuth Application**: Defined with type `oAuthApplicationHeadlessServer`, this component supplies the machine-to-machine authentication context required to execute administrative batch operations without user sessions.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Runner as Deployment Platform
-    participant Ext as govcon-provisioning-object-batch
-    participant OAuth as OAuth Application
-    participant Engine as Batch Engine
-    Runner->>Ext: Initialize client extension
-    Ext->>OAuth: Register client credentials and scopes
-    Runner->>Engine: Trigger batch import for provisioning objects
-    Engine-->>Runner: Return import execution status
+    participant Platform as Platform Runtime
+    participant OAuth as OAuth Server
+    participant Batch as Provisioning Batch
+    participant Engine as Batch Engine API
+
+    Platform->>Batch: Trigger provisioning cycle
+    Batch->>OAuth: Request headless token
+    OAuth-->>Batch: Issue scoped token
+    Batch->>Engine: Submit batch payload (batch/client-provisioning)
+    Engine-->>Batch: Acknowledge ingestion
 ```
 
-The sequence above outlines the lifecycle of the unit during platform startup and deployment execution. First, the deployment platform initializes the client extension package. Second, the OAuth application registers its client credentials and requested scopes with the identity service. Third, the platform triggers the batch import process using the provisioning objects batch configuration. Fourth, the batch engine processes the payload and returns the execution status to the runner.
+1. The platform runtime or an administrative scheduler initiates the provisioning cycle.
+2. The batch extension requests an access token from the OAuth server using its configured headless credentials.
+3. The OAuth server validates the request against scopes including `Liferay.Headless.Batch.Engine.everything` and returns an auth token.
+4. The batch extension submits the structured data files from `batch/client-provisioning` to the batch engine API.
+5. The batch engine processes the ingestion and returns an acknowledgement.
 
 ## Dependencies and Data
 
-This unit operates independently of custom frontend modules but relies entirely on platform headless and batch services. It shares functional space with sibling batch extensions in the GovCon domain.
+The unit operates independently of user-facing interfaces, interacting directly with headless backend engines via its OAuth configuration. It shares architectural space with several sibling batch extensions in the [Client Extensions directory](../index.mdx), but maintains a distinct data scope focused entirely on provisioning objects.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| Liferay Headless Admin Object | Provides object schema management and data ingestion | Headless REST APIs | Platform Object Service |
-| Liferay Batch Engine | Executes asynchronous bulk data imports | Batch Engine API | Platform Batch Engine |
-| Liferay Headless Site | Manages site-level context for provisioning data | Site REST APIs | Platform Site Service |
-
-The unit coordinates with several sibling extensions within the directory, including [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), [govcon-dashboard](./govcon-dashboard.mdx), and [cf-turnstile-global-js](./cf-turnstile-global-js.mdx). These siblings share the same client extension lifecycle pattern but address separate functional domains.
+| `Liferay.Headless.Batch.Engine.everything` | Executes bulk data import and tracking | Batch Engine REST API | not matched to a documented module |
+| `Liferay.Headless.Admin.Object.everything` | Provisions custom object definitions and records | Object Admin REST API | not matched to a documented module |
+| `Liferay.Headless.Site.everything` | Manages site associations during provisioning | Site Management REST API | not matched to a documented module |
 
 ## Build and Deployment
 
-The extension is packaged as a standard Liferay client extension. During the build phase, the `assemble` directive copies files from `batch/client-provisioning` into the target deployment structure. No custom build scripts or transpilation steps are required for this unit since it consists purely of configuration metadata and batch payload definitions.
+The extension is packaged as a standard client extension module. During the build and assembly phase, the files located in `batch/client-provisioning` are mapped into the deployment bundle according to the `assemble` rule in the extension descriptor:
+
+```json
+{
+  "from": "batch/client-provisioning",
+  "into": "batch/client-provisioning"
+}
+```
+
+Once assembled, the extension archive is deployed to the platform runtime, where the configuration scanner registers the batch job and provisions the OAuth application credentials.
 
 ## How this page connects
 
@@ -101,6 +117,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Environment-specific OAuth secrets and client keys | Set per environment by the deployment platform, not in the code | Platform deployment configuration and secret manager |
-| Actual CSV or JSON payload data rows for provisioning | Held in data files within the batch folder rather than in code | `batch/client-provisioning` source directory |
-| Execution schedules and Cron triggers for batch jobs | Configured at runtime or owned by the platform scheduler | Platform scheduler administrative console |
+| Target object schemas and field definitions | Defined inside the JSON data files within `batch/client-provisioning` rather than extension code | `batch/client-provisioning` directory |
+| OAuth client secrets and runtime credentials | Set per environment by the deployment platform | Platform deployment configuration |
+| Execution schedules and trigger intervals | Managed by the platform scheduler rather than this configuration unit | Platform Administration Console |

@@ -2,78 +2,105 @@
 id: "solutoins-for"
 title: "SolutionsForPageSections"
 sidebar_position: 23
-description: "This page explains the structure and client-side behavior of the SolutionsForPageSections interactive public UI fragment."
+description: "Explore the SolutionsForPageSections interactive public UI fragment within the govcon-public-fragments collection, featuring touch and mouse drag animations."
 ---
 
 ## What This Unit Does
 
-The SolutionsForPageSections unit is an interactive public UI fragment belonging to the `govcon-public-fragments` collection. From a user's point of view, it renders a slider or toggling section that allows site visitors to switch between different solution views or adjust a percentage-based visual scale on public pages. It provides smooth animated transitions and drag-based interaction without requiring heavy external libraries.
+The SolutionsForPageSections unit is an interactive public UI component belonging to the `govcon-public-fragments` collection. From a user's perspective, it provides a dynamic slider and toggle mechanism on public pages, allowing visitors to drag elements or click mode buttons to control animated percentage-based transitions smoothly. It renders responsive visual states using custom styles and client-side scripts packaged directly within the fragment folder.
 
-This unit exists to deliver responsive, client-side visual controls directly within public-facing pages. It sits within the frontend presentation tier, executing entirely inside the browser when rendered by the host platform. It interacts with DOM elements to manage button active states, calculate drag coordinates, and drive custom slider animations using browser timing APIs.
+It exists to deliver specialized marketing and informational layout sections on public-facing portals without requiring heavy framework dependencies. It sits within the frontend layer of the platform, packaged alongside other public interface fragments and referenced by layout containers. It works through a set of pure client-side JavaScript functions that handle pointer coordinates, bounding box measurements, frame timing via requestAnimationFrame, and CSS class toggling.
 
-The unit relies on a set of core helper functions defined in its script file to handle numeric clamping, DOM class toggling, frame-by-frame animation, and pointer or touch coordinate normalization. It deliberately does not perform any backend data persistence, remote API calls, or authentication checks, leaving server communication and data storage to other components or the hosting platform.
+This unit deliberately does not communicate with backend REST endpoints, fetch remote datasets, or handle authentication sessions; all of its interactions are entirely client-side and presentation-focused.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    UI["SolutionsForPageSections UI"] -->|handles input| Drag["onDrag / getClientX"]
-    UI -->|triggers| Mode["setMode / updateButtons"]
-    Mode -->|drives| Anim["animateSlider / frame"]
-    Anim -->|clamps via| Clamp["applyPct"]
+    User["User Interaction"] -->|Touch or Click| EventHandlers["Event Listeners"]
+    EventHandlers -->|getClientX & onDrag| PositionCalc["Position & Bounding Box Calculation"]
+    PositionCalc -->|applyPct| Clamping["Percentage Clamping (0-100)"]
+    EventHandlers -->|setMode / toggle| ModeSwitch["Mode Switcher"]
+    ModeSwitch -->|animateSlider| AnimationLoop["Animation Frame Loop"]
+    Clamping --> DOMUpdates["DOM Styles & Class Toggle"]
+    AnimationLoop --> DOMUpdates
 ```
 
-The diagram above outlines the internal functional path of the SolutionsForPageSections fragment. User or programmatic interactions enter the UI layer, which delegates pointer calculations to `getClientX` and `onDrag`, or mode changes to `setMode` and `updateButtons`. The animation loop relies on `animateSlider`, `frame`, and `applyPct` to clamp values and update DOM state smoothly.
+1. User Interaction captures touch or mouse events on the fragment element.
+2. Event Listeners delegate coordinates through `getClientX` and `onDrag`.
+3. Position & Bounding Box Calculation measures container dimensions using `box.getBoundingClientRect`.
+4. Percentage Clamping (`applyPct`) constrains values between 0 and 100 using `Math.max` and `Math.min`.
+5. Mode Switcher (`setMode`) triggers transition animations via `animateSlider`.
+6. Animation Frame Loop schedules smooth updates using `performance.now` and `requestAnimationFrame`.
+7. DOM Updates apply active CSS classes and styles to buttons and slider tracks.
 
-## How It Is Built
+## How It Built
 
-The implementation of the SolutionsForPageSections fragment resides in `fragments/govcon-public-fragments/solutoins-for/index.js`, accompanied by configuration and layout files (`configuration.json`, `fragment.json`, `index.css`, and `index.html`). The script contains seven focused functions that work together to provide state management and animation.
+The fragment is structured around a self-contained directory containing layout templates, style sheets, configuration metadata, and script logic. The script file `fragments/govcon-public-fragments/solutoins-for/index.js` defines several core functions that manage state and rendering updates.
 
-### Function Breakdown
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph Files["Fragment Files"]
+        HTML["index.html"]
+        CSS["index.css"]
+        JS["index.js"]
+        Config["configuration.json & fragment.json"]
+    end
+    JS -->|Applies styles to| HTML
+    CSS -->|Styles elements in| HTML
+    Config -->|Metadata for| HTML
+```
 
-* `applyPct(p)` clamps a numeric percentage between 0 and 100 using `Math.max` and `Math.min`.
-* `updateButtons()` manipulates CSS class lists on left and right control elements (`btnL` and `btnR`) to reflect active and inactive states.
-* `animateSlider(from, to, duration)` records a start timestamp via `performance.now()` and kicks off a frame loop using `requestAnimationFrame`.
-* `frame(now)` computes elapsed progress, calls `applyPct`, and schedules subsequent animation frames.
-* `setMode(mode)` updates active button states and triggers `animateSlider` transitions between target percentages.
-* `getClientX(e)` normalizes touch and mouse coordinate extraction by checking event touch properties.
-* `onDrag(e)` measures bounding rectangles using `box.getBoundingClientRect()` and recalculates percentages via `getClientX` and `applyPct`.
+### Core Functions and Responsibilities
+
+- **`applyPct`**: Clamps any input numeric parameter between 0 and 100 using `Math.max` and `Math.min`, establishing valid bounds for slider positions.
+- **`updateButtons`**: Manages the active visual states of navigation buttons by conditionally adding and removing the `active` CSS class on left and right control elements.
+- **`animateSlider`**: Drives smooth animated transitions between two percentage values over a default duration of 900 milliseconds by querying `performance.now` and scheduling frames with `requestAnimationFrame`.
+- **`frame`**: Computes time-based progress ratios during animations, applies clamping via `applyPct`, and schedules subsequent frames recursively.
+- **`setMode`**: Switches between operational display modes, updating button classes and triggering slider animations toward target percentage bounds.
+- **`getClientX`**: Normalizes touch and mouse pointer events, extracting client coordinates from `e.touches[0]` when available or falling back to `e.clientX`.
+- **`onDrag`**: Calculates pointer offset percentages relative to the bounding client rect obtained from `box.getBoundingClientRect`, passing the result to `applyPct`.
 
 ## When It Runs
-
-The fragment initializes and runs in the browser context whenever a public page containing the SolutionsForPageSections component is loaded. The following sequence illustrates how user interaction triggers animation frames and DOM updates.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
     participant User as Browser User
-    participant Script as index.js Script
+    participant JS as index.js Script
     participant DOM as DOM Element
-    User->>Script: Triggers drag or mode change
-    Script->>Script: getClientX / onDrag / setMode
-    Script->>Script: applyPct clamps values
-    Script->>Script: animateSlider / requestAnimationFrame
-    Script->>DOM: Updates classList and styles
+    User->>DOM: Initiates drag or click
+    DOM->>JS: Triggers event handler (onDrag / setMode)
+    JS->>JS: Computes position / animateSlider
+    JS->>DOM: Updates classList and inline styles
 ```
 
-1. The browser user interacts with the slider or mode toggle buttons.
-2. The event handler (`onDrag` or `setMode`) captures the input and invokes `getClientX` if touch coordinates are involved.
-3. The helper function `applyPct` ensures calculated percentage boundaries stay within 0 and 100.
-4. For animated transitions, `animateSlider` initializes a timestamp and schedules `frame` execution via `requestAnimationFrame`.
-5. The DOM element class lists and visual properties are updated accordingly to render the transition.
+The runtime lifecycle begins when the host page loads the fragment into the DOM. User interaction triggers event handlers such as `onDrag` or `setMode`. The script measures element dimensions, computes interpolated progression values across animation frames via `requestAnimationFrame`, and updates the target elements' class lists dynamically.
 
 ## Dependencies and Data
 
-The SolutionsForPageSections fragment is self-contained regarding its logic and does not issue direct REST requests to backend services. Its connections encompass sibling UI fragments and alternative packaging targets within the repository.
+This fragment does not call external backend APIs or make network requests via `callsEndpoints`. Instead, it relies entirely on local DOM manipulation and browser animation APIs. It shares structural patterns and design conventions with several sibling fragments in the directory.
 
-| Depends on | Why | Method / Endpoint | Served by |
-| :--- | :--- | :--- | :--- |
-| None | This fragment operates entirely on the client side without backend REST calls. | N/A | Not matched to a documented module |
-
-Related frontend components and alternative distribution targets for this fragment include [AboutUs PageForm](./aboutus-pageform.mdx), [aboutUsPagesTop](./aboutuspagestop.mdx), [Become Affiliate Form](./become-affiliate-form.mdx), [Become Partner Form](./become-partner-form.mdx), [Business Resource Center](./business-resource-center.mdx), [Contact Address](./contact-address.mdx), [Contact Us Form](./contact-us-form.mdx), [Faq Accordion](./faq-accordion.mdx), [Home Action](./home-action.mdx), and [HomePageSections](./home-banner.mdx). Copies of this fragment are also maintained in [SolutionsForPageSections (common-fragment)](../common-fragment/solutoins-for.mdx), [SolutionsForPageSections (govcon-public-site-overrides)](../govcon-public-site-overrides/solutoins-for.mdx), and [SolutionsForPageSections (publicfragments)](../publicfragments/solutoins-for.mdx) under the [Fragments directory](../index.mdx).
+| Related Fragment / Page | Relationship | Target Reference |
+| :--- | :--- | :--- |
+| [AboutUs PageForm](./aboutus-pageform.mdx) | Sibling public fragment | [AboutUs PageForm](./aboutus-pageform.mdx) |
+| [aboutUsPagesTop](./aboutuspagestop.mdx) | Sibling public fragment | [aboutUsPagesTop](./aboutuspagestop.mdx) |
+| [Become Affiliate Form](./become-affiliate-form.mdx) | Sibling public fragment | [Become Affiliate Form](./become-affiliate-form.mdx) |
+| [Become Partner Form](./become-partner-form.mdx) | Sibling public fragment | [Become Partner Form](./become-partner-form.mdx) |
+| [Business Resource Center](./business-resource-center.mdx) | Sibling public fragment | [Business Resource Center](./business-resource-center.mdx) |
+| [Contact Address](./contact-address.mdx) | Sibling public fragment | [Contact Address](./contact-address.mdx) |
+| [Contact Us Form](./contact-us-form.mdx) | Sibling public fragment | [Contact Us Form](./contact-us-form.mdx) |
+| [Faq Accordion](./faq-accordion.mdx) | Sibling public fragment | [Faq Accordion](./faq-accordion.mdx) |
+| [Home Action](./home-action.mdx) | Sibling public fragment | [Home Action](./home-action.mdx) |
+| [HomePageSections](./home-banner.mdx) | Sibling public fragment | [HomePageSections](./home-banner.mdx) |
+| [SolutionsForPageSections (common-fragment)](../common-fragment/solutoins-for.mdx) | Alternative packaging copy | [SolutionsForPageSections (common-fragment)](../common-fragment/solutoins-for.mdx) |
+| [SolutionsForPageSections (govcon-public-site-overrides)](../govcon-public-site-overrides/solutoins-for.mdx) | Alternative packaging copy | [SolutionsForPageSections (govcon-public-site-overrides)](../govcon-public-site-overrides/solutoins-for.mdx) |
+| [SolutionsForPageSections (publicfragments)](../publicfragments/solutoins-for.mdx) | Alternative packaging copy | [SolutionsForPageSections (publicfragments)](../publicfragments/solutoins-for.mdx) |
+| [Fragments directory](../index.mdx) | Parent directory | [Fragments directory](../index.mdx) |
 
 ## Build and Deployment
 
-The unit is packaged as a standard frontend fragment using standard template descriptors (`fragment.json` and `configuration.json`). During the build process, the fragment files (`index.html`, `index.css`, and `index.js`) are bundled together and made available to the public site templates. No environment-specific secrets or backend compilation steps are handled within this fragment.
+The unit is built as part of the static fragment collection within the repository. It is packaged using the files listed in `folderFiles`: `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. Deployment is managed by the host platform's fragment deployment tooling, which registers the component bundle for inclusion in public-facing site templates.
 
 ## How this page connects
 
@@ -94,5 +121,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Global CSS styling and theme variables | Defined in site-wide stylesheets rather than individual fragment code | `index.css` |
-| Page layout placement and container mapping | Determined by host page templates and fragment configurations | `fragment.json` |
+| Fragment registration and mapping | Handled by platform configuration files rather than component source code | `fragment.json` and `configuration.json` in `fragments/govcon-public-fragments/solutoins-for/` |
+| Site-level CSS styling and theme overrides | Defined globally or in override packages rather than this specific fragment | [SolutionsForPageSections (govcon-public-site-overrides)](../govcon-public-site-overrides/solutoins-for.mdx) |

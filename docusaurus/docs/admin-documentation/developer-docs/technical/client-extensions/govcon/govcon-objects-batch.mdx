@@ -2,108 +2,96 @@
 id: "govcon-objects-batch"
 title: "govcon-objects-batch"
 sidebar_position: 18
-description: "The govcon-objects-batch client extension provides batch import configurations and OAuth server scopes for initializing government contracting object definitions."
+description: "The govcon-objects-batch client extension manages bulk object definitions, requests, utilities, picklists, and grid configurations."
 ---
 
 ## What This Unit Does
 
-The `govcon-objects-batch` client extension provides batch import capabilities and OAuth server settings to initialize and populate government contracting data structures within the platform. From an administrative and operational point of view, it bundles predefined JSON datasets and picklists that set up core system entities upon deployment, ensuring that schemas and lookup values are correctly provisioned for the domain.
+The `govcon-objects-batch` client extension is a backend batch configuration package designed to provision and synchronize data objects, picklists, and structural definitions within the GovCon domain. From an administrator or system operator point of view, it automates the bulk import and deployment of structural entities so that custom business objects and picklists are consistently available across the platform environment without manual database intervention.
 
-This unit exists to streamline environment bootstrapping and data synchronization for the government contracting workspace. It sits within the client extensions tier of the platform, acting as a declarative data package that coordinates with the headless administration engines. Developers and automated deployment pipelines use this extension to apply consistent object schemas and reference lists across environments without manual database intervention.
+This unit exists to bridge the gap between static repository assets and dynamic platform storage, acting as a repeatable deployment mechanism. It sits within the batch subsystem of the platform, taking part in initialization and provisioning workflows alongside other data extensions. It is utilized by the deployment and build pipelines to hydrate object definitions and configure automated server-to-server OAuth capabilities.
 
-At a glance, the unit operates through two primary configuration components: a batch import definition named `GovCon Requests Objects Batch` and an OAuth application configuration named `GovCon Batch OAuth Application` equipped with administrative scopes for objects, batch engines, and sites. It does not contain custom user interface code, React components, or direct business logic execution loops; rather, it relies entirely on the platform's native batch engine to ingest and process the assembled files.
-
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-    subgraph Extension["govcon-objects-batch Extension"]
-        BatchCfg["GovCon Requests Objects Batch"]
-        OAuthCfg["GovCon Batch OAuth Application"]
-        Assemble["Assemble Sources"]
-    end
-    subgraph Sources["Batch Data Sources"]
-        Req["batch/govcon-requests"]
-        Util["batch/govcon-utilities"]
-        Pick["batch/picklists"]
-        Grid["batch/govcon-grid"]
-    end
-    Sources -->|assembled via| Assemble
-    Assemble -->|processed by| BatchCfg
-    OAuthCfg -->|authorizes| BatchCfg
-```
-
-The diagram above illustrates the structural relationship between the data sources, the assembly configuration, and the execution components of the extension. First, raw data sources such as `batch/govcon-requests`, `batch/govcon-utilities`, `batch/picklists`, and `batch/govcon-grid` are mapped via the `assemble` instruction. Second, these assembled directories are ingested by the `GovCon Requests Objects Batch` processor. Third, the `GovCon Batch OAuth Application` supplies the required security scopes to authenticate and authorize the batch ingestion process against the platform APIs.
-
-## How It Is Built
-
-The unit is structured around declarative configuration files and directory assembly mappings rather than compiled code modules. It defines its integration points through two primary configuration structures in the extension metadata: a batch descriptor and an OAuth server application descriptor.
+The extension works by assembling specified directory structures—specifically handling requests, utilities, picklists, and grid definitions—and registering them through the platform's batch engine. It does not handle user-facing UI rendering, nor does it process real-time transaction requests from client browsers; those responsibilities belong to frontend client extensions and runtime UI modules.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart LR
-    Dir["client-extensions/govcon/govcon-objects-batch"] -->|declares| Configs["Configurations"]
-    Dir -->|packages| Files["Assemble Folders"]
-    Configs -->|includes| Batch["batch type: govcon-requests-objects-batch"]
-    Configs -->|includes| OAuth["oAuthApplicationHeadlessServer type"]
-    Files -->|maps| F1["batch/govcon-requests"]
-    Files -->|maps| F2["batch/govcon-utilities"]
-    Files -->|maps| F3["batch/picklists"]
-    Files -->|maps| F4["batch/govcon-grid"]
+    Extension["govcon-objects-batch"] -->|provisions| Requests["batch/govcon-requests"]
+    Extension -->|provisions| Utilities["batch/govcon-utilities"]
+    Extension -->|provisions| Picklists["batch/picklists"]
+    Extension -->|provisions| Grid["batch/govcon-grid"]
+    Extension -->|configures| OAuth["GovCon Batch OAuth Application"]
 ```
 
-The internal composition of the extension folder divides responsibilities between runtime authorization and data payload packaging. 
+The diagram above illustrates the structural assembly and configuration footprint of the extension:
+1. `govcon-objects-batch`: The root client extension package coordinating the deployment.
+2. `batch/govcon-requests`: Assembles request-related object definitions.
+3. `batch/govcon-utilities`: Assembles utility definitions and helper structures.
+4. `batch/picklists`: Packages picklist definitions for domain lookups.
+5. `batch/govcon-grid`: Assembles grid layout and display configurations.
+6. `GovCon Batch OAuth Application`: Provides headless server authentication with administrative scopes.
 
-### Configurations and Security Scopes
+## How It Is Built
 
-The `GovCon Requests Objects Batch` configuration establishes the handler for incoming data definitions. The `GovCon Batch OAuth Application` configuration secures programmatic access by requesting specific headless scopes: `Liferay.Headless.Admin.Object.everything`, `Liferay.Headless.Batch.Engine.everything`, and `Liferay.Headless.Site.everything`. These scopes grant the batch engine full administrative permissions over object definitions, batch processing queues, and site structures necessary during deployment.
+The extension is structured around two primary configuration paradigms: batch file assembly paths and headless OAuth server declarations. The batch entries (`govcon-requests`, `govcon-utilities`, `picklists`, and `govcon-grid`) map local source directories into corresponding target import engines during the build and deploy phases. 
 
-### Assembled Data Directories
+The OAuth configuration (`govcon-batch-oauth-application`) establishes a secure server-to-server communication channel. It requests explicit administrative and engine scopes (`Liferay.Headless.Admin.Object.everything`, `Liferay.Headless.Batch.Engine.everything`, and `Liferay.Headless.Site.everything`) to ensure the batch processor possesses sufficient privileges to create and modify object definitions and site structures.
 
-The assembly manifest maps four distinct directories into the deployment package. The `batch/govcon-requests` folder supplies transaction and request object definitions. The `batch/govcon-utilities` folder provides helper schemas and utility records. The `batch/picklists` folder contains system picklist definitions and option sets. The `batch/govcon-grid` folder defines grid layout definitions and view configurations.
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    Source["Local Source Files"] -->|assemble| BatchEngine["Batch Engine"]
+    BatchEngine -->|authenticated by| OAuthApp["OAuth Server Application"]
+    OAuthApp -->|writes to| PlatformStore["Platform Object Store"]
+```
+
+The pipeline operates through the following stages:
+1. `Local Source Files`: The JSON or CSV data files located in the extension's source directories.
+2. `Batch Engine`: The platform service that ingests the assembled folders (`batch/govcon-requests`, `batch/govcon-utilities`, `batch/picklists`, and `batch/govcon-grid`).
+3. `OAuth Server Application`: Validates credentials using scopes for admin objects, batch engines, and sites.
+4. `Platform Object Store`: The persistent destination where definitions and picklists are stored.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Platform as Platform Runtime
-    participant OAuth as GovCon Batch OAuth Application
-    participant Batch as GovCon Requests Objects Batch
+    participant Deployer as Deployment Platform
+    participant Ext as govcon-objects-batch
+    participant OAuth as OAuth Application
     participant Engine as Batch Engine
-    Platform->>OAuth: Authenticate deployment request
-    OAuth-->>Platform: Grant headless scopes
-    Platform->>Batch: Initiate batch import execution
-    Batch->>Engine: Process assembled data folders
-    Engine-->>Platform: Provision objects and picklists
+
+    Deployer->>Ext: Trigger deployment and assembly
+    Ext->>OAuth: Authenticate with administrative scopes
+    OAuth-->>Ext: Grant headless session token
+    Ext->>Engine: Submit assembled batch paths (requests, utilities, picklists, grid)
+    Engine-->>Deployer: Confirm object definitions and data populated
 ```
 
-The sequence above outlines the lifecycle execution of the batch extension during platform startup or deployment. First, the platform runtime interacts with the `GovCon Batch OAuth Application` to establish authenticated access using the granted administrative scopes. Second, the runtime invokes the `GovCon Requests Objects Batch` configuration. Third, the batch engine reads the assembled folders and provisions the object definitions, utilities, picklists, and grid settings into the database.
+The sequence diagram above outlines the deployment lifecycle:
+1. `Deployment Platform` initiates the deployment and triggers the `govcon-objects-batch` extension.
+2. `govcon-objects-batch` communicates with the `OAuth Application` to authenticate using its configured headless scopes.
+3. `OAuth Application` verifies permissions and returns an authenticated session token.
+4. `govcon-objects-batch` submits its assembled batch paths to the `Batch Engine`.
+5. `Batch Engine` processes the requests, utilities, picklists, and grid files, confirming completion to the deployment platform.
 
 ## Dependencies and Data
 
-The extension package works alongside several related client extensions within the workspace, sharing data domain spaces and supporting user interface modules. The table below lists the sibling extensions defined in the workspace directory.
+The extension interacts with platform batch services and relies on secured headless endpoints to perform its data hydration. Because this is a batch provisioning extension, it does not execute direct runtime API calls during user sessions; instead, its dependencies are evaluated at deployment time.
 
-| Sibling Extension | Target Documentation | Relationship Purpose |
-| :--- | :--- | :--- |
-| cf-turnstile-global-js | [cf-turnstile-global-js](./cf-turnstile-global-js.mdx) | Companion frontend security utility |
-| govcon-ai-settings | [govcon-ai-settings](./govcon-ai-settings.mdx) | Configuration extension for artificial intelligence settings |
-| govcon-business-development-batch | [govcon-business-development-batch](./govcon-business-development-batch.mdx) | Sibling batch configuration for business development objects |
-| govcon-clause-library | [govcon-clause-library](./govcon-clause-library.mdx) | Clause library module and client extension |
-| govcon-commerce-objects-batch | [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx) | Sibling batch configuration for commerce objects |
-| govcon-common-utilities-batch | [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx) | Shared utility batch import configuration |
-| govcon-company-default-filters | [govcon-company-default-filters](./govcon-company-default-filters.mdx) | Default filter configurations for company views |
-| govcon-company-information | [govcon-company-information](./govcon-company-information.mdx) | Company information extension module |
-| govcon-customer-content | [govcon-customer-content](./govcon-customer-content.mdx) | Customer content fragment and extension unit |
-| govcon-dashboard | [govcon-dashboard](./govcon-dashboard.mdx) | Main dashboard client extension |
+| Depends on | Why | Method / Endpoint | Served by |
+| :--- | :--- | :--- | :--- |
+| `govcon-requests-objects-batch` | Configures the batch import pipeline for request objects | Batch Import API | not matched to a documented module |
+| `govcon-batch-oauth-application` | Secures headless server communication for batch processing | OAuth Authentication | not matched to a documented module |
 
-The extension does not issue direct runtime HTTP requests or invoke external REST endpoints during user navigation; all data transfer occurs internally through the platform's batch engine framework during the deployment and provisioning phase.
+The extension also exists within a broader ecosystem of client extensions and shares domain boundaries with related configurations such as [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), and [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx). It coordinates with user interface and setting extensions like [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), [govcon-dashboard](./govcon-dashboard.mdx), [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), and links back to the [Client Extensions directory](../index.mdx).
 
 ## Build and Deployment
 
-The extension is packaged as a standard client extension module located at `client-extensions/govcon/govcon-objects-batch`. It is built and deployed using the workspace build tools, which bundle the yaml descriptors and the contents of the `batch/` subdirectories into an archive recognized by the host container runtime.
+The extension is packaged as a standard client extension module. Its build descriptor maps source directories into the platform's expected batch layout using the `assemble` directives. During deployment, the workspace builder packages the folders under `batch/` and registers the OAuth application configuration with the platform container.
 
-:::note[Client Extension Assembly]
-The build process copies files from the local `batch/` directories into the target structure specified by the `assemble` rules before publishing the package to the runtime environment.
+:::note[Configuration Management]
+OAuth client secrets and environment-specific service credentials are managed externally by the deployment platform and are not stored within the source code repository.
 :::
 
 ## How this page connects
@@ -123,6 +111,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| OAuth token generation and signing keys | set per environment by the deployment platform, not in the code | [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx) |
-| Actual schema definitions of batch JSON payloads | held in data files or the database rather than in code | `batch/govcon-requests` directory |
-| Execution logs and batch failure queues | handled by a different module (name and link it) | [Client Extensions directory](../index.mdx) |
+| Runtime batch execution logs | Generated dynamically by the platform batch processor during execution | Platform monitoring and server logs |
+| Actual schema definitions of CSV/JSON payloads | Stored as raw data files within the respective `batch/` subfolders | `batch/govcon-requests` directory in the repository |
+| OAuth client secret generation | Set per environment by the deployment platform | Platform credential manager |

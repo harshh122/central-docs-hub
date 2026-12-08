@@ -2,92 +2,80 @@
 id: "nl-govcon-common-service"
 title: "nl-govcon-common-service"
 sidebar_position: 7
-description: "The nl-govcon-common-service module provides shared indexing event listeners and lifecycle handlers for content management within the GovCon360 platform."
+description: "Explains how nl-govcon-common-service listens to journal article lifecycle events and schedules reindexing."
 ---
 
 ## What This Module Does
 
-The `nl-govcon-common-service` module is a backend service component that provides shared infrastructure capabilities for content indexing within the GovCon360 platform. It supplies foundational event-driven hooks that keep search indexes and content references synchronised when content articles are created or updated across the system.
+`nl-govcon-common-service` is a backend service module in the `govcon360` domain that keeps search indexes synchronized when journal articles are created or updated. It provides an automated model listener that reacts to content changes and schedules reindexing work without requiring manual intervention.
 
-It exists to automate search index maintenance and background scheduling tasks without requiring individual feature modules to implement custom listeners. It integrates directly into the platform runtime container, where it listens for entity lifecycle events and coordinates with core persistence and user services.
+The module sits in the backend service layer of the platform, alongside other `govcon360` modules listed in the [Modules directory](../index.mdx). Content management operations that create or modify `JournalArticle` records trigger this module's listener, ensuring that downstream search and query features reflect the latest content.
 
-At a glance, the module centers around a single custom Java class, `JournalArticleReindexModelListener`, which extends the platform's `BaseModelListener`. This component intercepts article creation and modification events, injecting local services to manage scheduling, queueing, and reindexing operations.
+At a glance, the module contains a single OSGi component, `JournalArticleReindexModelListener`, which extends `BaseModelListener`. It injects `JournalArticleLocalService` and `UserLocalService` to access article and user data during reindexing.
 
-This module deliberately does not expose direct REST APIs or user-facing interface elements; those responsibilities are delegated to companion modules such as [nl-data-headless](./nl-data-headless.mdx) and [nl-govcon-export-rest-service](./nl-govcon-export-rest-service.mdx).
+This module deliberately does not expose REST endpoints, manage user interfaces, or define persistent database schemas. Those responsibilities belong to other modules in the platform.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    Lifecycle["Platform Lifecycle"] -->|activates| Listener["JournalArticleReindexModelListener"]
-    ArticleEvent["JournalArticle Event"] -->|onAfterCreate / onAfterUpdate| Listener
-    Listener -->|injects| ArticleService["JournalArticleLocalService"]
-    Listener -->|injects| UserService["UserLocalService"]
-    Listener -->|schedules & queues| IndexStore[("Search Index Store")]
+    Host["Platform Content Events"] -->|triggers| Listener["JournalArticleReindexModelListener"]
+    Listener -->|injects| ArticleSvc["JournalArticleLocalService"]
+    Listener -->|injects| UserSvc["UserLocalService"]
 ```
 
-1. The platform lifecycle container activates the `JournalArticleReindexModelListener` component upon startup.
-2. When content events such as `onAfterCreate` or `onAfterUpdate` occur, the listener receives the `JournalArticle` payload.
-3. The listener uses its injected local services (`JournalArticleLocalService` and `UserLocalService`) to inspect and process the article metadata.
-4. Internal scheduling and queueing methods coordinate with the search index store to update records.
+1. Platform content events trigger `JournalArticleReindexModelListener` when a `JournalArticle` is created or updated.
+2. `JournalArticleReindexModelListener` relies on `JournalArticleLocalService` to retrieve or process article data.
+3. `JournalArticleReindexModelListener` relies on `UserLocalService` to resolve user context during reindex operations.
 
 ## How It Works
 
-The internal structure of `nl-govcon-common-service` is focused on model event observation and deferred execution. The sole custom class, `JournalArticleReindexModelListener`, acts as a bridge between content persistence operations and the search indexing subsystem.
-
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-    JARML["JournalArticleReindexModelListener"] -->|activates / deactivates| LC["Lifecycle Management"]
-    JARML -->|listens to| JAE["JournalArticle Events"]
-    JARML -->|calls internal| RS["Reindex Scheduling Methods"]
-    JALS["JournalArticleLocalService"]
-    ULS["UserLocalService"]
-```
+The module's internal structure centers on `JournalArticleReindexModelListener` in the `nl.govcon.common.internal.indexer` package. Annotated with `@Component`, it registers with the platform runtime as a model listener and manages its own lifecycle through `@Activate` and `@Deactivate` methods.
 
 ### JournalArticleReindexModelListener
 
-`JournalArticleReindexModelListener` is annotated as a component and extends `BaseModelListener`. It manages the lifecycle of content article reindexing through activation and deactivation hooks, as well as explicit lifecycle event receivers.
+`JournalArticleReindexModelListener` extends `BaseModelListener` to intercept `JournalArticle` persistence events. It injects `JournalArticleLocalService` (as `_journalArticleLocalService`) and `UserLocalService` (as `_userLocalService`) to support its reindexing logic.
 
-- `activate()`: Returns `void` with an `Activate` annotation, registering the listener within the runtime container.
-- `deactivate()`: Returns `void` with a `Deactivate` annotation, unregistering the listener upon bundle stop.
-- `onAfterCreate(JournalArticle journalArticle)`: Returns `void`, triggered immediately after a new journal article is persisted, invoking internal scheduling logic.
-- `onAfterUpdate(JournalArticle originalJournalArticle, JournalArticle journalArticle)`: Returns `void`, triggered after an article update to schedule necessary reindex tasks.
-- `_scheduleReindex(JournalArticle journalArticle)`: Accepts a `JournalArticle` parameter and returns `void`, handling immediate scheduling of the article for reindexing.
-- `_rescheduleReindex(long companyId)`: Accepts a `long companyId` parameter and returns `void`, managing deferred or rescheduled reindex runs for a given company.
-- `_requeueReindex(long companyId, Set<Long> resourcePrimKeys)`: Accepts a company identifier and a set of resource primary keys, returning `void` to manage batch reindex queues.
-- `_reindex(long companyId)`: Accepts a `long companyId` parameter and returns `void`, executing the core reindex routine.
+When a `JournalArticle` is created or updated, the platform invokes `onAfterCreate(JournalArticle journalArticle)` or `onAfterUpdate(JournalArticle originalJournalArticle, JournalArticle journalArticle)`. Both methods delegate to `_scheduleReindex(JournalArticle journalArticle)`, which coordinates with `_rescheduleReindex(long companyId)`, `_requeueReindex(long companyId, Set<Long> resourcePrimKeys)`, and `_reindex(long companyId)` to queue and execute the reindex for the affected company and resource keys. The `activate()` and `deactivate()` methods handle component startup and shutdown.
 
 ## When It Runs
 
-The components in this module execute in response to platform startup events and content lifecycle triggers. The runtime triggers documented for the module are detailed below.
+`JournalArticleReindexModelListener` is activated by two types of runtime triggers: component lifecycle events and model persistence events.
 
 | Trigger | Class | What starts it |
 | :--- | :--- | :--- |
-| startup or lifecycle | JournalArticleReindexModelListener | The platform OSGi container starting or stopping the bundle, invoking `activate` or `deactivate`. |
-| event or listener | JournalArticleReindexModelListener | The persistence layer firing article creation or update events, invoking `onAfterCreate` or `onAfterUpdate`. |
+| startup or lifecycle | `JournalArticleReindexModelListener` | OSGi runtime invokes `activate()` and `deactivate()` |
+| event or listener | `JournalArticleReindexModelListener` | Platform invokes `onAfterCreate` and `onAfterUpdate` on `JournalArticle` changes |
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+    participant Platform as Platform Runtime
+    participant Listener as JournalArticleReindexModelListener
+    participant ArticleSvc as JournalArticleLocalService
+    participant UserSvc as UserLocalService
+
+    Platform->>Listener: onAfterCreate or onAfterUpdate
+    Listener->>Listener: _scheduleReindex(journalArticle)
+    Listener->>Listener: _rescheduleReindex(companyId)
+    Listener->>Listener: _requeueReindex(companyId, resourcePrimKeys)
+    Listener->>Listener: _reindex(companyId)
+    Listener->>ArticleSvc: fetch article data
+    ArticleSvc-->>Listener: article records
+    Listener->>UserSvc: fetch user context
+    UserSvc-->>Listener: user records
+```
+
+1. The platform runtime invokes `onAfterCreate` or `onAfterUpdate` on `JournalArticleReindexModelListener` after a `JournalArticle` is saved.
+2. The listener calls `_scheduleReindex`, `_rescheduleReindex`, `_requeueReindex`, and `_reindex` to manage the reindex queue for the target `companyId`.
+3. During reindexing, the listener interacts with `JournalArticleLocalService` and `UserLocalService` to gather the required article and user records.
 
 ## Dependencies and Consumers
 
-The module operates as a foundational service within the GovCon360 domain, interacting with several sibling modules in the architecture. Changes to this module affect how content changes propagate to search indexes across related business and data modules.
-
-- **[nl-business-development](./nl-business-development.mdx)**: Relies on consistent search indexes maintained by common services to query business development articles and records.
-- **[nl-data-headless](./nl-data-headless.mdx)**: Exposes headless endpoints that return content relying on the background indexing and reindexing performed here.
-- **[nl-govcon-admin](./nl-govcon-admin.mdx)**: Integrates administrative features that depend on up-to-date article search indexes.
-- **[nl-govcon-api-admin](./nl-govcon-api-admin.mdx)**: Utilizes shared utility and indexing layers during administrative API calls.
-- **[nl-govcon-api-helper](./nl-govcon-api-helper.mdx)**: Provides shared helper methods consumed alongside common services.
-- **[nl-govcon-common-utilities-upgrade](./nl-govcon-common-utilities-upgrade.mdx)**: Manages shared utility upgrades that parallel common service operations.
-- **[nl-govcon-datalake](./nl-govcon-datalake.mdx)**: Consumes structured content data whose search validity is maintained by this module's listeners.
-- **[nl-govcon-export-rest-service](./nl-govcon-export-rest-service.mdx)**: Exports data that relies on proper indexing states managed by the reindex listeners.
-- **[nl-govcon-grid-rest-service](./nl-govcon-grid-rest-service.mdx)**: Serves grid data views that reflect underlying article updates captured by this service.
-- **[nl-govcon-layout-provider](./nl-govcon-layout-provider.mdx)**: Supplies layout configurations that render content managed by these background services.
+The source code for `nl-govcon-common-service` declares no direct dependencies on other custom modules in the repository, nor do other custom modules declare a direct dependency on it. Instead, it integrates with the host platform's `JournalArticleLocalService` and `UserLocalService` APIs and operates alongside sibling modules in the [Modules directory](../index.mdx).
 
 ## Interfaces and Configuration
 
-The module does not expose direct REST endpoints or controllers. Its primary interface is programmatic through OSGi component registration and event listening contracts provided by the platform persistence framework. Configuration parameters governing batch sizes, thread pools, or reindex delays are managed through standard platform configuration property files rather than explicit custom configuration classes.
-
-## Things to Know Before Changing It
-
-Modifying `JournalArticleReindexModelListener` directly impacts search indexing behavior for all journal articles across the GovCon360 platform. When altering event hooks such as `onAfterCreate` or `onAfterUpdate`, ensure that reindexing tasks do not cause excessive database locks or performance degradation during bulk content imports. All injected local services (`JournalArticleLocalService` and `UserLocalService`) are provided by the host container and must remain available during bundle activation.
+`nl-govcon-common-service` does not expose any HTTP or REST endpoints. Its behaviour is driven by OSGi `@Component` registration, `@Activate` / `@Deactivate` lifecycle annotations, and `BaseModelListener` event callbacks.
 
 ## How this page connects
 
@@ -106,5 +94,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Search index storage configuration | Set per environment by the deployment platform, not in the code | [nl-govcon-admin](./nl-govcon-admin.mdx) |
-| OSGi component property definitions | Defined in build descriptor files and bundle metadata | [Modules directory](../index.mdx) |
+| Search engine and index storage | Enforced by the platform rather than by this unit | Platform search configuration |
+| Reindex scheduling intervals and batching | Set per environment by the deployment platform, not in the code | Deployment configuration |
+| Runtime logging and failure alerting | Enforced by the platform rather than by this unit | Deployment platform observability |

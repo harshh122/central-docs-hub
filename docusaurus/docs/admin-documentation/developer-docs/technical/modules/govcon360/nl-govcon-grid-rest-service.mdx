@@ -2,133 +2,108 @@
 id: "nl-govcon-grid-rest-service"
 title: "nl-govcon-grid-rest-service"
 sidebar_position: 11
-description: "The nl-govcon-grid-rest-service module provides backend REST APIs and resource implementations for grid management and fragment configuration."
+description: "The nl-govcon-grid-rest-service module provides backend REST resources and fragment utilities supporting grid data management and fragment configuration."
 ---
 
 ## What This Module Does
 
-The `nl-govcon-grid-rest-service` module provides backend REST endpoints and supporting resource implementations that power grid management, filter handling, and fragment configurations across the platform. It exposes two primary API contracts, namely `FragmentDetailsResource` and `GridManagementResource`, which allow user interfaces and frontend client extensions to retrieve structured grid columns, object entries, recommended filters, saved filters, shared filters, and picklist data. 
+The `nl-govcon-grid-rest-service` module is a backend Java service that provides REST API contracts and utility components for grid management, filter handling, and fragment configuration. It exposes endpoints that power interactive data grids, search filters, and fragment rendering across the platform's frontend interfaces. 
 
-This module exists to bridge frontend UI components and market intelligence fragments with the core platform datalake and object storage layers. It sits as a dedicated REST service layer within the backend module directory, directly serving numerous frontend fragments and client extensions such as [govcon-procurement-notice-detail](../../client-extensions/govcon/govcon-procurement-notice-detail.mdx), [Business Types](../../fragments/common-fragment/business-types.mdx), and various market intelligence data views. 
+This module exists to bridge frontend fragments and client extensions with underlying data services, sitting between client-side UI components and core data utilities. It is utilized heavily by various market intelligence and common fragments, as well as procurement client extensions, to fetch column configurations, object entries, saved filters, and picklist data.
 
-At a glance, the module operates through resource implementation classes that handle incoming request filters and fragment context contributors, backed by utilities from the [nl-govcon-datalake](./nl-govcon-datalake.mdx) module. It delegates complex data queries and datalake access to shared data utilities while managing its own fragment properties and security context checks. 
-
-This module deliberately does not handle raw database connection pooling or persistent database schema migrations itself; those concerns are delegated to platform infrastructure and the datalake module.
+The module works through two primary JAX-RS resource classes—`GridManagementResourceImpl` and `FragmentDetailsResourceImpl`—which handle incoming requests and delegate data retrieval to utility classes and external services. It relies on [nl-govcon-datalake](./nl-govcon-datalake.mdx) for data lake and object utility integration. It deliberately avoids handling persistent data storage directly, leaving storage operations to underlying data services and the host platform's object and persistence engines.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph Frontend["Frontend Consumers"]
-        FE1["Client Extensions & Fragments"]
+    Client["Frontend Fragments & Client Extensions"] -->|HTTP REST Requests| Resources
+    subgraph Module ["nl-govcon-grid-rest-service"]
+    Resources["Resource Layer<br/>GridManagementResourceImpl<br/>FragmentDetailsResourceImpl"]
+    Utils["Utility & Security Layer<br/>FragmentConfiguration<br/>LiberalPermissionChecker"]
     end
-    subgraph Module["nl-govcon-grid-rest-service"]
-        GMR["GridManagementResourceImpl"]
-        FDR["FragmentDetailsResourceImpl"]
-        UTIL["Fragment Configuration & Context"]
-    end
-    subgraph Backing["Backing Services"]
-        DL["nl-govcon-datalake"]
-    end
-
-    FE1 -->|calls REST endpoints| GMR
-    FE1 -->|requests fragment details| FDR
-    GMR -->|uses DatalakeServiceUtil & ObjectUtil| DL
-    FDR -->|reads configuration| UTIL
+    Resources -->|Uses Datalake and Object Utilities| Datalake["nl-govcon-datalake"]
 ```
 
-1. Frontend components and client extensions send HTTP requests to the REST resource endpoints exposed by `GridManagementResourceImpl` and `FragmentDetailsResourceImpl`.
-2. `GridManagementResourceImpl` processes grid configurations, object entries, and filter operations by leveraging utility classes from `nl-govcon-datalake`.
-3. `FragmentDetailsResourceImpl` and `FragmentTemplateContextContributor` manage fragment collection names and site context during container lifecycle and rendering stages.
+The architecture diagram above illustrates the request flow from frontend consumers into the resource implementations, through configuration and permission utilities, and down to the data lake dependency.
 
 ## How It Works
 
-The internal structure of the module consists of resource implementations, utility classes, and permission handlers designed around OSGi components. `GridManagementResourceImpl` extends `BaseGridManagementResourceImpl` and injects a `FilterFactory<Predicate>` to handle predicate filtering for grid data queries. `FragmentDetailsResourceImpl` extends `BaseFragmentDetailsResourceImpl` to serve fragment collection metadata. Security and permission evaluations during request handling are supported by `LiberalPermissionChecker`, which implements `PermissionChecker`.
+The module is structured around resource implementations, configuration interfaces, template contributors, and permission checkers. The internal components operate independently to fulfill REST requests and supply context during fragment rendering.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart LR
-    subgraph Resources["REST Resources"]
-        GMR["GridManagementResourceImpl"]
-        FDR["FragmentDetailsResourceImpl"]
+flowchart TD
+    subgraph Internal ["Internal Components"]
+        GM[GridManagementResourceImpl] -->|injects| FF[FilterFactory]
+        GM -->|calls| DU["DatalakeServiceUtil & ObjectUtil"]
+        FD[FragmentDetailsResourceImpl] -->|uses| FC[FragmentConfiguration]
+        FT[FragmentTemplateContextContributor] -->|uses| FC
+        PC[LiberalPermissionChecker]
     end
-    subgraph Utilities["Utilities & Security"]
-        FC["FragmentConfiguration"]
-        FCTC["FragmentTemplateContextContributor"]
-        FCC["FragmentConfigurationCategory"]
-        LPC["LiberalPermissionChecker"]
-    end
-
-    GMR -->|uses| DL["DatalakeServiceUtil / ObjectUtil"]
-    FDR -->|uses| FC
-    FCTC -->|uses| FC
 ```
 
-### FragmentDetailsResourceImpl
-`FragmentDetailsResourceImpl` is a component class extending `BaseFragmentDetailsResourceImpl` that handles fragment metadata requests. It implements an `activate` method annotated with `Activate` and `Modified` taking `Map<String, Object> properties`, and provides `getFragmentByName(String collectionName, String fragmentName)` returning an `Object`.
+The flowchart above shows the internal structure of the module, highlighting how the resource classes interact with filter factories, data lake utilities, and configuration interfaces.
 
-### GridManagementResourceImpl
-`GridManagementResourceImpl` is a component class extending `BaseGridManagementResourceImpl` that manages grid data, picklists, and filter persistence. It injects `FilterFactory<Predicate> _filterFactory` and provides methods such as `fetchGridColumnsConfiguration(Object object)`, `fetchObjectEntries(Object object)`, `fetchRecommendedFilters(Object object)`, `fetchSavedFilter(Object object)`, `fetchSharedFilter(Object object)`, `getPickListData(String picklist)`, `initializeFilterOD()`, and `saveFilter(SavedFilter savedFilter)`, all returning `Response` or `Object` types.
+### Key Classes and Interfaces
 
-### FragmentConfiguration
-`FragmentConfiguration` is an interface annotated with `ExtendedObjectClassDefinition` and `Meta.OCD` that defines configuration attributes for fragment collections. It exposes `getFragmentCollectionName()` and `getSiteId()`, both returning `String` or `long` with `Meta.AD` annotations.
-
-### FragmentTemplateContextContributor
-`FragmentTemplateContextContributor` is a component implementing `TemplateContextContributor`. It provides an `activate` method taking `Map<String, Object> properties` and a `prepare` method taking `Map<String, Object> contextObjects` and `HttpServletRequest httpServletRequest`.
-
-### LiberalPermissionChecker
-`LiberalPermissionChecker` is a class implementing `PermissionChecker` that provides lenient permission evaluation checks during request processing. It includes constructors taking a `User` object and implements methods such as `hasPermission`, `hasOwnerPermission`, `getRoleIds`, and `getUserId`.
+- **`GridManagementResourceImpl`**: Extends `BaseGridManagementResourceImpl` and implements the `GridManagementResource` contract. It provides endpoints for fetching grid column configurations, object entries, recommended filters, saved filters, shared filters, picklist data, and saving filters. It injects a `FilterFactory<Predicate>` and depends on `DatalakeServiceUtil` and `ObjectUtil`.
+- **`FragmentDetailsResourceImpl`**: Extends `BaseFragmentDetailsResourceImpl` and implements the `FragmentDetailsResource` contract. It handles fragment lifecycle activation and provides the `getFragmentByName` method taking `String collectionName` and `String fragmentName` to return an `Object`.
+- **`FragmentConfiguration`**: An interface annotated with `@ExtendedObjectClassDefinition` and `@Meta.OCD` that defines configuration methods `getFragmentCollectionName()` (returning `String`) and `getSiteId()` (returning `long`).
+- **`FragmentTemplateContextContributor`**: Implements `TemplateContextContributor` to prepare context objects for HTTP servlet requests during fragment rendering, utilizing `FragmentConfiguration`.
+- **`LiberalPermissionChecker`**: Implements the `PermissionChecker` interface to provide permissive access checks across resources, supporting various user and role validation methods without strict constraints.
 
 ## When It Runs
 
-Runtime execution in this module is split between component lifecycle activation events and incoming HTTP request filters. 
+The module's components execute across different runtime phases, including application startup, lifecycle modifications, template rendering, and incoming HTTP request filtering.
 
 | Trigger | Class | What starts it |
 | :--- | :--- | :--- |
-| startup or lifecycle | `FragmentDetailsResourceImpl` | OSGi container activation or configuration modification |
-| startup or lifecycle | `FragmentTemplateContextContributor` | Template rendering context preparation during page assembly |
-| request filter | `GridManagementResourceImpl` | Incoming REST API calls from frontend fragments and client extensions |
-
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-sequenceDiagram
-    participant FE as Frontend Fragment
-    participant GMR as GridManagementResourceImpl
-    participant DL as nl-govcon-datalake
-
-    FE->>GMR: HTTP Request (fetchObjectEntries / saveFilter)
-    GMR->>DL: Invoke DatalakeServiceUtil & ObjectUtil
-    DL-->>GMR: Return Datalake Data / Object Records
-    GMR-->>FE: Return HTTP Response
-```
-
-1. A frontend fragment or client extension makes an HTTP request to an endpoint handled by `GridManagementResourceImpl`.
-2. `GridManagementResourceImpl` delegates data retrieval and persistence tasks to utility classes from `nl-govcon-datalake`.
-3. The resulting data is wrapped in an HTTP response and returned to the frontend caller.
+| startup or lifecycle | `FragmentDetailsResourceImpl` | OSGi component activation and modification callbacks |
+| startup or lifecycle | `FragmentTemplateContextContributor` | OSGi component activation and modification callbacks |
+| request filter | `GridManagementResourceImpl` | Incoming JAX-RS REST requests targeting grid management endpoints |
 
 ## Dependencies and Consumers
 
-This module depends directly on the [nl-govcon-datalake](./nl-govcon-datalake.mdx) module for core datalake and object utility functions, which are required for executing grid queries and object operations. 
+The module depends on shared packages and modules within the repository while serving multiple frontend fragments and client extensions. 
 
-It is called extensively by various frontend client extensions and fragments that rely on the REST endpoints it serves. For instance, [govcon-procurement-notice-detail](../../client-extensions/govcon/govcon-procurement-notice-detail.mdx) and fragments such as [Business Types](../../fragments/common-fragment/business-types.mdx), [Agency Vendors](../../fragments/govcon-market-intelligence/agency-vendors.mdx), [Contract-vehicles](../../fragments/govcon-market-intelligence/contract-vehicles.mdx), and [Vendor](../../fragments/govcon-public-site-overrides/vendor.mdx) invoke these endpoints to populate UI grids, filters, and picklists.
+- **`nl-govcon-datalake`**: Required for data access utilities (`DatalakeServiceUtil` and `ObjectUtil`). If absent, data retrieval operations in `GridManagementResource` would fail to compile or execute.
 
 | From | To | What flows | Why |
 | :--- | :--- | :--- | :--- |
-| `nl-govcon-grid-rest-service` | [nl-govcon-datalake](./nl-govcon-datalake.mdx) | Java package imports and utility method calls | Uses datalake services and object utilities to retrieve and manage data records |
-| [govcon-procurement-notice-detail](../../client-extensions/govcon/govcon-procurement-notice-detail.mdx) | `nl-govcon-grid-rest-service` | HTTP requests and REST payloads | Calls endpoints served by this module to fetch procurement notice details |
-| [Business Types](../../fragments/common-fragment/business-types.mdx) | `nl-govcon-grid-rest-service` | HTTP requests and REST payloads | Calls grid and filter endpoints served by this module |
-| [Agency Vendors](../../fragments/govcon-market-intelligence/agency-vendors.mdx) | `nl-govcon-grid-rest-service` | HTTP requests and REST payloads | Calls grid and filter endpoints served by this module |
-| [Contract-vehicles](../../fragments/govcon-market-intelligence/contract-vehicles.mdx) | `nl-govcon-grid-rest-service` | HTTP requests and REST payloads | Calls grid and filter endpoints served by this module |
-| [Vendor](../../fragments/govcon-public-site-overrides/vendor.mdx) | `nl-govcon-grid-rest-service` | HTTP requests and REST payloads | Calls grid and filter endpoints served by this module |
+| `nl-govcon-grid-rest-service` | [nl-govcon-datalake](./nl-govcon-datalake.mdx) | Java package imports and utility calls | Uses data lake and object utility methods for backend data processing |
+| [govcon-procurement-notice-detail](../../client-extensions/govcon/govcon-procurement-notice-detail.mdx) | `nl-govcon-grid-rest-service` | HTTP REST requests | Calls an endpoint this module serves to retrieve procurement notice details |
+| [Business Types](../../fragments/common-fragment/business-types.mdx) | `nl-govcon-grid-rest-service` | HTTP REST requests | Calls an endpoint this module serves for business type data |
+| [Common Functions](../../fragments/common-fragment/common-functions.mdx) | `nl-govcon-grid-rest-service` | HTTP REST requests | Calls an endpoint this module serves for shared grid and filter functions |
+| [Agency Vendors](../../fragments/govcon-market-intelligence/agency-vendors.mdx) | `nl-govcon-grid-rest-service` | HTTP REST requests | Calls an endpoint this module serves for agency vendor data |
+| [Agency](../../fragments/govcon-market-intelligence/awards.mdx) | `nl-govcon-grid-rest-service` | HTTP REST requests | Calls an endpoint this module serves for award and agency data |
+| [Business Types](../../fragments/govcon-market-intelligence/business-types.mdx) | `nl-govcon-grid-rest-service` | HTTP REST requests | Calls an endpoint this module serves for market intelligence business types |
+| [Common Functions](../../fragments/govcon-market-intelligence/common-functions.mdx) | `nl-govcon-grid-rest-service` | HTTP REST requests | Calls an endpoint this module serves for market intelligence utilities |
+| [Contract-vehicles](../../fragments/govcon-market-intelligence/contract-vehicles.mdx) | `nl-govcon-grid-rest-service` | HTTP REST requests | Calls an endpoint this module serves for contract vehicle listings |
+| [Contract-vehicles](../../fragments/govcon-market-intelligence/contract-vehicles-0.mdx) | `nl-govcon-grid-rest-service` | HTTP REST requests | Calls an endpoint this module serves for secondary contract vehicle views |
+| [Naics](../../fragments/govcon-market-intelligence/naics.mdx) | `nl-govcon-grid-rest-service` | HTTP REST requests | Calls an endpoint this module serves for NAICS code filtering |
+| [Office](../../fragments/govcon-market-intelligence/office.mdx) | `nl-govcon-grid-rest-service` | HTTP REST requests | Calls an endpoint this module serves for office data |
+| [Schedule Run Summaries](../../fragments/govcon-market-intelligence/schedule-run-summaries.mdx) | `nl-govcon-grid-rest-service` | HTTP REST requests | Calls an endpoint this module serves for schedule run summary data |
+| [Solicitation](../../fragments/govcon-market-intelligence/solicitation.mdx) | `nl-govcon-grid-rest-service` | HTTP REST requests | Calls an endpoint this module serves for solicitation records |
+| [Vehicles](../../fragments/govcon-market-intelligence/vehicles.mdx) | `nl-govcon-grid-rest-service` | HTTP REST requests | Calls an endpoint this module serves for vehicle data |
+| [Vendor](../../fragments/govcon-market-intelligence/vendor.mdx) | `nl-govcon-grid-rest-service` | HTTP REST requests | Calls an endpoint this module serves for vendor intelligence grids |
+| [Vendor](../../fragments/govcon-public-site-overrides/vendor.mdx) | `nl-govcon-grid-rest-service` | HTTP REST requests | Calls an endpoint this module serves for public site vendor overrides |
 
 ## Interfaces and Configuration
 
-The module exposes two primary API contracts: `FragmentDetailsResource` and `GridManagementResource`. It utilizes DTO models such as `SavedFilter` for structured data exchange. Configuration is managed through YAML configuration files and property descriptors located within the implementation module path:
+The module exposes two primary API contracts (`FragmentDetailsResource` and `GridManagementResource`) along with DTO models such as `SavedFilter`. 
 
+Configuration files defining the REST endpoints, OpenAPI specifications, and OSGi properties include:
 - `modules/govcon360/nl-govcon-grid-rest-service/nl-govcon-grid-rest-service-impl/rest-config.yaml`
 - `modules/govcon360/nl-govcon-grid-rest-service/nl-govcon-grid-rest-service-impl/rest-openapi.yaml`
 - `modules/govcon360/nl-govcon-grid-rest-service/nl-govcon-grid-rest-service-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/fragment-details.properties`
 - `modules/govcon360/nl-govcon-grid-rest-service/nl-govcon-grid-rest-service-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/grid-management.properties`
 - `modules/govcon360/nl-govcon-grid-rest-service/nl-govcon-grid-rest-service-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/openapi.properties`
+
+## Things to Know Before Changing It
+
+- Changes to the method signatures in `GridManagementResourceImpl` or `FragmentDetailsResourceImpl` will require updates to the corresponding OpenAPI and properties descriptor files.
+- Modifying the DTO model `SavedFilter` impacts filter persistence and retrieval across all consuming frontend fragments and client extensions.
+- The module relies directly on `nl-govcon-datalake` services; any breaking changes in the datalake utility methods will require corresponding updates here.
 
 ## How this page connects
 
@@ -198,5 +173,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Runtime environment settings and secrets | set per environment by the deployment platform, not in the code | Deployment configuration |
-| Database connection pooling and persistence stores | held in data files or the database rather than in code | Data Architecture section |
+| Runtime environment properties and secrets | set per environment by the deployment platform, not in the code | Deployment configuration and OSGi container settings |
+| Underlying database schema and table definitions | held in data files or the database rather than in code | Data Architecture section |
+| Frontend rendering logic of calling fragments | handled by a different module (name and link it) | Consuming fragments and client extensions listed in connections |

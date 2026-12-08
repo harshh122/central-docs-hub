@@ -2,92 +2,83 @@
 id: "contract-vehicles"
 title: "Contract-vehicles"
 sidebar_position: 22
-description: "This page explains the structure and runtime behavior of the Contract Vehicles fragment within the GovCon market intelligence collection."
+description: "This page explains how the Contract-vehicles client extension fragment manages vehicle intelligence data, filtering, and API interactions."
 ---
 
 ## What This Unit Does
 
-The Contract Vehicles frontend component provides users with an interactive interface for exploring government contract vehicle data, filtering grid records, managing agency hierarchies, and handling recompete actions within the market intelligence workspace. It renders as a web-component fragment inside the portal, pulling layout configuration and markup from descriptor files while executing client-side scripts to manage DOM elements, loaders, and asynchronous requests.
+The Contract-vehicles fragment provides market intelligence and filtering capabilities for government contracting vehicles within the platform's user interface. It renders interactive grids, manages filter parameters based on URL segments, handles agency hierarchy lookups, and supports recompete tracking actions. Users rely on this component to explore contract vehicles, inspect associated entities, and synchronize grid columns dynamically.
 
-This unit exists within the GovCon market intelligence collection to bridge the gap between portal users and backend data services. It relies on page parameters and user interactions to trigger filters, open associated subsidiary tables, and submit data modifications such as adding or removing recompetes. Other fragments in the same collection, such as [Accounts](./accounts.mdx) and [Agency Details](./agency-details.mdx), provide adjacent analytical views, while this unit specifically targets contract vehicle identifiers and agency hierarchies.
+This unit exists within the `govcon-market-intelligence` collection as a deployable frontend component (`fragments/govcon-market-intelligence/contract-vehicles`). It acts as a bridge between the host portal interface and backend data services, sitting alongside related market intelligence fragments such as [Accounts](./accounts.mdx), [Agency Details](./agency-details.mdx), and [Awards-details](./awards-details.mdx).
 
-At a glance, the unit works by running `initializeContractVehiclesSection` on load to parse URL parameters, bind filter input values, and attach event listeners to elements like child agency toggles and recompete action buttons. It interacts with backend endpoints via `fetch` calls, updating the UI dynamically through success, error, and completion callback handlers that toggle loader overlays and trigger notifications via toast messages.
+At a glance, the fragment works through a core initialization function (`initializeContractVehiclesSection`) that parses route parameters, binds DOM event handlers, and executes asynchronous requests through helper functions like `encodePathSegment` and `openAssociatedEntities`. Feedback is managed via toast notifications and loading skeleton overlays.
 
-This component deliberately delegates data storage, grid definition management, and REST persistence to backend services rather than handling them directly in the browser. It leaves authentication token validation and session maintenance to the host platform environment.
-
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-    UI["Contract Vehicles Fragment"] -->|parses URL & binds DOM| Init["initializeContractVehiclesSection"]
-    Init -->|POST fetch filters| GridSvc["nl-govcon-grid-rest-service"]
-    Init -->|POST fetch agency hierarchy| ExtSvc["External Agency Service"]
-    Init -->|triggers helper| Tabs["openAssociatedEntities"]
-    Init -->|executes callbacks| Handlers["Success / Error / Complete Handlers"]
-```
-
-The diagram above illustrates how the `initializeContractVehiclesSection` function acts as the central entry point upon loading the fragment. It coordinates DOM bindings, initiates backend communication with the [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) module, calls external agency hierarchy endpoints, and delegates auxiliary navigation to `openAssociatedEntities`.
-
-## How It Is Built
-
-The fragment package is structured around a standard set of template, style, and script files located in the `fragments/govcon-market-intelligence/contract-vehicles` folder. The folder contains `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. 
-
-The core logic resides in `index.js`, which defines several helper and event-handling functions. These functions manage path encoding, table population tab switching, and asynchronous API interactions.
+This unit deliberately does not implement its own persistent storage or authentication checks; it delegates backend persistence to remote REST modules and relies on the host portal runtime for user session context and token injection.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    Sub["fragments/govcon-market-intelligence/contract-vehicles"] -->|contains| Conf["configuration.json & fragment.json"]
-    Sub -->|contains| Styles["index.css"]
-    Sub -->|contains| Markup["index.html"]
-    Sub -->|contains| Script["index.js"]
-    Script -->|implements| InitFn["initializeContractVehiclesSection"]
-    Script -->|implements| PathFn["encodePathSegment"]
-    Script -->|implements| NavFn["openAssociatedEntities"]
-    Script -->|implements| AsyncHandlers["success, error, complete callbacks"]
+    UI["Contract-vehicles Fragment"] --> Init["initializeContractVehiclesSection"]
+    Init --> Enc["encodePathSegment"]
+    Init --> Assoc["openAssociatedEntities"]
+    Init --> GridAPI["nl-govcon-grid-rest-service"]
+    Init --> AgencyAPI["External Agency API"]
 ```
 
-### Core Functions and Handlers
+1. The Contract-vehicles fragment initializes when loaded into the host portal page.
+2. `initializeContractVehiclesSection` parses the current URL to extract identifiers such as `contractvehiclekey`.
+3. Event listeners bind to DOM elements, triggering UI updates or API calls.
+4. Data requests are dispatched either to the internal grid service or an external agency endpoint.
 
-- `initializeContractVehiclesSection`: Accepts `recipientName` and `uei` parameters, extracts vehicle identifiers from the current URL, populates filter inputs, and binds change and click events to DOM elements and buttons.
-- `encodePathSegment`: Takes a `value` parameter and returns an encoded path string using `encodeURIComponent` with regular expression replacements for parentheses to ensure safe URL formatting.
-- `openAssociatedEntities`: Accepts an element `el`, populates the subsidiaries table by calling `populateSubsidiariesTable(el, true)`, retrieves the associated entities tab element by its ID, and programmatically triggers a click event on it.
-- `success`, `error`, and `complete`: Callback functions handling asynchronous responses by displaying toast notifications (`toastr.success` or `toastr.error`), reloading the window when appropriate, and hiding loader overlays and skeleton UI elements via `hideSkeletonOverlay`.
+## How It Built
+
+The fragment is structured around a set of standard frontend descriptor and source files located in `fragments/govcon-market-intelligence/contract-vehicles`, comprising `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. 
+
+### Key Functions and Components
+
+- **`initializeContractVehiclesSection`**: Serves as the primary entry point for the fragment. It reads raw vehicle identifiers from the URL, sanitizes them, populates filter inputs (such as `#cvFilterValue1`), and binds change and click listeners to DOM elements like `#includeChildAgencies` and `.cvAddRecompetes`.
+- **`encodePathSegment`**: Encodes URL path segments safely by wrapping `encodeURIComponent` and normalizing parentheses (`%28` and `%29`).
+- **`openAssociatedEntities`**: Navigates the user interface by populating the subsidiaries table (`populateSubsidiariesTable`) and programmatically clicking the associated entities tab (`associated-entities-tab`).
+- **Success and Error Callbacks**: Handle asynchronous responses from API interactions, utilizing `toastr.success` and `toastr.error` for user feedback, reloading the window or hiding loading skeleton overlays as required.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant User as Portal User
-    participant Frag as Contract Vehicles Fragment
-    participant Grid as nl-govcon-grid-rest-service
-    participant Ext as External Agency API
+    participant Browser as Host Portal
+    participant Frag as Contract-vehicles Fragment
+    participant GridSvc as nl-govcon-grid-rest-service
+    participant ExtAPI as External Agency API
 
-    User->>Frag: Navigates to page with contract vehicle URL parameter
-    Frag->>Frag: initializeContractVehiclesSection parses URL & sets filter input
-    Frag->>Grid: POST fetchRecommendedFilters(ContractVehicle)
-    Grid-->>Frag: Returns recommended filter configuration
-    Frag->>Ext: POST agency hierarchy (page=0, limit=10)
-    Ext-->>Frag: Returns agency hierarchy data
-    Frag->>User: Renders table, hides loader overlay, binds click events
+    Browser->>Frag: Load fragment and execute index.js
+    Frag->>Frag: initializeContractVehiclesSection parses URL key
+    Frag->>GridSvc: POST fetchRecommendedFilters
+    GridSvc-->>Frag: Return recommended filters response
+    Frag->>ExtAPI: POST agency hierarchy
+    ExtAPI-->>Frag: Return agency hierarchy data
+    Frag->>Browser: Hide loader and render UI grid
 ```
 
-The sequence above outlines the lifecycle of the fragment when loaded by a user in the portal. First, `initializeContractVehiclesSection` executes upon page load, extracting and sanitizing the vehicle key from the URL and populating the filter input `#cvFilterValue1`. It then issues a `POST` request to the [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) endpoint to fetch recommended filters for the `ContractVehicle` grid name. Concurrently or subsequently, it queries the agency hierarchy endpoint. Upon receiving responses, the UI updates, loaders are dismissed, and event listeners for actions like adding recompetes or changing agency inclusions become active.
+1. The host browser loads the fragment, invoking `initializeContractVehiclesSection` with recipient and Universal Entity Identifier (UEI) parameters.
+2. The fragment issues a `POST` request to the grid service endpoint to retrieve recommended filters for the `ContractVehicle` grid name.
+3. A secondary `POST` request fetches agency hierarchy data using base organization keys and pagination parameters.
+4. Upon response completion, success callbacks handle data rendering, while `complete` functions dismiss skeleton overlays via `hideSkeletonOverlay` and hide the loader area.
 
 ## Dependencies and Data
 
-The fragment interacts with two distinct endpoints during its execution lifecycle. One is served by an internal platform module, while the other communicates with an external agency service.
+The fragment interacts with backend services and relies on sibling navigation targets within the portal. It communicates with endpoints for grid filtering and agency hierarchies.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| `nl-govcon-grid-rest-service` | Fetches recommended filter configuration for the ContractVehicle grid | `POST /o/nl-govcon-grid-rest-service/v1.0/fetchRecommendedFilters?p_auth=${Liferay.authToken}` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
-| External Agency Service | Retrieves organization hierarchy and metadata for agency filtering | `POST ${apiBaseUrl}/api/agency/v1/hierarchy?page=0&limit=10&org_key=${baseOrgKey}` | external service |
+| `nl-govcon-grid-rest-service` | Fetches recommended filter configurations for the contract vehicle grid. | `POST /o/nl-govcon-grid-rest-service/v1.0/fetchRecommendedFilters?p_auth=${Liferay.authToken}` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| External Agency API | Retrieves organization hierarchy details for contract vehicles. | `POST ${apiBaseUrl}/api/agency/v1/hierarchy?page=0&limit=10&org_key=${baseOrgKey}` | not matched to a documented module |
 
-In addition to backend endpoints, the fragment shares user navigation and context with sibling pages and fragments within the GovCon market intelligence collection, such as [Accounts](./accounts.mdx), [Agency Details](./agency-details.mdx), and [Agency](./awards.mdx).
+In addition to backend endpoints, the fragment is associated with several sibling pages in the same section, including [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), and [Agency](./awards.mdx).
 
 ## Build and Deployment
 
-The unit is packaged as a Liferay fragment component utilizing the folder structure defined in `fragment.json` and `configuration.json`. It is bundled and deployed directly through the platform's fragment management tools, which compile the HTML, CSS, and JavaScript assets into a consumable page element for the portal runtime.
+The unit is packaged as a standard Liferay fragment component defined by `fragment.json` and styled via `index.css`. It relies on runtime global objects such as `themeDisplay` for CDN base URLs and `Liferay.authToken` for authenticated API requests.
 
 ## How this page connects
 
@@ -126,6 +117,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Authentication tokens and portal session state | Managed externally by the host platform session lifecycle | Liferay authentication and session documentation |
-| Environment-specific API base URLs and CDN paths | Set per environment by the deployment platform | Deployment configuration and runtime environment variables |
-| Underlying database schema and object definitions | Owned by backend REST services and the database architecture | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| Portal Authentication and Session Tokens | Managed by the host portal runtime and Liferay authentication cookies. | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| Grid Column Configurations | Stored in dynamic database entities rather than static fragment code. | [AddUpdateGridColumn](./addupdategridcolumn.mdx) |

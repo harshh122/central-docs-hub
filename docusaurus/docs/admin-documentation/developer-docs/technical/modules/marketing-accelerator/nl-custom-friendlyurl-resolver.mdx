@@ -2,152 +2,129 @@
 id: "nl-custom-friendlyurl-resolver"
 title: "nl-custom-friendlyurl-resolver"
 sidebar_position: 3
-description: "The nl-custom-friendlyurl-resolver module manages custom friendly URLs, SEO metadata injection, and content filtering within the marketing accelerator platform."
+description: "The nl-custom-friendlyurl-resolver module manages custom friendly URLs, SEO metadata injection, and LLM text generation filters for the marketing accelerator."
 ---
 
 ## What This Module Does
 
-The `nl-custom-friendlyurl-resolver` module provides custom friendly URL processing, SEO metadata injection, and HTTP request filtering within the marketing accelerator platform. It exists to intercept specific web requests, resolve custom URL structures, extract slugs, and inject search engine optimization tags into page headers, supporting structured content rendering and LLM-friendly text endpoints.
+The `nl-custom-friendlyurl-resolver` module provides specialized routing, friendly URL resolution, and search engine optimization (SEO) metadata injection capabilities within the marketing accelerator platform. It exists to intercept web requests, dynamically rewrite or adapt friendly URLs, and inject custom meta tags, OpenGraph properties, and blog SEO configurations into rendered pages, while also powering dedicated text endpoints for large language models. The module sits within the broader marketing accelerator architecture, serving incoming browser and API requests before they hit standard page rendering pipelines. 
 
-The module sits within the backend services layer of the marketing platform, interacting with platform portal services, object entry services, and dynamic include registries. It is utilized by the web runtime to process incoming requests and augment page responses with dynamic metadata.
-
-The module operates primarily through three core classes: `LLMSTxtFilter`, which intercepts HTTP requests to filter and clean text content; `SiteUnifiedCustomTopHeadDynamicInclude`, which registers with the portal dynamic include mechanism to inject SEO metadata and manage custom URL separators; and `FriendlyURLResolverUtil`, which supplies shared utility functions for querying object definitions, retrieving object entries, and writing OpenGraph and SEO meta tags.
-
-This module deliberately delegates underlying HTTP container management, raw database connection pooling, and core platform routing to the hosting platform runtime, focusing solely on custom URL resolution, SEO generation, and content filtering logic.
+At a glance, the module operates through three core components: `LLMSTxtFilter`, which intercepts text-oriented requests; `SiteUnifiedCustomTopHeadDynamicInclude`, which injects dynamic HTML head elements and maps page attributes; and `FriendlyURLResolverUtil`, a shared utility class that queries underlying structured object definitions to retrieve metadata and URL separators. It deliberately leaves underlying page rendering, core content management, and user authentication to other platform services, focusing strictly on URL processing and head tag enrichment.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    Req["Incoming HTTP Request"] --> Filter["LLMSTxtFilter"]
-    Req --> Inc["SiteUnifiedCustomTopHeadDynamicInclude"]
+    Req["Incoming Request / Filter Chain"] --> Filter["LLMSTxtFilter"]
+    Inc["Dynamic Include Hook"] --> TopHead["SiteUnifiedCustomTopHeadDynamicInclude"]
     Filter --> Util["FriendlyURLResolverUtil"]
-    Inc --> Util
-    Filter --> PortalServices["Platform Portal & Object Services"]
-    Inc --> PortalServices
-    Util --> DB[("Platform Object Storage")]
+    TopHead --> Util
+    Util --> Store["Object Definitions / Storage"]
 ```
 
-* `Incoming HTTP Request`: Web requests entering the platform runtime.
-* `LLMSTxtFilter`: Request filter component handling specialized text generation and cleaning.
-* `SiteUnifiedCustomTopHeadDynamicInclude`: Dynamic include component injecting SEO tags and handling slug extraction.
-* `FriendlyURLResolverUtil`: Utility helper providing data retrieval and meta-tag formatting functions.
-* `Platform Portal & Object Services`: Injected enterprise services for company, group, layout, and object entry management.
-* `Platform Object Storage`: Underlying data store accessed via object entry local services.
+1. Incoming web requests flow into the `LLMSTxtFilter` via the servlet filter chain.
+2. The `SiteUnifiedCustomTopHeadDynamicInclude` intercepts page head inclusion points to render dynamic SEO tags.
+3. Both filter and include components delegate query operations, slug extraction, and metadata lookups to `FriendlyURLResolverUtil`.
+4. The utility interacts with platform object definitions and storage services to fetch configuration and content records.
 
 ## How It Works
 
-The internal structure of `nl-custom-friendlyurl-resolver` revolves around request filtering, dynamic page inclusion, and a shared utility helper. The components are organized around Java component annotations and service injections provided by the runtime platform.
+The module is structured around servlet filters, dynamic include hooks, and utility helpers. These parts work together independently to inspect request parameters, extract path slugs, and query object entries.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph Filters ["Request Filtering"]
-        F["LLMSTxtFilter"]
+    subgraph Components["Module Components"]
+        Filter["LLMSTxtFilter"]
+        TopHead["SiteUnifiedCustomTopHeadDynamicInclude"]
+        Util["FriendlyURLResolverUtil"]
     end
-    subgraph Inclusions ["Dynamic Includes"]
-        I["SiteUnifiedCustomTopHeadDynamicInclude"]
-    end
-    subgraph Utilities ["Shared Utilities"]
-        U["FriendlyURLResolverUtil"]
-    end
-    F -->|uses| U
-    I -->|uses| U
+    
+    Filter -->|uses| Util
+    TopHead -->|uses| Util
 ```
 
 ### LLMSTxtFilter
 
-The `LLMSTxtFilter` class extends `BaseFilter` and is annotated as a `@Component`. It intercepts HTTP requests to process text content and clean HTML into plain text formats. It injects several core platform services including `Portal`, `VirtualHostLocalService`, `CompanyLocalService`, `ObjectEntryLocalService`, `LayoutSetLocalService`, and `GroupLocalService`.
-
-* `cleanHtmlToPlainText(String htmlContent)`: Returns `String` containing stripped plain text derived from input HTML content.
-* `getLog()`: Returns `Log` instance for recording filter execution events.
-* `processFilter(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)`: Returns `void` after executing filter logic on the request and response objects.
+The `LLMSTxtFilter` class extends `BaseFilter` and is annotated as a `@Component`. It intercepts HTTP requests to clean HTML content into plain text and manage specialized text responses. It injects several services including `Portal`, `VirtualHostLocalService`, `CompanyLocalService`, `ObjectEntryLocalService`, `LayoutSetLocalService`, and `GroupLocalService`.
+- `cleanHtmlToPlainText(String htmlContent)`: Returns `String` containing stripped plain text extracted from HTML.
+- `getLog()`: Returns a `Log` instance for diagnostics.
+- `processFilter(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)`: Returns `void` after executing filter logic on the request and response objects.
 
 ### SiteUnifiedCustomTopHeadDynamicInclude
 
-The `SiteUnifiedCustomTopHeadDynamicInclude` class extends `BaseDynamicInclude` and is annotated as a `@Component`. It registers with the portal's dynamic include registry to inject custom meta tags, handle basic blog SEO, and map request attributes. It injects `ConfigurationProvider`, `FriendlyURLSeparatorConfigurationManager`, and `Portal`.
-
-* `extractSlug(String url, String[] config)`: Returns `String` representing the extracted URL slug based on configuration arrays.
-* `extractSlugWithSeparator(String url, String separator)`: Returns `String` using a specific separator string.
-* `getCommerceProductSeparator(long companyId)`: Returns `String` identifying the commerce product separator for the given company.
-* `getTargetIdFromTable(long scopeGroupId, long companyGroupId, long companyId, String urlTitle, HttpServletRequest request)`: Returns `long` representing the target entity identifier resolved from data tables.
-* `handleBasicBlogSEO(long companyId, long userId, String friendlyURL, PrintWriter printWriter)`: Returns `void` while writing blog SEO markup to the output stream.
-* `include(HttpServletRequest httpServletRequest, HttpServletResponse httpServletResponse, String key)`: Returns `void` executing the inclusion payload into the response.
-* `mapRequestAttributes(long classNameId, long classPK, HttpServletRequest request)`: Returns `long` after binding relevant attributes to the request context.
-* `register(DynamicIncludeRegistry dynamicIncludeRegistry)`: Returns `void` registering the include provider with the platform registry.
-* `setSEOParams(String tabType, long companyId, long groupId, long userId, String friendlyURL, HttpServletRequest request, PrintWriter printWriter)`: Returns `void` configuring SEO parameters for the current view.
+The `SiteUnifiedCustomTopHeadDynamicInclude` class extends `BaseDynamicInclude` and is annotated as a `@Component`. It injects `ConfigurationProvider`, `FriendlyURLSeparatorConfigurationManager`, and `Portal` to inject custom metadata tags into the page header based on friendly URLs and configured separators.
+- `extractSlug(String url, String config)`: Returns `String` representing the extracted URL slug.
+- `extractSlugWithSeparator(String url, String separator)`: Returns `String` extracted using a specific separator.
+- `getCommerceProductSeparator(long companyId)`: Returns `String` identifying the product separator for the given company.
+- `getTargetIdFromTable(long scopeGroupId, long companyGroupId, long companyId, String urlTitle, HttpServletRequest request)`: Returns `long` representing the resolved target entity identifier.
+- `handleBasicBlogSEO(long companyId, long userId, String friendlyURL, PrintWriter printWriter)`: Returns `void` after writing blog SEO tags to the output stream.
+- `include(HttpServletRequest httpServletRequest, HttpServletResponse httpServletResponse, String key)`: Returns `void` upon rendering the dynamic include output.
+- `mapRequestAttributes(long classNameId, long classPK, HttpServletRequest request)`: Returns `long` indicating the mapped attribute status or identifier.
+- `register(DynamicIncludeRegistry dynamicIncludeRegistry)`: Returns `void` after registering the include with the platform registry.
+- `setSEOParams(String tabType, long companyId, long groupId, long userId, String friendlyURL, HttpServletRequest request, PrintWriter printWriter)`: Returns `void` after populating SEO parameters.
 
 ### FriendlyURLResolverUtil
 
-The `FriendlyURLResolverUtil` class provides static helper methods for querying custom object definitions, retrieving meta tag key-values, fetching image URLs from file entry IDs, and writing OpenGraph and SEO meta tags.
-
-* `_getOpenGraphTag(String property, String content)`: Returns `String` formatting an OpenGraph meta tag.
-* `getAdminUserId(long companyId)`: Returns `long` identifying the administrator user for a company.
-* `getCustomMetaTagKeyValues(long companyId, long metaTagObjectEntryId)`: Returns `List<Map<String,Serializable>>` containing custom meta tag key-value pairs.
-* `getFieldValue(long companyId, long userId, long scopeGroupId, long objectDefinitionId, String columnName, String columnValue, String fieldName)`: Returns `String` holding a specific field value from an object entry.
-* `getImageUrlFromId(String fileEntryIdStr)`: Returns `String` resolving a file entry identifier to an image URL.
-* `getMetaTagObjectEntry(long companyId, long userId, long objectDefinitionId, String typeName, String externalReferenceCode)`: Returns `long` identifying a meta tag object entry.
-* `getObjectDefinitionId(long companyId, String name)`: Returns `long` resolving an object definition identifier by name.
-* `getObjectEntries(long companyId, long userId, long scopeGroupId, long objectDefinitionId, String columnName, String columnValue)`: Returns `List<Map<String,Serializable>>` containing matching object entries.
-* `getObjectEntry(long companyId, long userId, long scopeGroupId, long objectDefinitionId, String columnName, String columnValue)`: Returns `long` identifying a single matching object entry.
-* `getUrlSeparator(long companyId, long userId, long scopeGroupId, long objectDefinitionId, String columnName, String columnValue, String fieldName)`: Returns `String` resolving the URL separator configuration.
-* `stripQueryAndFragment(String value)`: Returns `String` removing query parameters and fragments from a URL string.
-* `writeSeoMetaTags(Map<String,Serializable> values, long companyId, long blogMetaTagObjectEntryId, PrintWriter printWriter)`: Returns `void` writing SEO meta tags directly to the print writer.
+The `FriendlyURLResolverUtil` class is a utility helper containing static and instance methods for fetching custom metadata tag key-values, field values, object definitions, and writing SEO meta tags.
+- `_getOpenGraphTag(String property, String content)`: Returns `String` formatted as an OpenGraph meta tag.
+- `getAdminUserId(long companyId)`: Returns `long` representing the administrative user identifier.
+- `getCustomMetaTagKeyValues(long companyId, long metaTagObjectEntryId)`: Returns `List<Map<String,Serializable>>` containing custom tag definitions.
+- `getFieldValue(long companyId, long userId, long scopeGroupId, long objectDefinitionId, String columnName, String columnValue, String fieldName)`: Returns `String` containing the requested field value.
+- `getImageUrlFromId(String fileEntryIdStr)`: Returns `String` containing the resolved image URL.
+- `getMetaTagObjectEntry(long companyId, long userId, long objectDefinitionId, String typeName, String externalReferenceCode)`: Returns `long` representing the meta tag object entry identifier.
+- `getObjectDefinitionId(long companyId, String name)`: Returns `long` for the matching object definition.
+- `getObjectEntries(long companyId, long userId, long scopeGroupId, long objectDefinitionId, String columnName, String columnValue)`: Returns `List<Map<String,Serializable>>` of matching entries.
+- `getObjectEntry(long companyId, long userId, long scopeGroupId, long objectDefinitionId, String columnName, String columnValue)`: Returns `long` for a single matching object entry.
+- `getUrlSeparator(long companyId, long userId, long scopeGroupId, long objectDefinitionId, String columnName, String columnValue, String fieldName)`: Returns `String` URL separator configuration.
+- `stripQueryAndFragment(String value)`: Returns `String` with query parameters and fragments removed.
+- `writeSeoMetaTags(Map<String,Serializable> values, long companyId, long blogMetaTagObjectEntryId, PrintWriter printWriter)`: Returns `void` after writing SEO tags to the print writer.
 
 ## When It Runs
 
-The module executes during two distinct lifecycle phases within the platform runtime: HTTP request filtering and page header rendering.
+The module components execute at specific lifecycle stages of HTTP request processing and page rendering within the runtime container.
 
 | Trigger | Class | What starts it |
 | :--- | :--- | :--- |
-| request filter | `LLMSTxtFilter` | Incoming web requests matching filter mappings |
-| dynamic include registration | `SiteUnifiedCustomTopHeadDynamicInclude` | Portal rendering engine generating page head sections |
+| request filter | `LLMSTxtFilter` | Incoming servlet requests matching filter URL patterns |
+| dynamic include registration | `SiteUnifiedCustomTopHeadDynamicInclude` | Page rendering engine requesting top head dynamic includes |
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Client as Web Client
+    participant Browser as Client Browser
     participant Filter as LLMSTxtFilter
-    participant Portal as Portal Runtime
-    participant Include as SiteUnifiedCustomTopHeadDynamicInclude
+    participant TopHead as SiteUnifiedCustomTopHeadDynamicInclude
     participant Util as FriendlyURLResolverUtil
 
-    Client->>Filter: HTTP Request
-    Filter->>Util: Clean content / resolve paths
-    Filter-->>Client: Filtered Response / Content
-    Client->>Portal: Page Request
-    Portal->>Include: Render Head Section
-    Include->>Util: Fetch SEO meta tags & object entries
-    Include-->>Portal: Injected HTML Meta Tags
-    Portal-->>Client: Complete HTML Page
+    Browser->>Filter: HTTP Request
+    Filter->>Util: Query object data & clean text
+    Browser->>TopHead: Page Render Request
+    TopHead->>Util: Extract slug & fetch SEO meta tags
+    TopHead-->>Browser: Injected HTML Head Tags
 ```
 
-1. The web client issues an HTTP request that is intercepted by `LLMSTxtFilter` for content cleaning and path resolution.
-2. `LLMSTxtFilter` utilizes `FriendlyURLResolverUtil` to inspect data objects where required.
-3. When the portal runtime renders a page head, it triggers `SiteUnifiedCustomTopHeadDynamicInclude`.
-4. `SiteUnifiedCustomTopHeadDynamicInclude` calls `FriendlyURLResolverUtil` to retrieve SEO parameters, meta tag values, and object definitions.
-5. The dynamic include writes the rendered meta tags to the response stream before the complete HTML page is returned to the client.
+1. The client browser initiates an HTTP request, which is intercepted by `LLMSTxtFilter`.
+2. The filter uses `FriendlyURLResolverUtil` to inspect or clean content.
+3. During page rendering, `SiteUnifiedCustomTopHeadDynamicInclude` is triggered by the dynamic include registry.
+4. The dynamic include invokes `FriendlyURLResolverUtil` to fetch slug information and object entries, writing SEO tags into the response.
 
 ## Dependencies and Consumers
 
-The module interacts with other packages and modules within the marketing accelerator suite to share utility functions and resolver capabilities.
+The module integrates with sibling modules inside the marketing accelerator domain to coordinate asset resolution and URL rewriting. It relies on standard platform services injected into its component classes.
 
-* It is related to [nl-asset-display-page-resolver](./nl-asset-display-page-resolver.mdx), which handles display page resolution for assets across the platform.
-* It works alongside [nl-marketing-accelerator](./nl-marketing-accelerator.mdx) to support marketing campaign pages and custom URL routing structures.
-* It references internal utility classes under `com.nl.custom.dynamic.include.util.FriendlyURLResolverUtil` to execute data lookups and tag formatting.
+| From | To | What flows | Why |
+| :--- | :--- | :--- | :--- |
+| `nl-custom-friendlyurl-resolver` | [nl-asset-display-page-resolver](./nl-asset-display-page-resolver.mdx) | Routing rules and asset display context | Coordinates custom display page routing and URL resolution |
+| `nl-custom-friendlyurl-resolver` | [nl-marketing-accelerator](./nl-marketing-accelerator.mdx) | Accelerator configuration and shared utilities | Integrates with core marketing accelerator framework services |
 
 ## Interfaces and Configuration
 
-The module exposes component-based services registered into the OSGi container rather than traditional REST endpoints. 
-
-* **Request Filters**: Registered via OSGi component properties to intercept web traffic.
-* **Dynamic Includes**: Registered via `DynamicIncludeRegistry` to inject content into page header regions (`com.liferay.portal.kernel.servlet.taglib.DynamicInclude`).
-* **Configuration Providers**: Consumes system and instance configurations via `ConfigurationProvider` and `FriendlyURLSeparatorConfigurationManager`.
+The module exposes servlet filter entry points and dynamic include registration hooks to the host platform container. Its behavior is controlled by configuration providers and custom object definitions queried through `FriendlyURLResolverUtil`. Runtime configuration values, such as specific environment endpoints and database connection secrets, are managed externally by the deployment platform.
 
 ## Things to Know Before Changing It
 
-* Modifying signature methods in `FriendlyURLResolverUtil` will affect both `LLMSTxtFilter` and `SiteUnifiedCustomTopHeadDynamicInclude`, as both components depend on its helper functions.
-* Changes to request filter mappings in `LLMSTxtFilter` can alter routing behavior for LLM-focused text endpoints across the platform.
-* Meta tag injection logic relies heavily on valid object definitions and custom object entries stored in the platform database; schema alterations without corresponding utility updates will cause lookup failures.
+- Changes to `FriendlyURLResolverUtil` methods will impact both `LLMSTxtFilter` and `SiteUnifiedCustomTopHeadDynamicInclude`; ensure backward compatibility when modifying parameter signatures.
+- Object definition lookups depend on specific column names and company identifiers matching backend storage structures.
 
 ## How this page connects
 
@@ -166,6 +143,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| OSGi service component properties and filter URL patterns | Defined in component annotations and deployment descriptors rather than method bodies | Component annotation declarations in `LLMSTxtFilter.java` and `SiteUnifiedCustomTopHeadDynamicInclude.java` |
-| Object definition schemas and custom field names | Stored in platform database definitions rather than source code | Platform object management interface and [Modules directory](../index.mdx) |
-| Runtime configuration values and SEO separators | Managed per environment by the deployment platform configuration store | System settings and configuration provider definitions |
+| Runtime environment properties and secrets | set per environment by the deployment platform, not in the code | Deployment configuration |
+| Object definition schemas and stored records | held in data files or the database rather than in code | Data Architecture section |

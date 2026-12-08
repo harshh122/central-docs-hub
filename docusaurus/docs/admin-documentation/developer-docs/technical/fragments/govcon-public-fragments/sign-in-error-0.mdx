@@ -2,94 +2,85 @@
 id: "sign-in-error-0"
 title: "Sign In Error"
 sidebar_position: 21
-description: "The Sign In Error fragment renders sign-in feedback messages and safely parses query parameters within public pages."
+description: "The Sign In Error page explains the structure, parameter reading function, and collection membership of the sign-in error frontend component."
 ---
 
 ## What This Unit Does
 
-The Sign In Error unit is a frontend fragment belonging to the `govcon-public-fragments` collection, providing a user-facing component that displays authentication and sign-in error messages on public-facing pages. End users encounter this unit when authentication attempts fail and they are redirected back to sign-in or public entry points with error context.
+The Sign In Error component is a client-side fragment belonging to the `govcon-public-fragments` collection, designed to handle and display error states during user authentication. From a user's perspective, this unit renders visual feedback when sign-in attempts fail, presenting relevant error information captured from query parameters or page state. It exists to guide users smoothly through authentication recovery without exposing raw platform errors or unformatted exception text.
 
-It exists to gracefully present error states and safely extract parameter strings from the browser URL without exposing the application to injection or malformed input. It sits within the public frontend presentation layer, working alongside other informational and form fragments within the same collection.
+The unit sits in the public-facing presentation tier, rendering inside host pages where authentication occurs. It works by inspecting incoming parameters, cleaning whitespace, and enforcing strict length constraints before displaying messages to visitors. It relies on static markup files and client-side styling to maintain consistent branding alongside sibling components such as [AboutUs PageForm](./aboutus-pageform.mdx), [Become Affiliate Form](./become-affiliate-form.mdx), and [Contact Us Form](./contact-us-form.mdx).
 
-How it works at a glance centers around its core JavaScript logic located at `fragments/govcon-public-fragments/sign-in-error-0/index.js`, which exports a parameter reading function that trims and bounds-checks URL query parameters. This value is then styled and rendered using the associated stylesheet and markup templates.
-
-This unit deliberately does not handle authentication token exchange, credential validation, or session persistence, leaving those security operations to the identity provider and backend services.
+This fragment deliberately avoids handling server-side credential verification, session token generation, or user database queries. Those operations belong to backend authentication services, leaving this component strictly responsible for safe client-side presentation and parameter sanitization.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
     subgraph Fragment["Sign In Error Fragment"]
-        HTML["index.html"]
-        CSS["index.css"]
-        JS["index.js"]
-        Config["configuration.json"]
-        Descriptor["fragment.json"]
+        FHtml["index.html"] --> FJs["index.js"]
+        FCss["index.css"] --> FJs
+        FConfig["configuration.json"] --> FJs
+        FDesc["fragment.json"] --> FJs
     end
-    HTML -->|renders markup| UI[User View]
-    CSS -->|styles layout| UI
-    JS -->|reads parameters| UI
-    Config -->|configures| Descriptor
 ```
 
-1. `index.html` defines the structure of the error message container rendered to the user.
-2. `index.css` applies the visual presentation rules and layout styles.
-3. `index.js` provides the parameter extraction logic using the `read` function.
-4. `configuration.json` and `fragment.json` supply metadata and configuration for the fragment container.
+1. `index.html` provides the structural markup container for the error message display.
+2. `index.css` applies styling rules to format the error container for public users.
+3. `configuration.json` stores configurable properties for the fragment instance.
+4. `fragment.json` defines the metadata required by the platform to register the fragment.
+5. `index.js` executes the runtime logic, including parameter reading and sanitization.
 
 ## How It Is Built
 
-The internal construction of the fragment relies on standard web assets and a modular script structure. The primary JavaScript function handles safe string acquisition from URLSearchParams, while markup and style files dictate how the message appears to users.
+The internal implementation of the fragment centers around a lightweight JavaScript file located at `fragments/govcon-public-fragments/sign-in-error-0/index.js`. The module defines a parameter reading function that processes incoming URL search parameters to safely extract error text.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph Script["fragments/govcon-public-fragments/sign-in-error-0/index.js"]
-        Params["params.get(name)"]
-        Trim["trim()"]
-        Slice["slice(0, maxLength)"]
+    subgraph Runtime["Runtime Flow"]
+        Input["URL Parameters"] --> Get["params.get(name)"]
+        Get --> Trim["trim()"]
+        Trim --> Slice["slice(0, maxLength)"]
+        Slice --> Output["Sanitized Error String"]
     end
-    Params -->|raw value| Trim
-    Trim -->|cleaned string| Slice
-    Slice -->|bounded result| Return[Return Value]
 ```
 
-### Script and Functions
+### Core Functions
 
-The core functionality resides in `fragments/govcon-public-fragments/sign-in-error-0/index.js`. 
+The file `fragments/govcon-public-fragments/sign-in-error-0/index.js` implements the primary function `read(name, maxLength)`. 
 
-- `read(name, maxLength)`: Accepts a parameter name and a maximum length constraint. It retrieves the parameter from the URL search parameters, trims whitespace, and slices the resulting string to ensure it does not exceed `maxLength`, preventing overly long strings from rendering in the error view.
+- `read`: Accepts `name` and `maxLength` parameters. It retrieves the parameter value via `params.get`, removes surrounding whitespace using `.trim()`, and truncates the resulting string using `.slice(0, maxLength)` to prevent UI overflow or injection issues.
 
 ## When It Runs
+
+The runtime sequence begins when a host authentication page loads with error query parameters in the URL. The fragment script executes during page initialization to read, sanitize, and render the error message into the DOM.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Browser as Browser URL
-    participant Script as index.js (read function)
-    participant DOM as Error DOM Container
-
-    Browser->>Script: Invokes read(name, maxLength)
-    Script->>Script: Fetches, trims, and slices query parameter
-    Script-->>DOM: Returns safe string for rendering
+    participant Browser as Host Page
+    participant JS as index.js
+    participant DOM as Error Container
+    Browser->>JS: Load fragment with query parameters
+    JS->>JS: read(name, maxLength)
+    Note over JS: Trims whitespace and enforces maxLength
+    JS-->>DOM: Render sanitized error message
 ```
 
-1. The browser loads the public page containing the fragment, passing query parameters in the URL.
-2. The `read` function executes against the parameters, executing `.get()`, `.trim()`, and `.slice()` operations.
-3. The resulting string is injected into the error container in the DOM for the user to read.
+1. Host Page loads the fragment and passes query parameters into the execution context.
+2. `index.js` invokes the `read` function to fetch and clean the target parameter.
+3. The function trims whitespace and applies the maximum length boundary.
+4. The sanitized string populates the error container in the DOM for the user.
 
 ## Dependencies and Data
 
-This fragment does not make direct backend API calls or communicate with remote endpoints; its data source is strictly limited to the browser URL query parameters. It relies on shared folder structures and configuration files within its directory.
+The unit operates as a self-contained visual component and does not execute direct backend API requests, database queries, or remote service calls. Its data input comes entirely from local URL parameters processed by `index.js`.
 
-| Depends on | Why | Method / Endpoint | Served by |
-| :--- | :--- | :--- | :--- |
-| Browser URL | Extracts error query parameters for display | `params.get()` | Browser URLSearchParams |
-
-The fragment shares structural and navigational ties with several sibling fragments in the [Fragments directory](../index.mdx), including [AboutUs PageForm](./aboutus-pageform.mdx), [aboutUsPagesTop](./aboutuspagestop.mdx), [Become Affiliate Form](./become-affiliate-form.mdx), [Become Partner Form](./become-partner-form.mdx), [Business Resource Center](./business-resource-center.mdx), [Contact Address](./contact-address.mdx), [Contact Us Form](./contact-us-form.mdx), [Faq Accordion](./faq-accordion.mdx), [Home Action](./home-action.mdx), and [HomePageSections](./home-banner.mdx).
+The component interacts with several sibling fragments within the `govcon-public-fragments` collection, sharing styling conventions and design tokens through the fragments directory. Developers can reference related components such as [aboutUsPagesTop](./aboutuspagestop.mdx), [Become Partner Form](./become-partner-form.mdx), [Business Resource Center](./business-resource-center.mdx), [Contact Address](./contact-address.mdx), [Faq Accordion](./faq-accordion.mdx), [Home Action](./home-action.mdx), and [HomePageSections](./home-banner.mdx) when building complementary public pages.
 
 ## Build and Deployment
 
-The unit is packaged as a standard client-side fragment configured via `fragment.json` and `configuration.json`. It is bundled alongside other public fragments within the `govcon-public-fragments` collection during the frontend build phase.
+The fragment is packaged as a standard client extension unit. It relies on the presence of `fragment.json` for registration metadata and `configuration.json` for instance-level settings. During the build process, the platform bundles `index.js`, `index.css`, and `index.html` into the deployable fragment archive managed by the frontend build pipeline.
 
 ## How this page connects
 
@@ -108,5 +99,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Global Authentication Flow | Handled by external identity providers and backend modules rather than this UI fragment | Authentication documentation |
-| Fragment Hosting and Routing | Managed by the host portal platform deployment configuration | Portal configuration settings |
+| Authentication failure triggers and error codes | Generated and redirected by backend identity providers rather than client fragment code | Authentication service configuration |
+| Visual theme styling and design tokens | Applied globally by the platform design system rather than local fragment CSS | [Fragments directory](../index.mdx) |

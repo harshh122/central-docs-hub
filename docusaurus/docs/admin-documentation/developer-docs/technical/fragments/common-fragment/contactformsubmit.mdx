@@ -2,100 +2,116 @@
 id: "contactformsubmit"
 title: "ContactFormSubmit"
 sidebar_position: 8
-description: "ContactFormSubmit is a frontend fragment component that provides interactive contact form validation, user context resolution, and asynchronous submission."
+description: "ContactFormSubmit provides a form interaction component within the common-fragment collection that validates inputs and submits contact payloads."
 ---
 
 ## What This Unit Does
 
-The ContactFormSubmit component is an interactive user interface fragment that renders a contact form and handles form submission logic. It provides users with real-time field validation, automatic prepopulation of logged-in user data, and dynamic transmission of form payloads to backend services. It sits within the broader page layout system, allowing content authors to embed fully functional contact forms directly into portal pages without writing custom integration code.
+The ContactFormSubmit component provides a client-side form interaction capability within the common-fragment collection, allowing users to fill out, validate, and submit contact information on pages. It renders form controls and reads user input through DOM queries, ensuring that required fields are validated before submission. 
 
-The unit operates entirely in the browser using client-side JavaScript. It interacts with host environment objects to resolve authentication tokens, user identifiers, company IDs, and site scopes, ensuring that submitted forms carry appropriate contextual metadata. It relies on standard browser APIs alongside platform-specific JavaScript globals to coordinate user sessions and fetch endpoints.
+It exists to give authors a reusable contact form interface that integrates directly with runtime context parameters and submission endpoints. The unit sits within the frontend presentation layer, interacting with user sessions and submitting payloads to configured backend endpoints.
 
-At a glance, the unit is powered by three key capabilities: DOM traversal functions that locate input fields and hidden values relative to submission controls, field validation routines that check inputs and manage CSS validation states, and API interaction handlers that fetch user account profiles and POST form data asynchronously. It does not manage server-side data persistence, email dispatching, or database storage directly; those responsibilities are delegated to the backend endpoints that receive the submitted payloads.
+At a glance, the unit works by gathering user input using helper functions such as `getValue` and `getHiddenValue`, executing validation logic via `runFieldValidation`, and retrieving user or session identifiers through Liferay theme displays. It also attempts to prepopulate logged-in user details by calling a headless user administration endpoint when available.
+
+It deliberately does not handle persistent database storage or email dispatch directly on the client; instead, it delegates submission persistence and subsequent processing to backend services reachable via its dynamic submission endpoint.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  subgraph Client["Browser Runtime"]
-    DOM["DOM Elements & Inputs"] -->|traversed by| Helpers["DOM Helpers & Selectors"]
-    Helpers -->|reads values| Validation["runFieldValidation"]
-    Context["ThemeDisplay & Window Globals"] -->|supplies IDs| Init["Initialization & Prepopulation"]
-    Init -->|GET request| UserAPI["${portalUrl}/o/headless-admin-user/v1.0/my-user-account"]
-    Validation -->|submits payload| SubmitAPI["Dynamic API Endpoint"]
-  end
+    subgraph UI["ContactFormSubmit Component"]
+        DOM["DOM Elements & Inputs"]
+        VAL["runFieldValidation"]
+        HELP["Value Helpers (getValue, getHiddenValue)"]
+        CTX["Context Helpers (getCurrentUserId, getPortalBaseUrl)"]
+    end
+    
+    subgraph Net["Network Layer"]
+        USER["headless-admin-user endpoint"]
+        API["Dynamic apiUrl POST"]
+    end
+
+    DOM -->|reads input| HELP
+    VAL -->|checks validity| DOM
+    CTX -->|gets session context| USER
+    HELP -->|supplies payload| API
 ```
 
-1. Browser Runtime: The user interacts with form inputs and submission buttons rendered within the DOM.
-2. DOM Helpers & Selectors: Functions such as `getPreviousElement`, `getPreviousField`, and `getHiddenValue` navigate the document structure to extract field values.
-3. runFieldValidation: Validates input fields, manages error classes, and ensures required data is present before submission.
-4. Initialization & Prepopulation: Resolves user identifiers, company scope, and auth tokens via global objects, optionally calling the headless user account endpoint.
-5. API Integration: Executes asynchronous GET requests to retrieve user details and POST requests to transmit the final form payload.
+1. The component initializes and reads context variables through helper functions like `getCurrentUserId`, `getInstanceId`, and `getSiteId`.
+   
+2. It fetches current user details from the headless user endpoint to prepopulate form fields when a session is active.
+   
+3. Users fill out the form fields, which are checked by `runFieldValidation` to ensure inputs meet validation requirements.
+   
+4. Upon submission, the collected form payload is sent via a POST request to the runtime-configured `apiUrl`.
 
 ## How It Is Built
 
-The unit is structured around a collection of vanilla JavaScript helper functions and asynchronous event handlers located in `fragments/common-fragment/contactformsubmit/index.js`. Supporting styling and metadata are supplied by accompanying configuration files.
+The implementation relies on modular vanilla JavaScript functions for DOM traversal, context retrieval, validation, and network communication, supported by stylesheet definitions and fragment configuration files.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  subgraph Structure["ContactFormSubmit Script Architecture"]
-    Traversal["DOM Traversal<br/>getPreviousElement<br/>getPreviousField"] --> ValueExtraction["Value Retrieval<br/>getHiddenValue<br/>getValue"]
-    ContextGetters["Context Resolution<br/>getCurrentUserId<br/>getInstanceId<br/>getSiteId<br/>getPortalBaseUrl<br/>getLiferayAuthToken"] --> Prepopulate["User Prepopulation<br/>prepopulateLoggedInUser"]
-    ValueExtraction --> Validation["Validation<br/>runFieldValidation"]
-    Validation --> Submission["API Handler<br/>fetch (POST)"]
-  end
+    subgraph Functions["Script Modules (index.js)"]
+        GPE["getPreviousElement"]
+        GPF["getPreviousField"]
+        GHV["getHiddenValue"]
+        GV["getValue"]
+        RFV["runFieldValidation"]
+        API_CALL["API Interactions (prepopulate & POST)"]
+    end
+
+    GPF -->|calls| GPE
+    GHV -->|calls| GPE
+    RFV -->|validates inputs| GV
 ```
 
-### DOM Traversal and Value Resolution
-Functions like `getPreviousElement` and `getPreviousField` inspect document nodes using `compareDocumentPosition` to locate preceding input elements relative to action triggers. `getHiddenValue` and `getValue` extract trimmed string values from localized container elements, preceding fields, or global document selectors.
+### Core Functions and Helpers
 
-### Context and Authentication Helpers
-`getCurrentUserId`, `getInstanceId`, and `getSiteId` query `themeDisplay` and window scope objects to retrieve numerical identifiers for the active user, company instance, and site group. `getPortalBaseUrl` and `getLiferayAuthToken` establish the base URL and security tokens required for authenticated requests.
-
-### Validation and Submission Pipeline
-The `runFieldValidation` function evaluates individual form fields asynchronously, inspecting input values and toggling CSS classes such as `is-invalid` alongside `aria-invalid` attributes. Anonymous event handlers coordinate the overall lifecycle, prepopulating user accounts via the headless user API and posting form payloads when validation passes.
+- `getPreviousElement`: Accepts a `button` and `selector` to locate preceding DOM elements using `compareDocumentPosition`.
+- `getPreviousField`: Wraps `getPreviousElement` to find sibling or preceding form fields relative to an action trigger.
+- `getHiddenValue`: Resolves hidden field values hierarchically from local containers, preceding elements, or global document selectors.
+- `getValue`: Extracts and trims text values from specified field elements.
+- `getCurrentUserId`, `getInstanceId`, `getSiteId`, `getPortalBaseUrl`, and `getLiferayAuthToken`: Retrieve runtime session and environment parameters from the host platform's global objects.
+- `runFieldValidation`: Asynchronously validates input, textarea, or select elements, toggling invalid classes and ARIA attributes.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-  participant User as Browser User
-  participant Fragment as ContactFormSubmit
-  participant UserAPI as Headless Admin User API
-  participant Backend as Dynamic API Endpoint
+    participant Browser as Browser Client
+    participant Script as ContactFormSubmit
+    participant UserAPI as headless-admin-user
+    participant Endpoint as apiUrl
 
-  User->>Fragment: Loads page containing fragment
-  Fragment->>Fragment: Resolve context & auth token
-  Fragment->>UserAPI: GET /o/headless-admin-user/v1.0/my-user-account
-  UserAPI-->>Fragment: Return user account details
-  Fragment->>Fragment: Prepopulate form fields
-  User->>Fragment: Submits contact form
-  Fragment->>Fragment: runFieldValidation()
-  Fragment->>Backend: POST form payload (JSON)
-  Backend-->>Fragment: Submission response
+    Browser->>Script: Component loads on page
+    Script->>UserAPI: GET /o/headless-admin-user/v1.0/my-user-account
+    UserAPI-->>Script: Return user profile data
+    Script->>Browser: Prepopulate form inputs
+    Note over Script,Browser: User fills and submits form
+    Script->>Endpoint: POST payload (JSON.stringify)
+    Endpoint-->>Script: Acknowledge submission
 ```
 
-1. Page Load: The browser loads the fragment, triggering initialization scripts that resolve portal base URLs, user IDs, company instance IDs, and authentication tokens.
-Her we see that `prepopulateLoggedInUser` executes an asynchronous GET request to the headless user account endpoint to fetch profile data for logged-in users.
-2. Form Interaction: The user fills out the form and triggers the submit action.
-3. Validation: `runFieldValidation` inspects inputs, ensuring required data meets constraints and updating DOM attributes.
-4. Transmission: Upon successful validation, an asynchronous POST request serializes the payload to the configured dynamic API endpoint.
+1. The component script executes when the fragment renders on a host page in the browser.
+2. It initiates a `GET` request to retrieve the logged-in user profile and prepopulate form fields.
+3. The user interacts with the form, triggering input validation during submission attempts.
+4. The collected form data is serialized to JSON and sent via a `POST` request to the target `apiUrl`.
 
 ## Dependencies and Data
 
-The component relies on standard browser APIs, host platform globals (`themeDisplay`, `window.Liferay`), and two distinct endpoint interactions.
+The component interacts with platform user endpoints and dynamic submission handlers to fetch user context and dispatch form submissions.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| headless-admin-user | Fetches logged-in user profile data to prepopulate form fields | GET `${portalUrl}/o/headless-admin-user/v1.0/my-user-account` | headless-admin-user |
-| dynamic endpoint | Transmits completed contact form submissions | POST `apiUrl` | endpoint built at runtime |
+| headless-admin-user | Prepopulates logged-in user details on form load | GET `${portalUrl}/o/headless-admin-user/v1.0/my-user-account` | headless-admin-user |
+| dynamic submission endpoint | Submits collected contact form payloads | POST `apiUrl` | endpoint built at runtime |
 
-The component also references several sibling fragments and navigation targets within the common fragment collection, including [Associated entries](./associated-entries.mdx), [Business Types](./business-types.mdx), [Cards](./cards.mdx), [Common Functions](./common-functions.mdx), [Comparison Image](./comparison-image.mdx), [Confirmation Before Removal](./confirmation-before-removal.mdx), [Convert to US date format](./convert-to-us-date-format.mdx), [Convert to USD format](./convert-to-usd-format.mdx), [Cookie Floating Icon](./cookie-floating-icon.mdx), and [Dashboard](./dashboard.mdx), all governed by the [Fragments directory](../index.mdx).
+The unit relies on local asset files including `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. It maintains relational links to other fragments within the repository, such as [Associated entries](./associated-entries.mdx), [Business Types](./business-types.mdx), [Cards](./cards.mdx), [Common Functions](./common-functions.mdx), [Comparison Image](./comparison-image.mdx), [Confirmation Before Removal](./confirmation-before-removal.mdx), [Convert to US date format](./convert-to-us-date-format.mdx), [Convert to USD format](./convert-to-usd-format.mdx), [Cookie Floating Icon](./cookie-floating-icon.mdx), and [Dashboard](./dashboard.mdx), alongside the [Fragments directory](../index.mdx).
 
 ## Build and Deployment
 
-The unit is packaged as a standard Liferay frontend fragment component. It consists of `index.js` for runtime behavior, `index.html` for markup structure, `index.css` for styling, `configuration.json` for authoring options, and `fragment.json` for fragment metadata definition. It is deployed as part of the fragment collection bundle.
+The unit is packaged as a standard Liferay fragment component (`fragmentType: "component"`). It is structured around an HTML template (`index.html`), stylesheet (`index.css`), behavior script (`index.js`), and configuration manifests (`fragment.json` and `configuration.json`) that allow it to be imported and rendered within page layouts.
 
 ## How this page connects
 
@@ -134,6 +150,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Target API implementation | Handled by a different module | headless-admin-user |
-| Server-side email delivery | Handled by backend service logic | Backend Modules documentation |
-| Fragment packaging and deployment | Enforced by the platform rather than by this unit | [Fragments directory](../index.mdx) |
+| Runtime endpoint URL destination | Set per environment by the deployment platform | configuration.json |
+| Form layout and field markup | Defined in template files rather than in code | index.html |
+| Styling rules and theme integration | Handled by cascading stylesheets rather than in script logic | index.css |

@@ -2,151 +2,139 @@
 id: "data-architecture"
 title: "Data Architecture"
 sidebar_position: 3
-description: "Data architecture overview detailing platform objects, domain DTOs, batch import extensions, and data access pipelines."
+description: "Explores the platform's data architecture, detailing 63 platform object definitions, 338 domain DTOs, and batch seed configurations."
 ---
 
-The data architecture of the platform unifies client-side extensions, shared packages, backend modules, and persistent storage into a cohesive ecosystem. It manages 63 verified platform object definitions and supports 314 domain DTOs across multiple business boundaries, ranging from government contracting (GovCon) workflows to identity and provisioning management.
+The data architecture of the platform centers around an extensive object model comprising 63 verified platform object definitions and 338 domain data transfer objects (DTOs) distributed across backend modules and client extensions. This repository structures persistent data storage through headless REST object definitions, ensuring strict schema enforcement and modular data access across domains like business development, user provisioning, and analytics.
 
-The data layer exists to standardize how frontend applications and backend services read, write, and synchronize structured information. It sits at the core of the platform, powering everything from user account creation and automated provisioning to complex grid preferences and analytics datalakes. Frontend client extensions interact with persistent storage exclusively through shared SDK packages and headless object endpoints, maintaining clear separation between presentation and data persistence.
+The system relies on these database models and headless endpoints to persist application state, manage user privileges, and synchronize metadata across tenants. Frontend client extensions interact with persistent data through shared packages (`packages/sdk` and `packages/ui`), utilizing REST services such as `/o/object-admin/v1.0/object-definitions` and custom object endpoints rather than direct database drivers.
 
-At a glance, the data architecture relies on three primary tiers: the [`packages/sdk`](./client-extensions/marketing-accelerator/nl-marketing-accelerator-frontend.mdx) and [`packages/ui`](./client-extensions/marketing-accelerator/nl-marketing-accelerator-frontend.mdx) shared packages that abstract API communications; backend service modules such as [`nl-provisioning`](./modules/common/nl-provisioning.mdx), [`nl-keycloak`](./modules/common/nl-keycloak.mdx), and [`nl-govcon-datalake`](./modules/govcon360/nl-govcon-datalake.mdx) that handle domain business logic; and 8 distinct batch import extensions that seed and update object definitions and picklists in the database.
-
-This page deliberately does not cover the physical database engine configuration, row-level database security policies, or external third-party data warehouse synchronization details, as those concerns are handled by the underlying hosting platform and deployment environment.
+Data flows from the frontend client extensions through the shared `ObjectService` and `LiferayService` clients, which handle authentication token injection and headless API requests. Backend service modules—such as `modules/common/nl-provisioning`, `modules/common/nl-keycloak`, and `modules/govcon360/nl-govcon-datalake`—process domain operations and coordinate with batch import extensions to seed initial picklists, entity relationships, and configuration schemas at deployment time.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart LR
-subgraph FE["Frontend Client Extensions"]
-    CE["Custom Elements & Apps"]
-end
-
-subgraph SP["Shared Packages"]
-    SDK["packages/sdk"]
-    UI["packages/ui"]
-end
-
-subgraph BM["Backend Modules"]
-    PROV["nl-provisioning"]
-    KC["nl-keycloak"]
-    DL["nl-govcon-datalake"]
-end
-
-subgraph DB["Persistent Storage"]
-    OD[("Platform Objects (63)")]
-    BE[("Batch Import Extensions (8)")]
-end
-
-CE -->|imports/uses| SDK
-CE -->|imports/uses| UI
-SDK -->|calls /o/ headless endpoints| OD
-UI -->|fetches forms & resources| OD
-PROV -->|manages schemas| OD
-KC -->|syncs user data| OD
-DL -->|reads/writes| OD
-BE -->|seeds definitions| OD
+flowchart TD
+    subgraph Frontend["Frontend Client Extensions"]
+        CE["Client Extensions & UI"]
+    end
+    subgraph Shared["Shared Packages"]
+        SDK["packages/sdk"]
+        UI["packages/ui"]
+    end
+    subgraph Backend["Backend Modules"]
+        MOD["Backend REST Modules"]
+    end
+    subgraph Storage["Persistent Storage"]
+        OBJ["Platform Object Definitions (63 stores)"]
+        BATCH["Batch Import Extensions"]
+    end
+    CE -->|uses| SDK
+    CE -->|uses| UI
+    SDK -->|"/o/ object APIs"| OBJ
+    UI -->|"/o/ c/ forms APIs"| OBJ
+    MOD -->|domain queries| OBJ
+    BATCH -->|seeds schemas| OBJ
 ```
 
-1. **Frontend Client Extensions** initiate data actions through user interactions within custom web components and applications.
-2. **Shared Packages** (`packages/sdk` and `packages/ui`) handle request formatting, authentication token injection, and standardized resource fetching via headless `/o/` endpoints.
-3. **Backend Modules** process complex business transactions, export generation, and datalake analytics while interacting with underlying domain entities.
-4. **Persistent Storage** stores 63 platform object definitions seeded and initialized by 8 specialized batch import extensions.
+1. Frontend client extensions invoke API helpers or React hooks provided by `packages/sdk` and `packages/ui`.
+2. Shared packages issue HTTP requests against the headless object layer using endpoints like `/o/object-admin/v1.0/object-definitions` and custom object routes.
+3. Backend service modules execute business logic, maintaining domain state within the 63 platform object stores.
+4. Batch import extensions initialize picklists, relationships, and structural metadata during platform startup or package deployment.
 
 ## Data Model
 
-The platform organizes its information domain into 63 platform object definitions and 314 domain DTOs distributed across several functional modules. These definitions govern business entities, audit trails, user preferences, and integration schemas.
+The data model is structured around functional domains, encapsulating 338 DTOs across backend modules and 63 object definitions in the headless layer. These entities define the schemas for business development, account hierarchies, user management, and configuration utilities.
 
 ### Core Data Entities
 
-The following table summarizes the primary data entity groupings and their operational roles across the platform modules:
-
 | Entity Grouping | Primary Role | Owning Component / Module | Typical Access Pattern |
 | :--- | :--- | :--- | :--- |
-| **Account & Relationship** | Tracks organizational hierarchies, partnerships, and account master records | `nl-account-relationship-api`, `govcon-business-development-batch` | Batch import seeding, paginated search, relationship auditing |
-| **Contact Management** | Maintains contact profiles, enrichment metadata, and invitation workflows | `nl-contact-api`, `govcon-user-invite-object-batch` | REST retrieval, bulk creation, invitation state tracking |
-| **Procurement & Solicitations** | Stores SAM.gov solicitations, recompetes, procurement notices, and agency leads | `nl-procurement-notices-api`, `nl-sam-gov-api` | Batch synchronization, structured filtering, export generation |
-| **Identity & Security** | Manages OIDC connections, realms, clients, user roles, and login histories | `nl-keycloak-client-rest-api`, `nl-keycloak-realm-rest-api` | REST configuration, token validation, audit logging |
-| **Grid & UI Preferences** | Preserves user grid column layouts, filter shares, and saved views | `nl-govcon-grid-rest-service-api`, `govcon-objects-batch` | Preference overrides, dynamic table rendering |
+| Business Development | Manages recompetes, SAM.gov solicitations, and procurement notices | `govcon-business-development-batch`, `nl-procurement-notices-api` | Batch synchronized and queried via grid services |
+| Account Relationships | Defines company hierarchies, partnerships, and audits | `nl-account-relationship-api`, `modules/common/nl-provisioning` | REST lookup by external reference code (ERC) |
+| User & Identity | Handles user provisioning, roles, and Keycloak integration | `modules/common/nl-keycloak`, `nl-user-provisioning-rest-api` | Synchronized on sign-in and profile updates |
+| Grid & UI Preferences | Stores saved filters, column layouts, and preference overrides | `govcon-objects-batch`, `nl-govcon-grid-rest-service` | Fetched dynamically during UI grid rendering |
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 erDiagram
     AccountMaster ||--o{ AccountRelationship : has
-    AccountMaster ||--o{ Contact : contains
-    SamGovSolicitation ||--o{ ProcurementNotice : triggers
-    Recompete ||--o{ ProcurementNotice : references
-    SavedFilter ||--o{ GridPreferenceOverride : configures
+    SamGovSolicitation ||--o{ ProcurementNotice : links
+    WorkspaceGroup ||--o{ WorkspaceItem : contains
+    SavedFilter ||--o{ GridPreferenceOverride : applies
+    GovconUserInvite ||--o{ Contact : references
     AccountMaster {
     }
     AccountRelationship {
-    }
-    Contact {
     }
     SamGovSolicitation {
     }
     ProcurementNotice {
     }
-    Recompete {
+    WorkspaceGroup {
+    }
+    WorkspaceItem {
     }
     SavedFilter {
     }
     GridPreferenceOverride {
     }
+    GovconUserInvite {
+    }
+    Contact {
+    }
 ```
 
 *The relationship lines and cardinalities in this diagram are inferred from entity names; the source does not state them.*
 
-- **AccountMaster & AccountRelationship**: Establish core organizational hierarchies and partnership links.
-- **Contact**: Represents individual stakeholder profiles associated with company master records.
-- **SamGovSolicitation & Recompete**: Track federal contracting opportunities and recompete lifecycles.
-- **ProcurementNotice**: Captures specific procurement announcements linked to solicitations.
-- **SavedFilter & GridPreferenceOverride**: Store user-customized view configurations for tabular UI components.
+- **AccountMaster & AccountRelationship**: Represents enterprise accounts and their organizational or partnership bonds within the procurement ecosystem.
+- **SamGovSolicitation & ProcurementNotice**: Stores federal contracting opportunities and associated solicitation metadata imported through batch scripts.
+- **WorkspaceGroup & WorkspaceItem**: Organizes user-saved leads, tenders, and target pursuits into structured collaboration spaces.
+- **SavedFilter & GridPreferenceOverride**: Persists user-defined table configurations, custom filters, and display view preferences.
+- **GovconUserInvite & Contact**: Manages tenant invitation workflows and contact directory profiles linked to user accounts.
 
 ## Data Access and Flow
 
-Data retrieval and persistence follow consistent patterns through the shared SDK and UI service modules. Applications communicate with headless endpoints and object services using standardized wrappers.
+Data access across the platform follows decoupled client-server patterns utilizing headless APIs, React Query hooks, and shared service wrappers. Direct database connections are abstracted by the host platform's object engine.
 
 ### Object Service and Fetch Pipeline
-
-The [`packages/sdk`](./client-extensions/marketing-accelerator/nl-marketing-accelerator-frontend.mdx) library exposes `ObjectService.js` and `LiferayService.js` to mediate communication between frontend extensions and backend headless APIs.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-participant Client as Client Extension
-participant SDK as packages/sdk
-participant API as Headless Object API
-participant Store as Persistent Storage
-
-Client->>SDK: Request resource by ERC or filter
-SDK->>API: GET /o/object-admin/v1.0/object-definitions/by-external-reference-code/${erc}
-API->>Store: Query object definition schema
-Store-->>API: Return schema definition
-API-->>SDK: Return JSON response
-SDK-->>Client: Resolve data payload
+    participant UI as Client Extension / UI
+    participant SDK as packages/sdk (ObjectService)
+    participant Liferay as LiferayService (liferayFetch)
+    participant API as Headless Object REST API
+    UI->>SDK: Request resource by ERC or ID
+    SDK->>Liferay: liferayFetch(endpoint, config)
+    Liferay->>API: HTTP GET/POST /o/object-admin/...
+    API-->>Liferay: Return JSON payload
+    Liferay-->>SDK: Resolve response data
+    SDK-->>UI: Deliver typed domain entity
 ```
 
-1. **Client Extension** invokes a retrieval method from `packages/sdk` specifying an external reference code (ERC) or resource identifier.
-2. **packages/sdk** constructs the appropriate HTTP request via `LiferayService.js`.
-3. **Headless Object API** receives the request at endpoints such as `/o/object-admin/v1.0/object-definitions`.
-4. **Persistent Storage** queries and returns the requested object schema or record entry.
-5. **packages/sdk** processes the payload and returns the resolved data to the calling frontend component.
+1. Client components or UI views call methods defined in `packages/sdk/src/ObjectService.js` or form hooks in `packages/ui`.
+2. `ObjectService` delegates HTTP transport to `packages/sdk/src/LiferayService.js`, injecting authorization headers and parameters via `liferayFetch`.
+3. The host platform's headless object REST endpoints process the request against the corresponding object definition.
+4. Response data flows back through the fetch wrapper and is returned to the client application for rendering via React Query.
 
 ### Form Data and Resource Hooks
 
-The [`packages/ui`](./client-extensions/marketing-accelerator/nl-marketing-accelerator-frontend.mdx) package provides UI hooks such as `useResource` and `useFormSources` in `packages/ui/src/form/hooks.js`. These hooks interact with `packages/ui/src/form/services.js` to fetch form definitions from `/o/c/forms/by-external-reference-code/${erc}` and manage form state across dynamic views and tables.
+The `packages/ui` package provides specialized hooks and form viewers that communicate with custom object endpoints. For example, `useFormViewer` and `useResource` coordinate with endpoints such as `/o/c/forms/by-external-reference-code/${erc}` to retrieve form definitions and dynamically construct UI inputs using Material UI and Clay components. Custom fetch wrappers like `fetchGovCon` prepend `window.apiBaseUrl` to route requests correctly across microservices and backend REST modules like [nl-provisioning](./modules/common/nl-provisioning.mdx) and [nl-govcon-datalake](./modules/govcon360/nl-govcon-datalake.mdx).
 
 ## Ownership and Boundaries
 
-Data boundaries are strictly maintained between client-extensions, shared packages, and backend service modules. 
-- **Client Extensions** never connect directly to raw database layers; they rely entirely on [`packages/sdk`](./client-extensions/marketing-accelerator/nl-marketing-accelerator-frontend.mdx) and [`packages/ui`](./client-extensions/marketing-accelerator/nl-marketing-accelerator-frontend.mdx) or published headless REST endpoints.
-- **Backend Modules** own their respective domain DTOs and API contracts, exposing controlled interfaces for provisioning (`nl-provisioning`), authentication (`nl-keycloak`), analytics (`nl-govcon-datalake`), and data export (`nl-govcon-export-rest-service`).
-- **Batch Import Extensions** own the initial schema definitions, picklists, and seed data payloads deployed during environment initialization.
+Data ownership is partitioned between platform object definitions, batch seed packages, and backend service modules. 
+
+Client extensions never execute direct database queries; instead, they interact exclusively with headless REST services exposed by the platform or custom backend modules. Shared packages such as `packages/sdk` standardize object mutations (`createDefinition`, `upsertObject`, `getObjectByERC`), ensuring uniform validation and error handling. Batch import extensions (`govcon-objects-batch`, `govcon-business-development-batch`, etc.) own the initial schema definitions and picklist values, seeding them into the platform during deployment. Backend modules such as [nl-govcon-admin](./modules/govcon360/nl-govcon-admin.mdx) and [nl-govcon-export-rest-service](./modules/govcon360/nl-govcon-export-rest-service.mdx) manage domain-specific aggregations and export transactions without bypassing the object persistence layer.
 
 ## Migrations, Retention and Operations
 
-Batch import extensions such as `govcon-business-development-batch`, `govcon-commerce-objects-batch`, and `govcon-provisioning-object-batch` seed and update platform object definitions, picklists, and default configurations upon deployment. They ensure that all 63 platform objects and required option lists are correctly provisioned in the target environment.
+Data schema initialization and reference data seeding are managed by batch import extensions located within the client extension directories. These packages contain structured JSON definitions and folders that define object picklists, relationship types, and initial workspace structures. When deployed, the platform processes these batch files to provision object definitions and ensure that all dependent frontend units and backend modules share a consistent schema state.
 
-Runtime database backup, retention policies, transaction log management, and point-in-time recovery operations are owned and enforced by the deployment platform infrastructure rather than application code.
+:::note[Platform Operations]
+Runtime backup schedules, database retention policies, transaction log rotation, and cluster-level storage scaling are managed entirely by the underlying deployment platform infrastructure rather than application code.
+:::
 
 ## Platform Objects Used by the Frontend
 The client extensions read and write 63 distinct platform objects through `/o/c/<object>` endpoints.
@@ -230,7 +218,7 @@ Batch client extensions carry the object definitions and seed data.
 | `nirvanalogic-objects-batch` | `batch/nirvanalogic-requests` | `Request Application Status`, `NirvanaLogic`, `NirvanaLogicContactRequest` |
 
 ## Domain Entities by Module
-The REST API modules define 314 DTO classes. The main domain entities of each module are listed here; every DTO with its fields is in the [Data Dictionary](./data-dictionary.mdx).
+The REST API modules define 338 DTO classes. The main domain entities of each module are listed here; every DTO with its fields is in the [Data Dictionary](./data-dictionary.mdx).
 | Module | DTOs | Main domain entities |
 | :--- | ---: | :--- |
 | `govcon-client-rest-api` | 43 | `Address`, `BondingLevel`, `BusinessInfo`, `BusinessOverview`, `CageCode`, `Capability`, `Certification`, `ClientExtensionVerification` |
@@ -241,6 +229,7 @@ The REST API modules define 314 DTO classes. The main domain entities of each mo
 | `nl-govcon-export-rest-service-api` | 3 | `ExportFileInfo`, `ExportTaskInfo` |
 | `nl-govcon-grid-rest-service-api` | 1 | `SavedFilter` |
 | `nl-govcon-notification-rest-api` | 5 | `EmailMessage`, `EmailSettings`, `NotificationItem` |
+| `nl-instance-batch-console-api` | 24 | `BatchPackage`, `DataFile`, `Diagnostics`, `Difference`, `FailedImportTask`, `FileDetail`, `FilePlan`, `InstanceDetail` |
 | `nl-keycloak-client-rest-api` | 16 | `Client`, `ClientCreateBody`, `ClientRole`, `ClientRoleCreateBody`, `ClientRoleUpdateBody`, `ClientUpdateBody`, `Group`, `GroupCreateBody` |
 | `nl-keycloak-oidc-rest-api` | 3 | `Connection`, `Verification` |
 | `nl-keycloak-realm-rest-api` | 22 | `BrandingConfig`, `IdentityProviderConnectionTest`, `IdentityProviderDisplayOrder`, `IdentityProviderRedirectUri`, `IdentityProviderUpdateBody`, `OidcIdentityProviderCreateBody`, `RealmMetadata`, `RealmSecurityConfig` |
@@ -262,6 +251,7 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Database storage engines and indexing | Set per environment by the deployment platform, not in the code | Infrastructure Overview |
-| Row-level security and database access grants | Enforced by the platform rather than by this unit | Authentication Overview |
-| Third-party datalake synchronization schedules | Handled by external data integration pipelines and vendor configuration | Integrations Overview |
+| Physical database storage and indexing | Enforced by the platform rather than by this unit | Infrastructure configuration and host database settings |
+| Tenant isolation and database sharding | Handled by a different module ([nl-provisioning](./modules/common/nl-provisioning.mdx)) | Provisioning module documentation |
+| Automated backup and disaster recovery schedules | Set per environment by the deployment platform, not in the code | Platform operations guide |
+| Encryption-at-rest and key management | Enforced by the platform rather than by this unit | Security and Infrastructure Overview |

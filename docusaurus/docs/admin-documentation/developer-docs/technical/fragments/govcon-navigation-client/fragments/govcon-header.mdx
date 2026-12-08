@@ -2,114 +2,118 @@
 id: "govcon-header"
 title: "GovCon Header"
 sidebar_position: 2
-description: "GovCon Header is a frontend navigation fragment that renders dynamic notification badges and handles read status updates via REST requests."
+description: "GovCon Header is a frontend navigation fragment that renders notifications, manages unread counts, and communicates with backend endpoints."
 ---
 
 ## What This Unit Does
 
-The GovCon Header is a frontend client fragment belonging to the `govcon-navigation-client` collection. It provides users with a navigation header interface that features real-time notification indicators, item rendering for unread messages, and interactive controls to mark items as read. Users see an updating notification counter alongside a dropdown list of recent notices, timestamps, and action items.
+The GovCon Header is a frontend navigation component belonging to the `govcon-navigation-client` collection. It provides users with a persistent header interface that displays notifications, formats timestamps, updates unread badge counts in real time, and allows users to mark individual notification items as read. Users see a responsive notification dropdown and list items that reflect their current alert status within the portal.
 
-It exists to deliver a consistent, authenticated header experience across portal pages within the platform layout, sitting alongside sibling elements such as [Portal Footer](./portal-footer.mdx) and [Portal Navigation](./portal-navigation.mdx). Portal layouts and page wrappers use this unit to surface alerts without requiring full page reloads.
+It exists to maintain consistent header navigation and notification handling across the application, sitting directly in the presentation layer of the portal frontend. It interacts with the browser DOM and relies on HTTP fetch requests to retrieve and update notification state.
 
-At a glance, the fragment works through a set of client-side JavaScript functions that fetch unread notification data from dynamic endpoints, format timestamps for display, append list elements to the DOM, and dispatch `PUT` requests when a user interacts with a notification item. It relies on token-handling helpers to append authentication parameters to every outbound request.
+The component works through a set of core JavaScript functions including `load` for fetching notifications, `render` for building the DOM elements, `markRead` for updating item status via a PUT request, and `updateBadge` for adjusting unread counts. It delegates styling and layout to associated cascading style sheets and HTML templates within the fragment bundle.
 
-This fragment does not manage persistent user sessions, handle global state stores beyond its local DOM elements, or define server-side business logic; those responsibilities are delegated to the underlying backend services and the host platform runtime.
+This unit does not manage user authentication credentials directly, nor does it handle persistent data storage on the server; it relies on token injection via `withAuthToken` and delegates persistence to backend services accessed through dynamic and parameterized endpoints.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph Fragment["GovCon Header Fragment"]
-        load["load() function"] -->|fetches| apiGet["GET dynamic URL"]
-        render["render() function"] -->|creates DOM elements| createItem["createItem() function"]
-        createItem -->|formats time| formatTimestamp["formatTimestamp() function"]
-        markRead["markRead() function"] -->|updates DOM & badge| updateBadge["updateBadge() function"]
-        markRead -->|sends PUT request| apiPut["PUT /read endpoint"]
-    end
+    UI["GovCon Header Fragment"] -->|loads items| LoadFn["load()"]
+    LoadFn -->|fetches data| FetchGet["GET Endpoint"]
+    UI -->|renders items| RenderFn["render()"]
+    RenderFn -->|creates elements| CreateItem["createItem()"]
+    CreateItem -->|formats time| FormatTime["formatTimestamp()"]
+    UI -->|marks read| MarkReadFn["markRead()"]
+    MarkReadFn -->|updates badge| UpdateBadge["updateBadge()"]
+    MarkReadFn -->|sends update| FetchPut["PUT Endpoint"]
 ```
 
-1. The `load()` function initializes a GET request using `withAuthToken` to retrieve unread items.
-2. The `render()` function processes the retrieved items and calls `createItem()` for each record.
-3. The `createItem()` function builds list elements (`li`, `h6`, `time`, `p`) while invoking `formatTimestamp()` for correct time representation.
-4. The `markRead()` function removes dismissed elements from the DOM, decrements the counter, invokes `updateBadge()`, and sends a `PUT` request to mark the event as read.
+1. **GovCon Header Fragment**: The root component entry point initialized in the DOM.
+2. **load()**: Retrieves unread notification items from the server using authenticated requests.
+3. **GET Endpoint**: The dynamic data source supplying notification JSON payloads.
+4. **render()**: Iterates through fetched items and builds document fragments for the UI list.
+5. **createItem()**: Constructs individual list elements (`<li>`), titles, and timestamps.
+6. **formatTimestamp()**: Converts raw item dates into localized relative or absolute time strings.
+7. **markRead()**: Removes read items from the DOM, decrements counters, and triggers network updates.
+8. **updateBadge()**: Recalculates and displays the numeric total on the notification badge element.
+9. **PUT Endpoint**: The server route that records the read status for a specific notification event.
 
 ## How It Is Built
 
-The fragment source resides in `fragments/govcon-navigation-client/fragments/govcon-header` and is packaged using standard front-end file structures including `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. The JavaScript implementation handles DOM manipulation and asynchronous data loading entirely on the client side.
+The fragment is structured around a core JavaScript controller (`index.js`) supported by markup (`index.html`), styles (`index.css`), and configuration descriptors (`fragment.json` and `configuration.json`). Data flows from network fetches into memory arrays, which are then transformed into DOM nodes using helper functions.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart LR
-    subgraph UI["DOM & UI Logic"]
-        toggleEmptyState["toggleEmptyState()"]
-        updateBadge["updateBadge()"]
-        formatTimestamp["formatTimestamp()"]
-        createItem["createItem()"]
+flowchart TD
+    subgraph Bundle ["Fragment Bundle"]
+        Config["configuration.json & fragment.json"]
+        Markup["index.html"]
+        Styles["index.css"]
+        Script["index.js"]
     end
-    subgraph Network["Network & Auth"]
-        withAuthToken["withAuthToken()"]
-        load["load()"]
-        markRead["markRead()"]
-    end
-    load -->|calls| withAuthToken
-    markRead -->|calls| withAuthToken
-    markRead -->|calls| toggleEmptyState
-    markRead -->|calls| updateBadge
-    render["render()"] -->|calls| toggleEmptyState
-    render -->|calls| updateBadge
+    Script -->|manipulates| Markup
+    Script -->|applies styles from| Styles
+    Config -->|configures metadata| Script
 ```
 
-### Core Functions
+### Core Functions and Helpers
 
-- `withAuthToken`: Accepts a `url` parameter, inspects query parameters using `url.indexOf`, and appends authentication tokens (`p_auth`) via `encodeURIComponent` before returning the modified string.
-- `updateBadge`: Accepts a `count` parameter, locates the notification count element using `document.querySelector`, validates numeric boundaries with `isNaN` and `Math.max`, and updates the DOM indicator.
-- `formatTimestamp`: Accepts an `item` parameter and formats date values using `date.toLocaleTimeString` and `date.toLocaleDateString` to present relative or absolute time strings.
-- `toggleEmptyState`: Accepts a `hasItems` boolean parameter and toggles the `is-visible` CSS class on the empty state container using `emptyState.classList.toggle`.
-- `markRead`: Accepts an `item` and an `element` parameter, removes the element from its parent via `element.parentNode.removeChild`, updates unread counters, and executes a `PUT` fetch request through `withAuthToken`.
-- `createItem`: Accepts an `item` parameter, constructs DOM nodes using `document.createElement`, formats the timestamp, and attaches event listeners.
-- `render`: Accepts a `page` parameter, creates a document fragment with `document.createDocumentFragment`, iterates over items, and appends them to the notification list.
-- `load`: Initiates an asynchronous fetch request with `Accept: application/json` headers to retrieve unread items from a dynamically constructed URL.
+- **`withAuthToken`**: Accepts a `url` parameter, checks for existing query parameters, and appends the authentication token `p_auth` using `encodeURIComponent`.
+- **`updateBadge`**: Accepts a `count` parameter, queries the notification badge element using `document.querySelector`, validates the number with `isNaN`, and sets the bounded maximum count.
+- **`formatTimestamp`**: Accepts an `item` parameter, evaluates date properties using native Date methods, and returns a localized time string or fallback text.
+- **`toggleEmptyState`**: Accepts a `hasItems` boolean parameter and toggles the `is-visible` CSS class on the empty state container element.
+- **`markRead`**: Accepts `item` and `element` parameters, removes the DOM node via `element.parentNode.removeChild`, updates counters, and executes a `PUT` request to record the read status.
+- **`createItem`**: Accepts an `item` parameter and instantiates list items, header wrappers, titles, timestamps, and description paragraphs.
+- **`render`**: Accepts a `page` parameter, creates a document fragment, iterates over notification arrays, appends elements to the list container, and updates visibility and badges.
+- **`load`**: Initiates an authenticated HTTP GET request with `Accept: application/json` headers to retrieve unread notification items.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Browser as Browser Host
+    participant User as User / Browser
     participant Header as GovCon Header
-    participant IdP as Auth Context
-    participant API as Backend Endpoint
-    Browser->>Header: Mounts fragment in DOM
+    participant Api as Backend Endpoint
+
+    User->>Header: Loads portal page
     Header->>Header: load() invoked
-    Header->>IdP: withAuthToken() appends p_auth
-    Header->>API: GET unread items (Accept: application/json)
-    API-->>Header: Returns JSON item list
-    Header->>Header: render() & createItem() update DOM
-    User->>Header: Clicks mark-read on item
-    Header->>API: PUT event read status
-    API-->>Header: Acknowledges update
-    Header->>Header: updateBadge() & toggleEmptyState()
+    Header->>Api: GET request with auth token
+    Api-->>Header: Returns JSON notifications
+    Header->>Header: render() called with items
+    Header->>Header: updateBadge() updates counter
+    User->>Header: Clicks mark-as-read on item
+    Header->>Header: markRead() removes element
+    Header->>Api: PUT request to event read endpoint
+    Api-->>Header: Acknowledges update
 ```
 
-1. The host browser mounts the fragment, triggering the data loading lifecycle.
-2. The `load()` function prepares the request URL using `withAuthToken` to ensure valid authentication parameters.
-3. A `GET` request retrieves JSON-formatted notification records from the backend API.
-4. The `render()` function populates the navigation list elements and updates badge counts.
-5. When a user interacts with a notification, `markRead()` triggers a `PUT` request to update the event status while updating the local badge count and DOM tree.
+1. **Page Load**: The user loads a portal page containing the fragment, triggering the execution of the header script.
+2. **Data Fetching**: The `load` function constructs an authenticated URL and requests notification data from the server.
+3. **Rendering**: Received items pass through `render`, which invokes `createItem` and `formatTimestamp` to populate the DOM list.
+4. **Badge Update**: The unread count is calculated and rendered into the notification badge via `updateBadge`.
+5. **User Interaction**: When a user interacts with a notification item, `markRead` removes the element from the DOM and sends a `PUT` request to the backend.
 
 ## Dependencies and Data
 
-The fragment relies on standard browser APIs (`fetch`, `document.querySelector`, `document.createElement`) and communicates with backend endpoints for data retrieval and status updates. It interacts with sibling navigation components in the same collection.
+The fragment relies on browser DOM APIs, standard JavaScript fetch interfaces, and authentication parameters injected into request URLs. It interacts with backend services through dynamic and explicit endpoints.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| Notification Read API | Marks individual notification events as read when clicked by the user | `PUT` withAuthToken(BASE_URL + '/' + item.eventId + '/read') | unresolved |
-| Notification List API | Fetches unread notification items to populate the header dropdown | `GET` (dynamic) | endpoint built at runtime |
+| Read Endpoint | Records when a user acknowledges a notification event | `PUT` `withAuthToken(BASE_URL + '/' + item.eventId + /read)` | not matched to a documented module |
+| Notification Feed | Retrieves initial unread notification items for the header dropdown | `GET` `(dynamic)` | endpoint built at runtime |
 
-The fragment also maintains structural and navigational relationships with other frontend units in the directory, such as [Portal Footer](./portal-footer.mdx), [Portal Navigation](./portal-navigation.mdx), and [Reset Password](./reset-password.mdx), all of which are coordinated through the [Fragments directory](../../index.mdx).
+The component also references sibling units within the `govcon-navigation-client` collection, such as [Portal Footer](./portal-footer.mdx), [Portal Navigation](./portal-navigation.mdx), and [Reset Password](./reset-password.mdx), all accessed via the [Fragments directory](../../index.mdx).
 
 ## Build and Deployment
 
-The fragment is built as a static client-side component bundle governed by its `fragment.json` and `configuration.json` descriptors. During deployment, the asset files (`index.js`, `index.css`, `index.html`) are bundled and served by the platform frontend hosting runtime. Environment-specific base URLs and authentication parameters are resolved at runtime by the platform environment.
+The fragment is packaged as a standard client extension bundle containing five core files located at `fragments/govcon-navigation-client/fragments/govcon-header/`:
+
+- `configuration.json`: Defines configurable properties and field mappings for the fragment instance.
+- `fragment.json`: Declares metadata, assets, and type definitions for the component loader.
+- `index.css`: Contains scoped styling rules for the header and notification dropdown.
+- `index.html`: Provides the structural template markup rendered by the browser.
+- `index.js`: Implements runtime data fetching, event handling, and DOM manipulation logic.
 
 ## How this page connects
 
@@ -145,6 +149,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Runtime API endpoints and routing | Provided dynamically by the host portal environment and backend routing configuration | Backend Module Documentation |
-| Authentication token generation and session management | Handled by platform security services and host identity providers | [Reset Password](./reset-password.mdx) |
-| Fragment packaging and asset bundling rules | Defined in deployment descriptors and platform build scripts | `fragment.json` and `configuration.json` |
+| Backend event notification service implementation | handled by a different module | Backend API and service modules |
+| Global authentication token issuance and validation | handled by a different module | [Portal Navigation](./portal-navigation.mdx) |
+| Runtime deployment configuration and environment variables | set per environment by the deployment platform | configuration.json |

@@ -2,112 +2,114 @@
 id: "govcon-provisioning"
 title: "govcon-provisioning"
 sidebar_position: 21
-description: "The govcon-provisioning client extension provides a React-based management interface for onboarding and administering government contracting client accounts and identity connections."
+description: "The govcon-provisioning client extension provides a React-based custom element for onboarding and managing client profiles and tenant configurations."
 ---
 
 ## What This Unit Does
 
-The `govcon-provisioning` client extension provides a comprehensive React-based single-page application for provisioning and managing government contracting client profiles. Administrators use this interface to onboard new corporate entities, configure Single Sign-On (SSO) integrations including Azure OIDC and SAML general settings, manage assigned products, review client history audit logs, and oversee user allocations within client organizations. 
+The `govcon-provisioning` client extension provides a React-based custom element (`govcon-provisioning`) used within the platform to onboard and manage client profiles, tenant details, products, and identity provider integrations. From an end-user perspective, administrators and account managers use this interface to search for existing client organizations, register new businesses with step-by-step wizards, edit general company information, manage user licenses, and configure single sign-on (SSO) options such as Azure OIDC and SAML general settings.
 
-It exists as a custom element frontend module (`govcon-provisioning`) built with Vite and React, operating directly within the host portal framework. It serves platform operators and account managers who need a centralized dashboard to create clients, execute validation checks against federal data points such as UEI, CAGE code, and NAICS codes, and configure external identity provider connections.
+It exists as a specialized administrative front-end module in the client extensions directory, allowing operators to provision tenant environments without interacting directly with backend database administrative consoles. It relies on standard browser custom elements and React 18 to mount dynamically into the host page via `src/index.tsx`.
 
-At a glance, the unit is structured around a top-level router component in `src/App.tsx` that switches between the client listing view and the detailed client administration page. The application relies on modular sub-components for form wizards (`AddNewClient`), tabbed detail views (`ClientDetailsPage`), data tables (`ClientListTable`, `ProductTable`, `UserTable`), and a resilient networking layer (`GovConService.ts` and `ProvisioningService.ts`) to handle backend communications.
+The application works by routing user actions through core view components managed in `src/App.tsx`, which toggles between the client list table, the multi-step `AddNewClient` wizard, and the comprehensive `ClientDetailsPage`. Data fetching and API interactions are centralized through `src/services/ProvisioningService.ts` and `src/services/GovConService.ts`, communicating with platform headless endpoints.
 
-It deliberately leaves low-level identity provider token exchange, authentication credential storage, and database persistence to the host platform infrastructure and headless services, focusing strictly on presentation, validation, and administrative workflow orchestration.
-
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart LR
-  Host["Host Portal Runtime"] -->|renders custom element| App["App Component (src/App.tsx)"]
-  App -->|navigates to| List["Client List Header & Table"]
-  App -->|navigates to| Add["Add New Client Wizard"]
-  App -->|navigates to| Details["Client Details Page"]
-  Details -->|tabs| Gen["General Information Tab"]
-  Details -->|tabs| Prod["Products Tab"]
-  Details -->|tabs| Users["Users Tab"]
-  Details -->|tabs| IdP["Identity Provider Connections"]
-  Details -->|tabs| Oidc["Azure OIDC Tab"]
-```
-
-1. **Host Portal Runtime**: Mounts the custom element `govcon-provisioning` into the DOM via `src/index.tsx`.
-2. **App Component**: Manages the top-level view state (`client-list`, `add-new-client`, or client details) and active tabs.
-3. **Add New Client Wizard**: Collects multi-step corporate data, invoking `ProvisioningService.ts` for dropdown options and profile creation.
-4. **Client Details Page**: Orchestrates tabbed configuration views for existing clients, handling unsaved change states and confirmation dialogs.
-5. **Configuration Tabs**: Individual modules for general information, products, users, identity provider connections, and Azure OIDC settings.
-
-## How It Is Built
-
-The extension is structured as a modular React application utilizing Clay UI components for styling and layout, `@tanstack/react-query` for data fetching support, and custom services for interacting with backend REST endpoints. The codebase separates entry points, UI elements, data services, and type definitions across 30 files.
+This unit does not handle raw database persistence or token issuance directly; it delegates data storage and backend validation to the host platform's headless services and identity management components.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  Index["src/index.tsx"] -->|mounts root| App["src/App.tsx"]
-  App -->|imports| List["client-list-table.tsx"]
-  App -->|imports| Add["add-new-client.tsx"]
-  App -->|imports| Details["client-details-page.tsx"]
-  Add -->|calls| ProvService["ProvisioningService.ts"]
-  List -->|calls| ProvService
-  ProvService -->|uses| GovService["GovConService.ts"]
-  Details -->|renders tabs| TabsContainer["General, Products, Users, IdP, OIDC Tabs"]
+    Index["src/index.tsx"] -->|mounts| App["src/App.tsx"]
+    App -->|renders| Header["ClientListHeader"]
+    App -->|renders| Table["ClientListTable"]
+    App -->|renders| NewClient["AddNewClient"]
+    App -->|renders| Details["ClientDetailsPage"]
+    NewClient -->|calls| ProvService["ProvisioningService.ts"]
+    Details -->|renders| Tabs["Tabs (General, Products, Users, SSO)"]
 ```
 
-### Core Architecture Components
+1. **`src/index.tsx`**: Bootstraps the custom element by creating a React root on the host DOM element via `connectedCallback`.
+2. **`src/App.tsx`**: Acts as the main controller, maintaining state for the active view (`client-list`, `add-new-client`, or `client-details`) and the active account type tab.
+3. **`AddNewClient` & `ClientDetailsPage`**: Provide interactive forms and multi-tab interfaces for creating and modifying client profiles.
+4. **`ProvisioningService.ts`**: Encapsulates business logic, data mapping, and remote calls for picklists, NAICS/SIC codes, countries, and regions.
 
-- `App` (`src/App.tsx`): The main controller component holding navigation state between the client list, creation wizard, and detail pages. It reads theme settings from the window object.
-- `AddNewClient` (`src/elements/provisioning/add-new-client.tsx`): A multi-step form wizard supporting corporate validation routines (UEI, DUNS, CAGE code, EIN, zip codes) and dynamic dropdown loading for NAICS, SIC, countries, and regions.
-- `ClientDetailsPage` (`src/elements/provisioning/client-details-page.tsx`): The container for managing an existing client profile, coordinating unsaved change confirmations across tabs, and displaying temporary toast notifications.
-- `ClientDataTable` (`src/elements/provisioning/client-list-table.tsx`): Encapsulates data table rendering, dynamic URL parameter interception for filtering by client account type, and modal confirmation triggers for client deletion or deactivation.
-- `ProvisioningService` (`src/services/ProvisioningService.ts`): Provides data-fetching functions to retrieve picklist options, NAICS/SIC codes, country/region hierarchies, and client assignment users.
-- `GovConService` (`src/services/GovConService.ts`): Offers foundational HTTP utilities (`customFetch`, `resolveUrl`, `withQuery`) supporting authentication header injection and error logging.
+## How It Is Built
+
+The extension is structured around a modular React architecture utilizing Clay UI components for styling and layout, alongside TanStack React Query for data fetching and caching. State management is handled primarily via local React hooks (`useState`, `useEffect`, `useMemo`, `useRef`).
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph UI["User Interface Components"]
+        AppComp["App.tsx"]
+        AddNew["add-new-client.tsx"]
+        DetailsPage["client-details-page.tsx"]
+        ListTable["client-list-table.tsx"]
+    end
+    subgraph Services["Services & Utilities"]
+        ProvSvc["ProvisioningService.ts"]
+        GovSvc["GovConService.ts"]
+    end
+    subgraph Backend["Backend Endpoints"]
+        AddressAPI["headless-admin-address API"]
+    end
+    AppComp -->|renders views| AddNew
+    AppComp -->|renders views| DetailsPage
+    AppComp -->|renders views| ListTable
+    AddNew -->|fetches options| ProvSvc
+    ListTable -->|intercepts fetch| ProvSvc
+    ProvSvc -->|uses| GovSvc
+    GovSvc -->|HTTP request| AddressAPI
+```
+
+### Core Components and Modules
+
+- **`App` (`src/App.tsx`)**: Manages top-level navigation between the client listing table, the new client creation wizard, and detailed client management views.
+- **`AddNewClient` (`src/elements/provisioning/add-new-client.tsx`)**: Implements a multi-step onboarding wizard incorporating data validation functions (`isValidUei`, `isValidEmail`, `isValidWebsite`, etc.) and dynamic searchable dropdowns.
+- **`ClientDetailsPage` (`src/elements/provisioning/client-details-page.tsx`)**: Serves as the container for existing client records, housing sub-tabs for general information, products, users, Azure OIDC, SAML general settings, and identity provider connections.
+- **`ClientDataTable` (`src/elements/provisioning/client-list-table.tsx`)**: Overrides window and Liferay fetch methods to intercept client profile requests, inject account type parameters, and handle inline record actions.
+- **`ProvisioningService` (`src/services/ProvisioningService.ts`)**: Provides mapping functions (`mapNaicsOption`, `mapSicOption`, `mapCountryOption`, `mapRegionOption`, `mapOfficeCountryOption`, `mapPicklistOption`) and fetch wrappers for reference data.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-  participant User as Administrator
-  participant CustomElement as Custom Element (src/index.tsx)
-  participant app as App Component (src/App.tsx)
-  participant service as ProvisioningService.ts
-  participant backend as Headless Platform APIs
+    participant Browser as Browser DOM
+    participant Index as src/index.tsx
+    participant App as App.tsx
+    participant Service as ProvisioningService.ts
+    participant Endpoint as Headless Endpoints
 
-  User->>CustomElement: Loads page containing <govcon-provisioning>
-  CustomElement->>app: connectedCallback() creates React root
-  app->>User: Renders Client List Table
-  User->>app: Clicks "Add New Client"
-  app->>service: Calls fetchNaicsOptions / fetchCountryOptions
-  service->>backend: GET /o/headless-admin-address/...
-  backend-->>service: Returns dropdown options
-  service-->>app: Populates wizard form options
+    Browser->>Index: Custom element connectedCallback()
+    Index->>App: Renders root component
+    App->>App: Initialize default state ('client-list', 'B2B')
+    App->>Service: Trigger dropdown & lookup option fetches
+    Service->>Endpoint: HTTP request via customFetch / Liferay.Util.fetch
+    Endpoint-->>Service: Return collection response
+    Service-->>App: Populate form options & table data
 ```
 
-1. **Initialization**: The browser encounters the custom element tag, triggering `connectedCallback` in `src/index.tsx` to mount the React application.
-2. **Listing View**: `App.tsx` defaults to the client list view, rendering `ClientListHeader` and `ClientListTable`.
-3. **Wizard Navigation**: When an administrator initiates client creation, `AddNewClient` triggers asynchronous fetch requests via `ProvisioningService.ts` to populate form dropdowns and validate records.
-4. **Detail Administration**: Selecting an existing client transitions the view to `ClientDetailsPage`, where stateful tabs manage products, user allocations, and SSO parameters with dirty-state protection.
+1. **Initialization**: The custom element is loaded by the platform DOM, triggering `connectedCallback` in `src/index.tsx` to mount the React application.
+2. **View Selection**: `src/App.tsx` initializes with the `'client-list'` view and `'B2B'` active tab, rendering the list table and header components.
+3. **Data Hydration**: When opening the creation wizard (`AddNewClient`) or editing forms, `ProvisioningService.ts` asynchronously requests reference data (such as NAICS codes, SIC codes, and country regions) using `GovConService.ts`.
+4. **User Actions**: Submitting forms or modifying records triggers validation checks and dispatches updates to backend endpoints, followed by toast notifications managed through `ClientDetailsPage` or table refresh keys.
 
 ## Dependencies and Data
 
-The extension communicates with platform REST services and relies on external design system libraries and utility packages. 
+The extension interacts with platform headless APIs and relies on external UI and utility libraries defined in `package.json`. 
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| headless-admin-address | Fetches country regions and address hierarchies during client onboarding | `ANY /o/headless-admin-address/v1.0/countries/${countryId}/regions` | headless-admin-address |
+| `/o/headless-admin-address/v1.0/countries/${countryId}/regions` | Fetches regional administrative divisions when configuring addresses during client provisioning. | `ANY` | [headless-admin-address](../index.mdx) |
 
-### External Frameworks and Libraries
-
-- **UI Components**: `@clayui/autocomplete`, `@clayui/button`, `@clayui/form`, `@clayui/icon`, `@clayui/layout`, `@clayui/modal` for accessible UI primitives and design system styling.
-- **State and Query**: `@tanstack/react-query` for server-state caching and synchronization.
-- **Runtime**: `react` and `react-dom` for component rendering within the custom element shadow/light DOM.
+### External Libraries and Frameworks
+- **`react` & `react-dom`**: Core rendering library for component lifecycle and DOM binding.
+- **`@clayui/*`**: Provides accessible UI primitives (buttons, forms, icons, layout components, modals, autocomplete).
+- **`@tanstack/react-query`**: Manages asynchronous data synchronization and caching for table views and lookups.
 
 ## Build and Deployment
 
-The extension is packaged as a Liferay client extension configured via `client-extension.yaml` and `package.json`. Building the project compiles the TypeScript source files and bundles assets through Vite into the `.vite` directory as specified in the `assemble` configuration property, generating a custom element distribution ready for deployment.
-
-:::note[Runtime Configuration]
-API base URLs, authentication tokens, and environment-specific routing depend on the host platform runtime and are resolved dynamically through window properties such as `window.apiBaseUrl` and `window.getAccessToken()`.
-:::
+The client extension is packaged as an ESM-compatible custom element. The build process uses Vite configured via `vite.config.ts` with the React plugin, assembling assets into the `static` directory as specified in `client-extension.yaml`.
 
 ## How this page connects
 
@@ -143,6 +145,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Client object data schema definitions | Defined by backend object definitions rather than client extension source code | govcon-company-information |
-| Authentication token issuance and validation | Handled by the host platform identity provider and session layer | nl-keycloak |
-| Enterprise batch import routines | Executed by scheduled backend batch modules rather than frontend UI components | govcon-business-development-batch |
+| Authentication tokens and user sessions | Handled by the host platform identity provider rather than by this unit. | [govcon-ai-settings](./govcon-ai-settings.mdx) |
+| Clause library integration | Handled by a separate sibling client extension module. | [govcon-clause-library](./govcon-clause-library.mdx) |
+| Batch data import extensions | Defined in backend descriptor files rather than frontend source code. | [govcon-business-development-batch](./govcon-business-development-batch.mdx) |

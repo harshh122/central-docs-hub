@@ -2,36 +2,35 @@
 id: "govcon-billing-cron"
 title: "govcon-billing-cron"
 sidebar_position: 2
-description: "This page explains the govcon-billing-cron module, its scheduled invoicing task, billing calculator, configuration resources, and commerce runtime integration."
+description: "This page explains the govcon-billing-cron module, which automates subscription billing cycles and invoice generation for commerce accounts."
 ---
 
 ## What This Module Does
 
-The `govcon-billing-cron` module provides automated invoicing and contract-based billing capabilities for government contracting commerce environments. It supplies scheduled task execution, recurring invoice generation, and financial calculations for seat licenses, billing periods, and order placement. It operates as part of the commerce subsystem to ensure that active contracts are periodically billed and overdue accounts are flagged.
+The `govcon-billing-cron` module automates subscription billing cycles, recurring invoice generation, and overdue status checks for enterprise commerce accounts. It provides scheduled background execution and administrative configuration endpoints to ensure that contract-based billing, seat calculations, and order creation occur reliably without manual intervention.
 
-The module sits within the commerce domain, relying on enterprise services to read account entries, evaluate product prices, and submit orders. It integrates with backend commerce engines and object definition services to process subscription data and apply configuration settings. Other modules in the platform, such as [nl-govcon-commerce](./nl-govcon-commerce.mdx), interact with this unit to manage contract lifecycles.
+It exists within the commerce domain to bridge scheduled execution frameworks and core commerce services. It relies on platform dispatch mechanisms to trigger invoice runs at configured intervals, utilizing account relationships, product prices, and custom object entries to compute totals. Other services, such as [nl-govcon-commerce](./nl-govcon-commerce.mdx), collaborate with this module to manage broader government contracting commerce workflows.
 
-The system works through a combination of a scheduled task executor, a central invoice job, and a dedicated billing calculator. `GovConBillingDispatchTaskExecutor` triggers periodic runs, `InvoiceJob` iterates through accounts and contracts to create orders, and `BillingCalculator` determines prorated amounts, billing periods, and cart items. Configuration parameters are exposed via `GovConBillingConfigurationResource` and stored using `GovConBillingConfiguration`.
-
-This module deliberately delegates underlying persistence, authentication enforcement, and low-level database operations to host platform services rather than implementing custom data access layers.
+The module operates around three central responsibilities: executing scheduled billing tasks via `GovConBillingDispatchTaskExecutor`, calculating prorated periods and cart items through `BillingCalculator`, and assembling invoices and managing orders inside `InvoiceJob`. It deliberately avoids handling user interface rendering or direct payment gateway integrations, leaving those concerns to frontend extensions and upstream payment processors.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    Task["GovConBillingDispatchTaskExecutor"] -->|invokes| Job["InvoiceJob"]
+    Task["GovConBillingDispatchTaskExecutor"] -->|triggers| Job["InvoiceJob"]
     Job -->|uses| Calc["BillingCalculator"]
-    Job -->|reads settings| Settings["BillingSettings"]
-    Res["GovConBillingConfigurationResource"] -->|reads| Config["GovConBillingConfiguration"]
+    Job -->|reads config| Conf["GovConBillingConfiguration"]
+    Res["GovConBillingConfigurationResource"] -->|reads config| Conf
 ```
 
-1. `GovConBillingDispatchTaskExecutor` receives a schedule trigger and starts the billing cycle.
-2. `InvoiceJob` processes account entries, validates contracts, and manages order creation.
-3. `BillingCalculator` computes dates, pricing intervals, and cart items for active subscriptions.
-4. `GovConBillingConfigurationResource` serves configuration properties retrieved from `GovConBillingConfiguration`.
+* `GovConBillingDispatchTaskExecutor`: Receives scheduled execution triggers from the platform dispatch framework and invokes the billing runner.
+* `InvoiceJob`: Coordinates account entry queries, contract validation, order placement, and overdue status checks.
+* `BillingCalculator`: Computes activation periods, billing intervals, prorated days, and cart items for seat-based subscriptions.
+* `GovConBillingConfigurationResource`: Exposes a REST endpoint for querying current billing configurations.
+* `GovConBillingConfiguration`: Defines configurable parameters such as invoice due days and lead days.
 
 ## How It Works
 
-The module is structured around service components and data records that handle task scheduling, mathematical billing logic, and REST configuration endpoints.
+The internal structure centers on task execution, configuration management, and billing math. The task executor bridges the platform scheduler with the invoice runner, while the billing calculator handles date arithmetic and cart generation.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
@@ -42,77 +41,72 @@ flowchart TD
         Calc["BillingCalculator"]
         Settings["BillingSettings"]
     end
-    subgraph ConfigPkg["Configuration Package"]
-        Res["GovConBillingConfigurationResource"]
-        Conf["GovConBillingConfiguration"]
+    subgraph Config["Configuration Package"]
+        Resource["GovConBillingConfigurationResource"]
+        Interface["GovConBillingConfiguration"]
     end
-    Executor -->|ininjects| Job
+    Executor -->|calls| Job
     Job -->|uses| Calc
     Job -->|uses| Settings
-    Res -->|ininjects| Conf
+    Resource -->|uses| Interface
 ```
 
 ### GovConBillingDispatchTaskExecutor
-`GovConBillingDispatchTaskExecutor` extends `BaseDispatchTaskExecutor` to integrate with the platform task scheduling subsystem. It implements `doExecute(DispatchTrigger dispatchTrigger, DispatchTaskExecutorOutput dispatchTaskExecutorOutput)` to initiate billing runs and `getName()` to identify the task executor. It injects `InvoiceJob` to execute the core invoicing logic.
+Extends `BaseDispatchTaskExecutor` to integrate with the platform task scheduling engine. It implements `doExecute(DispatchTrigger, DispatchTaskExecutorOutput)` to initiate billing runs and `getName()` to identify the executor task.
 
 ### InvoiceJob
-`InvoiceJob` is a component responsible for iterating over account entries, locating active contracts, building contact lists, and placing commerce orders. It injects multiple local services including `AccountEntryLocalService`, `CommerceOrderEngine`, `CommerceOrderLocalService`, and `ObjectEntryLocalService`. Its methods such as `_createInvoice`, `_invoiceAccount`, `_markOverdue`, and `_placeOrder` handle the end-to-end lifecycle of recurring invoices and overdue checks.
+Acts as the central orchestrator injected with numerous local services, including `CommerceOrderEngine`, `AccountEntryLocalService`, and `ObjectEntryLocalService`. It provides methods such as `_invoiceAccount`, `_createInvoice`, `_placeOrder`, and `_markOverdue` to process contracts, calculate subscription totals, and generate orders.
 
 ### BillingCalculator
-`BillingCalculator` provides pure calculation utilities for subscription billing. It computes activation dates, billing periods, clamped billed days, and cart items. Key methods include `buildCartItems`, `generateBillingPeriods`, `getFreeTrialIntervals`, and `toLocalDate`. It collaborates with `InvoiceJob` to structure line items for orders.
+Contains pure logic for date and pricing math. Key methods include `generateBillingPeriods`, `buildCartItems`, and `toLocalDate` to translate subscription configurations and user activation dates into billable intervals.
 
 ### GovConBillingConfigurationResource and GovConBillingConfiguration
-`GovConBillingConfigurationResource` is a REST component annotated with `Component` and `Path`. It exposes `getBillingConfiguration(HttpServletRequest httpServletRequest)` returning a `String` to provide runtime configuration parameters. It injects `ConfigurationProvider` and `Portal`, and relies on the interface `GovConBillingConfiguration` which defines properties such as `invoiceDueDays` and `invoiceLeadDays` via `Meta.OCD` and `Meta.AD` annotations.
-
-### BillingSettings
-`BillingSettings` is a Java `RECORD` that parses task settings from `UnicodeProperties`. It provides the `of(UnicodeProperties taskSettings)` factory method and an internal `_get` helper to extract execution parameters.
+Provides an OSGi component annotated with `@Component` and `@Path` that exposes a REST resource. It uses `GovConBillingConfiguration` (an interface annotated with `@ExtendedObjectClassDefinition` and `@Meta.OCD`) to retrieve system-level settings like `invoiceDueDays` and `invoiceLeadDays`.
 
 ## When It Runs
 
-Runtime execution is driven by two distinct triggers: incoming HTTP requests directed at the configuration resource and scheduled task dispatches handled by the task executor.
+Runtime execution is driven by two distinct triggers: incoming HTTP requests to configuration endpoints and scheduled background triggers.
+
+| Trigger | Class | What starts it |
+| :--- | :--- | :--- |
+| incoming request | `GovConBillingConfigurationResource` | An HTTP client requesting billing configuration data via REST |
+| schedule | `InvoiceJob` | The platform dispatch task scheduler invoking `GovConBillingDispatchTaskExecutor` |
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Scheduler as Dispatch Scheduler
+    participant Scheduler as Platform Scheduler
     participant Executor as GovConBillingDispatchTaskExecutor
     participant Job as InvoiceJob
     participant Calc as BillingCalculator
-    Scheduler->>Executor: Trigger task execution
-    Executor->>Job: Execute doExecute()
-    Job->>Calc: Compute billing periods & cart items
-    Job-->>Executor: Complete invoicing run
+    Scheduler->>Executor: doExecute()
+    Executor->>Job: execute invoice cycle
+    Job->>Calc: generateBillingPeriods()
+    Calc-->>Job: return billing intervals
+    Job-->>Executor: complete execution
 ```
 
-1. The dispatch scheduler calls `GovConBillingDispatchTaskExecutor.doExecute`.
-2. The executor invokes `InvoiceJob` to process accounts and orders.
-3. `InvoiceJob` utilizes `BillingCalculator` to determine periods and pricing.
-4. An incoming request hits `GovConBillingConfigurationResource` to retrieve billing configuration properties synchronously.
+* The platform scheduler invokes `GovConBillingDispatchTaskExecutor` at scheduled intervals.
+* The executor passes control to `InvoiceJob` to iterate over active accounts and contracts.
+* `InvoiceJob` queries `BillingCalculator` to determine billing periods and line item requirements.
+* The calculator returns computed intervals and cart items back to the invoice job for order creation.
 
 ## Dependencies and Consumers
 
-The `govcon-billing-cron` module integrates closely with commerce services and platform configuration APIs. It relies on platform infrastructure for database access, user management, and commerce order processing.
+The module interacts with surrounding commerce components and platform services to perform its work. It depends on `nl-govcon-commerce` for shared commerce definitions and relies heavily on Liferay commerce and object local services injected into `InvoiceJob`.
 
-| From | To | What flows | Why |
-| :--- | :--- | :--- | :--- |
-| `govcon-billing-cron` | [nl-govcon-commerce](./nl-govcon-commerce.mdx) | Commerce domain events and order data | Shares commerce structures and execution contexts with sibling modules |
-| `govcon-billing-cron` | Modules directory | Module reference | Links back to the central module index for navigation |
-
-External frameworks and services injected into `InvoiceJob` include `AccountEntryLocalService`, `CommerceOrderEngine`, `ConfigurationProvider`, and `ObjectEntryLocalService`. These dependencies allow the module to query account data, calculate pricing, and persist orders.
+* **`nl-govcon-commerce`**: Listed under siblings and links (`./nl-govcon-commerce.mdx`), providing related government contracting commerce capabilities. If absent, cross-module commerce data structures would fail to align.
+* **Platform Commerce and Object Services**: Injected into `InvoiceJob` (`CommerceOrderEngine`, `AccountEntryLocalService`, `ObjectEntryLocalService`, etc.) to fetch accounts, evaluate prices, and persist generated invoices as orders. Without these services, order generation and account querying cannot execute.
 
 ## Interfaces and Configuration
 
-The module exposes a REST endpoint for configuration retrieval and utilizes OSGi configuration definitions for task parameters.
+The module exposes a REST interface through `GovConBillingConfigurationResource`, accessible via its JAX-RS path annotation, which returns billing configuration strings formatted for requesting clients.
 
-- **REST Endpoint**: Served by `GovConBillingConfigurationResource` under its configured JAX-RS path, responding to `GET` requests with a `Produces` annotation to return billing configuration details.
-- **Configuration Definitions**: Defined by `GovConBillingConfiguration`, exposing `invoiceDueDays` and `invoiceLeadDays`.
-- **Task Settings**: Managed via `BillingSettings` records parsed from `UnicodeProperties` during scheduled task execution.
+Configuration settings are governed by `GovConBillingConfiguration`, supporting property definitions such as invoice due dates and lead intervals. These properties are managed through the platform's system configuration framework.
 
 ## Things to Know Before Changing It
 
-- Changes to `InvoiceJob` service injections require corresponding OSGi service availability in the runtime environment.
-- Modifying `BillingCalculator` methods directly impacts order pricing and billing period calculations across all active contracts.
-- Configuration property names defined in `GovConBillingConfiguration` must match system-level configuration files to prevent retrieval failures.
+Changes to `InvoiceJob` or `BillingCalculator` directly impact automated financial workflows, recurring order creation, and account billing accuracy. Modifying method signatures or service injections in `InvoiceJob` requires ensuring all injected local services remain available in the runtime container. Altering date calculation logic in `BillingCalculator` will shift prorated billing amounts across existing subscriptions.
 
 ## How this page connects
 
@@ -131,6 +125,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Environment-specific cron schedules | Set per environment by the deployment platform, not in the code | Deployment configuration and task scheduler settings |
-| Database storage and schema definitions | Held in data files or the database rather than in code | Data Architecture section |
-| Authentication and permission rules | Enforced by the platform rather than by this unit | [nl-govcon-commerce](./nl-govcon-commerce.mdx) |
+| Schedule Cron Expressions | Set per environment by the deployment platform or administrative scheduler UI, not in code | Platform Dispatch Configuration |
+| Payment Gateway Integrations | Handled by upstream commerce payment modules rather than this cron unit | [nl-govcon-commerce](./nl-govcon-commerce.mdx) |
+| Database Schema Persistence | Managed by core platform object definitions and object entry services | Data Architecture Section |

@@ -1,0 +1,153 @@
+---
+id: "nl-instance-batch"
+title: "nl-instance-batch"
+sidebar_position: 7
+description: "The nl-instance-batch module coordinates batch import execution, inspection services, and a React management console."
+---
+
+## What This Module Does
+
+The `nl-instance-batch` module provides batch import execution, instance health inspection, and a management console for tracking synchronization across platform instances. It handles the parsing of staged batch packages, verifies record presence against object definitions, and exposes administrative REST contracts for previews, jobs, diagnostics, and instance details.
+
+This module sits within the common layer of the platform, providing the core import engine and backend services that support instance provisioning and administrative workflows. It is utilized by components such as [nl-provisioning](./nl-provisioning.mdx) which consume the packages defined and synchronized here.
+
+The module operates through three main tiers: a core importer engine (`InstanceBatchImporterImpl`) that reads package files and interacts with persistence services, backend service coordinators (`InstanceBatchJobService` and `InstanceInspectionService`) that manage asynchronous jobs and caching, and a React-based single-page management console (`nl-instance-batch-console`) that renders work queues, review pages, and diagnostic timelines.
+
+This module does not handle user authentication directly, leaving identity verification and token management to components such as [nl-keycloak](./nl-keycloak.mdx), nor does it manage general log forwarding, which is handled by [nl-log-management](./nl-log-management.mdx).
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    Console["React Console UI"]
+    Endpoints["REST Resources"]
+  Endpoints -->|Injects| JobSvc["InstanceBatchJobService"]
+  Endpoints -->|Injects| InspSvc["InstanceInspectionService"]
+    Importer["InstanceBatchImporterImpl"]
+  Importer -->|Persists via API| Platform["Platform Services"]
+```
+
+1. The React Console UI interacts with the backend through REST endpoint classes like `JobResourceImpl` and `OverviewResourceImpl`.
+2. Request handlers invoke `InstanceBatchJobService` for execution or `InstanceInspectionService` for state analysis.
+3. The underlying `InstanceBatchImporterImpl` reads staged packages and performs record presence checks against platform objects.
+4. Changes and data modifications are written to core platform storage and audit logs.
+
+## How It Works
+
+The internal structure of `nl-instance-batch` divides cleanly into REST resource adapters, asynchronous job handlers, inspection services, and frontend UI components. Classes interact via dependency injection without rigid sequential call chains across filter and listener categories.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+  subgraph Console["Frontend Console"]
+    App["App Component"]
+    Views["Views & Components"]
+  end
+  subgraph REST["REST Resources"]
+    JobRes["JobResourceImpl"]
+    InspRes["DiagnosticsResourceImpl"]
+  end
+  subgraph Services["Backend Services"]
+    JobSvc["InstanceBatchJobService"]
+    InspSvc["InstanceInspectionService"]
+    Importer["InstanceBatchImporterImpl"]
+  end
+  App -->|API Client| JobRes
+  App -->|API Client| InspRes
+  JobRes --> JobSvc
+```
+
+### Key Components
+
+- **`InstanceBatchImporterImpl`**: Implements `InstanceBatchImporter` to orchestrate package discovery, validation, and batch execution using injected entity services and lock managers.
+- **`InstanceBatchJobService`**: Manages asynchronous import jobs, persistence snapshotting, and audit history integration through `InstanceBatchJobAudit`.
+- **`InstanceInspectionService`**: Coordinates instance evaluations and caches inspection results via `InstanceInspectionCache` to build overview and detail DTOs.
+- **`JobResourceImpl`**: Exposes REST endpoints for bulk remediations, job status polling, and targeted selection submissions.
+- **`App`**: The root React component managing routing, API client state, and background polling hooks for active jobs.
+
+## When It Runs
+
+Runtime behavior is divided across startup initialization, scheduled job execution, and incoming REST requests from the administrative interface.
+
+| Trigger | Class | What starts it |
+| :--- | :--- | :--- |
+| startup or lifecycle | `InstanceBatchImporterImpl` | Component activation and configuration binding via OSGi |
+| startup or lifecycle | `InstanceInspectionCache` | Cache initialization and cleanup scheduling |
+| schedule | `InstanceBatchJob` | Asynchronous batch execution lifecycle |
+| incoming request | `JobResourceImpl` | HTTP POST/GET calls from the management console |
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+sequenceDiagram
+  participant UI as Frontend App
+  participant Res as JobResourceImpl
+  participant Svc as InstanceBatchJobService
+  participant Imp as InstanceBatchImporterImpl
+  UI->>Res: POST /remediations/selected
+  Res->>Svc: Submit remediation request
+  Svc->>Imp: Execute import options
+  Imp-->>Svc: Return import result
+  Svc-->>Res: Return Job submission status
+  Res-->>UI: Return JSON response
+```
+
+1. The frontend application issues a POST request to the remediation endpoint.
+2. `JobResourceImpl` validates authorization via `InstanceBatchConsoleAccess` and delegates to `InstanceBatchJobService`.
+3. `InstanceBatchJobService` triggers `InstanceBatchImporterImpl` to process the staged files.
+4. Results flow back through the service and resource layers to update the UI.
+
+## Dependencies and Consumers
+
+The module depends on core Liferay platform services and interacts with adjacent modules within the shared environment.
+
+- **`nl-provisioning`**: Consumes batch packages defined and managed by this module as noted in `connections.usedBy`.
+- **`nl-keycloak`**: Relies on session and token infrastructure for authenticating administrative users accessing the console.
+- **`nl-log-management`**: Provides log aggregation infrastructure for runtime errors captured during batch operations.
+
+| From | To | What flows | Why |
+| :--- | :--- | :--- | :--- |
+| `nl-instance-batch` | `nl-provisioning` | Batch package data | Consumes defined packages for environment provisioning |
+| `nl-instance-batch` | `nl-keycloak` | Auth tokens & headers | Validates user identity and omniadmin access permissions |
+
+## Interfaces and Configuration
+
+The module exposes five REST API contracts (`DiagnosticsResource`, `InstanceDetailResource`, `JobResource`, `OverviewResource`, and `RemediationPreviewResource`) mapped via OpenAPI YAML files and OSGi property descriptors in `modules/common/nl-instance-batch/nl-instance-batch-console/src/main/resources/OSGI-INF/liferay/rest/v1_0/`.
+
+Configuration is managed via `InstanceBatchImporterConfiguration`, which defines properties for source directories, package names, and execution timeout limits.
+
+## How this page connects
+
+This section shows where this module sits in the wider system: what it relies on, what relies on it, and which pages describe its neighbours. Each name links to that page.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    S["nl-instance-batch"]:::subject
+    N1["nl-provisioning"]:::soft
+    N1 -->|uses| S
+    classDef subject fill:#2A49B8,stroke:#1B2A5C,color:#FFFFFF,stroke-width:3px;
+    classDef soft fill:#EAF0FF,stroke:#9DB2F2,color:#1B2A5C;
+    classDef ext fill:#FFFFFF,stroke:#3D63E0,color:#1B2A5C,stroke-dasharray:5 4;
+```
+
+### Relationships
+
+| Direction | Page | Why |
+| :--- | :--- | :--- |
+| Relied on by | [nl-provisioning](./nl-provisioning.mdx) | uses packages this module defines |
+
+### Related pages
+
+Other pages in the same group: [nl-analytics](./nl-analytics.mdx), [nl-batch-deployment-manager](./nl-batch-deployment-manager.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-govcon-panel](./nl-govcon-panel.mdx), [nl-james-service](./nl-james-service.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx), [nl-overrides](./nl-overrides.mdx).
+
+Back to the [Modules directory](../index.mdx).
+
+## Scope and Further Reading
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+
+This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
+| Topic | Why it is not covered here | Where to look |
+| :--- | :--- | :--- |
+| Environment-specific paths and secrets | set per environment by the deployment platform, not in the code | Deployment configuration files |
+| Database indexes and table storage | held in data files or the database rather than in code | Data Architecture section |
+| OSGi bundle deployment order | enforced by the platform rather than by this unit | OSGi runtime container settings |

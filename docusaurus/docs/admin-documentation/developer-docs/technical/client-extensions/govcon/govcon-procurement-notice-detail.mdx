@@ -2,90 +2,102 @@
 id: "govcon-procurement-notice-detail"
 title: "govcon-procurement-notice-detail"
 sidebar_position: 20
-description: "The govcon-procurement-notice-detail client extension provides a React-based custom element for viewing procurement notice details and partner interactions."
+description: "The govcon-procurement-notice-detail client extension provides a React-based custom element for inspecting government procurement notices, competitors, and partner accounts."
 ---
 
 ## What This Unit Does
 
-The `govcon-procurement-notice-detail` client extension provides a React-based custom element (`govcon-procurement-notice-detail`) that renders detailed procurement notice information within the browser. From the user's point of view, it presents an interactive interface for viewing notice metadata, performance dates, timelines, modifications, attachments, and associated competitor or partner organizations. Users can inspect specific notices, review competitor breakdowns, and manage partner accounts directly through integrated actions.
+The `govcon-procurement-notice-detail` client extension provides a custom element interface for government contractors to inspect specific procurement notices, review associated timelines, check modifications, and analyze competitors and partner accounts. Users see a structured layout featuring a document header, a milestone timeline, standard data tables for tabular records, and dedicated views for partner management. 
 
-It exists to give government contracting professionals a unified view of individual procurement opportunities, bridging raw notice data with vendor analysis tools. It sits within the frontend layer of the platform, registered via `client-extension.yaml` under the `govcon-etc-procurement-notice-detail` custom element configuration, and communicates with backend REST services to fetch notice payloads, attachments, and vendor analytics.
+This client extension exists within the frontend tier of the platform to deliver interactive, browser-rendered views for procurement workflows. It bridges the gap between static hosting and dynamic backend services by querying headless REST endpoints and custom Java modules. 
 
-The unit is built around three main parts: the React entry point (`src/main.tsx`) which mounts the application component tree (`App`), modular view components (`Overview`, `CompetitorsPartners`, `Modifications`, `Header`, `Timeline`), and vanilla utility scripts (`index.js`, `src/app.js`, `static/index.js`) that handle legacy DOM helpers, token retrieval, and direct API helpers. It deliberately leaves authentication token validation, persistent data storage, and backend business logic handling to host platform capabilities and backend REST modules such as [nl-business-development](../../modules/govcon360/nl-business-development.mdx) and [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx).
+The extension works at a glance through three primary architectural layers: a custom element entry point (`src/main.tsx`) that mounts a React application, a component hierarchy (`App`, `MainContent`, `Overview`, `CompetitorsPartners`, `Timeline`, and `Header`) that manages UI state and views, and utility/API scripts (`index.js`, `src/app.js`) that handle data fetching, token resolution, and HTML formatting. It deliberately leaves underlying business logic, persistence models, and authentication token generation to the host platform and backend modules.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  CE["Custom Element (govcon-procurement-notice-detail)"] -->|mounts| Main["React Main (src/main.tsx)"]
-  Main -->|renders| App["App Component"]
-  App -->|manages views| Views["MainContent & Views (Overview, Competitors, Modifications)"]
-  Views -->|fetches via fetch API| Backend["Backend REST Services & Platform APIs"]
+    CE["Custom Element Entry (main.tsx)"] --> App["React App Component"]
+    App --> Main["MainContent View"]
+    Main --> Overview["Overview & Timeline"]
+    Main --> Comp["CompetitorsPartners View"]
+    App --> Fetch["Fetch API Clients"]
+    Fetch --> Backend["Backend REST Modules"]
 ```
+
+1. The custom element entry point (`src/main.tsx`) initializes the React application inside the browser DOM.
+2. The root `App` component manages global loading states, active view switching, and notice data fetching.
+3. `MainContent` renders specific domain views such as `Overview`, `Modifications`, `Header`, and `CompetitorsPartners`.
+4. Fetch calls and utility scripts interact with platform APIs and backend modules to retrieve notice details and manage partner accounts.
 
 ## How It Is Built
 
-The extension is structured around a Vite and React TypeScript toolchain, complemented by standalone JavaScript helper files in `src/app.js` and `index.js`. 
+The unit is built as a React and TypeScript single-page application bundled with Vite. It defines a custom HTML element named `govcon-procurement-notice-detail` mapped via `client-extension.yaml` and `package.json`. 
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart LR
-  Entry["src/main.tsx (Custom Element Entry)"] -->|renders| AppComp["App Component State Manager"]
-  AppComp -->|renders child| SideBar["SideBar Component"]
-  AppComp -->|renders child| MainContent["MainContent Component"]
-  MainContent -->|renders| Header["Header Component"]
-  MainContent -->|renders| Timeline["Timeline Component"]
-  MainContent -->|renders| Overview["Overview Component"]
-  MainContent -->|renders| Modifications["Modifications Component"]
-  MainContent -->|renders| CompetitorsPartners["CompetitorsPartners Component"]
+flowchart TD
+    MainTSX["src/main.tsx"] --> RootApp["App Component"]
+    RootApp --> StateHook["useState / useEffect Hooks"]
+    RootApp --> SubComponents["UI Components (Header, Timeline, Overview, CompetitorsPartners)"]
+    LegacyJS["index.js / src/app.js"] --> DomUtils["DOM Utilities & Fetch Wrappers"]
 ```
 
-### Main Components and Modules
+### Main Entry and Application State
+The entry point (`src/main.tsx`) registers the React root and defines the top-level `App` component. It maintains states for active views (`overview`, `modifications`, `competitors`), error handling, notice metadata, and competitor data records. It includes helper routines like `resolveNoticeId` to extract procurement notice identifiers from URL path segments, query parameters, or element attributes.
 
-- `App`: Serves as the top-level state container managing notice data, loading states, error boundaries, competitor information, and active navigation views.
-- `MainContent`: Orchestrates the display of view sub-components based on user navigation choices, wrapping the header and specific tab contents.
-- `CompetitorsPartners`: Manages table display, sorting, pagination, and record filtering for competitor and partner entities associated with a procurement notice.
-- `Timeline`: Computes and renders chronological milestones, proposal deadlines, and past/future event states for a notice.
-- `StandardDataTable`: Provides reusable pagination, sorting, and column-width state management for tabular data sets across views.
+### User Interface Components
+The component tree delegates rendering responsibilities across specialized views:
+- `Header`: Displays procurement notice status, notice type, notice number, and performance dates.
+- `Timeline`: Computes milestone progress and proposal deadlines.
+- `Overview`: Renders capability lists, location data, and contact points using `StandardDataTable`.
+- `CompetitorsPartners`: Manages pagination, sorting, and row display for competing vendors and partner accounts.
+
+### Utility and API Interaction Scripts
+Legacy and helper scripts (`index.js`, `src/app.js`, `static/index.js`) provide vanilla JavaScript DOM helpers (`qs`, `qsa`, `escapeHtml`), date formatters, file size calculators, and direct `fetch` wrappers for partner creation (`addAsPartner`), account removal (`deleteAccount`), and spending chart queries.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-  participant Host as Host Page / Browser
-  participant CE as Custom Element
-  participant Main as src/main.tsx (App)
-  participant API as Backend Services
-  Host->>CE: Mounts element in DOM
-  CE->>Main: Initializes custom element & reads Notice ID
-  Main->>API: GET notice details, attachments & competitors
-  API-->>Main: Returns notice and competitor JSON payload
-  Main-->>CE: Renders App, Header, Timeline, and Overview
+    participant Browser as Browser DOM
+    participant App as App Component
+    participant Backend as Backend REST Modules
+
+    Browser->>App: Mount custom element
+    App->>Backend: GET notice details & competitors
+    Backend-->>App: Return JSON payload
+    App->>App: Normalize competitor and partner data
+    App-->>Browser: Render MainContent and views
 ```
 
-1. The host page loads and mounts the `govcon-procurement-notice-detail` custom element into the DOM.
-2. The initialization routine (`resolveNoticeId`) extracts the notice identifier from URL path segments, query parameters, or element attributes.
-3. The React application triggers data loading (`App.load` and `App.loadCompetitors`), executing HTTP `GET` requests against endpoint URLs.
-4. Upon receiving the payload, state hooks update (`notice`, `competitorData`, `loading`), rendering the interactive dashboard components to the user.
+1. The browser loads the host page and mounts the custom element, triggering `App.load` inside `src/main.tsx`.
+2. The application resolves the target notice identifier from the path or attributes and issues `GET` requests to backend REST modules.
+3. Upon receiving the payload, `normalizeCompetitorPartnerResponse` processes the records into structured competitor and partner lists.
+4. React renders the component hierarchy (`MainContent`, `Header`, `Overview`, `CompetitorsPartners`), presenting the interactive procurement workspace to the user.
 
 ## Dependencies and Data
 
-The extension interacts with multiple backend services and platform endpoints via the browser `fetch` API and jQuery AJAX helpers. 
+The extension communicates with several platform REST services, external APIs, and custom backend modules to execute administrative and data-retrieval operations. 
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| `headless-commerce-admin-account` | Manages partner accounts and administrative relationships via Liferay commerce APIs | `POST /o/headless-commerce-admin-account/v1.0/accounts?p_auth=...` | [headless-commerce-admin-account](https://github.com/liferay/liferay-portal) |
-| `nl-provisioning` | Exposes client provisioning and configuration endpoints | `ANY /o/govcon-client-rest/…` | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
-| `nl-govcon-grid-rest-service` | Provides grid and tabular data services for procurement and vendor listings | `ANY /o/nl-govcon-grid-rest-service/…` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
-| `nl-business-development` | Supplies business development and procurement notice data | `ANY /o/nl-procurement-notices/…` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
-| `provisioning-rest-services` | Handles core tenant and environment provisioning requests | `ANY /o/provisioning-rest-services/…` | [provisioning-rest-services](../../modules/common/provisioning-rest-services.mdx) |
-| `external service` | Fetches vendor spending over time metrics | `GET ${apiBaseUrl}/api/vendor/v1/spending-over-time?uei=${uei}&type=${type}` | external service |
+| `headless-commerce-admin-account` | Creates partner account records using administrative headless APIs | POST `/o/headless-commerce-admin-account/v1.0/accounts?p_auth=${Liferay.authToken}` | headless-commerce-admin-account |
+| Dynamic Endpoint | Deletes partner accounts based on dynamic runtime parameters | DELETE `(dynamic)` | endpoint built at runtime |
+| Dynamic Endpoint | Checks and toggles partner association status | GET `(dynamic)` | endpoint built at runtime |
+| External Vendor API | Retrieves historical vendor spending charts over time | GET `${apiBaseUrl}/api/vendor/v1/spending-over-time?uei=${uei}&type=${type}` | external service |
+| Dynamic Endpoint | Loads procurement attachment URLs | POST `(dynamic)` | endpoint built at runtime |
+| Dynamic Endpoint | Fetches competitor data sets | GET `ep` | endpoint built at runtime |
+| Provisioning Module | Manages provisioning client interactions | ANY `/o/govcon-client-rest/…` | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| Grid REST Service | Queries grid views and tabular procurement datasets | ANY `/o/nl-govcon-grid-rest-service/…` | [nl-govcon-grid-rest-service](../../modules/govcon360/nl-govcon-grid-rest-service.mdx) |
+| Business Development Module | Retrieves procurement notices and business development data | ANY `/o/nl-procurement-notices/…` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| Provisioning REST Services | Exposes supplementary provisioning capabilities | ANY `/o/provisioning-rest-services/…` | [provisioning-rest-services](../../modules/common/provisioning-rest-services.mdx) |
 
-In addition to backend module dependencies, the unit shares development context with sibling extensions such as [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-dashboard](./govcon-dashboard.mdx), and [govcon-company-information](./govcon-company-information.mdx) through the [Client Extensions directory](../index.mdx).
+The extension relies on external packages including `react`, `react-dom`, and build tooling plugins (`@vitejs/plugin-react`, `vite`). It shares ecosystem space with sibling client extensions such as [govcon-dashboard](./govcon-dashboard.mdx), [govcon-clause-library](./govcon-clause-library.mdx), and [cf-turnstile-global-js](./cf-turnstile-global-js.mdx).
 
 ## Build and Deployment
 
-The extension is packaged as a Liferay client extension configured via `client-extension.yaml` and `package.json`. It relies on Vite with `@vitejs/plugin-react` to bundle TypeScript and React sources into static assets. The build process places compiled output into `build/static`, which is assembled into the platform's static distribution directory as specified by the `assemble` configuration block.
+The extension is packaged as a custom element client extension. Building the project compiles TypeScript and React source files into static assets via Vite, which are then assembled into the platform's static distribution folders as defined in `client-extension.yaml` and `package.json`. Configuration mapping is controlled by `govcon-etc-procurement-notice-detail`, mapping the `procurement-notice-detail` URL pattern to the `govcon-procurement-notice-detail` HTML element.
 
 ## How this page connects
 
@@ -139,6 +151,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Authentication tokens and session validation | Handled by the runtime host platform environment rather than this extension code | Liferay Portal security settings |
-| Deployment environment variables and API base URLs | Set per environment by the deployment platform and build configurations | `vite.config.ts` and deployment descriptors |
-| Database schema and backend persistence models | Owned by backend service modules rather than the frontend client extension | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| Authentication tokens and session validation | handled by a different module (name and link it) | nl-keycloak |
+| Deployment environment variables and API base URLs | set per environment by the deployment platform, not in the code | Deployment configuration |
+| Underlying database schemas for procurement notices | held in data files or the database rather than in code | Data Architecture section |

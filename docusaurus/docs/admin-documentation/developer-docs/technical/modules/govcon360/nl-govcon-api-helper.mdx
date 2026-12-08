@@ -2,76 +2,83 @@
 id: "nl-govcon-api-helper"
 title: "nl-govcon-api-helper"
 sidebar_position: 6
-description: "The nl-govcon-api-helper module provides centralized API gateway configuration and token retrieval utilities for platform modules."
+description: "The nl-govcon-api-helper module provides centralized API gateway configuration and token utilities for GovCon360 platform services."
 ---
 
 ## What This Module Does
 
-The `nl-govcon-api-helper` module provides a centralized capability for managing API gateway configurations and acquiring tokens for external communications. It acts as a utility layer within the GovCon360 domain, ensuring that other modules can reliably connect to external API gateways without duplicating connection logic or credential management code.
+The `nl-govcon-api-helper` module provides centralized API gateway configuration, authentication token acquisition, and template context contribution capabilities for the GovCon360 platform. It acts as a foundational helper library that equips consuming services with the means to communicate securely with external APIs through managed gateway settings.
 
-It exists to encapsulate API gateway interaction details and template context contributions, sitting between backend service modules and external integration endpoints. Other modules across the platform rely on it to read configuration properties and inject API helper utilities into runtime contexts.
+It exists to remove configuration duplication across backend services and frontend rendering layers, sitting centrally as a shared utility provider for business services, export services, layout providers, and provisioning modules. It works through three core classes: an interface (`APIGatewayConfiguration`) that defines configuration properties, a utility component (`NLGovConAPIGatewayHelperUtil`) that reads these properties and retrieves tokens, and a template context contributor (`GlobalFragmentContextContributor`) that injects rendering context into HTTP requests.
 
-At a glance, the module is built around three main classes: `APIGatewayConfiguration` which defines the configuration interface, `NLGovConAPIGatewayHelperUtil` which processes activation properties and retrieves access tokens, and `GlobalFragmentContextContributor` which exposes context objects to HTTP requests. It deliberately leaves actual data persistence, business logic execution, and HTTP request transport to other modules or platform-provided libraries.
+It deliberately does not handle business logic, data persistence, or direct REST endpoint routing itself; those responsibilities belong to the individual consumer modules that rely on this helper for their gateway integration needs.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    Config["APIGatewayConfiguration"] -->|injected into| Util["NLGovConAPIGatewayHelperUtil"]
-    Util -->|used by| Contributor["GlobalFragmentContextContributor"]
+    CFG["APIGatewayConfiguration"] -->|configured by| UTIL["NLGovConAPIGatewayHelperUtil"]
+    UTIL -->|provides token and base URL| CONTRIB["GlobalFragmentContextContributor"]
+    CONTRIB -->|prepares context for| REQ["HttpServletRequest"]
 ```
 
-The flowchart above outlines the structural relationship within `nl-govcon-api-helper`. `APIGatewayConfiguration` supplies configuration parameters to `NLGovConAPIGatewayHelperUtil`, which handles utility operations and token fetching, while `GlobalFragmentContextContributor` depends on the utility to populate template contexts during request processing.
+1. `APIGatewayConfiguration` defines the configuration structure for accessing the API gateway, including access token URLs, base URLs, client identifiers, secrets, grant types, and scopes.
+2. `NLGovConAPIGatewayHelperUtil` injects the configuration interface, initializes via activation and modification methods, and exposes methods to retrieve base URLs and access tokens.
+3. `GlobalFragmentContextContributor` implements template context contribution and relies on the utility component to prepare map-based context objects alongside incoming HTTP servlet requests.
 
 ## How It Works
 
-The internal structure of the module centers on configuration management and template context enrichment. 
+The module is structured around configuration definitions, utility state management, and template context injection. The internal components interact through dependency injection, where the utility component depends on the configuration interface, and the context contributor depends on the utility component.
 
-**Components.** The analysis records no relationships between these parts, so they are listed instead of drawn.
-
-| Group | Components |
-| :--- | :--- |
-| nl-govcon-api-helper | `APIGatewayConfiguration (Interface)`, `NLGovConAPIGatewayHelperUtil (Component)`, `GlobalFragmentContextContributor (Component)` |
-
-The diagram above illustrates how the interface and components interact within the module boundary. 
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph Configuration_Layer["Configuration Layer"]
+        APIGatewayConfiguration["APIGatewayConfiguration"]
+    end
+    subgraph Utility_and_Context_Laye["Utility and Context Layer"]
+        NLGovConAPIGatewayHelperUtil["NLGovConAPIGatewayHelperUtil"]
+        GlobalFragmentContextContributor["GlobalFragmentContextContributor"]
+    end
+    APIGatewayConfiguration -->|injected into| NLGovConAPIGatewayHelperUtil
+    NLGovConAPIGatewayHelperUtil -->|injected into| GlobalFragmentContextContributor
+```
 
 ### APIGatewayConfiguration
-`APIGatewayConfiguration` is an interface annotated with `ExtendedObjectClassDefinition` and `Meta.OCD` that defines the schema for API gateway settings. It declares methods `getAccessTokenUrl`, `getBaseURL`, `getClientId`, `getClientSecret`, `getGrantType`, and `getScope`, each annotated with `Meta.AD` to support component configuration properties.
+`APIGatewayConfiguration` is an interface annotated with `ExtendedObjectClassDefinition` and `Meta.OCD`. It exposes methods such as `getAccessTokenUrl()`, `getBaseURL()`, `getClientId()`, `getClientSecret()`, `getGrantType()`, and `getScope()` to retrieve configuration properties via metadata annotations (`Meta.AD`).
 
 ### NLGovConAPIGatewayHelperUtil
-`NLGovConAPIGatewayHelperUtil` is a component class annotated with `Component` that manages lifecycle events and token acquisition. It injects `APIGatewayConfiguration` and implements an `activate` method annotated with `Activate` and `Modified` taking `Map<String, Object> properties`. It also exposes `getBaseUrl` returning a `String` and `getToken` returning a `String`.
+`NLGovConAPIGatewayHelperUtil` is a component class annotated with `Component`. It manages lifecycle events through `activate(Map<String, Object> properties)` annotated with `Activate` and `Modified`. It provides methods `getBaseUrl()` returning a `String` and `getToken()` returning a `String`, and declares an internal dependency on `APIGatewayConfiguration`.
 
 ### GlobalFragmentContextContributor
-`GlobalFragmentContextContributor` is a component class annotated with `Component` that implements `TemplateContextContributor`. It injects `NLGovConAPIGatewayHelperUtil` and provides a `prepare` method taking `Map<String, Object> contextObjects` and `HttpServletRequest httpServletRequest` to enrich template contexts with API helper data.
+`GlobalFragmentContextContributor` is a component class annotated with `Component` that implements `TemplateContextContributor`. It defines the `prepare(Map<String, Object> contextObjects, HttpServletRequest httpServletRequest)` method returning `void`, and declares an internal dependency on `nl.govcon.api.helper.NLGovConAPIGatewayHelperUtil`.
 
 ## When It Runs
 
-Runtime execution for `nl-govcon-api-helper` is triggered during application startup or module lifecycle events, initializing configuration properties and registering helper utilities within the container.
+Runtime execution is triggered during startup or lifecycle events, specifically initializing the utility component and registering the context contributor within the container runtime.
 
 | Trigger | Class | What starts it |
 | :--- | :--- | :--- |
-| startup or lifecycle | `NLGovConAPIGatewayHelperUtil` | The OSGi container container lifecycle execution during startup or configuration modification. |
+| startup or lifecycle | `NLGovConAPIGatewayHelperUtil` | Container component activation and configuration modification lifecycle events |
 
 ## Dependencies and Consumers
 
-The module provides packages and utilities consumed by several other backend and layout modules across the platform. If this module were absent, its consumers would fail to compile or run due to missing API gateway configuration types and helper classes.
+This module is a provider of packages and utilities used by several other platform modules. If this module were absent, consuming services would fail to compile or resolve their API gateway configuration dependencies.
 
 | From | To | What flows | Why |
 | :--- | :--- | :--- | :--- |
-| `nl-govcon-api-helper` | [nl-provisioning](../common/nl-provisioning.mdx) | Java packages and utility definitions | Uses packages this module defines |
-| `nl-govcon-api-helper` | [nl-business-development](./nl-business-development.mdx) | Java packages and utility definitions | Uses packages this module defines |
-| `nl-govcon-api-helper` | [nl-govcon-export-rest-service](./nl-govcon-export-rest-service.mdx) | Java packages and utility definitions | Uses packages this module defines |
-| `nl-govcon-api-helper` | [nl-govcon-layout-provider](./nl-govcon-layout-provider.mdx) | Java packages and utility definitions | Uses packages this module defines |
-| `nl-govcon-api-helper` | [nl-marketing-accelerator](../marketing-accelerator/nl-marketing-accelerator.mdx) | Java packages and utility definitions | Uses packages this module defines |
-
-In addition to these consumers, the module sits alongside sibling modules in the codebase such as [nl-data-headless](./nl-data-headless.mdx), [nl-govcon-admin](./nl-govcon-admin.mdx), [nl-govcon-api-admin](./nl-govcon-api-admin.mdx), [nl-govcon-common-service](./nl-govcon-common-service.mdx), [nl-govcon-common-utilities-upgrade](./nl-govcon-common-utilities-upgrade.mdx), [nl-govcon-datalake](./nl-govcon-datalake.mdx), and [nl-govcon-grid-rest-service](./nl-govcon-grid-rest-service.mdx).
+| `nl-govcon-api-helper` | [nl-provisioning](../common/nl-provisioning.mdx) | Java packages and utility classes | uses packages this module defines |
+| `nl-govcon-api-helper` | [nl-business-development](./nl-business-development.mdx) | Java packages and utility classes | uses packages this module defines |
+| `nl-govcon-api-helper` | [nl-govcon-export-rest-service](./nl-govcon-export-rest-service.mdx) | Java packages and utility classes | uses packages this module defines |
+| `nl-govcon-api-helper` | [nl-govcon-layout-provider](./nl-govcon-layout-provider.mdx) | Java packages and utility classes | uses packages this module defines |
+| `nl-marketing-accelerator` | [nl-marketing-accelerator](../marketing-accelerator/nl-marketing-accelerator.mdx) | Java packages and utility classes | uses packages this module defines |
 
 ## Interfaces and Configuration
 
-The module exposes configuration definitions through `APIGatewayConfiguration`, allowing administrators to supply gateway URLs, client credentials, grant types, and scopes. These values are processed by `NLGovConAPIGatewayHelperUtil` upon component activation.
+The module exposes configuration definitions through `APIGatewayConfiguration`, allowing administrators to supply gateway connection parameters, client secrets, token endpoints, and grant types. It also exposes service utilities for token retrieval and template context contribution.
 
 ## Things to Know Before Changing It
 
-Changes to `APIGatewayConfiguration` or the method signatures of `NLGovConAPIGatewayHelperUtil` directly impact all consuming modules including [nl-provisioning](../common/nl-provisioning.mdx), [nl-business-development](./nl-business-development.mdx), [nl-govcon-export-rest-service](./nl-govcon-export-rest-service.mdx), [nl-govcon-layout-provider](./nl-govcon-layout-provider.mdx), and [nl-marketing-accelerator](../marketing-accelerator/nl-marketing-accelerator.mdx). Developers must ensure backwards compatibility when altering configuration property keys or utility return types.
+Changes to `APIGatewayConfiguration` or method signatures in `NLGovConAPIGatewayHelperUtil` directly impact consuming modules such as [nl-business-development](./nl-business-development.mdx), [nl-govcon-export-rest-service](./nl-govcon-export-rest-service.mdx), [nl-govcon-layout-provider](./nl-govcon-layout-provider.mdx), [nl-provisioning](../common/nl-provisioning.mdx), and [nl-marketing-accelerator](../marketing-accelerator/nl-marketing-accelerator.mdx). Care must be taken to maintain backward compatibility for configuration keys and utility methods.
 
 ## How this page connects
 
@@ -119,5 +126,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Runtime deployment values and credentials | set per environment by the deployment platform, not in the code | Deployment configuration and OSGi configuration files |
-| External API Gateway behavior and responses | chosen at runtime or owned by another service or vendor | External API provider documentation |
+| Configuration values and secrets | set per environment by the deployment platform, not in the code | deployment configuration |
+| Runtime token issuance and network connectivity | chosen at runtime or owned by another service or vendor | external API gateway provider |

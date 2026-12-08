@@ -2,89 +2,90 @@
 id: "govcon-user-invite-object-batch"
 title: "govcon-user-invite-object-batch"
 sidebar_position: 26
-description: "The govcon-user-invite-object-batch client extension manages automated batch imports for user invitations and requests in the GovCon domain."
+description: "The govcon-user-invite-object-batch client extension manages user invitation batch imports and data seeding through headless server configurations."
 ---
 
 ## What This Unit Does
 
-The `govcon-user-invite-object-batch` extension provides automated batch import capabilities for user invitations and related requests within the GovCon domain. From an administrator's point of view, this unit supplies the underlying configuration and file assembly rules required to ingest, seed, or synchronize user invite data into object storage without manual data entry. It acts as a dedicated background integration channel that communicates securely with headless administrative and batch engines.
+The `govcon-user-invite-object-batch` client extension provides data seeding and batch import capabilities for user invitation workflows within the GovCon platform. From an administrative and user management perspective, this unit provisions the necessary batch definitions and OAuth application scopes required to import, synchronize, and initialize user invitation records in bulk. 
 
-This extension exists to automate onboarding workflows and user invite tracking, sitting within the client extensions layer of the platform. It is utilized by platform administrators and automated deployment pipelines to ensure that user invitation schemas and initial datasets are consistently provisioned across environments. It relies on a companion headless server OAuth configuration to authenticate and authorize batch operations against administrative object services.
+It exists to automate the population and lifecycle management of user invitations without requiring manual administrative entry. It sits within the batch processing and headless integration layer of the platform, leveraging headless administrative scopes to communicate with core platform services. 
 
-At a glance, the unit works through two primary configurations: a batch definition named `govcon-user-invite-batch` and an OAuth application configuration named `govcon-user-invite-batch-oauth-application` with predefined scopes for object, batch, and site administration. It assembles payload directories (`batch/00-user-invite-request` and `batch/01-user-invite`) to structure the data streams before ingestion. It deliberately does not handle user interface rendering, interactive invitation form validation, or email dispatch directly; those concerns are left to frontend components and platform notification services.
+The unit works by bundling two primary batch definitions (`batch/00-user-invite-request` and `batch/01-user-invite`) alongside a headless OAuth server configuration that grants administrative access to object, batch, and site engines. It deliberately refrains from handling interactive user interface rendering or real-time invitation notification delivery, leaving those capabilities to frontend fragments and backend notification services.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
     subgraph ClientExtension["govcon-user-invite-object-batch"]
-        BatchConfig["GovCon User Invite Batch (batch)"]
-        OAuthConfig["OAuth Application (oAuthApplicationHeadlessServer)"]
-        ReqAssembly["Assemble: batch/00-user-invite-request"]
-        InviteAssembly["Assemble: batch/01-user-invite"]
+        BatchCfg["GovCon User Invite Batch"]
+        OAuthCfg["OAuth Application Server"]
+        ReqAssemble["batch/00-user-invite-request"]
+        InvAssemble["batch/01-user-invite"]
     end
 
-    OAuthConfig -->|authorizes| BatchConfig
-    ReqAssembly -->|structures data| BatchConfig
-    InviteAssembly -->|structures data| BatchConfig
+    BatchCfg -->|configures| ReqAssemble
+    BatchCfg -->|configures| InvAssemble
+    OAuthCfg -->|authorizes| BatchCfg
 ```
 
-The diagram above illustrates the internal structure of the `govcon-user-invite-object-batch` extension. The OAuth application configuration provides authorization credentials, while the request and invite assembly directories structure the data fed into the main batch configuration.
+1. **GovCon User Invite Batch** (`govcon-user-invite-batch`): Acts as the main configuration wrapper pointing to the underlying batch data folders.
+2. **OAuth Application Server** (`govcon-user-invite-batch-oauth-application`): Secures headless communication by providing scoped access tokens for object, batch, and site management.
+3. **Batch Assemblers** (`batch/00-user-invite-request` and `batch/01-user-invite`): Define the structured payload layouts and sequence paths for import execution.
 
 ## How It Is Built
 
-The extension is constructed around declarative configuration files and directory assembly mappings rather than custom compiled source code. Its structure is defined by the `client-extensions/govcon/govcon-user-invite-object-batch` extension path and managed by the platform's client extension framework.
-
-### Configurations and Assembly
-- **GovCon User Invite Batch**: Defined with the configuration key `govcon-user-invite-batch`, this batch configuration processes the structured invitation payloads.
-- **GovCon User Invite Batch OAuth Application**: Defined with the configuration key `govcon-user-invite-batch-oauth-application`, this server-to-server OAuth configuration requests scopes for `Liferay.Headless.Admin.Object.everything`, `Liferay.Headless.Batch.Engine.everything`, and `Liferay.Headless.Site.everything`.
-- **Payload Assembly Directories**: The unit maps two local source paths into the runtime deployment package: `batch/00-user-invite-request` into `batch/00-user-invite-request`, and `batch/01-user-invite` into `batch/01-user-invite`.
+The unit is structured around configuration descriptors and file assembly mappings rather than compiled runtime source code. The architecture separates the authorization layer from the data payload definitions.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart LR
-    Sources["Local Batch Directories"] -->|assemble| Package["Runtime Payload Package"]
-    Package -->|executes via| Engine["Batch & Object Engine"]
-    OAuth["OAuth Application"] -->|authenticates| Engine
+    OAuth["OAuth App Server"] -->|Grants Scopes| Engine["Headless Batch Engine"]
+    Req["batch/00-user-invite-request"] -->|Feeds Data| Engine
+    Inv["batch/01-user-invite"] -->|Feeds Data| Engine
 ```
 
-The flow above shows how local assembly directories are bundled into the runtime payload package and processed by the batch and object engine under the authority of the OAuth application.
+### Configuration and Assembly Components
+
+* **OAuth Application Configuration**: Defined under `govcon-user-invite-batch-oauth-application`, this component requests explicit headless scopes (`Liferay.Headless.Admin.Object.everything`, `Liferay.Headless.Batch.Engine.everything`, and `Liferay.Headless.Site.everything`) to execute authenticated batch imports against platform endpoints.
+* **Batch Definition**: Defined under `govcon-user-invite-batch`, this configuration links the extension runtime to the batch framework.
+* **File Assembly Mapping**: The `assemble` directives map local directory paths (`batch/00-user-invite-request` and `batch/01-user-invite`) into the deployment target locations for ingestion.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Pipeline as Deployment Pipeline / Scheduler
-    participant OAuth as OAuth Application
-    participant Batch as GovCon User Invite Batch
-    participant Engine as Batch & Object Engine
+    participant Platform as Platform Runtime
+    participant OAuth as OAuth Server
+    participant Batch as Batch Engine
+    participant Data as Batch Files
 
-    Pipeline->>OAuth: Request token with headless scopes
-    OAuth-->>Pipeline: Issue access token
-    Pipeline->>Batch: Trigger batch import task
-    Batch->>Engine: Send assembled payloads (00 & 01)
-    Engine-->>Batch: Confirm data ingestion
+    Platform->>OAuth: Request headless token with batch scopes
+    OAuth-->>Platform: Issue access token
+    Platform->>Batch: Trigger batch import job for govcon-user-invite
+    Batch->>Data: Read payload from assemble paths
+    Data-->>Batch: Return invite request records
+    Batch-->>Platform: Complete bulk data import
 ```
 
-1. **Token Acquisition**: The deployment platform or automated pipeline requests an access token using the credentials defined in the `govcon-user-invite-batch-oauth-application` configuration.
-2. **Authorization**: The identity provider validates the requested headless scopes (`Liferay.Headless.Admin.Object.everything`, `Liferay.Headless.Batch.Engine.everything`, and `Liferay.Headless.Site.everything`) and issues a token.
-3. **Triggering**: The platform initiates the batch job defined by `govcon-user-invite-batch`.
-4. **Data Ingestion**: Assembled data streams from `batch/00-user-invite-request` and `batch/01-user-invite` are transmitted to the headless batch engine for object creation.
+1. **Token Acquisition**: The platform runtime requests an OAuth access token from the configured server using the defined headless scopes.
+2. **Job Trigger**: An administrator or automated scheduler initiates the batch import job for the user invite configuration.
+3. **Data Ingestion**: The batch engine reads the assembled payload files (`batch/00-user-invite-request` and `batch/01-user-invite`) and processes the records into the platform.
 
 ## Dependencies and Data
 
-The extension operates as a standalone client-side extension package and does not declare direct backend module method calls in its configuration. It shares the client extension ecosystem with several sibling packages in the GovCon domain, such as [govcon-business-development-batch](./govcon-business-development-batch.mdx) and [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx).
+This extension operates as a standalone batch integration package and does not directly invoke sibling client extensions at runtime. However, it exists alongside other domain-specific batch and utility extensions in the environment, such as [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), and [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx).
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| Headless Batch Engine | Ingests structured user invite and request datasets | Batch Import API | not matched to a documented module |
-| Headless Admin Object Service | Persists object definitions for user invites | Object REST API | not matched to a documented module |
+| Headless Batch Engine | Executes bulk import and synchronization of invitation data | Batch API endpoints | Platform Batch Engine |
+| Headless Object & Site APIs | Validates object structures and site associations | Object and Site endpoints | Platform Headless Services |
 
-Runtime execution relies on the headless batch engine and object services provided by the core platform, accessed securely via the OAuth application scopes.
+Refer to the [Client Extensions directory](../index.mdx) for an overview of related extension packages in the platform ecosystem.
 
 ## Build and Deployment
 
-The unit is packaged as a client extension conforming to the workspace layout. It is built by assembling the specified `batch/00-user-invite-request` and `batch/01-user-invite` directories into the deployment artifact alongside the client extension YAML descriptors. During deployment, the platform registers the batch configurations and provisions the OAuth server application automatically.
+The extension is packaged as a standard Liferay Client Extension. It is built by assembling the files defined in the `assemble` configuration block and registering the batch and OAuth application configurations with the platform runtime during deployment. Environment-specific credentials and client secrets are managed securely by the deployment platform.
 
 ## How this page connects
 
@@ -103,6 +104,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Environment-specific client extension secrets and client IDs | Set per environment by the deployment platform, not in the code | Deployment configuration |
-| Actual user invitation JSON payload records | Held in data files or the database rather than in code | `batch/00-user-invite-request` and `batch/01-user-invite` folders |
-| Execution logs and job failure history | Enforced by the platform rather than by this unit | Platform runtime logs |
+| OAuth client secrets and runtime credentials | Set per environment by the deployment platform, not in the code | Deployment configuration |
+| Actual invitation record schemas and JSON payload contents | Held in data files within the batch folders rather than in code | `batch/00-user-invite-request` and `batch/01-user-invite` |
+| Sibling batch modules and shared utilities | Handled by a different module | [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx) |

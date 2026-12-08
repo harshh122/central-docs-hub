@@ -2,83 +2,79 @@
 id: "govcon360-favicon"
 title: "govcon360-favicon"
 sidebar_position: 28
-description: "The govcon360-favicon client extension provides brand iconography for the GovCon 360 portal through theme favicon configurations."
+description: "This page explains the govcon360-favicon client extension, which supplies brand iconography assets to the host platform interface."
 ---
 
 ## What This Unit Does
 
-The `govcon360-favicon` client extension provides custom iconography for the GovCon 360 portal by registering a theme favicon configuration. From a user's point of view, it ensures that browser tabs, bookmarks, and shortcut menus display the correct branding imagery associated with the platform. It operates as a static asset package managed through client-extension mechanisms rather than active runtime code.
+The `govcon360-favicon` unit is a frontend client extension that delivers custom brand iconography to the host platform interface. From a user's point of view, it ensures that the browser tab correctly displays the Govcon360 brand mark whenever a user visits the platform. It operates as a lightweight static asset provider, packaging graphical resources so that the hosting environment can register them globally as a theme favicon.
 
-The extension exists to decouple visual branding assets from core application logic, allowing designers and developers to update platform iconography independently. It sits within the client extension layer alongside other portal enhancements such as [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), [govcon-ai-settings](./govcon-ai-settings.mdx), and [govcon-dashboard](./govcon-dashboard.mdx). It interacts with the hosting platform by copying static files from its asset directory into the runtime static file serving location during build and assembly phases.
+The unit exists to maintain visual consistency across all pages and modules within the domain, separating branding assets from core application logic and backend modules. It sits alongside other interface and utility extensions such as [govcon-dashboard](./govcon-dashboard.mdx), [govcon-clause-library](./govcon-clause-library.mdx), and [govcon-ai-settings](./govcon-ai-settings.mdx). It does not contain complex client-side scripts, business logic, or data-fetching hooks, delegating all platform styling and page rendering entirely to the host application and other frontend units.
 
-At a glance, the unit relies on two primary parts: an asset directory holding the raw icon files and a configuration declaration specifying the theme integration type. It deliberately does not contain business logic, invoke backend REST endpoints, or manage user sessions, leaving those responsibilities to the core platform and other specialized modules like [govcon-company-information](./govcon-company-information.mdx).
+The unit works by declaring a `themeFavicon` configuration entry and assembling raw graphical source files from an assets directory directly into static output destinations recognized by the runtime platform.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
     subgraph Extension["govcon360-favicon Extension"]
-        Assets["Asset Directory (assets/)"] -->|assemble| Static["Static Output (static/)"]
+        Assets["assets/ Directory"] -->|assembles into| Static["static/ Destination"]
     end
-    Static -->|serves| Platform["Hosting Platform UI"]
+    subgraph Host["Host Platform"]
+        Static -->|registers as| ThemeFavicon["themeFavicon Configuration"]
+    end
 ```
 
-The flowchart above illustrates the asset preparation path. The process begins in the asset directory where raw icon files are stored, moves through the assembly instruction that maps inputs to outputs, and terminates at the hosting platform user interface where the browser retrieves the icon.
+1. The `assets/` directory holds the raw image source files required for browser branding.
+2. The assembly rule copies these files into the `static/` output directory during the build phase.
+3. The host platform reads the `themeFavicon` configuration key to register the static assets as the active site icon.
 
 ## How It Is Built
 
-The structure of `govcon360-favicon` is centered around static resource bundling rather than executable JavaScript or TypeScript modules. The repository source organization separates the raw design files from the packaged distribution output.
-
-### Configurations and Assembly
-
-The behavior and packaging of the extension are governed by its metadata declarations. The configuration defines a single entry keyed as `govcon360-favicon` with the name `Govcon360 Favicon` and the type `themeFavicon`. This tells the platform loader to interpret the supplied assets as browser icon resources rather than scripts or stylesheets.
-
-The assembly rule specifies that files located under the `assets` folder are copied directly into the `static` destination during the build phase. This ensures that web browsers can request the icon files over standard HTTP paths when rendering portal pages.
+The internal structure of `govcon360-favicon` centers on asset packaging rather than compiled code or reactive components. It relies on a descriptor configuration file that defines its type and build-time assembly behavior.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart LR
-    A["assets/"] -->|copy| B["static/"]
-    B -->|deliver| C["Browser Client"]
+    Source["Source Assets"] -->|assemble directive| Build["Build Process"]
+    Build -->|output| Target["Static Output"]
+    Target -->|configuration| Config["Govcon360 Favicon Theme"]
 ```
 
-The left-to-right pipeline above shows how raw source assets move into the static output folder before being delivered to the browser client during page rendering.
+### Configuration and Assembly
+
+The unit is defined by a single configuration block in the extension metadata. The `configurations` array specifies an entry with the key `govcon360-favicon`, the display name `Govcon360 Favicon`, and the type `themeFavicon`. The `assemble` array dictates that all files located in the `assets` folder are copied verbatim into the `static` destination folder during packaging.
+
+:::note[Static Delivery]
+Because this unit contains only static graphical assets, it requires no runtime JavaScript execution, state management, or asynchronous API calls.
+:::
 
 ## When It Runs
-
-The lifecycle of the favicon extension is tied entirely to browser page loading and platform asset caching. Because it contains no dynamic scripts, execution is handled natively by the web browser when rendering HTML pages served by the GovCon portal.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
     participant Browser as Browser Client
-    participant Platform as Hosting Platform
-    participant Favicon as govcon360-favicon
+    participant Platform as Host Platform
+    participant Favicon as govcon360-favicon Static Assets
 
-    Browser->>Platform: Request portal page
-    Platform-->>Browser: Return HTML with favicon reference
-    Browser->>Favicon: Request icon file from static path
-    Favicon-->>Browser: Return image asset
+    Browser->>Platform: Request page load
+    Platform->>Favicon: Retrieve themeFavicon asset
+    Favicon-->>Platform: Return icon binary
+    Platform-->>Browser: Render page with favicon
 ```
 
-The sequence diagram above outlines the interaction steps during a browser request:
-1. The browser client requests a portal page from the hosting platform.
-2. The platform returns the HTML document containing references to the favicon configured by this extension.
-3. The browser requests the icon file directly from the static asset path provided by `govcon360-favicon`.
-4. The extension assets respond by returning the requested image data to the browser.
+1. A browser client requests a page load from the host platform.
+2. The platform references the registered `themeFavicon` configuration pointing to `govcon360-favicon`.
+3. The static asset is retrieved from the packaged output.
+4. The platform serves the icon binary to the browser, which renders it in the tab bar.
 
 ## Dependencies and Data
 
-The unit operates independently of backend data services and does not invoke any REST APIs or query databases. Its relationship to other parts of the system is structural rather than functional, sitting alongside peer client extensions within the [Client Extensions directory](../index.mdx).
-
-| Depends on | Why | Method / Endpoint | Served by |
-| :--- | :--- | :--- | :--- |
-| none | Static asset extension with no external API dependencies | none | not matched to a documented module |
-
-As shown in the table above, the unit makes no outbound calls to backend modules. It coordinates with other frontend enhancements like [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), and [govcon-customer-content](./govcon-customer-content.mdx) by sharing the same client extension runtime container, but maintains no direct runtime data exchanges with them.
+The unit is self-contained regarding its assets and does not invoke any backend endpoints, query REST services, or depend on runtime state. It coexists with several sibling client extensions within the [Client Extensions directory](../index.mdx), such as [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), and [govcon-customer-content](./govcon-customer-content.mdx). None of these sibling units call or rely upon the favicon extension directly; instead, all of them are deployed independently alongside it into the host platform environment.
 
 ## Build and Deployment
 
-The extension is built by processing its configuration descriptor and assembling the contents of the `assets` folder into the `static` output directory as defined in the build instructions. The resulting bundle is packaged according to the platform's client extension standards for deployment across environments.
+The unit is packaged as a standard client extension module. During the build pipeline, the assembly rules specified in the configuration process copy the contents of the `assets` directory into the `static` build output. The resulting artifact is deployed to the platform runtime, where the configuration metadata registers it as the active theme favicon for the Govcon360 domain.
 
 ## How this page connects
 
@@ -97,5 +93,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Visual icon design files and graphic formats | Managed in design source repositories rather than application code | The `assets/` directory in `client-extensions/govcon/govcon360-favicon` |
-| Portal theme integration and CSS styling | Handled by parent theme modules and platform layout settings | [govcon-dashboard](./govcon-dashboard.mdx) |
+| Browser caching and icon rendering behavior | Handled by the browser runtime and host platform caching policies rather than source code | Host platform documentation |
+| Exact image dimensions and graphic design guidelines | Defined by graphic source files in the assets folder rather than code logic | `assets/` directory in the repository |

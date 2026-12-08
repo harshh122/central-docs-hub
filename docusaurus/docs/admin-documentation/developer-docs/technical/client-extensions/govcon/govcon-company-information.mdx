@@ -2,117 +2,100 @@
 id: "govcon-company-information"
 title: "govcon-company-information"
 sidebar_position: 9
-description: "The govcon-company-information client extension provides a comprehensive React-based interface for managing organization profiles, legal data, portfolios, and settings."
+description: "The govcon-company-information client extension renders a React-based profile management dashboard and editing forms for government contracting organizations."
 ---
 
 ## What This Unit Does
 
-The `govcon-company-information` client extension provides a rich, interactive dashboard and multi-section form suite for government contracting organizations. Users can view completion percentages across public and private company modules, edit banners, update core capabilities, configure NAICS and PSC codes, and manage legal data. It renders as a custom HTML element (`<company-information>`) and relies on standard portal services for provisioning and user account validation.
+The `govcon-company-information` client extension is a React-based frontend application packaged as a custom element (`company-information`). It provides government contracting organizations with a comprehensive profile management dashboard and interactive editing forms. Users can view completion percentages for their company data, update banner details, modify company portfolios, manage legal structures, select NAICS and PSC codes through hierarchical trees, and control directory visibility settings.
 
-This extension exists to streamline the maintenance of complex corporate profiles required in government contracting workflows. It integrates directly into the host portal page, sitting on top of headless REST services and backend data stores. It is used by organization administrators and business development leads who need real-time validation and hierarchical selection trees for industry codes.
+This unit exists as a dedicated frontend client extension that sits directly inside the platform's user interface layer, communicating with backend REST endpoints to fetch and persist organizational records. It provides the primary user-facing touchpoint for managing corporate identity, certifications, and capabilities within the platform.
 
-At a glance, the unit operates through several key modules: the main entry script in `src/index.tsx` which boots the React application root after acquiring runtime configuration; specialized form components under `src/elements/profile-settings/` such as `CompanyBanner.tsx`, `CompanyPortfolio.tsx`, and `CompanyProfile.tsx`; and an API abstraction layer in `companyApi.ts` that manages endpoint communication. It does not handle underlying database persistence directly, leaving server-side storage and record validation to backend modules and headless services.
+The application works through a modular component architecture coordinated by `ProfileSettings.tsx`. When loaded, it resolves the organization's Unique Entity Identifier (UEI) and renders either the company information dashboard (`CompanyInformationDashboard.tsx`) or specific editing views such as `CompanyBanner.tsx`, `CompanyPortfolio.tsx`, `CompanyProfile.tsx`, `CompanyInformationHeader.tsx`, and `LegalInformation.tsx`. It relies on shared utility modules like `companyApi.ts` for HTTP operations and `fieldValidation.ts` for inline form validation.
+
+This extension does not handle user authentication directly, nor does it define persistent database schemas; those responsibilities are owned by the host platform and backend modules such as [nl-provisioning](../../modules/common/nl-provisioning.mdx).
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-    Index["src/index.tsx"] -->|mounts| ProfileSettings["Profile-settings.tsx"]
-    ProfileSettings -->|renders| Dashboard["CompanyInformationDashboard.tsx"]
-    Dashboard -->|navigates to| Banner["CompanyBanner.tsx"]
-    Dashboard -->|navigates to| Portfolio["CompanyPortfolio.tsx"]
-    Dashboard -->|navigates to| Profile["CompanyProfile.tsx"]
-    Banner -->|calls API| Api["companyApi.ts"]
-    Portfolio -->|calls API| Api
-    Profile -->|calls API| Api
+flowchart LR
+    PE["ProfileSettings.tsx"] --> DB["CompanyInformationDashboard.tsx"]
+    PE --> CB["CompanyBanner.tsx"]
+    PE --> CP["CompanyPortfolio.tsx"]
+    PE --> CPr["CompanyProfile.tsx"]
+    PE --> LI["LegalInformation.tsx"]
+    CB --> API["companyApi.ts"]
+    CP --> API
+    CPr --> API
+    LI --> API
 ```
 
-1. `src/index.tsx` initializes the runtime configuration and mounts the top-level React component.
-2. `Profile-settings.tsx` manages active views, switching between the dashboard and individual profile sections.
-3. `CompanyInformationDashboard.tsx` aggregates completion progress and renders summary cards for quick navigation.
-4. Specific sub-views (`CompanyBanner.tsx`, `CompanyPortfolio.tsx`, `CompanyProfile.tsx`) handle form inputs, inline validation, and state updates.
-5. `companyApi.ts` provides centralized fetch wrappers for all backend endpoints and headless services.
+1. `ProfileSettings.tsx` acts as the root controller component that determines which settings view or dashboard to display.
+2. `CompanyInformationDashboard.tsx` loads completion metrics across organizational categories and renders summary cards.
+3. Specialized form components (`CompanyBanner.tsx`, `CompanyPortfolio.tsx`, `CompanyProfile.tsx`, `LegalInformation.tsx`) handle specific data domains.
+4. `companyApi.ts` abstracts all REST communication with backend services and headless APIs.
 
 ## How It Is Built
 
-The extension is structured around a modular component architecture built with React, TypeScript, and Vite. It packages multiple view components into a single distributable bundle defined by `client-extension.yaml` and `package.json`.
+The extension is structured around 15 React components, 3 API utility modules, and 2 custom hooks located under `src/elements/profile-settings/`. The build system uses Vite with React plugins and packages its assets into static outputs defined by `client-extension.yaml` and `package.json`.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph UI["User Interface Layer"]
-        Dashboard["CompanyInformationDashboard.tsx"]
-        Banner["CompanyBanner.tsx"]
-        Portfolio["CompanyPortfolio.tsx"]
-        Profile["CompanyProfile.tsx"]
-    end
-    subgraph Support["Support and Validation"]
-        Validation["fieldValidation.ts"]
-        Toast["GovconToast.tsx"]
-        Loader["apiLoader.ts"]
-    end
-    subgraph Data["Data Access Layer"]
-        CompanyApi["companyApi.ts"]
-    end
-    UI --> Support
-    UI --> CompanyApi
+    UI["React Components"] --> VAL["fieldValidation.ts"]
+    UI --> API["companyApi.ts"]
+    API -->|Fetch / REST| BE["Backend REST Endpoints"]
 ```
 
-### Core Components and Utilities
+### Core Components and Modules
 
-- `CompanyInformationDashboard.tsx`: Computes completion percentages across profile fields and renders overview cards with quick navigation triggers.
-- `CompanyBanner.tsx`: Manages high-level organizational identifiers, legal structure dropdowns, and searchable NAICS/SIC selections.
-- `CompanyPortfolio.tsx`: Handles top customers, competitors, geographic relevance, and specialized classifications using drag-and-drop row utilities and master select components.
-- `CompanyProfile.tsx`: Manages detailed corporate profiles, contact lists, owner details, and capability statement attachments via `HEAD` and `GET` requests.
-- `companyApi.ts`: Implements API wrapper functions for fetching client UEI, profile settings, portfolios, and hierarchical taxonomies.
-- `fieldValidation.ts`: Provides real-time field validation rules, regex checks for websites and CAGE/UEI formats, and inline error rendering.
+- `ProfileSettings.tsx`: Serves as the main entry point and state router, managing view switching between the dashboard and individual editing forms while checking user edit permissions via `useGovconEditAccess.ts`.
+- `CompanyInformationDashboard.tsx`: Evaluates completion status for public and private data categories by aggregating data through helper functions like `completionPercent` and `profileCompletionPercent`.
+- `companyApi.ts`: Encapsulates fetch routines, caching logic via `clientDataCache`, and endpoint URL builders targeting Liferay headless services and backend REST controllers.
+- `NaicsSelection.tsx` and `PscSelection.tsx`: Render interactive hierarchical tree selectors for North American Industry Classification System (NAICS) and Product and Service Codes (PSC), enabling multi-level expansion, filtering, and code selection.
+- `fieldValidation.ts`: Provides real-time field validation, error rendering, and sanitization routines for text inputs across all editing forms.
 
 ## When It Runs
+
+When a user navigates to the company information view within the host platform, the runtime executes initialization scripts and React component lifecycles to bootstrap the application.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Browser as Host Browser
-    participant Index as src/index.tsx
-    participant Api as companyApi.ts
-    participant Backend as Backend Services
-
-    Browser->>Index: Custom element connectedCallback()
-    Index->>Api: waitForAccessToken() & prepareRuntimeConfiguration()
-    Api-->>Index: Token and base URL ready
-    Index->>ProfileSettings: Mounts <company-information> root
-    ProfileSettings->>Api: getClientUEI(groupId)
-    Api-->>ProfileSettings: Returns UEI string
-    ProfileSettings->>Api: getClientProfileSettings(uei)
-    Api-->>ProfileSettings: Returns profile payload
+participant Browser as Browser / DOM
+participant Root as ProfileSettings.tsx
+participant API as companyApi.ts
+participant Backend as nl-provisioning
+Browser->>Root: Mount custom element <company-information>
+Root->>API: getCurrentGroupId() & loadClientUEI()
+API->>Backend: GET /o/govcon-client-rest/v1.0/getClientUEI/${groupId}
+Backend-->>API: Return UEI
+API-->>Root: Resolve UEI string
+Root->>API: getClientProfileSettings(uei) / getClientCompanyPortfolio(uei)
+API->>Backend: GET headless endpoints
+Backend-->>API: Return organizational data
+API-->>Root: Populate form state & render view
 ```
 
-1. The custom element attaches to the DOM, triggering `connectedCallback` in `src/index.tsx`.
-2. `prepareRuntimeConfiguration` waits for window-level access tokens and API base URLs to become available.
-3. Once configured, the React root renders `ProfileSettings.tsx`, which initiates role access checks via `useGovconEditAccess.ts`.
-4. Component-level `useEffect` hooks fetch the client UEI and load sector-specific profile settings or portfolio records from the backend.
+1. The browser mounts the `company-information` custom element, triggering `src/index.tsx` which waits for access tokens and renders `ProfileSettings.tsx`.
+2. `ProfileSettings` retrieves the current Liferay scope group ID and requests the organization's Unique Entity Identifier (UEI) from the backend provisioning service.
+3. Once the UEI is available, dashboard or form components invoke data-loading functions in `companyApi.ts` to fetch profile settings, banner details, and portfolio records.
+4. Data responses are normalized and populated into React component state, rendering the interactive UI.
 
 ## Dependencies and Data
 
-The extension communicates with backend REST services, Liferay headless endpoints, and external master lists. It relies on shared utility modules and client libraries listed below.
+The extension relies on external UI component libraries such as `@clayui/button`, `@clayui/icon`, and `@clayui/modal`, alongside state management utilities from `@tanstack/react-query`. It communicates with backend modules and platform headless services through dynamic and static endpoints.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| `documentUrl` | Checks existing file size for capability statement attachments | HEAD, GET | endpoint built at runtime |
-| `/o/govcon-client-rest/v1.0/getClientUEI/${groupId}` | Resolves current organization UEI from scope group ID | GET | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
-| `buildClientApiUrl(resource, uei)` | Fetches fresh or cached client resource data | GET | endpoint built at runtime |
-| `${baseUrl}${separator}page=${page}&pageSize=${pageSize}` | Retrieves paged master items and lookup options | GET | endpoint built at runtime |
-| `${getLiferayBaseUrl()}/o/headless-admin-address/v1.0/countries/.../regions` | Loads country regions and administrative boundaries | GET | headless-admin-address |
-| `${getLiferayBaseUrl()}/o/headless-admin-address/v1.0/countries` | Queries country lists for address selections | GET | headless-admin-address |
-| `${getLiferayBaseUrl()}/o/headless-admin-user/v1.0/my-user-account` | Retrieves current user account details for role permission checks | GET | headless-admin-user |
-| `NAICS_HIERARCHY_API_BASE` | Fetches hierarchical NAICS taxonomy trees | GET | endpoint built at runtime |
-| `${baseUrl}/api/master/v1/${path}` | Loads certification master options | GET | external service |
-| `PSC_HIERARCHY_API_BASE` | Fetches Product Service Code hierarchy trees | GET | endpoint built at runtime |
-| `${getLiferayBaseUrl()}/o/govcon-client-rest/v1.0/client/profile-setting/...` | Loads organization profile settings | GET | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
-| `${getLiferayBaseUrl()}/o/govcon-client-rest/v1.0/client/company-portfolio/...` | Loads organization company portfolio data | GET | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| `nl-provisioning` | Resolves the organizational UEI for the current scope group | `GET /o/govcon-client-rest/v1.0/getClientUEI/${groupId}` | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| `nl-provisioning` | Fetches corporate profile settings and visibility configurations | `GET /o/govcon-client-rest/v1.0/client/profile-setting/${encodeURIComponent(normalizedUei)}` | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| `nl-provisioning` | Fetches company portfolio records including Naics, PSCs, and customers | `GET /o/govcon-client-rest/v1.0/client/company-portfolio/${encodeURIComponent(normalizedUei)}` | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| Platform Address Service | Retrieves country and regional administrative boundaries | `GET /o/headless-admin-address/v1.0/countries/...` | headless-admin-address |
+| Platform User Service | Retrieves current user account details and role permissions | `GET /o/headless-admin-user/v1.0/my-user-account` | headless-admin-user |
 
 ## Build and Deployment
 
-The extension is packaged as a Liferay custom element client extension. Configuration is declared in `client-extension.yaml` mapping the custom element tag `company-information` with ESM loading enabled. The Vite build process (`vite.config.ts`) compiles source files into static assets placed into the `.vite` output directory for deployment.
+The extension is defined by a `client-extension.yaml` configuration file and assembled using Vite. The build process compiles TypeScript and React source files into static bundles defined in the `assemble` configuration block, outputting assets ready for deployment into the Liferay workspace.
 
 ## How this page connects
 
@@ -163,6 +146,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Role permissions and user authorization mapping | Enforced by the platform rather than by this unit | `src/elements/profile-settings/useGovconEditAccess.ts` |
-| Runtime environment base URLs and authentication tokens | Set per environment by the deployment platform | `src/elements/profile-settings/companyApi.ts` |
-| Server-side data storage and object definitions | Owned by backend REST modules and headless services | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| Backend persistence and object definitions | Managed by backend modules and database schemas rather than frontend code | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| Runtime environment variables and API base URLs | Injected at runtime by the host platform deployment environment | Liferay DXP system settings |
+| User authentication and role assignment | Handled by platform identity providers and session management | Identity Provider documentation |

@@ -7,92 +7,90 @@ description: "The Naics Psc fragment provides classification filtering and award
 
 ## What This Unit Does
 
-The `Naics Psc` fragment is a user interface component within the `govcon-market-intelligence` collection that provides classification filtering and award loading capabilities for government contracting data. Users interact with this fragment to filter records by classification codes and manage filter row states within market intelligence dashboards.
+The `Naics Psc` fragment is a user interface component within the `govcon-market-intelligence` collection that provides classification filtering and award data handling for government contracting market intelligence. It is part of the frontend component architecture, allowing users to interact with classification sub-tabs, filter rows, and award codes within the application workspace.
 
-It exists to support specialized government contracting market research views where users need to slice data by NAICS and PSC codes. Sitting within the frontend presentation layer, the unit works alongside sibling components in the same collection to deliver cohesive market intelligence workflows.
+It exists to support specialized market intelligence workflows, helping users organize and filter classification records by NAICS and PSC codes. The unit operates within the browser runtime, utilizing local DOM manipulation and event-driven helper functions to manage user interface states.
 
-The fragment operates through a set of client-side JavaScript functions that inspect active tab states, toggle visual indicators on filter rows, and prepare award data requests. It deliberately leaves complex backend data aggregation and persistence to server-side services, focusing purely on client-side DOM manipulation and state management.
+The component is built around three core functions located in `fragments/govcon-market-intelligence/naics-psc/index.js`: `getActiveTabId`, `naicsPscUpdateDeleteIconOpacity`, and `loadAwards`. It relies on sibling components such as [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), and [Agency Details](./agency-details.mdx) to deliver the broader dashboard experience, but does not directly invoke backend endpoints within its registered source functions.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  subgraph Fragment["Naics Psc Fragment"]
-    JS["index.js"]
-    HTML["index.html"]
-    CSS["index.css"]
-    CFG["configuration.json"]
-    FJR["fragment.json"]
+  subgraph UI["Naics Psc UI Component"]
+    A["index.html"] --> B["index.js"]
+    C["index.css"] --> B
+    D["configuration.json"] --> B
+    E["fragment.json"] --> B
   end
-
-  JS -->|styles layout via| CSS
-  HTML -->|rendered by structure in| CFG
-  JS -->|configured by| FJR
 ```
 
-1. `index.js` contains the core functions for tab detection, row opacity updates, and award loading stubs.
-2. `index.html` provides the structural markup for classification filters.
-3. `index.css` applies style rules specific to the component layout.
-4. `configuration.json` and `fragment.json` supply metadata and configuration parameters required by the host platform.
+1. `index.html` provides the structural markup for classification tabs and filter rows.
+2. `index.css` applies styling to format the component layout.
+3. `configuration.json` and `fragment.json` supply metadata and configuration parameters for fragment loading.
+4. `index.js` executes the runtime logic, including tab identification, icon opacity toggling, and award loading stubs.
 
 ## How It Is Built
 
-The fragment is built from a collection of five localized files located in `fragments/govcon-market-intelligence/naics-psc`. The primary logic resides in `index.js`, which exports utility functions for managing user interface interactions.
+The fragment is structured around a set of web assets and a primary JavaScript implementation file. The layout is styled via `index.css` and configured through `fragment.json` and `configuration.json`. 
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  subgraph Functions["index.js Functions"]
-    GAT["getActiveTabId"]
-    NUP["naicsPscUpdateDeleteIconOpacity"]
-    LDA["loadAwards"]
+  subgraph Functions["JavaScript Functions"]
+    F1["getActiveTabId"] -->|reads DOM| F1A["Selector .nav-link.classification-sub-tab.active"]
+    F2["naicsPscUpdateDeleteIconOpacity"] -->|queries DOM| F2A["Selector .naicspsc-filter-row"]
+    F3["loadAwards"] -->|accepts code, type| F3A["Returns empty string"]
   end
-
-  GAT -->|queries DOM via| JQ["jQuery / $"]
-  NUP -->|queries DOM via| DOM["document.querySelectorAll"]
-  LDA -->|accepts code and type| PAR["Parameters"]
 ```
 
 ### Core Functions
 
-- `getActiveTabId`: Uses jQuery to locate the active classification sub-tab element (`.nav-link.classification-sub-tab.active`) and returns its identifier attribute.
-- `naicsPscUpdateDeleteIconOpacity`: Queries the document for rows matching `.naicspsc-filter-row` and toggles the `opacity_none` class on the `.web-x` element of the first row depending on whether only a single row remains.
-- `loadAwards`: Accepts `code` and `type` parameters to initiate award data retrieval, currently returning an empty string pending full integration.
+- `getActiveTabId`: Uses a jQuery-like selector to locate the active classification sub-tab (`.nav-link.classification-sub-tab.active`) and retrieves its `id` attribute.
+- `naicsPscUpdateDeleteIconOpacity`: Queries the document for rows matching `.naicspsc-filter-row` and toggles the `opacity_none` class on the `.web-x` element of the first row based on whether exactly one row is present (`rows.length === 1`).
+- `loadAwards`: Accepts `code` and `type` parameters to prepare award data queries, currently returning an empty string as a base implementation.
 
 ## When It Runs
-
-The fragment initializes when loaded into the host page within the government contracting market intelligence view. Functions like `getActiveTabId` and `naicsPscUpdateDeleteIconOpacity` execute in response to user actions such as switching classification tabs or adding and removing filter rows in the interface.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-  participant User as User
-  participant DOM as DOM / jQuery
-  participant JS as index.js
+  participant User as Browser User
+  participant DOM as Document DOM
+  participant JS as index.js Logic
 
-  User->>DOM: Switches classification tab
-  DOM->>JS: getActiveTabId() invoked
-  JS-->>DOM: Returns active tab ID attribute
+  User->>DOM: Interacts with classification tabs
+  DOM->>JS: Triggers getActiveTabId
+  JS->>DOM: Reads active tab attributes
   User->>DOM: Modifies filter rows
-  DOM->>JS: naicsPscUpdateDeleteIconOpacity() invoked
-  JS-->>DOM: Toggles opacity_none class on delete icon
+  DOM->>JS: Triggers naicsPscUpdateDeleteIconOpacity
+  JS->>DOM: Toggles delete icon opacity class
 ```
 
-1. The user interacts with the interface by switching tabs or altering filter rows.
-2. Event handlers invoke `getActiveTabId` or `naicsPscUpdateDeleteIconOpacity` to query the DOM and update visual states accordingly.
-3. The functions return identifiers or modify element classes directly in the browser DOM.
+1. The user interacts with navigation elements or filter rows within the component container.
+2. The browser executes `getActiveTabId` to determine the currently selected classification tab.
+3. Filter row modifications invoke `naicsPscUpdateDeleteIconOpacity` to adjust visual delete indicators according to row counts.
+4. Award loading routines (`loadAwards`) remain available for code and type parameter processing when invoked by parent dashboard events.
 
 ## Dependencies and Data
 
-The fragment relies on standard browser DOM APIs and jQuery for element selection and class manipulation. It does not directly invoke remote REST endpoints or backend modules within its current implementation, functioning entirely as a client-side interface helper.
+The fragment operates independently of direct backend endpoint calls within its documented functions, focusing instead on DOM interaction and state management within the browser. It shares the `govcon-market-intelligence` workspace with several related navigation and detail components.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| `index.js` | Provides tab detection and row filtering logic | DOM queries (`querySelectorAll`, `jQuery`) | Browser runtime |
-| `index.html` | Supplies markup structure for classification filters | Static template | Fragment bundle |
+| AboutUs PageForm | Provides sibling page form capabilities within the market intelligence collection | Not applicable | [AboutUs PageForm](./aboutus-pageform.mdx) |
+| Accounts | Manages account records and listings in the workspace | Not applicable | [Accounts](./accounts.mdx) |
+| Add As Account Relationship | Handles account relationship creation flows | Not applicable | [Add As Account Relationship](./add-as-account-relationship.mdx) |
+| Add As Lead | Processes lead generation additions | Not applicable | [Add As Lead](./add-as-lead.mdx) |
+| Add Solicitation | Manages solicitation entry forms | Not applicable | [Add Solicitation](./add-solicitation.mdx) |
+| AddUpdateGridColumn | Configures and updates grid column structures | Not applicable | [AddUpdateGridColumn](./addupdategridcolumn.mdx) |
+| Agency Details | Displays specific government agency information | Not applicable | [Agency Details](./agency-details.mdx) |
+| Agency Vendors | Lists vendors associated with government agencies | Not applicable | [Agency Vendors](./agency-vendors.mdx) |
+| Agency | Provides agency-level award overviews | Not applicable | [Agency](./awards.mdx) |
+| Awards-details | Renders detailed award breakdowns | Not applicable | [Awards-details](./awards-details.mdx) |
 
 ## Build and Deployment
 
-The fragment is packaged as a standard client extension unit under the `govcon-market-intelligence` collection. It is defined by `fragment.json` and `configuration.json`, allowing the platform build system to bundle its HTML, CSS, and JavaScript assets for deployment to the frontend runtime.
+The unit is packaged as a frontend fragment under `fragments/govcon-market-intelligence/naics-psc`. It relies on `fragment.json` for metadata registration and `configuration.json` for runtime settings. Build and bundling operations are handled by the host platform's fragment compilation pipeline.
 
 ## How this page connects
 
@@ -111,6 +109,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Host page integration | Managed by parent page templates and routing configuration | [Fragments directory](../index.mdx) |
-| Backend award data services | Handled by server-side APIs rather than client-side fragments | [Awards-details](./awards-details.mdx) |
-| Account and lead workflows | Implemented in separate collection fragments | [Accounts](./accounts.mdx) |
+| Fragment bundling and compilation | Handled by the platform build system rather than individual fragment source code | [Fragments directory](../index.mdx) |
+| Backend award data services | Implemented in separate server modules rather than frontend fragment scripts | [Agency Details](./agency-details.mdx) |

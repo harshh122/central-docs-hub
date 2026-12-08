@@ -2,84 +2,67 @@
 id: "infrastructure-overview"
 title: "Infrastructure Overview"
 sidebar_position: 6
-description: "This page explains the runtime topology, service connectivity, and infrastructure components of the azure-source-code platform."
+description: "This page explains the runtime topology, provisioning services, logging infrastructure, and deployment artifacts of the platform's infrastructure."
 ---
 
 ## Runtime Topology
 
-The platform runs as a distributed system composed of backend service modules, provisioning REST applications, and containerized client extensions. These units interact to manage cloud infrastructure, handle log management, and execute scheduled background tasks. The topology bridges core runtime containers with cloud-native service endpoints for infrastructure orchestration.
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph Runtime["Runtime Topology"]
+        API["REST Applications"]
+        Core["Core Provisioning Modules"]
+        Cron["Cron Services"]
+        Docker["Container Images"]
+    end
+    API -->|invokes| Core
+    Cron -->|executes| Core
+    Docker -->|packages| API
+    Docker -->|packages| Cron
+```
 
-The infrastructure architecture is organized into four main layers: the containerized client extensions, the core infrastructure provisioning modules, the logging and administrative services, and the external target platforms.
+The runtime topology of the platform is organized around modular backend services, provisioning integrations, and containerized deployment units. The architecture separates core application logic from infrastructure provisioning capabilities such as cloud routing and container ingress management. Services communicate through internal module boundaries and expose REST endpoints for administrative and operational tasks.
+
+The infrastructure relies on container images defined by several Dockerfiles across client extensions and keycloak test suites. These containers package the workloads for execution within the target deployment environments. The runtime environment coordinates background execution, such as billing cron jobs, alongside interactive API requests.
+
+## Service Connectivity
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart LR
-    subgraph Client["Containerized Client Extensions"]
-        Cron["govcon-billing-cron"]
-        Marketing["nl-marketing-accelerator-backend"]
-        Assistant["nl-virtual-assistant-backend"]
+    subgraph Services["Service Connectivity"]
+        Route53["Route53 REST Module"]
+        K8s["Kubernetes Ingress Module"]
+        AwsCore["AWS Core Provisioning"]
+        James["James Service"]
     end
-    subgraph Provisioning["Provisioning REST Modules"]
-        Route53API["nl-aws-route53-rest-api"]
-        Route53Impl["nl-aws-route53-rest-impl"]
-        K8sAPI["nl-kubernetes-ingress-rest-api"]
-        K8sImpl["nl-kubernetes-ingress-rest-impl"]
-        AwsCore["nl-aws-core"]
-    end
-    subgraph Services["Core Services & Logging"]
-        James["nl-james-service"]
-        Logs["nl-log-management"]
-        KeycloakTest["nl-keycloak-test"]
-    end
-    subgraph Runtime["Runtime Platform"]
-        Docker["Docker Containers & Suites"]
-    end
-
-    Cron -->|runs in container| Docker
-    Marketing -->|runs in container| Docker
-    Assistant -->|runs in container| Docker
-    KeycloakTest -->|runs in container| Docker
-    Route53Impl -->|injects configuration| Route53API
-    K8sImpl -->|injects configuration| K8sAPI
+    Route53 -->|uses| AwsCore
+    K8s -->|configured by| AwsCore
+    James -->|operates independently| Services
 ```
 
-1. **Containerized Client Extensions**: Includes scheduled cron workloads and backend services such as `govcon-billing-cron`, `nl-marketing-accelerator-backend`, and `nl-virtual-assistant-backend`, alongside identity testing containers.
-2. **Provisioning REST Modules**: Separates API contracts from implementations for cloud DNS and cluster routing through `nl-aws-route53-rest` and `nl-kubernetes-ingress-rest`, backed by `nl-aws-core`.
-3. **Core Services & Logging**: Provides foundational email and message processing via `nl-james-service`, administrative log inspection via `nl-log-management`, and authentication test fixtures via `nl-keycloak-test`.
-4. **Runtime Platform**: Packages workloads into Docker containers defined across the repository directory structure.
+Service connectivity is managed through modular components that handle external provider integrations and internal messaging or mail processing. The `nl-aws-route53-rest` module and its API and implementation sub-components provide domain name service management capabilities, depending on `nl-aws-core` for foundational provider access. Similarly, the `nl-kubernetes-ingress-rest` module and its sub-components manage container ingress configurations.
 
-## Service Connectivity
+The `nl-james-service` module handles mail server and messaging integrations independently, while `nl-log-management` coordinates log retrieval and access control. Communication between these modules follows strict interface boundaries defined by separate API and implementation packages, ensuring modular decoupling across the platform.
 
-Communication across the infrastructure relies on modular REST applications, configuration providers, and containerized deployment boundaries. The provisioning modules decouple their interfaces from their implementations to maintain clean boundaries between API definitions and cloud provider execution logic.
+## Configuration Management
 
-The codebase defines explicit configuration classes and service providers that initialize the runtime environment. For example, `ProvisioningAwsConfiguration` and `ProvisioningAwsConfigurationProvider` supply credentials and connection parameters for cloud resource interactions, while `ProvisioningKubernetesConfiguration` governs cluster ingress settings.
+Configuration of the infrastructure services is driven by dedicated configuration classes and providers rather than hardcoded properties. Modules such as `ProvisioningAwsConfiguration`, `ProvisioningAwsConfigurationProvider`, and `ProvisioningKubernetesConfiguration` supply runtime settings for cloud and cluster operations. Service implementations like `AwsRoute53ServiceImpl` and `KubernetesIngressServiceImpl` consume these configurations to establish connectivity with external cloud infrastructure.
 
-:::note[Configuration Management]
-Environment-specific values, secrets, and connection credentials are owned and injected by the deployment platform. Developers configure local build and execution variables using standard environment files, but production secrets remain strictly outside the repository scope.
-:::
+Environment-specific values, secrets, and connection credentials are owned and injected by the deployment platform at runtime. Developers configure local parameters through standard mechanisms, while production environments rely on platform-managed secrets.
 
 ## Logging and Observability
 
-Platform observability and diagnostic capabilities are centralized within the `nl-log-management` module. This component provides administrative tooling to inspect system logs, download historical log ranges, and enforce access controls.
+Platform observability is anchored by the `nl-log-management` module, which supplies components for log downloading, access verification, and panel integration. The `LogManagementPortlet` and `LogManagementPanelApp` expose administrative interfaces within the host portal, allowing authorized operators to inspect system status.
 
-The key components powering the observability subsystem include:
-- `LogManagementPortlet` and `LogManagementPanelApp`: Render the administrative user interface within the portal layout.
-- `LogManagementAccessChecker`: Validates whether the current user holds the required permissions to view diagnostic logs.
-- `LogDownloadMVCResourceCommand` and `LogRangeDownloadMVCResourceCommand`: Handle HTTP resource requests to stream specific log files or time-bounded log ranges.
-- `ServerStartupAction`: Executes initialization routines when the server container starts up.
+Resource commands such as `LogDownloadMVCResourceCommand` and `LogRangeDownloadMVCResourceCommand` handle streaming and range-based log retrieval. Access control to these diagnostic streams is enforced by `LogManagementAccessChecker`, ensuring that only permitted roles can download operational logs. Startup behavior and health verification routines are coordinated by `ServerStartupAction` and `LogManagementConfiguration`.
 
 ## Build and Delivery
 
-Containerization and packaging are defined by multiple Dockerfiles located across the repository. These files handle the compilation, packaging, and distribution of both background cron jobs and backend microservices.
+The platform builds and packages its services into containerized units using Dockerfiles located throughout the repository. The identified container definitions include client-extension backends such as `govcon-billing-cron`, `nl-marketing-accelerator-backend`, and `nl-virtual-assistant-backend`, as well as testing suites like `nl-keycloak-test` and `nl-keycloak-test/Dockerfile.suite`. 
 
-The containerized deployment units include:
-- `client-extensions/commerce/govcon-billing-cron/Dockerfile`
-- `client-extensions/marketing-accelerator/nl-marketing-accelerator-backend/Dockerfile`
-- `client-extensions/virtual-assistant/nl-virtual-assistant-backend/Dockerfile`
-- `modules/common/nl-keycloak/nl-keycloak-test/Dockerfile`
-- `modules/common/nl-keycloak/nl-keycloak-test/Dockerfile.suite`
-
-Tooling such as ESLint, Vite, and dotenv are used strictly during local build and development phases as build tooling, and do not constitute runtime infrastructure components.
+Build tooling and linter configurations (such as ESLint, Vite, and Dotenv) are used during development and CI pipelines to validate code quality and bundle frontend assets, but they do not form part of the running runtime infrastructure.
 
 ## Deployment and Platform Modules
 Modules that provision or talk to the deployment platform (Kubernetes, AWS), plus logging and mail.
@@ -133,7 +116,7 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Cloud IAM Roles and Policies | Set per environment by the deployment platform, not in the code | Cloud provider IAM configuration |
-| Production Kubernetes Cluster Networking | Enforced by the platform rather than by this unit | [Infrastructure Overview](./infrastructure-overview.mdx) |
-| Authentication Token Issuance | Handled by a different module (name and link it) | [Authentication Overview](./authentication-overview.mdx) |
-| Database Connection Pools | Held in data files or the database rather than in code | [Data Architecture](./data-architecture.mdx) |
+| Environment credentials and secrets | set per environment by the deployment platform, not in the code | deployment configuration |
+| Network firewall rules and VPC peering | enforced by the platform rather than by this unit | deployment configuration |
+| Database sizing and cluster replication | held in data files or the database rather than in code | Data Architecture |
+| External Keycloak identity provider setup | handled by a different module (name and link it) | [Authentication Overview](./authentication-overview.mdx) |

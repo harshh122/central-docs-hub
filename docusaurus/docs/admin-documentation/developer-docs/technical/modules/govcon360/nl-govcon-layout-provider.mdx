@@ -2,135 +2,145 @@
 id: "nl-govcon-layout-provider"
 title: "nl-govcon-layout-provider"
 sidebar_position: 12
-description: "The nl-govcon-layout-provider module resolves friendly URLs and injects dynamic SEO metadata for GovCon routes and entity pages."
+description: "The nl-govcon-layout-provider module manages friendly URL resolution, routing, and dynamic metadata injection for GovCon pages."
 ---
 
 ## What This Module Does
 
-The `nl-govcon-layout-provider` module is a backend component responsible for resolving custom friendly URLs and injecting dynamic Search Engine Optimization (SEO) metadata into page headers. It provides extensible route matching and metadata generation capabilities for the GovCon 360 platform, allowing incoming client requests to be mapped cleanly to specific backend entity endpoints and layout paths.
+The `nl-govcon-layout-provider` module is a backend service component that provides friendly URL resolution, dynamic routing, and search engine optimization (SEO) metadata injection for GovCon pages. It intercepts incoming web requests, maps them to configured API routes and entity types, fetches required metadata and entity details through external API gateways, and populates HTTP request attributes and HTML head sections accordingly.
 
-This module exists to bridge standard platform request resolution with external API-driven content. It sits between incoming page requests and downstream data services, supplying the routing logic and OpenGraph metadata required for structured entity pages. It is used by page rendering pipelines and dynamic include registries to decorate page heads and translate friendly path structures into entity identifiers.
+It exists to bridge incoming user navigation with backend data structures, allowing friendly URLs to resolve correctly to target layout pages while enriching the page context with dynamic OpenGraph and SEO meta tags. It sits within the backend modular architecture, serving as a key integration point between page rendering cycles and external API endpoints.
 
-The module works through three primary mechanisms: friendly URL resolvers that interpret incoming request paths, configuration providers that load company-specific and route-group settings, and an API service that communicates with external gateways using cached request handling and retry logic. It delegates low-level API communication helper functions to [nl-govcon-api-helper](./nl-govcon-api-helper.mdx) and leaves final page rendering to the host runtime platform.
+At a glance, the module operates through three main mechanisms:
+- Friendly URL resolvers (`BaseGovConFriendlyURLResolver` and `ConfiguredGovConFriendlyURLResolver`) that inspect incoming request URLs, parse identifiers, and map them to configured routes.
+- An API service (`GovConApiService`) that executes HTTP requests, handles retries, and retrieves entity details using helper utilities.
+- Dynamic includes (`SiteUnifiedGovConTopHeadDynamicInclude`) that render SEO and meta tags directly into the page header based on company configurations and retrieved API values.
+
+This module deliberately delegates underlying HTTP helper utilities and gateway communication to the [nl-govcon-api-helper](./nl-govcon-api-helper.mdx) module, focusing purely on layout resolution, routing configuration definitions, and page metadata rendering.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    Req["Incoming Request"] --> Res["BaseGovConFriendlyURLResolver"]
-    Res --> Route["GovConRouteProvider"]
+    Req["Incoming Request"] --> Res["Friendly URL Resolver"]
+    Route["Route Provider"]
     Res --> Api["GovConApiService"]
-    Api --> Helper["nl-govcon-api-helper"]
-    Inc["SiteUnifiedGovConTopHeadDynamicInclude"] --> Meta["GovConSeoUtil"]
-    Conf["GovConMetaTagCompanyConfigurationProvider"]
+    Api --> Helper["API Gateway Helper"]
+    Req --> Inc["Top Head Dynamic Include"]
+    Meta["Meta Tag Configuration Provider"]
 ```
+
+The incoming request is first intercepted by the friendly URL resolver, which consults the route provider to identify the matching route configuration. When entity details are required, `GovConApiService` invokes the API gateway helper from [nl-govcon-api-helper](./nl-govcon-api-helper.mdx). Simultaneously, top head dynamic includes utilize metadata configuration providers to inject SEO tags into the response stream.
 
 ## How It Works
 
-The internal structure of `nl-govcon-layout-provider` consists of routing components, configuration definitions, utility helpers, and dynamic include handlers. 
+The module is structured around configuration definitions, URL resolvers, service layers, and utility helpers. Internal components interact during startup and request execution to maintain route maps and process SEO attributes.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph Routing["Routing & Resolution"]
-        ResCls["BaseGovConFriendlyURLResolver"]
-        CfgRes["ConfiguredGovConFriendlyURLResolver"]
-        RouteProv["GovConRouteProvider"]
-        CfgRoute["ConfiguredGovConRoute"]
+    subgraph Resolvers["URL Resolvers"]
+        BG["BaseGovConFriendlyURLResolver"]
+        CG["ConfiguredGovConFriendlyURLResolver"]
     end
 
-    subgraph API["API & Services"]
-        ApiService["GovConApiService"]
+    subgraph Services["Services & Providers"]
+        AS["GovConApiService"]
+        RP["GovConRouteProvider"]
+        CP["GovConMetaTagCompanyConfigurationProvider"]
     end
 
-    subgraph Metadata["Metadata & SEO"]
-        IncClass["SiteUnifiedGovConTopHeadDynamicInclude"]
-        SeoUtil["GovConSeoUtil"]
-        MetaProv["GovConMetaTagCompanyConfigurationProvider"]
+    subgraph Includes["Dynamic Includes"]
+        SI["SiteUnifiedGovConTopHeadDynamicInclude"]
     end
 
-    CfgRes --> ResCls
-    RouteProv --> CfgRoute
-    ApiService --> RouteProv
-    IncClass --> ApiService
-    IncClass --> MetaProv
-    SeoUtil --> IncClass
-    ResCls --> ApiService
-    ResCls --> RouteProv
+    CG -->|extends| BG
+    AS -->|uses| RP
+    SI -->|injects| AS
+    SI -->|injects| CP
+    BG -->|queries| AS
+    BG -->|queries| RP
 ```
 
 ### ConfiguredGovConFriendlyURLResolver
-`ConfiguredGovConFriendlyURLResolver` extends `BaseGovConFriendlyURLResolver` and acts as a component that resolves custom URL patterns. It injects `GovConApiService`, `GovConMetaTagCompanyConfigurationProvider`, and `GovConRouteProvider` to map incoming requests to entity types, identifiers, target page paths, and URL separators during activation and modification cycles.
-
-### BaseGovConFriendlyURLResolver
-`BaseGovConFriendlyURLResolver` implements the platform `FriendlyURLResolver` interface. It processes actual URLs and layout composite requests, extracting entity identifiers from friendly paths, fetching entity details maps, and applying SEO attributes to requests.
+Extends `BaseGovConFriendlyURLResolver` and acts as a component to resolve friendly URLs using configured parameters. It references `GovConApiService`, `GovConMetaTagCompanyConfigurationProvider`, and `GovConRouteProvider` to determine entity types, identifier positions, target page paths, and URL separators. Its `activate` method initializes configuration properties.
 
 ### GovConApiService
-`GovConApiService` manages HTTP communication with external API endpoints. It injects `MultiVMPool` and `GovConRouteProvider`, executing GET and POST requests with retry handling, timeout evaluation, parameter mapping, and entity detail fetching. It relies on [nl-govcon-api-helper](./nl-govcon-api-helper.mdx) for gateway utility support.
+Manages HTTP communication with external endpoints. It injects `MultiVMPool` and `GovConRouteProvider`, using `NLGovConAPIGatewayHelperUtil` to execute GET and POST requests with retry logic, request timeouts, and parameter mappings. Its primary public method `getEntityDetails(long groupId, String entityType, String identifier)` returns a map of entity attributes.
 
 ### GovConRouteProvider
-`GovConRouteProvider` maintains and retrieves route configurations. It registers configured routes (`ConfiguredGovConRoute`), normalizes URL separators, and fetches routes by group identifier, entity type, or URL separator.
+Maintains active route configurations. It provides methods such as `getRoute(long groupId, String entityType)` and `getRouteByURLSeparator(long groupId, String urlSeparator)` to retrieve route records (`GovConRoute`), and registers `ConfiguredGovConRoute` components dynamically.
 
 ### SiteUnifiedGovConTopHeadDynamicInclude
-`SiteUnifiedGovConTopHeadDynamicInclude` extends `BaseDynamicInclude` to inject dynamic metadata into page headers. It injects `GovConApiService` and `GovConMetaTagCompanyConfigurationProvider` to fetch API values and render SEO and OpenGraph meta tags via `GovConSeoUtil`.
+Extends `BaseDynamicInclude` to inject dynamic content into the page head. It injects `GovConApiService` and `GovConMetaTagCompanyConfigurationProvider` to fetch API values and render SEO meta tags via `GovConSeoUtil` during the `include` lifecycle phase.
 
-### Configuration and Utilities
-`GovConRouteGroupConfiguration` and `GovConMetaTagCompanyConfiguration` define configuration interfaces using object definition annotations. `GovConMetaTagCompanyConfigurationProvider` resolves company-specific configuration settings, while `GovConJsonUtil`, `GovConSeoUtil`, and `LayoutProviderUtil` provide helper methods for JSON path extraction, placeholder replacement, and asset URL resolution.
+### BaseGovConFriendlyURLResolver
+Implements `FriendlyURLResolver` to provide core URL parsing and SEO application logic. It contains helper methods for extracting identifiers, locating target page paths, resolving alias meta tag entry IDs, and invoking `applySeoToRequest` and `getActualURL`.
+
+### GovConSeoUtil and LayoutProviderUtil
+Utility classes that handle template resolution, placeholder replacement, OpenGraph tag generation, and object definition ID lookups using external object service definitions.
 
 ## When It Runs
 
-The module operates across two distinct runtime triggers: incoming HTTP requests and component startup or lifecycle modification events.
+Runtime behavior is divided between startup lifecycle initialization and incoming web request processing.
 
 | Trigger | Class | What starts it |
 | :--- | :--- | :--- |
-| incoming request | `ConfiguredGovConFriendlyURLResolver` | Evaluates friendly URL patterns when a client requests an entity page |
-| incoming request | `GovConRouteGroupConfiguration` | Supplies route matching parameters during path resolution |
-| incoming request | `BaseGovConFriendlyURLResolver` | Intercepts layout URL composites to apply SEO attributes and resolve actual URLs |
-| startup or lifecycle | `ConfiguredGovConFriendlyURLResolver` | Initializes component properties upon bundle activation or modification |
-| startup or lifecycle | `ConfiguredGovConRoute` | Registers route definitions with the route provider upon component activation |
-| startup or lifecycle | `GovConApiService` | Prepares internal caches and HTTP options upon service activation |
+| startup or lifecycle | `ConfiguredGovConFriendlyURLResolver` | Component activation and property binding |
+| startup or lifecycle | `ConfiguredGovConRoute` | Route component activation |
+| startup or lifecycle | `GovConApiService` | Service initialization |
+| incoming request | `ConfiguredGovConFriendlyURLResolver` | Friendly URL interception and mapping |
+| incoming request | `GovConRouteGroupConfiguration` | Configuration evaluation per request |
+| incoming request | `BaseGovConFriendlyURLResolver` | URL resolution and SEO attribute application |
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Client as Client Request
-    participant Resolver as BaseGovConFriendlyURLResolver
-    participant RouteProv as GovConRouteProvider
-    participant ApiService as GovConApiService
-    participant Include as SiteUnifiedGovConTopHeadDynamicInclude
+    participant Req as Incoming Request
+    participant Res as Friendly URL Resolver
+    participant Route as GovConRouteProvider
+    participant Api as GovConApiService
+    participant Inc as Top Head Dynamic Include
 
-    Client->>Resolver: Request friendly URL
-    Resolver->>RouteProv: Get route by group and separator
-    RouteProv-->>Resolver: Return GovConRoute model
-    Resolver->>ApiService: Get entity details for identifier
-    ApiService-->>Resolver: Return entity details map
-    Resolver->>Client: Forward resolved URL & apply SEO
-    Client->>Include: Render page head
-    Include->>ApiService: Fetch API values for request
-    ApiService-->>Include: Return attribute map
-    Include->>Client: Write SEO and OpenGraph meta tags
+    Req->>Res: Intercept URL
+    Res->>Route: Query route by URL separator
+    Route-->>Res: Return GovConRoute
+    Res->>Api: Fetch entity details
+    Api-->>Res: Return entity attributes
+    Res->>Req: Apply SEO attributes to request
+    Req->>Inc: Trigger dynamic include
+    Inc->>Api: Fetch API values for head
+    Inc-->>Req: Render meta tags
 ```
+
+An incoming request triggers the friendly URL resolver, which queries the route provider for route matching. Once matched, it calls the API service for entity details and updates the request attributes. Subsequently, the dynamic include renders header meta tags.
 
 ## Dependencies and Consumers
 
-The `nl-govcon-layout-provider` module interacts with shared libraries and helper modules to execute its routing and API duties.
+This module depends on core helper packages and interacts with several neighboring modules within the platform ecosystem.
 
 | From | To | What flows | Why |
 | :--- | :--- | :--- | :--- |
-| `nl-govcon-layout-provider` | [nl-govcon-api-helper](./nl-govcon-api-helper.mdx) | API gateway utility calls | Uses packages defined by the helper module to interact with backend gateway services |
+| `nl-govcon-layout-provider` | [nl-govcon-api-helper](./nl-govcon-api-helper.mdx) | API utility calls and gateway requests | Uses packages this module defines for HTTP communication |
 
-The module also maintains sibling references across the workspace, working alongside [nl-business-development](./nl-business-development.mdx), [nl-data-headless](./nl-data-headless.mdx), [nl-govcon-admin](./nl-govcon-admin.mdx), [nl-govcon-api-admin](./nl-govcon-api-admin.mdx), [nl-govcon-common-service](./nl-govcon-common-service.mdx), [nl-govcon-common-utilities-upgrade](./nl-govcon-common-utilities-upgrade.mdx), [nl-govcon-datalake](./nl-govcon-datalake.mdx), [nl-govcon-export-rest-service](./nl-govcon-export-rest-service.mdx), and [nl-govcon-grid-rest-service](./nl-govcon-grid-rest-service.mdx).
+The module relies on [nl-govcon-api-helper](./nl-govcon-api-helper.mdx) for underlying API gateway utilities (`NLGovConAPIGatewayHelperUtil`). It also exists alongside sibling modules in the `modules/govcon360` directory such as [nl-business-development](./nl-business-development.mdx), [nl-data-headless](./nl-data-headless.mdx), [nl-govcon-admin](./nl-govcon-admin.mdx), [nl-govcon-api-admin](./nl-govcon-api-admin.mdx), [nl-govcon-common-service](./nl-govcon-common-service.mdx), [nl-govcon-common-utilities-upgrade](./nl-govcon-common-utilities-upgrade.mdx), [nl-govcon-datalake](./nl-govcon-datalake.mdx), [nl-govcon-export-rest-service](./nl-govcon-export-rest-service.mdx), and [nl-govcon-grid-rest-service](./nl-govcon-grid-rest-service.mdx), sharing common layout and data structures.
 
 ## Interfaces and Configuration
 
-The module exposes OSGi configuration interfaces and component services that dictate its runtime behavior.
+The module defines OSGi configuration interfaces (`GovConRouteGroupConfiguration` and `GovConMetaTagCompanyConfiguration`) that allow administrators to configure route groups, API paths, request timeouts, HTTP methods, entity types, friendly URL separators, and meta tag object definition external reference codes (ERCs).
 
-- **`GovConRouteGroupConfiguration`**: Defines configuration properties for route groups, including `routeName`, `apiPath`, `httpMethod`, `entityType`, `entityTypeAliases`, `pagePath`, `friendlyURLSeparator`, `identifierPosition`, `connectionTimeoutSeconds`, `requestTimeoutSeconds`, `apiParameterMappings`, and `requestBodyTemplate`.
-- **`GovConMetaTagCompanyConfiguration`**: Defines company-level settings for metadata object definitions, including `metaTagObjectDefinitionERC`, `customMetaTagObjectDefinitionERC`, and `excludedURIPrefixes`.
+Key configuration properties managed via these interfaces include:
+- `routeName`: Identifier for the route group.
+- `apiPath`: Target endpoint path for API requests.
+- `httpMethod`: HTTP method (GET or POST) used for fetching data.
+- `friendlyURLSeparator`: Separator string used in friendly URLs.
+- `pagePath`: Target layout page path.
+- `metaTagObjectDefinitionERC`: External reference code for metadata object definitions.
 
 ## Things to Know Before Changing It
 
-- Changing method signatures or interface definitions in `GovConRouteProvider` or `GovConApiService` will directly impact friendly URL resolution and dynamic header inclusion across dependent modules.
-- Configuration property keys defined in `GovConRouteGroupConfiguration` are tied to system settings persistence; modifications to expected field names require corresponding updates across OSGi configuration files.
+- Changes to `BaseGovConFriendlyURLResolver` or `ConfiguredGovConFriendlyURLResolver` directly impact URL resolution across all GovCon pages; incorrect parsing will lead to broken friendly URLs and 404 navigation errors.
+- Modifying `GovConApiService` request execution or retry logic affects how all entity details are fetched across connected modules.
+- OSGi configuration properties defined in `GovConRouteGroupConfiguration` are relied upon by runtime components; removing or renaming properties requires simultaneous updates across component references.
 
 ## How this page connects
 
@@ -166,5 +176,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Runtime deployment values and timeouts | Set per environment by the deployment platform, not in the code | The deployment configuration or OSGi system settings |
-| External API endpoint URLs and credentials | Chosen at runtime or owned by another service or vendor | [nl-govcon-api-helper](./nl-govcon-api-helper.mdx) |
+| Runtime deployment and clustering | set per environment by the deployment platform, not in the code | Deployment configuration |
+| External API endpoint availability | chosen at runtime or owned by another service or vendor | External API Gateway settings |
+| Database persistence of object definitions | held in data files or the database rather than in code | Data Architecture section |

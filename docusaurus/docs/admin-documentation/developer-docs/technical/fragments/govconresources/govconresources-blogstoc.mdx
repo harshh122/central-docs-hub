@@ -2,103 +2,72 @@
 id: "govconresources-blogstoc"
 title: "GovConResources-BlogsTOC"
 sidebar_position: 3
-description: "This page explains the GovConResources-BlogsTOC fragment, its DOM manipulation scripts, structure, and sibling UI integrations."
+description: "GovConResources-BlogsTOC is a frontend fragment that generates a dynamic table of contents for blog posts."
 ---
 
 ## What This Unit Does
 
-The `GovConResources-BlogsTOC` fragment provides an interactive table of contents specifically designed for blog content and long-form resource pages within the `govconresources` collection. From the user's point of view, it scans the main article content for designated headings, automatically builds a navigational list, and scrolls the window smoothly to the corresponding section when a list item is clicked. It enhances readability by keeping structural headings visible and actionable for readers navigating dense resource articles.
+The GovConResources-BlogsTOC unit is a client-side frontend fragment belonging to the `govconresources` collection. From the user's point of view, it scans blog post content for headings, builds a navigational table of contents list dynamically, and provides smooth scrolling when a user clicks on any topic entry. It enhances the reading experience of long-form articles by giving readers quick anchor navigation across sections.
 
-This frontend unit exists as a packaged presentation component under `fragments/govconresources/govconresources-blogstoc`, where it sits alongside sibling components such as [CalculateReadTime](./calculatereadtime.mdx), [GovConResources-ModalForm](./govconresources-downloads.mdx), [resourceShare](./resourceshare.mdx), and [SearchboxClear](./searchboxclear.mdx). It is coordinated through the host page layout and operates entirely within the browser DOM without making direct REST calls to backend modules.
-
-At a glance, the component works by executing top-level scripts upon load that query the DOM for container elements and headings, create list items and anchor links dynamically, and attach click listeners that trigger smooth scrolling calculations. It deliberately leaves form submissions, sharing logic, and read-time calculations to its sibling UI fragments in the [Fragments directory](../index.mdx).
+This unit exists as a modular frontend component to encapsulate article navigation logic without requiring manual authoring of anchor links for every new post. It sits within the page rendering layer, executing client-side scripts when the host page loads. It is packaged alongside styling, configuration, and structural templates in its folder.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph Browser["Browser DOM"]
-        HTML["index.html"] --> Script["index.js"]
-        CSS["index.css"] --> HTML
-        Script -->|queries headings| Headings[".fullContent .component-heading"]
-        Script -->|builds list| TOCList["#toc-list"]
-        TOCList -->|click listener| Scroll["window.scrollTo"]
-    end
+    HTML["index.html"] --> JS["index.js Script"]
+    CSS["index.css"] --> JS
+    JS --> DOM["DOM Elements"]
+    DOM --> TOC["Table of Contents List"]
 ```
 
-1. The markup defined in `index.html` and styled via `index.css` is loaded into the browser.
-2. The top-level script in `index.js` queries the document for `.toc-container` and `.fullContent .component-heading` nodes.
-3. For each heading found, the script creates `<li>` and `<a>` elements, appending them to `#toc-list`.
-4. Clicking any generated anchor element prevents default jump behavior, updates active CSS classes, and smoothly scrolls the viewport to the target position.
+1. The host page loads `index.html` and `index.css`, accompanied by the top-level scripts in `index.js`.
+2. The script queries the document for headings and creates list items.
+3. Interactive click handlers are bound to each generated anchor element.
+4. The resulting `TOC` list is inserted into the container for user interaction.
 
 ## How It Built
 
-The fragment package is self-contained within a dedicated folder structure that includes configuration descriptors, styling, markup, and script execution logic.
-
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-    subgraph Package["fragments/govconresources/govconresources-blogstoc"]
-        CFG["configuration.json"]
-        FJSON["fragment.json"]
-        CSS["index.css"]
-        HTML["index.html"]
-        JS["index.js"]
-    end
-    JS -->|manipulates DOM| HTML
-    CSS -->|styles elements| HTML
-```
-
-### Script Execution and Functions
-
-The core logic resides in `fragments/govconresources/govconresources-blogstoc/index.js`, which executes anonymous top-level scripts to initialize the table of contents.
-
-- **Initialization Script**: Queries `document.getElementById("toc-list")`, locates headings via `document.querySelectorAll(".fullContent .component-heading")`, and checks for the table of contents container using `document.querySelector(".toc-container")?.closest(".col")`.
-- **List Builder Script**: Iterates over each heading, extracts text using `heading.textContent.trim`, creates list and anchor elements with `document.createElement`, assigns active classes using `li.classList.add`, registers click event listeners, and appends the items to the list and parent container.
-- **Click Handler Script**: Intercepts click events with `e.preventDefault()`, clears active states across `#toc-list li`, flags the clicked parent element with `this.parentElement.classList.add("active")`, computes bounding rectangles via `heading.getBoundingClientRect`, and invokes `window.scrollTo` with smooth behavior.
-
-## When It Runs
+The unit is structured around a folder of static and script assets: `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. The JavaScript source handles DOM traversal, element creation, and event handling through anonymous top-level scripts.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
     participant Browser as Browser
     participant DOM as Document DOM
-    participant Script as index.js
-    participant Window as Window Viewport
-    Browser->>DOM: Load HTML and CSS
-    DOM->>Script: Execute top-level script
-    Script->>DOM: Query headings and toc-list
-    Script->>DOM: Create and append list items
-    Note over Script,DOM: User clicks a TOC link
-    Browser->>Script: Click event captured
-    Script->>DOM: Update active classes
-    Script->>Window: window.scrollTo({ behavior: "smooth" })
+    participant Script as TOC Script
+    participant Window as Window
+    Browser->>Script: Page load triggers script
+    Script->>DOM: Query headings and container
+    DOM-->>Script: Return matching elements
+    Script->>DOM: Create and append <li> and <a> items
+    Browser->>Script: User clicks TOC link
+    Script->>Window: smooth scroll to heading offset
 ```
 
-1. The browser parses the host page markup, loading the fragment's `index.html`, `index.css`, and `index.js`.
-2. The initialization script executes immediately upon document readiness, querying the DOM for container elements and headings.
-3. The list builder script populates `#toc-list` dynamically based on the discovered headings.
-4. When a user clicks a generated table of contents link, the click handler prevents default anchor navigation, updates the active styling class, and animates the viewport using `window.scrollTo`.
+### Script Execution and Event Handling
+- The initialization script queries `document.getElementById` and `document.querySelectorAll` to locate the table of contents container (`.toc-container`) and article headings (`.fullContent .component-heading`).
+- The item creation function iterates over the discovered headings, invokes `document.createElement` to generate `li` and `a` elements, adds active classes, and appends them to the list (`tocList.appendChild`).
+- The click event listener script prevents default anchor jumps (`e.preventDefault()`), updates active CSS classes on parent elements, calculates bounding client rectangles (`heading.getBoundingClientRect`), and animates page positioning via `window.scrollTo`.
+
+## When It Runs
+
+This fragment executes automatically on the client side when the host page containing the fragment renders in the browser. There are no backend API calls or remote service interactions triggered by this unit; all operations are local DOM manipulations and window scrolling events.
 
 ## Dependencies and Data
 
-This fragment operates purely on client-side DOM inspection and does not invoke backend services or external APIs. 
+This fragment does not call any backend endpoints or remote services, so no server connections are listed under `callsEndpoints`. It relies entirely on the local DOM structure of the host page and works alongside sibling UI fragments in the same collection.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| No backend call | This fragment is strictly a client-side DOM utility and makes no network requests. | None | Not matched to a documented module |
-
-The component relies on standard browser APIs (`document.getElementById`, `document.querySelectorAll`, `document.querySelector`, `window.scrollTo`) and interacts with sibling presentation fragments co-located in the `govconresources` collection. It shares layout space with [CalculateReadTime](./calculatereadtime.mdx), [GovConResources-ModalForm](./govconresources-downloads.mdx), [resourceShare](./resourceshare.mdx), and [SearchboxClear](./searchboxclear.mdx) under the [Fragments directory](../index.mdx).
+| CalculateReadTime | Sibling fragment in the same collection | None | [CalculateReadTime](./calculatereadtime.mdx) |
+| GovConResources-ModalForm | Sibling fragment in the same collection | None | [GovConResources-ModalForm](./govconresources-downloads.mdx) |
+| resourceShare | Sibling fragment in the same collection | None | [resourceShare](./resourceshare.mdx) |
+| SearchboxClear | Sibling fragment in the same collection | None | [SearchboxClear](./searchboxclear.mdx) |
+| Fragments directory | Parent directory index | None | [Fragments directory](../index.mdx) |
 
 ## Build and Deployment
 
-The fragment is bundled and deployed using standard platform frontend tooling, governed by metadata files located within its directory.
-
-- **`configuration.json`**: Defines fragment-level configuration options and field definitions.
-- **`fragment.json`**: Provides core metadata, naming, and classification for the fragment within the platform.
-- **`index.html`**: Contains the markup skeleton hosting the table of contents container.
-- **`index.css`**: Supplies styling rules for list items, active states, and layout containers.
-- **`index.js`**: Executes DOM queries, dynamic element creation, and smooth scrolling event handling.
+The unit is bundled as a client-side fragment defined by `fragment.json` and `configuration.json`. It is delivered through the platform's fragment deployment mechanism, requiring no custom server-side compilation step beyond standard static asset packaging.
 
 ## How this page connects
 
@@ -117,5 +86,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Host page layout and container grid | Defined by the parent template or page structure rather than this script | [Fragments directory](../index.mdx) |
-| Styling variables and theme colors | Defined in platform theme configurations and `index.css` | `fragments/govconresources/govconresources-blogstoc/index.css` |
+| Host page integration | Determined by the template layout where the fragment is placed | `fragment.json` |
+| Styling rules | Maintained in the CSS stylesheet rather than JavaScript | `index.css` |
+| Fragment metadata | Defined in the configuration descriptor | `configuration.json` |

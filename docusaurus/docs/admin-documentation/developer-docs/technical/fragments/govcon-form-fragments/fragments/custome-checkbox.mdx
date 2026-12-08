@@ -2,70 +2,51 @@
 id: "custome-checkbox"
 title: "Custom CheckBox"
 sidebar_position: 2
-description: "The custom checkbox fragment provides client-side form validation and error handling for user interface inputs within the govcon-form-fragments collection."
+description: "The custom checkbox fragment provides client-side form validation and error handling for user input elements."
 ---
 
 ## What This Unit Does
 
-The custom checkbox fragment provides an interactive form input component with built-in client-side validation for the user interface. From the user's point of view, it renders a selectable checkbox that responds to user interaction by verifying required states, displaying validation messages, and updating visual style classes accordingly. It exists within the `govcon-form-fragments` collection to ensure consistent form behavior across government contracting web interfaces, and is used by host pages or form viewers requiring robust input verification.
+The Custom CheckBox fragment provides an interactive input component equipped with built-in validation rules for form submissions within the platform. Users encounter this component when filling out guided forms where specific checkbox responses are required, ensuring that incomplete or invalid selections are flagged before data is processed. It exists as part of the `govcon-form-fragments` collection to maintain consistent styling, behavior, and error messaging across all government contracting form layouts.
 
-At a glance, the unit works through a set of client-side functions defined in JavaScript that manipulate CSS classes on the checkbox element and associated error elements. It does not perform server-side data persistence or direct API calls on its own, leaving those operations to surrounding form containers or backend submission handlers.
+At a glance, the unit works through a set of client-side JavaScript functions that inspect the checkbox state, toggle CSS validation classes, and display or hide required-field error elements. It deliberately leaves complex backend persistence and remote validation to surrounding platform services, focusing entirely on immediate user interface feedback.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  User[User Interaction] --> Checkbox[Custom Checkbox]
-  Checkbox --> Validate[validate Function]
-  Validate -->|valid| HideErr[hideErrors Function]
-  Validate -->|invalid| ShowErr[showError Function]
-  HideErr --> DOM[DOM Style Update]
-  ShowErr --> DOM
+  User["User Action"] -->|interacts with| Checkbox["Checkbox Element"]
+  Checkbox -->|triggers| Validate["validate()"]
+  Validate -->|calls| HideErrors["hideErrors()"]
+  Validate -->|calls| ShowError["showError()"]
+  HideErrors -->|updates CSS| DOM["DOM Classes"]
+  ShowError -->|updates CSS| DOM
 ```
 
-The flowchart above illustrates the high-level event path for the custom checkbox unit:
-1. **User Interaction**: The user interacts with the checkbox element on the host page.
-2. **Custom Checkbox**: The event triggers the internal validation logic.
-3. **validate Function**: Evaluates the checkbox state and decides whether to accept or reject the input.
-4. **hideErrors Function** / **showError Function**: Executed conditionally based on validation results to manage CSS classes.
-5. **DOM Style Update**: Applies visual classes (`is-valid`, `is-invalid`, `d-none`) to the checkbox and error elements.
+The flowchart above illustrates the high-level validation path. The user interacts with the checkbox element, which triggers the `validate` function. Depending on the input state, `validate` invokes either `hideErrors` or `showError`, both of which manipulate the DOM classes on the checkbox and associated error containers.
 
 ## How It Is Built
 
-The unit is structured around a central JavaScript controller script and supporting markup, style sheets, and configuration files located in the fragment path `fragments/govcon-form-fragments/fragments/custome-checkbox`. The folder files include `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. 
+The fragment package is self-contained under the `fragments/govcon-form-fragments/fragments/custome-checkbox` folder and consists of five core files: `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. The JavaScript source handles the input validation lifecycle through three primary functions.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  subgraph FragmentFiles["Fragment Files"]
-    HTML["index.html"]
-    CSS["index.css"]
-    JS["index.js"]
-    Config["fragment.json / configuration.json"]
+  subgraph JS["index.js Functions"]
+    V["validate()"] -->|checks state| HE["hideErrors()"]
+    V -->|checks state| SE["showError()"]
+    HE -->|modifies classes| CE["checkboxElement"]
+    SE -->|modifies classes| CE
   end
-  subgraph JSFunctions["JavaScript Functions"]
-    Val["validate"]
-    Show["showError"]
-    Hide["hideErrors"]
-  end
-  HTML --> JS
-  CSS --> HTML
-  Config --> HTML
-  JS --> Val
-  Val --> Show
-  Val --> Hide
 ```
 
-The internal structure divides responsibilities between the static presentation assets and the dynamic script:
-- **index.html**: Defines the markup structure of the checkbox and its required error container.
-- **index.css**: Applies custom styling rules for the checkbox states.
-- **fragment.json and configuration.json**: Provide metadata and configuration properties required by the host environment.
-- **index.js**: Houses the functions `validate`, `showError`, and `hideErrors`.
+### validate
+The `validate` function evaluates the current state of the checkbox element. It calls `hideErrors` to reset previous states, and if validation fails, invokes `showError` with `errorRequired` while returning `false`. If the input passes, it adds the `is-valid` CSS class to the checkbox element and returns `true`.
 
-### Core Functions
+### showError
+The `showError` function accepts an `errorElement` parameter. It adds the `is-invalid` CSS class to the `checkboxElement` to visually signal an error to the user and removes the `d-none` class from the `errorElement` to make the required-field message visible.
 
-- **validate**: Inspects the checkbox state. When validation fails, it calls `hideErrors`, then `showError` with `errorRequired`, and returns `false`. When successful, it adds the `is-valid` CSS class to `checkboxElement` and returns `true`.
-- **showError**: Accepts an `errorElement` parameter. It adds the `is-invalid` CSS class to `checkboxElement` and removes the `d-none` class from `errorElement` to make the error message visible.
-- **hideErrors**: Clears previous validation states by removing both `is-valid` and `is-invalid` classes from `checkboxElement` and adding the `d-none` class back to `errorRequired`.
+### hideErrors
+The `hideErrors` function clears existing validation indicators. It removes both `is-valid` and `is-invalid` classes from the `checkboxElement` and adds the `d-none` class back to `errorRequired` to hide any previously rendered warning messages.
 
 ## When It Runs
 
@@ -73,42 +54,38 @@ The internal structure divides responsibilities between the static presentation 
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
   participant Host as Host Page
-  participant Script as index.js
+  participant JS as index.js
   participant DOM as DOM Element
-  Host->>Script: Trigger validate() on submit or change
-  Script->>DOM: Check input state
-  alt Validation Fails
-    Script->>Script: hideErrors()
-    Script->>Script: showError(errorRequired)
-    Script->>DOM: Add is-invalid, remove d-none
-  else Validation Passes
-    Script->>Script: hideErrors()
-    Script->>DOM: Add is-valid
+
+  Host->>JS: User submits or checks input
+  JS->>DOM: validate() checks input state
+  alt Invalid Input
+    JS->>DOM: showError(errorRequired)
+    DOM-->>JS: adds is-invalid / removes d-none
+  else Valid Input
+    JS->>DOM: hideErrors() and adds is-valid
+    DOM-->>JS: updates classes
   end
-  Script-->>Host: Return boolean result
 ```
 
-The sequence diagram above details the runtime lifecycle of the checkbox validation:
-1. **Host Page**: Initiates validation when the user submits a form or changes the input state.
-2. **index.js**: Executes the `validate` function to inspect the element.
-3. **DOM Element**: Evaluates conditions and applies state updates.
-4. **Validation Fails**: The script invokes `hideErrors` followed by `showError`, adding `is-invalid` to the checkbox and removing `d-none` from the error container.
-5. **Validation Passes**: The script invokes `hideErrors` and applies `is-valid` to the checkbox.
-6. **Return**: Passes the boolean result back to the host environment.
+The sequence diagram above details the runtime flow when form validation is executed. The host page triggers the validation script upon user interaction or submission. The script evaluates the condition of the checkbox and applies styling adjustments via the DOM.
 
 ## Dependencies and Data
 
-The custom checkbox fragment operates purely on the client side for input validation and styling. It does not invoke any backend endpoints directly through `callsEndpoints`. It relies instead on the surrounding form context and sibling UI fragments within the same collection.
+The custom checkbox fragment operates entirely on the client side using local DOM manipulation and styling. It does not invoke direct backend endpoints through `callsEndpoints`. Instead, it relies on sibling form fragments and the broader fragment directory to build cohesive multi-field forms.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| None | This fragment performs client-side validation only and makes no direct backend calls. | N/A | Not matched to a documented module |
-
-To explore related form components and input handlers in the same collection, consult [Input Suggestion Disabler](./input-suggestion-disabler.mdx), [Phone Number with Country Code](./phone-number-with-country-code.mdx), [Pick List DropDown](./pick-list-dropdown.mdx), [Select Date And Time](./select-date-and-time.mdx), [Text area](./text-area.mdx), and [Validated Text Input](./validated-text-input.mdx). You can also return to the [Fragments directory](../../index.mdx) for an overview of all available frontend units.
+| Input Suggestion Disabler | Shares form context and input behaviors | None | [Input Suggestion Disabler](./input-suggestion-disabler.mdx) |
+| Phone Number with Country Code | Shares form context and input behaviors | None | [Phone Number with Country Code](./phone-number-with-country-code.mdx) |
+| Pick List DropDown | Shares form context and input behaviors | None | [Pick List DropDown](./pick-list-dropdown.mdx) |
+| Select Date And Time | Shares form context and input behaviors | None | [Select Date And Time](./select-date-and-time.mdx) |
+| Text area | Shares form context and input behaviors | None | [Text area](./text-area.mdx) |
+| Validated Text Input | Shares form context and input behaviors | None | [Validated Text Input](./validated-text-input.mdx) |
 
 ## Build and Deployment
 
-The fragment is bundled as part of the `govcon-form-fragments` collection using standard frontend build tools. It is packaged with its descriptor file `fragment.json` and configuration file `configuration.json`, allowing the host platform to register and render it dynamically within form builders.
+The fragment is structured as a standard frontend component package defined by `fragment.json` and styled via `index.css`. It is bundled alongside other items in the `govcon-form-fragments` collection and deployed via the platform's client extension tooling. Developers can modify the local markup in `index.html` or adjust validation logic in `index.js` to alter how error messages behave in the user interface.
 
 ## How this page connects
 
@@ -127,5 +104,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Server-side persistence and submission handling | Handled by backend modules or host form submission workflows rather than by this frontend unit. | The Backend Modules section of the architecture documentation |
-| Styling themes and global CSS variables | Defined in global style sheets and platform theme configurations rather than in this fragment. | `index.css` in the fragment folder |
+| Fragment packaging and bundling rules | Handled by build-time tooling and platform descriptors | `fragment.json` and `configuration.json` |
+| Parent form container integration | Controlled by the host page rendering the fragment | [Fragments directory](../../index.mdx) |

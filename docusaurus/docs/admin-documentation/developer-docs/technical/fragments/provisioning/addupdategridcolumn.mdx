@@ -2,75 +2,83 @@
 id: "addupdategridcolumn"
 title: "AddUpdateGridColumn"
 sidebar_position: 2
-description: "The AddUpdateGridColumn fragment provides UI controls and scripts within the provisioning collection to configure and persist grid column attributes."
+description: "The AddUpdateGridColumn fragment provides a user interface component for creating and updating grid columns within the provisioning collection."
 ---
 
 ## What This Unit Does
 
-The `AddUpdateGridColumn` fragment is a user interface component belonging to the provisioning collection under the `fragments/provisioning/addupdategridcolumn` folder. It provides the visual controls and client-side logic necessary for users to add or update grid column definitions within the provisioning workspace. Users interact with form elements to configure column labels, names, visibility, sortability, filterability, multi-select behavior, and external properties.
+The `AddUpdateGridColumn` fragment is a user interface component belonging to the provisioning collection, designed to handle the creation and updating of grid column configurations. Users interact with this component to set grid column attributes, visibility rules, sorting, filtering, multi-select behavior, and external data bindings. It provides immediate feedback to operators through notifications and updates DOM elements based on server responses.
 
-This unit exists to bridge user input and backend grid configurations, sitting within the frontend presentation tier. It is used by operators and administrators managing data grids in the platform. At a glance, it operates through an entry script (`index.js`) that handles asynchronous success and error callbacks, updating DOM elements via selector calls and triggering user-facing notifications.
+The fragment exists within the frontend layer of the platform, sitting alongside other provisioning and management UI elements. It relies on page scripts and DOM manipulation libraries to bind data fields such as column labels, names, and boolean properties like grid visibility, sortability, filterability, multi-select, and external status. It interacts closely with related views such as [Grid Management](./grid-management.mdx) to maintain consistent grid layouts across the platform.
 
-This unit deliberately avoids handling backend database persistence or server-side routing directly; those responsibilities are delegated to the underlying provisioning services and REST endpoints documented in [Grid Management](./grid-management.mdx).
+At a glance, the unit works through a set of callback functions defined in `fragments/provisioning/addupdategridcolumn/index.js`. These functions handle success and error states for asynchronous requests, updating input values and checkbox properties using DOM selectors, and dispatching notifications via toastr. It does not handle backend data persistence directly, delegating server-side operations and storage to backing services linked through the platform architecture.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
     subgraph Fragment["AddUpdateGridColumn Component"]
-        UI["DOM Elements (grid, label, name, props)"] -->|reads and updates| JS["index.js"]
-        JS -->|success handler| Resp["Response Data Parser"]
-        JS -->|error handler| Log["console.error"]
-        JS -->|notification| Toastr["toastr.success"]
+        UI["DOM Inputs & Elements"] --> JS["index.js Callbacks"]
+        JS --> Success["success(response)"]
+        JS --> Error["error(xhr, status, error)"]
+        Success --> DOMUpdate["Update DOM & Trigger Change"]
+        Success --> Toast["toastr.success()"]
+        Error --> Log["console.error()"]
     end
 ```
 
-The diagram above illustrates the internal structure of the `AddUpdateGridColumn` component. The DOM elements interact with the script `index.js`, which routes responses either to the response data parser on success or to `console.error` and `toastr.success` notifications depending on the callback outcome.
+The diagram above illustrates the internal structure of the `AddUpdateGridColumn` component. DOM inputs feed into the JavaScript callback handlers in `index.js`, which diverge into success and error paths. Successful responses trigger DOM element value updates, change events, and success notifications, while error responses log diagnostic details to the console.
 
 ## How It Is Built
 
-The fragment folder comprises five files: `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. The core logic resides in `index.js`, which defines handler functions for asynchronous operations.
+The fragment folder located at `fragments/provisioning/addupdategridcolumn` is structured around standard frontend bundle files, including `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. The JavaScript implementation handles event responses and DOM updates using jQuery selectors and notification libraries.
 
-### Component Functions and Handlers
+### Core Functions and Handlers
 
-The script defines distinct success and error callback functions that process server responses and update the form state:
+The primary logic resides within `index.js`, which contains multiple definitions of `success` and `error` callback functions corresponding to different asynchronous operations.
 
-- `success(response)` (Data Population): Receives server response data and populates DOM elements. It sets the `#grid` value using `response.columnObject`, triggers a change event, populates `#label` and `#name` with `response.columnLabel` and `response.columnName`, and configures boolean properties (`checked`) for `#gridVisible`, `#sortable`, `#filterable`, `#multiSelect`, and `#external`.
-- `success(response)` (Notification): Triggers success toast notifications using `toastr.success("Created Successfully")` and `toastr.success("Update Successfully")` upon completed creation or update actions.
-- `error(xhr, status, error)`: Catches request failures and passes the error details to `console.error("Error:", error)`.
-
-## When It Runs
+- `success(response)` (Data Population): Takes a server response object, updates the grid value (`$(\"#grid\").val(response.columnObject).trigger(\"change\")`), populates label and name fields (`$(\"#label\").val(response.columnLabel)` and `$(\"#name\").val(response.columnName)`), and sets boolean properties for `gridVisible`, `sortable`, `filterable`, `multiSelect`, and `external`.
+- `success(response)` (Notification): Triggers success toast notifications (`toastr.success("Created Successfully")` or `toastr.success("Update Successfully")`) upon completion of save or update requests.
+- `error(xhr, status, error)`: Captures AJAX failure details and logs them via `console.error("Error:", error)`.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant User as User / DOM
+    participant User as Operator
+    participant DOM as DOM / jQuery
     participant JS as index.js
-    participant Toastr as toastr
-    participant Console as console
-    User->>JS: Trigger action (Create / Update)
-    alt Successful Operation
-        JS->>User: Populate #grid, #label, #name, and properties
-        JS->>Toastr: toastr.success(Message)
-    else Failed Operation
-        JS->>Console: console.error(Error)
+    participant Notifier as toastr / Console
+    
+    User->>DOM: Submit Form / Input Change
+    DOM->>JS: Trigger Success / Error Callback
+    alt Success Response
+        JS->>DOM: Update element values & properties
+        JS->>Notifier: toastr.success(...)
+    else Error Response
+        JS->>Notifier: console.error(...)
     end
 ```
 
-The sequence diagram above demonstrates the runtime flow of the fragment script. When an action is triggered, the script processes the outcome: on success, it updates form fields and displays a success toast; on error, it logs the exception through the console.
+The sequence diagram above demonstrates the runtime interaction when a request finishes. The operator's action or server response reaches the JavaScript callbacks in `index.js`, which either updates the DOM elements and displays a success toast or logs the error to the console.
 
 ## Dependencies and Data
 
-The unit relies on local DOM selection and manipulation utilities, alongside third-party notification libraries (`toastr`). It coordinates closely with related provisioning views.
+The `AddUpdateGridColumn` fragment operates within the provisioning collection and coordinates with sibling components and directory indexes. 
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| Grid Management | Manages overarching grid settings and column definitions | Not shown | [Grid Management](./grid-management.mdx) |
-| AddUpdateGridColumn (govcon-market-intelligence) | Provides shared provisioning column configuration logic | Not shown | [AddUpdateGridColumn (govcon-market-intelligence)](../govcon-market-intelligence/addupdategridcolumn.mdx) |
-| Fragments directory | Serves as the navigation index for frontend fragments | Not shown | [Fragments directory](../index.mdx) |
+| [Grid Management](./grid-management.mdx) | Shares grid configuration state and layout definitions | UI navigation and state synchronization | [Grid Management](./grid-management.mdx) |
+| [AddUpdateGridColumn (govcon-market-intelligence)](../govcon-market-intelligence/addupdategridcolumn.mdx) | Shares structural patterns or serves as a cross-collection reference | Component reuse | AddUpdateGridColumn (govcon-market-intelligence) |
+| [Fragments directory](../index.mdx) | Registers the unit within the overarching frontend fragment catalog | Navigation and discovery | Fragments directory |
+
+The unit relies on shared styling (`index.css`), structural markup (`index.html`), and configuration descriptors (`configuration.json` and `fragment.json`) packaged alongside its source files.
 
 ## Build and Deployment
 
-The unit is packaged as a standard frontend fragment within the provisioning collection. It is built using its local descriptor (`fragment.json`) and configuration (`configuration.json`), alongside styling (`index.css`) and markup (`index.html`) assets, and is deployed alongside the broader frontend presentation bundle.
+The fragment is built and packaged as part of the frontend provisioning module using standard platform fragment bundling tools. The configuration descriptors (`fragment.json` and `configuration.json`) define its metadata, inputs, and integration points within the host application.
+
+:::note[Configuration Management]
+Runtime configuration values and environment-specific endpoints are managed by the deployment platform and injected during build or deployment phases.
+:::
 
 ## How this page connects
 
@@ -91,5 +99,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Backend REST Endpoints | Handled by backend modules rather than frontend fragment scripts | [Grid Management](./grid-management.mdx) |
-| Environment Configuration | Set per environment by the deployment platform | Deployment configuration |
+| Backend Persistence and API endpoints | Handled by backing services and headless object definitions rather than frontend fragment code | [Grid Management](./grid-management.mdx) |
+| Authentication and Token Validation | Enforced by the host platform gateway and identity providers | The Authentication architecture section |
+| Environment-specific API URLs | Set per environment by the deployment platform configuration | Deployment configuration files |

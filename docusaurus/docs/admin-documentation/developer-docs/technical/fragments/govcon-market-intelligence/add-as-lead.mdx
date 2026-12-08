@@ -2,98 +2,108 @@
 id: "add-as-lead"
 title: "Add As Lead"
 sidebar_position: 5
-description: "This page explains how the Add As Lead frontend fragment component manages lead conversion and interacts with backend business development modules."
+description: "The Add As Lead frontend component lets users promote market intelligence items into business development leads."
 ---
 
 ## What This Unit Does
 
-The Add As Lead component is a user interface fragment within the govcon-market-intelligence collection that allows users to convert market intelligence items, such as government awards and solicitations, into actionable business leads. Users see interactive buttons and links that trigger existence checks against backend services before submitting creation payloads. 
+The `Add As Lead` component is a frontend UI element that enables users within the GovCon Market Intelligence domain to promote market intelligence items—such as recompetes and solicitations—into active business development leads. Users see interactive buttons or links rendered on market intelligence pages that, when clicked, extract necessary identifiers from the DOM, verify existence against backend services, and submit payloads to create new leads.
 
-This unit exists to bridge user actions in the market intelligence interface with backend opportunity pipelines, sitting directly between the browser DOM and headless REST endpoints. It operates by reading dataset attributes from DOM elements, determining lead types and identifiers, rendering visual feedback spinners, and posting state changes to remote services.
+This unit exists within the `govcon-market-intelligence` collection to bridge raw market intelligence data and pipeline management. It sits on the client side, relying on standard browser APIs and fetch operations to communicate with headless backend services. It is used directly by end users interacting with market intelligence views.
 
-The unit relies on helper functions like `getLeadType`, `getGeneratedId`, and `getAwardId` to extract context from the DOM, while managing UI states through `markLeadAsAdded`, `showLeadSpinner`, and `hideLeadSpinner`. It deliberately leaves complex state management, data persistence, and token validation to backend services and host platform security layers.
+The component works through a set of helper functions that inspect element attributes (`getLeadType`, `getGeneratedId`, `getSolicitationId`, `getAwardId`, and `getRecompeteKey`), manage visual states (`showLeadSpinner`, `hideLeadSpinner`, and `markLeadAsAdded`), and coordinate asynchronous existence checks and creation requests. It deliberately leaves validation rules, persistent storage, and business logic enforcement to the backend modules it calls.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    DOM["DOM Element"] -->|reads attributes| Helper["ID and Type Helpers"]
-    Helper -->|lead context| StateMgr["State & Spinner Managers"]
-    StateMgr -->|HTTP POST| Endpoint["Headless REST Endpoints"]
-    Endpoint -->|response| UIUpdate["UI Update & Lockers"]
+    UI["User Click Event"] -->|triggers| Helpers["DOM Helpers & Key Extractors"]
+    Helpers -->|extracts IDs| ExistenceCheck["Existence Check API"]
+    ExistenceCheck -->|verified| CreationAPI["Lead Creation API"]
+    CreationAPI -->|updates DOM| StateManager["markLeadAsAdded & Spinners"]
 ```
 
-The diagram above illustrates the primary client-side flow: DOM attributes are parsed by helper functions, processed through state and spinner managers, transmitted via HTTP endpoints, and reflected back into the interface through UI lockers.
+The diagram above illustrates the high-level operational flow of the fragment: a user action triggers DOM inspection helpers, which then coordinate with backend existence and creation endpoints before updating the local element state.
 
 ## How It Is Built
 
-The fragment is structured around a core JavaScript runtime in `fragments/govcon-market-intelligence/add-as-lead/index.js`, supported by styling, markup, and configuration descriptors within the same folder. 
+The implementation is housed in `fragments/govcon-market-intelligence/add-as-lead/index.js`, alongside layout, styling, and configuration files (`configuration.json`, `fragment.json`, `index.css`, `index.html`). The script contains specialized functions dedicated to data extraction, spinner manipulation, and API interaction.
 
-### Core Functions and Handlers
+### Core Functions
 
-* `getLeadType(el)`: Inferred from the name, extracts and normalizes the lead type string from the element's dataset attributes.
-* `getGeneratedId(el)`: Inferred from the name, retrieves unique generated identifiers from element attributes.
-* `getSolicitationId(el)`: Inferred from the name, reads and trims solicitation identifiers from DOM elements.
-* `getAwardId(el)`: Inferred from the name, extracts award identifiers from button datasets or document headers.
-* `getRecompeteKey(el)`: Combines lead type, generated IDs, and award keys into a composite lookup key.
-* `markLeadAsAdded(el)`: Updates element classes and sets `aria-disabled` attributes once a lead is successfully processed.
-* `showLeadSpinner(el)` and `hideLeadSpinner(el)`: Manages the visibility of loading spinners and `aria-busy` states on interactive elements during asynchronous requests.
-* `lockDetailRecompeteLinks()` and `enableDetailRecompeteLink(el)`: Controls the interactive state of recompete links across the document view.
+* **`getLeadType(el)`**: Inferred from the name, this function reads `el.dataset.leadType`, converts it to lowercase, and returns the classification of the lead.
+* **`getGeneratedId(el)`**: Extracts generated identifier attributes from the DOM element using `getAttribute`.
+* **`getSolicitationId(el)`**: Trims and returns solicitation identifiers from element attributes.
+* **`getAwardId(el)`**: Retrieves award identifiers from button attributes or falls back to `document.getElementById("awardIdHeader")` to read the text content.
+* **`getRecompeteKey(el)`**: Combines lead type, generated IDs, contract IDs, and award IDs into a composite key string.
+* **`markLeadAsAdded(el)`**: Modifies the DOM element by adding the `added-lead` CSS class, setting `data-recompete-check` to `exists`, and setting `aria-disabled` to `true`.
+* **`showLeadSpinner(el)` / `hideLeadSpinner(el)`**: Manages visual loading states by creating, appending, or removing spinner elements and toggling `aria-busy` attributes.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    User["User Action"] -->|click event| Extractor["getRecompeteKey / Helpers"]
-    Extractor -->|existence check| CheckAPI["POST /existence"]
-    CheckAPI -->|not exists| CreateAPI["POST /recompetes or /solicitations"]
-    CreateAPI -->|success| SuccessState["markLeadAsAdded"]
+    subgraph DOM["DOM Inspection"]
+        GT[getLeadType]
+        GG[getGeneratedId]
+        GS[getSolicitationId]
+        GA[getAwardId]
+    end
+    subgraph State["State & UI Control"]
+        RK[getRecompeteKey]
+        ML[markLeadAsAdded]
+        SP[showLeadSpinner]
+        HS[hideLeadSpinner]
+    end
+    DOM --> State
 ```
 
-The flow above outlines how user interactions invoke extractor functions, trigger existence verification endpoints, proceed to creation endpoints upon validation, and conclude by updating the element's visual state.
+The structural diagram above shows how DOM inspection utilities feed into state and UI control functions within the fragment script.
 
 ## When It Runs
 
-When a user interacts with a lead conversion control in the interface, the fragment executes asynchronous check-and-create cycles against backend services. The sequence below demonstrates the runtime flow during a lead addition action.
+When a user interacts with a market intelligence record, the component executes asynchronous routines to verify and create leads. The following sequence demonstrates the interaction flow when checking and adding a recompete or solicitation lead.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant UI as Browser DOM
-    participant Frag as Add As Lead Fragment
+    participant User as User
+    participant Fragment as Add As Lead
     participant API as nl-business-development
 
-    UI->>Frag: Click add lead action
-    Frag->>Frag: Extract identifiers and show spinner
-    Frag->>API: POST /o/nl-recompetes/v1.0/recompetes/existence
-    API-->>Frag: Existence status response
+    User->>Fragment: Click add lead action
+    Fragment->>Fragment: showLeadSpinner(el)
+    Fragment->>API: POST /o/nl-recompetes/v1.0/recompetes/existence
+    API-->>Fragment: Existence response
     alt Lead does not exist
-        Frag->>API: POST /o/nl-recompetes/v1.0/recompetes
-        API-->>Frag: Creation confirmation
+        Fragment->>API: POST /o/nl-recompetes/v1.0/recompetes
+        API-->>Fragment: Creation success
+        Fragment->>Fragment: markLeadAsAdded(el)
     end
-    Frag->>Frag: Hide spinner and mark lead as added
+    Fragment->>Fragment: hideLeadSpinner(el)
 ```
 
-1. The browser DOM captures a user click on an add-lead control and invokes the fragment logic.
-2. The fragment extracts necessary identifiers using helper functions and activates loading indicators via `showLeadSpinner`.
-3. An HTTP POST request is sent to check existence against the business development module.
-4. Upon receiving the validation response, if the lead is absent, a creation request is dispatched.
-5. The fragment receives confirmation, removes the spinner via `hideLeadSpinner`, and locks the interface element using `markLeadAsAdded`.
+1. The user triggers an add-lead action on the interface.
+2. The fragment calls `showLeadSpinner` to display an active loading state.
+3. The fragment sends a `POST` request to the backend existence endpoint via `fetch`.
+4. Upon receiving the response, if the lead does not yet exist, a subsequent `POST` request is sent to create the lead.
+5. The fragment invokes `markLeadAsAdded` to update button styling and attributes.
+6. Finally, `hideLeadSpinner` clears the loading state.
 
 ## Dependencies and Data
 
-The unit communicates exclusively through REST endpoints exposed by backend modules, utilizing standard fetch operations wrapped in `try/catch` error handling blocks.
+The fragment interacts exclusively with headless REST endpoints provided by backend business logic modules. It relies on the browser's native `fetch` client and error handling blocks to process network communication.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| `nl-business-development` | Checks whether a recompete item already exists before creation | POST `/o/nl-recompetes/v1.0/recompetes/existence` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
-| `nl-business-development` | Checks whether a SAM.gov solicitation already exists | POST `/o/nl-sam-gov/v1.0/solicitations/existence` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
-| `nl-business-development` | Creates a new SAM.gov solicitation lead | POST `/o/nl-sam-gov/v1.0/solicitations` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
-| `nl-business-development` | Creates a new recompete lead record | POST `/o/nl-recompetes/v1.0/recompetes` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| Recompete Existence Check | Verifies whether a recompete item already exists in the system before creation. | `POST /o/nl-recompetes/v1.0/recompetes/existence` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| Solicitation Existence Check | Verifies whether a SAM.gov solicitation already exists in the system. | `POST /o/nl-sam-gov/v1.0/solicitations/existence` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| Add Solicitation Lead | Submits new SAM.gov solicitation lead payloads to the backend pipeline. | `POST /o/nl-sam-gov/v1.0/solicitations` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| Add Recompete Lead | Submits new recompete lead payloads to the backend pipeline. | `POST /o/nl-recompetes/v1.0/recompetes` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
 
-The fragment also maintains relationships with sibling interface components in the `govcon-market-intelligence` collection, including [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), [Awards-details](./awards-details.mdx), and [Become Affiliate Form](./become-affiliate-form.mdx), accessible via the [Fragments directory](../index.mdx).
+The unit also maintains sibling relationships with other UI components in the directory, such as [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), [Agency](./awards.mdx), [Awards-details](./awards-details.mdx), and [Become Affiliate Form](./become-affiliate-form.mdx), all accessible via the [Fragments directory](../index.mdx).
 
 ## Build and Deployment
 
-The unit is packaged as a frontend fragment folder containing `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. It is deployed directly into the platform's fragment registry where it is rendered within host pages requiring market intelligence capabilities.
+The component is packaged as a frontend fragment directory containing `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. It is deployed as part of the theme and fragment bundling pipeline managed by the host portal platform.
 
 ## How this page connects
 
@@ -132,6 +142,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Authentication tokens and session headers | Managed by the host browser environment and platform session cookies | Platform security configuration |
-| Backend validation rules and database schemas | Owned and enforced by the remote service module | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
-| Fragment container styling and layout grids | Defined by host page templates and global stylesheets | `index.css` |
+| Backend Lead Processing Logic | Handled by a different module (name and link it). | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| Portal Theme Styling and CSS Tokens | Enforced by the platform rather than by this unit. | `fragments/govcon-market-intelligence/add-as-lead/index.css` |
+| Fragment Metadata and Permissions | Held in data files or the database rather than in code. | `fragments/govcon-market-intelligence/add-as-lead/fragment.json` |

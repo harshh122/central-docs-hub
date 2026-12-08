@@ -7,52 +7,58 @@ description: "Retrieve Product Service Code (PSC) summary data for a specified r
 
 Back to [Method Overview](./post-overview.mdx) | [API Overview](../../award-apis-overview.mdx)
 
-| Property | Value |
-| :--- | :--- |
-| Base path | `https://nl-govcon-agency-api-qa-internal.nlproducts.net` |
-| Endpoints | 1 |
-
-## Endpoints
-
-### POST `/api/award/v1/psc-summary`
+## POST `/api/award/v1/psc-summary`
 
 Get PSC summary for a recipient.
 
-- **Authentication Required**: `true`
-- **Controller/Tag**: `Award APIs`
+| Property | Value |
+| :--- | :--- |
+| **Method** | `POST` |
+| **Path** | `/api/award/v1/psc-summary` |
+| **Authentication** | Required (`true`) |
+| **Controller** | `Award APIs` |
+| **Request Schema** | `Psc` |
+| **Response Schema** | `DataList` |
 
-#### Parameters
+### Query Parameters
 
 | Name | Location | Type | Required | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `uei` | query | `string` | **Yes** | Recipient UEI |
-| `page` | query | `integer(int32)` | No | - |
-| `limit` | query | `integer(int32)` | No | - |
+| `uei` | `query` | `string` | **Yes** | Recipient UEI |
+| `page` | `query` | `integer(int32)` | No | Page number for pagination |
+| `limit` | `query` | `integer(int32)` | No | Number of records per page |
 
-#### Request Body Schema (`Psc`)
+### Request Body (`Psc`)
 
 ```json
 {
-  "type": "object",
-  "properties": {}
+  "pscCode": "string",
+  "description": "string"
 }
 ```
 
-#### Response Schema (`DataList`)
+### Response Example (`DataList`)
 
 ```json
 {
-  "type": "object",
-  "properties": {
-    "data": {
-      "type": "array",
-      "items": {
-        "type": "object"
-      }
-    },
-    "total": {
-      "type": "integer"
+  "page": 1,
+  "limit": 10,
+  "total": 1,
+  "data": [
+    {
+      "pscCode": "1234",
+      "description": "Sample Product Service Code Summary",
+      "totalObligations": 500000.00
     }
-  }
+  ]
 }
 ```
+
+### Error Codes
+
+| Status Code | Description |
+| :--- | :--- |
+| `400` | Bad Request - Missing or invalid query parameters (e.g., missing `uei`). |
+| `401` | Unauthorized - Missing or invalid authentication token. |
+| `404` | Not Found - No summary records found for the specified recipient UEI. |
+| `500` | Internal Server Error - An unexpected error occurred on the server. |

@@ -2,91 +2,81 @@
 id: "convert-to-us-date-format"
 title: "Convert to US date format"
 sidebar_position: 9
-description: "The Convert to US date format frontend unit provides date conversion and formatting functions for the common-fragment collection."
+description: "Explains how the Convert to US date format fragment formats ISO dates and timestamps into US date strings."
 ---
 
 ## What This Unit Does
 
-The Convert to US date format frontend unit provides date conversion and formatting functions for the `common-fragment` collection. From a user or application perspective, this capability ensures that ISO date strings and timestamps are correctly translated into standard United States date layouts and localized time strings.
+The **Convert to US date format** fragment is a reusable UI component that converts date inputs into US-formatted date strings. It provides two formatting capabilities in the browser: a short `MM/DD/YYYY` date format and a date-time format with a time zone abbreviation.
 
-It exists to maintain consistent date presentation across user interfaces and host pages within the repository. It sits within the frontend presentation tier alongside other layout and utility components such as [Associated entries](./associated-entries.mdx), [Business Types](./business-types.mdx), and [Common Functions](./common-functions.mdx).
+This fragment belongs to the `common-fragment` collection in the [Fragments directory](../index.mdx), alongside other shared display utilities such as [Convert to USD format](./convert-to-usd-format.mdx) and [Common Functions](./common-functions.mdx). Host pages and other fragments use it whenever raw ISO date strings or timestamps need to be presented in a consistent US format.
 
-At a glance, the unit works by executing JavaScript helper functions (`formatToUSDate` and `formatToUSWithEDT`) defined in `fragments/common-fragment/convert-to-us-date-format/index.js`, which rely on standard date APIs and formatters to compute and return formatted strings.
-
-This unit deliberately does not handle backend persistence, database storage of dates, or timezone negotiation on the server side; those tasks are left to backend services and the deployment platform.
+At a glance, the fragment's script (`fragments/common-fragment/convert-to-us-date-format/index.js`) exposes two functions: `formatToUSDate` for calendar dates and `formatToUSWithEDT` for date-time values with time zone parts. It deliberately does not fetch data from backend services, manage application state, or store user preferences; it only transforms the date values passed to it.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  Host["Host Page / Component"] -->|calls| JS["index.js"]
-  JS -->|formatToUSDate| DateNum["Date Methods"]
-  JS -->|formatToUSWithEDT| Formatters["Formatters"]
-  DateNum -->|computes| USDate["US Date String"]
-  Formatters -->|computes| EDTString["EDT DateTime String"]
+    Host["Host Page or Caller"] -->|passes isoDate| JS["index.js"]
+    Host -->|passes inputDateStr| JS
+    JS -->|invokes| F1["formatToUSDate"]
+    JS -->|invokes| F2["formatToUSWithEDT"]
+    F1 -->|returns| Out1["MM/DD/YYYY string"]
+    F2 -->|returns| Out2["Formatted date-time with TZ"]
 ```
 
-1. The host page or parent component invokes the entry point script `fragments/common-fragment/convert-to-us-date-format/index.js`.
-2. Depending on the requested format, execution branches to either the numeric date conversion path or the timezone-aware formatting path.
-3. The numeric path uses native date extraction and padding methods to yield a slash-separated date string.
-4. The timezone-aware path utilizes datetime and timezone formatters to output a localized string with abbreviation parts.
+1. **Host Page or Caller** supplies either an `isoDate` string or an `inputDateStr` value to the fragment script (`index.js`).
+2. **index.js** routes the input to `formatToUSDate` or `formatToUSWithEDT`.
+3. **formatToUSDate** extracts the month, day, and year to return a `MM/DD/YYYY` string.
+4. **formatToUSWithEDT** formats the date-time and appends the resolved time zone abbreviation.
 
 ## How It Is Built
 
-The unit is structured around a primary JavaScript source file supported by standard frontend configuration and asset files located in `fragments/common-fragment/convert-to-us-date-format`.
+The fragment is packaged as a standard component under `fragments/common-fragment/convert-to-us-date-format` with `index.html`, `index.css`, `index.js`, `fragment.json`, and `configuration.json`. All formatting logic lives in `index.js` as two standalone functions.
 
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart LR
-  subgraph Folder["Folder Files"]
-    CFG["configuration.json"]
-    FJSON["fragment.json"]
-    CSS["index.css"]
-    HTML["index.html"]
-    JS["index.js"]
-  end
-  JS -->|exports| F1["formatToUSDate"]
-  JS -->|exports| F2["formatToUSWithEDT"]
-```
+### `formatToUSDate`
 
-### Supporting Files and Functions
+`formatToUSDate(isoDate)` converts an ISO date string into a zero-padded `MM/DD/YYYY` string. It reads `date.getMonth() + 1` and `date.getDate()`, pads each to two digits using `String(...).padStart(2, '0')`, reads `date.getFullYear()`, and returns the combined `month/day/year` string.
 
-The folder contains `configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`. The JavaScript file exports the core formatting functions.
+### `formatToUSWithEDT`
 
-- `formatToUSDate`: Accepts an `isoDate` parameter, extracts month, day, and year using methods such as `date.getMonth`, `date.getDate`, and `date.getFullYear`, pads them with leading zeros via `String.prototype.padStart`, and returns a string in `MM/DD/YYYY` format.
-- `formatToUSWithEDT`: Accepts an `inputDateStr` parameter and formats it by calling `dateTimeFormatter.format` and `timeZoneFormatter.formatToParts`, extracting parts via `parts.find`, and combining them with the timezone abbreviation.
+`formatToUSWithEDT(inputDateStr)` formats a date string with both date-time components and a time zone abbreviation. It calls `dateTimeFormatter.format(date)` to build the main date-time string, calls `timeZoneFormatter.formatToParts(date)` with `parts.find` to extract the time zone abbreviation (`timeZoneAbbr`), and returns the combined string.
 
 ## When It Runs
+
+The fragment runs in the browser when a host page or another component loads `index.js` and invokes one of its formatting functions. Because both functions are synchronous, they return formatted strings immediately without waiting for network requests.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-  participant Host as Host Page
-  participant Script as index.js
-  participant Func as formatToUSDate / formatToUSWithEDT
-  participant Output as Formatted String
-  Host->>Script: Load fragment and invoke function
-  Script->>Func: Execute date formatting logic
-  Func-->>Output: Return formatted date string
-  Output-->>Host: Render date in UI
+    participant Caller as Host Page
+    participant Script as index.js
+    participant DateAPI as Date and Intl APIs
+
+    Caller->>Script: Call formatToUSDate(isoDate)
+    Script->>DateAPI: Read month, day, year
+    DateAPI-->>Script: Numeric date parts
+    Script-->>Caller: Return MM/DD/YYYY
+
+    Caller->>Script: Call formatToUSWithEDT(inputDateStr)
+    Script->>DateAPI: Format date and TZ parts
+    DateAPI-->>Script: Formatted parts
+    Script-->>Caller: Return date-time with TZ
 ```
 
-1. The host page loads the fragment and calls the formatting function with an input date string.
-2. The function in `index.js` processes the input through native date methods or formatters.
-3. The formatted string is returned to the caller for rendering within the user interface.
+1. **Host Page** calls `formatToUSDate(isoDate)` on `index.js`, which reads the month, day, and year from the `Date` object and returns the `MM/DD/YYYY` string.
+2. **Host Page** calls `formatToUSWithEDT(inputDateStr)` on `index.js`, which uses `dateTimeFormatter.format` and `timeZoneFormatter.formatToParts` to return the formatted date-time with its time zone abbreviation.
 
 ## Dependencies and Data
 
-The unit operates entirely client-side using JavaScript date utilities and formatters. It does not make direct backend REST calls or communicate with remote endpoints; consequently, no backend API dependencies are listed.
+This fragment operates entirely on client-side inputs and does not call any backend REST endpoints. It relies on standard browser `Date` and `Intl` formatting APIs (inferred from `dateTimeFormatter.format` and `timeZoneFormatter.formatToParts` in `index.js`).
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| No backend call | This fragment executes purely client-side date formatting functions without backend service dependencies. | None | Not applicable |
-
-It relies on sibling layout and utility fragments in the `common-fragment` collection, such as [Cards](./cards.mdx), [Dashboard](./dashboard.mdx), [Convert to USD format](./convert-to-usd-format.mdx), [Comparison Image](./comparison-image.mdx), [Confirmation Before Removal](./confirmation-before-removal.mdx), [ContactFormSubmit](./contactformsubmit.mdx), and [Cookie Floating Icon](./cookie-floating-icon.mdx), to build complete user interfaces. Navigational context back to the broader collection is provided via the [Fragments directory](../index.mdx).
+| None | No backend call is shown in the source | — | — |
 
 ## Build and Deployment
 
-The unit is packaged as a frontend fragment component defined by its `fragment.json` and `configuration.json` descriptors. It is styled using `index.css` and structured with `index.html`, alongside its implementation in `index.js`. Build-time bundling and asset deployment are handled by the host application's fragment compilation pipeline.
+The fragment is delivered as a static component bundle from `fragments/common-fragment/convert-to-us-date-format`. Its platform metadata and configurable options are declared in `fragment.json` and `configuration.json`, alongside `index.html`, `index.css`, and `index.js`.
 
 ## How this page connects
 
@@ -105,5 +95,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Fragment compilation and bundling | Handled by build tooling and the host platform's packaging pipeline rather than source code. | Deployment configuration |
-| Runtime styling and CSS application | Defined in `index.css` and governed by host theme rules. | `fragments/common-fragment/convert-to-us-date-format/index.css` |
+| Which host pages invoke these functions | Chosen at runtime or owned by another service or vendor | [Fragments directory](../index.mdx) |
+| Fragment UI configuration options | Set per environment by the deployment platform, not in the code | `fragments/common-fragment/convert-to-us-date-format/configuration.json` |

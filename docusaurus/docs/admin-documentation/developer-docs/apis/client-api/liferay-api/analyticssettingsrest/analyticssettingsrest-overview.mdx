@@ -2,7 +2,7 @@
 id: "analyticssettingsrest-overview"
 title: "AnalyticsSettingsRest Overview"
 sidebar_position: 1
-description: "High-level overview and configuration for the AnalyticsSettingsRest API module."
+description: "High-level overview and architecture for the AnalyticsSettingsRest API module."
 ---
 
 | Property | Value |
@@ -15,42 +15,44 @@ description: "High-level overview and configuration for the AnalyticsSettingsRes
 
 ```mermaid
 flowchart TD
-    subgraph Client["Caller System"]
-        A["API Consumer"]
+    subgraph Caller["Caller (Client Application)"]
+        Client["Client Request"]
     end
 
-    subgraph Gateway["API Gateway"]
-        B["Auth & Routing Layer"]
+    subgraph Gateway["API Gateway & Auth"]
+        Auth["Token Validation & Auth"]
     end
 
-    subgraph Service["AnalyticsSettingsRest Service"]
-        C["Controller Layer"]
-        D["Service Layer"]
+    subgraph Controller["Controller Layer"]
+        Ctrl["AnalyticsSettingsRest Controller"]
     end
 
-    subgraph Persistence["Data Tier"]
-        E[("Database / External Store")]
+    subgraph Service["Service Layer"]
+        Svc["Analytics Settings Service"]
     end
 
-    A -->|"Sends HTTP Request"| B
-    B -->|"Authenticates & Forwards"| C
-    C -->|"Invokes logic"| D
-    D -->|"Reads/Writes data"| E
-    E -->|"Returns records"| D
-    D -->|"Returns response"| C
-    C -->|"HTTP Response"| B
-    B -->|"Responds to caller"| A
+    subgraph DB["Database / External Store"]
+        Store[("Analytics Store")]
+    end
+
+    Client --> Auth
+    Auth --> Ctrl
+    Ctrl --> Svc
+    Svc --> Store
+    Store --> Svc
+    Svc --> Ctrl
+    Ctrl --> Client
 ```
 
 ## Configuration
 
-- **Authentication**: Required (`auth_required: true`). Requests must provide valid credentials via the configured security scheme (e.g., Bearer token or API key) in the request headers.
-- **Base URL**: All paths are relative to `https://asponte-stg.nlproducts.net/o`.
-- **Content-Type**: `application/json` is expected for request payloads and returned for responses.
+- `Authentication`: Required (OAuth 2.0 / Bearer Token)
+- `Content-Type`: `application/json`
+- `Base URL`: `https://asponte-stg.nlproducts.net/o`
 
 ## Data
 
-The API references the following data schemas and object models:
+The API references the following data schemas:
 
 - `AnalyticsSettingsRest.v1.0.PageChannel`
 - `AnalyticsSettingsRest.v1.0.Channel`
@@ -66,9 +68,9 @@ The API references the following data schemas and object models:
 - `AnalyticsSettingsRest.v1.0.RecommendationConfiguration`
 - `AnalyticsSettingsRest.v1.0.PageSite`
 
-## Endpoint Method Overviews
+## Method Overviews
 
-For detailed endpoint documentation, please refer to the specific method overviews below:
+For detailed endpoint documentation, please refer to the following method overviews:
 
 - [GET Overview](./endpoints/get/get-overview.mdx)
 - [POST Overview](./endpoints/post/post-overview.mdx)

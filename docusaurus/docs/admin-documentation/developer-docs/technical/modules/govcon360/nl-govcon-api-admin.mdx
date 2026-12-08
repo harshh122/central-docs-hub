@@ -2,68 +2,84 @@
 id: "nl-govcon-api-admin"
 title: "nl-govcon-api-admin"
 sidebar_position: 5
-description: "The nl-govcon-api-admin module provides administrative portlet capabilities for managing OAuth2 applications and authorizations in the Govcon360 platform."
+description: "The nl-govcon-api-admin module provides administrative portlet capabilities for managing OAuth applications and API authorizations within the platform."
 ---
 
 ## What This Module Does
 
-The `nl-govcon-api-admin` module is a backend component of the Govcon360 platform that provides administrative portlet capabilities. It enables administrators to manage and inspect OAuth2 applications, retrieve account details, and review authorization statuses within the portal. The module bridges the presentation layer and underlying security and account services, exposing user-friendly interfaces to query token authorizations, application usage, and associated metadata.
+The `nl-govcon-api-admin` module is a backend administrative component that delivers portlet interfaces and rendering commands for overseeing OAuth applications, account entries, and API authorizations. It enables administrators to inspect application authorizations, query account lists, retrieve company-specific OAuth setups, and view access timestamps.
 
-The module exists to support administrative oversight of API consumers and client applications. It sits within the portal container layer, acting as a specialized administrative extension that interacts with platform-level security and local service layers. It is utilized by portal administrators to monitor external application access and manage integration credentials.
+This module exists to support administrative management workflows within the platform's portal layer. It sits alongside other administrative and service modules, relying on portlet container lifecycles to render UI fragments and interacting with persistence local services to fetch authorization data. Platform administrators and operators use the capabilities exposed by this module to monitor API usage and OAuth configurations.
 
-At a glance, the module operates through a portlet entry point (`NlGovconApiAdminPortlet`), a rendering command (`FetchAuthAuthorizationsMVCRender`), and a utility service (`NlGovconApiAdminUtil`) that centralizes data retrieval from platform local services such as `OAuth2ApplicationLocalService` and `AccountEntryLocalService`. It also packages data transfer objects like `DataBean` and helper interfaces like `Util` to format timestamps and resolve application identifiers.
+At a glance, the module operates through a portlet entry point (`NlGovconApiAdminPortlet`), a rendering command (`FetchAuthAuthorizationsMVCRender`), and a centralized utility service (`NlGovconApiAdminUtil`) that coordinates calls to local services for companies, accounts, and OAuth entities. It also includes a supporting data bean (`DataBean`), portlet keys, and date-formatting interface helpers.
 
-This module deliberately does not handle token generation, OAuth2 handshake protocol execution, or direct persistence of core business entities, leaving those responsibilities to the host platform's security and account management subsystems.
+This module deliberately avoids handling raw token issuance or direct HTTP authorization grant flows; those responsibilities remain delegated to the platform's core identity and OAuth subsystems.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    Portlet["NlGovconApiAdminPortlet"] -->|uses| UtilClass["NlGovconApiAdminUtil"]
-    RenderCmd["FetchAuthAuthorizationsMVCRender"] -->|uses| UtilClass
+    Portlet["NlGovconApiAdminPortlet"] -->|uses| Util["NlGovconApiAdminUtil"]
+    RenderCmd["FetchAuthAuthorizationsMVCRender"] -->|uses| Util
     RenderCmd -->|creates| Bean["DataBean"]
-    UtilClass -->|queries| PlatformServices["Platform Local Services"]
+    Util -->|queries| LocalServices["Platform Local Services"]
 ```
 
-The diagram above illustrates the structural relationship between the portlet entry points, the central utility, and the data transfer bean. `NlGovconApiAdminPortlet` and `FetchAuthAuthorizationsMVCRender` both depend on `NlGovconApiAdminUtil` to fetch and process administrative records, while `FetchAuthAuthorizationsMVCRender` instantiates `DataBean` objects to hold structured application metadata during rendering.
+1. `NlGovconApiAdminPortlet` handles the primary portlet rendering lifecycle and delegates utility operations to `NlGovconApiAdminUtil`.
+2. `FetchAuthAuthorizationsMVCRender` executes MVC render commands to fetch authorization details and populates `DataBean` instances for presentation.
+3. `NlGovconApiAdminUtil` centralizes queries to underlying company, account entry, and OAuth authorization local services.
 
 ## How It Works
 
-The internal structure of the module is organized around portlet controllers, rendering logic, utility helpers, and data beans. Rather than operating in a strict sequential pipeline, these components function as independent units that collaborate when an administrator interacts with the portlet interface.
+The internal structure of `nl-govcon-api-admin` consists of six key classes and interfaces that handle portlet requests, rendering logic, utility calculations, and data transfer. 
 
-**Components.** The analysis records no relationships between these parts, so they are listed instead of drawn.
-
-| Group | Components |
-| :--- | :--- |
-| Module Components | `NlGovconApiAdminPortlet`, `FetchAuthAuthorizationsMVCRender`, `NlGovconApiAdminUtil`, `DataBean`, `NlGovconApiAdminPortletKeys`, `Util` |
-
-The components interact to serve rendering requests and process administrative data queries. Below are the key classes that make up the module's implementation:
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart TD
+    subgraph PortletLayer ["Portlet and Render Layer"]
+        P["NlGovconApiAdminPortlet"]
+        R["FetchAuthAuthorizationsMVCRender"]
+    end
+    subgraph UtilityLayer ["Utility and Helper Layer"]
+        U["NlGovconApiAdminUtil"]
+        UI["Util (Interface)"]
+    end
+    subgraph ModelLayer ["Data Model Layer"]
+        B["DataBean"]
+        K["NlGovconApiAdminPortletKeys"]
+    end
+    P --> U
+    P --> K
+    R --> U
+    R --> B
+    U --> UI
+```
 
 ### NlGovconApiAdminPortlet
-`NlGovconApiAdminPortlet` extends `MVCPortlet` and acts as the primary portlet entry point annotated as a Component. It injects an instance of `NlGovconApiAdminUtil` (`govconApiAdminUtil`) to coordinate administrative tasks and implements the `render(RenderRequest renderRequest, RenderResponse renderResponse)` method returning `void` to prepare the portlet view.
+`NlGovconApiAdminPortlet` extends `MVCPortlet` and acts as the main portlet component entry point. Annotated with `@Component`, it injects `NlGovconApiAdminUtil` and implements the `render(RenderRequest renderRequest, RenderResponse renderResponse)` method returning `void` to control the portlet rendering flow using `NlGovconApiAdminPortletKeys`.
 
 ### FetchAuthAuthorizationsMVCRender
-`FetchAuthAuthorizationsMVCRender` implements `MVCRenderCommand` and is registered as a Component. It injects `NlGovconApiAdminUtil`, `OAuth2AuthorizationService`, and `OAuth2ApplicationService`. Its `render(RenderRequest renderRequest, RenderResponse renderResponse)` method returns a `String` representing the view path, utilizing injected services and `DataBean` instances to fetch and display authorization details.
+`FetchAuthAuthorizationsMVCRender` is an MVC render command component (`MVCRenderCommand`) annotated with `@Component`. It injects `NlGovconApiAdminUtil`, `OAuth2AuthorizationService`, and `OAuth2ApplicationService`. Its `render(RenderRequest renderRequest, RenderResponse renderResponse)` method returns a `String` representing the view path while constructing `DataBean` instances and gathering authorization records.
 
 ### NlGovconApiAdminUtil
-`NlGovconApiAdminUtil` is a Component utility class that injects `CompanyLocalService`, `OAuth2ApplicationLocalService`, `AccountEntryLocalService`, and `OAuth2AuthorizationLocalService`. It exposes methods such as `getAccounts()` returning `List<String>`, `getAuthorizations(long applicationDetailId, RenderRequest renderRequest)` returning `List<OAuth2Authorization>`, `getAutorizationDetails(long applicationDetailId, RenderRequest renderRequest)` returning `Map<LocalDate, List<OAuth2Authorization>>`, `getCompanyIdByCustom(String customer)` returning `Company`, and `getOAuthApplications(long companyId)` returning `List<OAuth2Application>`.
+`NlGovconApiAdminUtil` is a component class annotated with `@Component` that encapsulates business logic and queries platform persistence. It injects `CompanyLocalService`, `OAuth2ApplicationLocalService`, `AccountEntryLocalService`, and `OAuth2AuthorizationLocalService`. Its key methods include `getAccounts()` returning `List<String>`, `getAuthorizations(long applicationDetailId, RenderRequest renderRequest)` returning `List<OAuth2Authorization>`, `getAutorizationDetails(long applicationDetailId, RenderRequest renderRequest)` returning `Map<LocalDate, List<OAuth2Authorization>>`, `getCompanyIdByCustom(String customer)` returning `Company`, and `getOAuthApplications(long companyId)` returning `List<OAuth2Application>`.
 
 ### DataBean
-`DataBean` is a simple data transfer object class located in the bean package. It provides a constructor accepting `String applicationName`, `String lastAccess`, and `int count`, along with accessor methods `getApplicationName()` returning `String`, `getCount()` returning `int`, and `getLastAccess()` returning `String`.
+`DataBean` is a plain data transfer object providing constructors and getter methods for application summary metrics. Its methods include `getApplicationName()` returning `String`, `getCount()` returning `int`, and `getLastAccess()` returning `String`.
 
 ### NlGovconApiAdminPortletKeys
-`NlGovconApiAdminPortletKeys` is a constants class defining portlet identifier keys used across the module configuration and portlet registration descriptors.
+`NlGovconApiAdminPortletKeys` holds constant string definitions identifying the portlet within the portal container.
 
 ### Util
-`Util` is a utility interface providing helper methods for formatting and identification. It defines `getCurrentDateFormat()` returning `String`, `getDateDiff(String givenDate)` returning `String`, `getDateHours(String givenDate)` returning `String`, and `getOauthApplicationId(List<OAuth2Application> auth2Applications, String oauthName)` returning `long`.
+`Util` is an interface defining date manipulation and application ID lookup signatures. Its methods include `getCurrentDateFormat()` returning `String`, `getDateDiff(String givenDate)` returning `String`, `getDateHours(String givenDate)` returning `String`, and `getOauthApplicationId(List<OAuth2Application> auth2Applications, String oauthName)` returning `long`.
 
 ## When It Runs
 
-The classes within this module are invoked reactively in response to portal lifecycle events and administrator user actions within the portlet interface. 
+The module executes during portal rendering cycles and MVC command dispatches initiated by administrators interacting with the admin portlet.
 
 | Trigger | Class | What starts it |
 | :--- | :--- | :--- |
-| Portlet Render Lifecycle | `NlGovconApiAdminPortlet` | The portal container initializes or renders the administrative portlet on a page. |
-| MVC Render Command Dispatch | `FetchAuthAuthorizationsMVCRender` | A specific MVC render command request is dispatched by the portlet framework to fetch authorization views. |
+| Portlet Render Lifecycle | `NlGovconApiAdminPortlet` | The portal container invokes the portlet render method to display the administrative UI. |
+| MVC Render Command Dispatch | `FetchAuthAuthorizationsMVCRender` | The MVC framework dispatches a specific render command request to fetch and prepare authorization views. |
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
@@ -72,43 +88,45 @@ sequenceDiagram
     participant Portlet as NlGovconApiAdminPortlet
     participant Render as FetchAuthAuthorizationsMVCRender
     participant Util as NlGovconApiAdminUtil
-    participant Services as Platform Local Services
 
     Portal->>Portlet: render(renderRequest, renderResponse)
     Portlet->>Util: getAccounts() / getOAuthApplications()
     Portal->>Render: render(renderRequest, renderResponse)
     Render->>Util: getAuthorizations() / getAutorizationDetails()
-    Util->>Services: Query local services
-    Services-->>Util: Return records
-    Util-->>Render: Return processed data
-    Render-->>Portal: Return view path String
+    Render->>Render: Construct DataBean instances
 ```
 
-The sequence diagram above traces the flow when an administrator navigates to the admin portlet page. The portal container invokes `NlGovconApiAdminPortlet`, which relies on `NlGovconApiAdminUtil` to retrieve account and application lists. When authorization-specific views are requested, `FetchAuthAuthorizationsMVCRender` executes, leveraging `NlGovconApiAdminUtil` to query underlying platform local services and return the rendered view string.
+1. The portal container invokes `NlGovconApiAdminPortlet.render`, which interacts with `NlGovconApiAdminUtil` to retrieve company and account information.
+2. The framework dispatches a render request to `FetchAuthAuthorizationsMVCRender.render`.
+3. `FetchAuthAuthorizationsMVCRender` calls `NlGovconApiAdminUtil` to retrieve application authorizations and authorization details.
+4. The render command instantiates `DataBean` objects with application name, last access time, and access counts for presentation.
 
 ## Dependencies and Consumers
 
-This module interacts with several neighboring modules within the platform architecture to share common utilities, data structures, and administrative services. If any of these sibling modules or their underlying services were absent, compilation failures or runtime service resolution errors would occur during portlet execution.
+This module interacts with several sibling modules within the workspace to share common utilities, business logic, data models, and REST services. It relies on [nl-business-development](./nl-business-development.mdx), [nl-data-headless](./nl-data-headless.mdx), [nl-govcon-admin](./nl-govcon-admin.mdx), [nl-govcon-api-helper](./nl-govcon-api-helper.mdx), [nl-govcon-common-service](./nl-govcon-common-service.mdx), [nl-govcon-common-utilities-upgrade](./nl-govcon-common-utilities-upgrade.mdx), [nl-govcon-datalake](./nl-govcon-datalake.mdx), [nl-govcon-export-rest-service](./nl-govcon-export-rest-service.mdx), [nl-govcon-grid-rest-service](./nl-govcon-grid-rest-service.mdx), and [nl-govcon-layout-provider](./nl-govcon-layout-provider.mdx) for integrated platform operations and shared utility frameworks.
 
-The module relies on the following sibling modules and shared packages as defined in the platform configuration:
-- [nl-business-development](./nl-business-development.mdx) provides business logic extensions and account structures.
-- [nl-data-headless](./nl-data-headless.mdx) supplies headless API endpoints and data definitions.
-- [nl-govcon-admin](./nl-govcon-admin.mdx) provides broader administrative control plane capabilities.
-- [nl-govcon-api-helper](./nl-govcon-api-helper.mdx) offers helper utilities for API interactions.
-- [nl-govcon-common-service](./nl-govcon-common-service.mdx) supplies shared service layers and data access utilities.
-- [nl-govcon-common-utilities-upgrade](./nl-govcon-common-utilities-upgrade.mdx) provides upgraded shared utility functions.
-- [nl-govcon-datalake](./nl-govcon-datalake.mdx) integrates with datalake reporting and data pipelines.
-- [nl-govcon-export-rest-service](./nl-govcon-export-rest-service.mdx) handles data export capabilities.
-- [nl-govcon-grid-rest-service](./nl-govcon-grid-rest-service.mdx) provides grid data query services.
-- [nl-govcon-layout-provider](./nl-govcon-layout-provider.mdx) supplies portal layout templates and configurations.
+| From | To | What flows | Why |
+| :--- | :--- | :--- | :--- |
+| `nl-govcon-api-admin` | [nl-business-development](./nl-business-development.mdx) | Service calls and shared models | Coordinates business development data structures with administrative workflows. |
+| `nl-govcon-api-admin` | [nl-data-headless](./nl-data-headless.mdx) | Data contracts | Aligns headless data structures with API administration requirements. |
+| `nl-govcon-api-admin` | [nl-govcon-admin](./nl-govcon-admin.mdx) | Administrative utilities | Shares common administrative portlet patterns and definitions. |
+| `nl-govcon-api-admin` | [nl-govcon-api-helper](./nl-govcon-api-helper.mdx) | Helper methods | Utilizes API helper utilities for request processing and application handling. |
+| `nl-govcon-api-admin` | [nl-govcon-common-service](./nl-govcon-common-service.mdx) | Service bindings | Accesses core platform local services and business entities. |
+| `nl-govcon-api-admin` | [nl-govcon-common-utilities-upgrade](./nl-govcon-common-utilities-upgrade.mdx) | Utility functions | Leverages upgraded common utility functions across modules. |
+| `nl-govcon-api-admin` | [nl-govcon-datalake](./nl-govcon-datalake.mdx) | Data lake integrations | Connects administrative reporting views with datalake structures. |
+| `nl-govcon-api-admin` | [nl-govcon-export-rest-service](./nl-govcon-export-rest-service.mdx) | Export hooks | Supports export capabilities originating from administrative views. |
+| `nl-govcon-api-admin` | [nl-govcon-grid-rest-service](./nl-govcon-grid-rest-service.mdx) | Grid data services | Integrates tabular data rendering services with admin portlets. |
+| `nl-govcon-api-admin` | [nl-govcon-layout-provider](./nl-govcon-layout-provider.mdx) | Layout templates | Renders portlet views using shared layout provider components. |
 
 ## Interfaces and Configuration
 
-The module exposes portlet components and MVC render commands that register themselves dynamically into the portal runtime via OSGi component annotations. Configuration keys and portlet identifiers are centralized within `NlGovconApiAdminPortletKeys`.
+The module exposes portlet capabilities and MVC render commands to the portal container. It relies on standard OSGi component registrations and portlet configuration descriptors to declare its application keys and UI routes.
 
-- **Portlet Component**: Registered under the identifier defined in `NlGovconApiAdminPortletKeys`.
-- **MVC Render Command**: Handles specific render parameters to fetch and display authorization records.
-- **Configuration Properties**: Component declarations rely on standard OSGi service property declarations managed by the container runtime.
+## Things to Know Before Changing It
+
+- Changes to `NlGovconApiAdminUtil` will directly impact both `NlGovconApiAdminPortlet` and `FetchAuthAuthorizationsMVCRender`, as all database and local service interactions are centralized there.
+- Modifying the constructor or getters of `DataBean` requires updating the consuming MVC render command classes that populate access counts and timestamps.
+- Ensure that any new local service injections in utility classes are properly backed by OSGi service declarations in the platform runtime.
 
 ## How this page connects
 
@@ -127,7 +145,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| OSGi Service Registration and Declarations | Managed dynamically by the container runtime environment | Module descriptor files and bundle configuration |
-| Portal View Templates (JSP/HTML files) | Located in the frontend resource paths rather than Java source classes | Module resource directories (`src/main/resources/META-INF/resources`) |
-| Runtime Database Persistence and OAuth2 Tokens | Handled by core platform security and persistence services | [nl-govcon-common-service](./nl-govcon-common-service.mdx) |
-| Environment-Specific Deployments | Set per environment by the deployment platform | Deployment configuration and container settings |
+| OSGi Service Declarations | Defined in component metadata and build configuration files outside Java source files. | Build configuration files in the module directory. |
+| Portlet Display Templates | Stored in markup and resource templates rather than compiled Java classes. | Module resource folders (`src/main/resources`). |

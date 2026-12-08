@@ -2,85 +2,95 @@
 id: "govcon-managefilterlist"
 title: "govcon-manageFilterList"
 sidebar_position: 17
-description: "govcon-manageFilterList is a React custom element client extension providing user interfaces for managing, editing, and sharing saved data filters."
+description: "govcon-manageFilterList is a React-based custom element client extension that provides user interface controls for managing and editing saved filters."
 ---
 
-The `govcon-manageFilterList` client extension is a React-based custom element designed to provide a comprehensive management interface for saved data filters within the platform. It allows users to view, search, sort, edit, and share customized filter definitions across different grid views, enhancing data exploration and team collaboration.
+## What This Unit Does
 
-This unit exists as a frontend client extension packaged via Vite and mounted as a custom HTML element (`govcon-managefilterlist`), sitting directly within the platform's presentation layer. It is consumed by host pages and dashboards where users need granular control over persistent filter sets, collaborating with backend headless APIs to fetch and persist filter configurations.
+The `govcon-manageFilterList` client extension is a React-based custom web element designed to render filter management interfaces within the platform. It gives users the ability to view, search, sort, edit, and delete saved filter sets, as well as manage sharing settings and permissions with other users via modals. Users see an interactive data table listing existing filters, pagination controls, sorting toggles, and modal dialogues for filter composition and access control.
 
-At a glance, the extension is structured around an entry file (`src/index.tsx`) that bootstraps the React application via a Web Component wrapper, an `App` component that renders the main data table controller (`ManageFilterListDataTable`), and a series of sub-components that manage individual filter rows, modals for saving filters, and people-sharing workflows. It communicates with backend services through a helper utility (`liferayFetch`) that incorporates platform authentication tokens.
+This unit exists as a packaged frontend client extension to provide rich, client-side interactivity without requiring changes to the core server application. It sits in the frontend extension layer, relying on platform APIs and data services to fetch filter definitions, grid schemas, and user lists. It is used by platform operators and end-users who need granular control over customized data views and saved search criteria.
 
-This unit deliberately does not handle raw data storage or database migrations itself; those concerns are delegated to backend services and headless endpoints such as [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx).
+The extension works by packaging a React application into a custom element defined in `client-extension.yaml` with the HTML element name `govcon-managefilterlist`. The entry point (`src/index.tsx`) mounts the root component via `connectedCallback` using `react-dom/client`, rendering `App.tsx` which in turn embeds `ManageFilterList`. State management and data retrieval are handled locally inside specialized components using React hooks (`useState`, `useEffect`, `useMemo`, `useCallback`, `useRef`) and standard `fetch` wrappers that append authentication headers.
+
+This unit deliberately avoids implementing server-side persistence logic or owning database tables; all data storage and retrieval operations are delegated to backend services and headless endpoints.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  CE["govcon-manageFilterList"] -->|bootstraps| Index["src/index.tsx"]
-  Index -->|renders| App["src/App.tsx"]
-  App -->|contains| DataTable["ManageFilterListDataTable"]
-  DataTable -->|renders| SavedList["SavedFilterList"]
-  DataTable -->|renders| Editor["FilterEditor"]
-  DataTable -->|renders| ShareModal["SharePeopleModal"]
+  CE["govcon-manageFilterList Custom Element"] -->|mounts via index.tsx| App["App Component"]
+  App -->|renders| MFL["ManageFilterList Component"]
+  MFL -->|renders| DataTable["ManageFilterListDataTable"]
+  DataTable -->|renders| FilterEditor["FilterEditor"]
+  DataTable -->|renders| SavedFilterList["SavedFilterList"]
+  DataTable -->|renders| SharePeopleModal["SharePeopleModal"]
 ```
 
-The bootstrap process begins in `src/index.tsx`, which registers the custom element and mounts `src/App.tsx` into the DOM. `App` renders `ManageFilterListDataTable`, which coordinates state for saved filters, pagination, sorting, and modals like `SaveFilterModal` and `SharePeopleModal`.
+1. The custom element lifecycle triggers `connectedCallback` in `src/index.tsx`.
+2. React creates a root on the element and renders the `App` component from `src/App.tsx`.
+3. `App` renders the `ManageFilterList` component, which initializes `ManageFilterListDataTable`.
+4. `ManageFilterListDataTable` coordinates child components like `FilterEditor`, `SavedFilterList`, and `SharePeopleModal` based on user interaction and state.
 
 ## How It Is Built
 
-The extension is organized as a modular single-page application built with React, TypeScript, and Vite. The codebase relies on several core components and utility functions to render complex filter grids, parse metadata, and interact with REST endpoints.
+The extension is structured around modular React components located in `src/elements/manageFilterList/`. State and UI rendering are partitioned into dedicated sub-components handling specific aspects of filter management.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  DataTable["ManageFilterListDataTable"] -->|renders| SavedList["SavedFilterList"]
-  DataTable -->|renders| Editor["FilterEditor"]
-  DataTable -->|renders| ShareModal["SharePeopleModal"]
-  Editor -->|renders| FilterRow["FilterRow"]
-  FilterRow -->|renders| ValueSelect2["ValueSelect2"]
-  ShareModal -->|renders| Avatar["SharedUserAvatar"]
-  ShareModal -->|renders| UserSelect["SiteUserSelect2"]
+  MFLC["ManageFilterListDataTable"] -->|state & routing| FEL["FilterEditor"]
+  MFLC -->|pagination & list| SFL["SavedFilterList"]
+  MFLC -->|permissions| SPM["SharePeopleModal"]
+  FEL -->|uses rows| FR["FilterRow"]
+  FR -->|uses selector| VS2["ValueSelect2"]
+  SPM -->|uses avatar| SUA["SharedUserAvatar"]
+  SPM -->|uses selector| SUS["SiteUserSelect2"]
+  SPM -->|uses dropdown| VD["ViewerDropdown"]
 ```
 
 ### Core Components and Functions
 
-- **`ManageFilterListDataTable`**: Acts as the primary state container managing filter lists, loading states, error handling, pagination, and active modal dialogs for editing or sharing.
-- **`FilterEditor`**: Manages the detailed editing view for an individual filter, including grid keys, dynamic field definitions, static parameters, and associated user lists.
-- **`SavedFilterList`**: Handles tabular display of saved filters, supporting sorting toggles, pagination controls, and action triggers for editing, deleting, or adding people.
-- **`SharePeopleModal`**: Manages user sharing permissions for a specific filter, utilizing `SharedUserAvatar`, `SiteUserSelect2`, and `ViewerDropdown` to add or remove viewers.
-- **`liferayFetch`**: An asynchronous utility function that retrieves Liferay authentication tokens via `getLiferayAuthToken`, injects standard headers and credentials, and executes HTTP requests against backend endpoints.
+- `ManageFilterList`: The top-level component defined in `src/elements/manageFilterList/manage-flter-list.tsx` that hosts the data table manager.
+- `ManageFilterListDataTable`: Manages state for filters, loading status, errors, sorting, pagination, and modal visibility toggles.
+- `FilterEditor`: Handles editing individual filter criteria, fields, static parameters, and grid associations.
+- `SavedFilterList`: Renders the paginated and sortable table of saved filters with edit, share, and delete actions.
+- `SharePeopleModal`: Manages sharing permissions, draft user selections, and permission revocation through dropdown viewers and user selectors.
+- `liferayFetch`: An asynchronous helper function in `manage-flter-list.tsx` that injects Liferay authentication tokens (`window.Liferay.authToken`) and handles credential inclusion for `fetch` requests.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-  participant Host as Host Page
   participant CE as Custom Element
-  participant App as React App
-  participant API as Backend Endpoint
-  
-  Host->>CE: Mounts <govcon-managefilterlist>
-  CE->>App: connectedCallback() creates React root
-  App->>API: liferayFetch(url) gets saved filters
-  API-->>App: Returns filter payload
-  App-->>CE: Renders ManageFilterListDataTable
+  participant App as App.tsx
+  participant MFL as ManageFilterList
+  participant API as liferayFetch
+
+  CE->>App: connectedCallback()
+  App->>MFL: Render ManageFilterListDataTable
+  MFL->>API: GET request (dynamic URL or headless endpoint)
+  API-->>MFL: Return filter definitions and metadata
+  MFL-->>App: Render interactive UI
 ```
 
-When the host page loads the custom element, `connectedCallback` in `src/index.tsx` initializes a React root using `createRoot(this)` and renders the application tree. `ManageFilterListDataTable` mounts and immediately triggers data retrieval using `liferayFetch`, loading existing filter items into component state and rendering either the saved filter list or error banners.
+1. The browser instantiates the `govcon-managefilterlist` custom element, executing `connectedCallback` in `src/index.tsx`.
+2. The `App` component renders `ManageFilterList`, initializing default state variables.
+3. Component hooks trigger `liferayFetch` to retrieve filter lists and grid definitions from backend endpoints.
+4. Upon receiving data, the components process grid fields and render the interactive table and action controls.
 
 ## Dependencies and Data
 
-The unit relies on standard React libraries, TanStack React Query, and platform authentication tokens. It interacts with backend endpoints via dynamic URLs and headless services.
+The extension communicates with backend data services through dynamic URLs and headless module endpoints. It relies on external packages including `@tanstack/react-query`, `react`, and `react-dom`.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| dynamic endpoint | Fetches saved filter lists and grid configurations dynamically at runtime | GET `(dynamic)` | endpoint built at runtime |
-| [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) | Interacts with headless data services for structured entity operations | ANY `/o/nl-data-headless/…` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+| dynamic endpoint | Fetches runtime filter configurations and user data | GET `(dynamic)` | endpoint built at runtime |
+| nl-data-headless | Retrieves structured data objects and grid definitions | ANY `/o/nl-data-headless/…` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
 
 ## Build and Deployment
 
-The client extension is packaged using Vite with React plugins as defined in `vite.config.ts`. During the build process, output assets are structured into static bundles according to `client-extension.yaml` specifications. Asset file naming rules are configured to output primary stylesheets as `index.css` alongside standard script bundles.
+The client extension is built using Vite with the React plugin (`@vitejs/plugin-react`). Configuration in `vite.config.ts` controls asset naming (`index.css` and standard component chunks). The `client-extension.yaml` file defines the custom element deployment properties, mapping `manageFilterList` as a custom element with ESM support (`useESM: true`) and setting the HTML element name to `govcon-managefilterlist`.
 
 ## How this page connects
 
@@ -119,5 +129,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Backend data persistence and schema definitions | Handled by backend modules and headless services rather than in this frontend unit | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
-| Runtime environment configuration and server credentials | Set per environment by the deployment platform, not in the code | Deployment configuration |
+| Server-side persistence and storage schemas | Handled by backend modules and headless services rather than client code | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+| Runtime environment variables and client extension registration | Managed by the platform deployment descriptor | `client-extension.yaml` |

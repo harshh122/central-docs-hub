@@ -2,97 +2,116 @@
 id: "govcon-dashboard"
 title: "govcon-dashboard"
 sidebar_position: 11
-description: "The govcon-dashboard client extension provides a custom element React dashboard for federal government contractors."
+description: "Explains the govcon-dashboard client extension, its React component architecture, data-fetching service, and backend module integrations."
 ---
 
 ## What This Unit Does
 
-The `govcon-dashboard` client extension provides a custom element React dashboard for federal government contractors, rendering metrics, lead prospecting data, and market intelligence inside the host platform. Users see an interactive portal featuring company progress indicators, agency contacts, federal certification lists, and market intelligence cards managed through responsive carousels and charts.
+`govcon-dashboard` is a frontend custom element client extension that renders the main GovCon dashboard inside the host portal. It gives users an overview of their company profile completion, portfolio completion, federal certifications, lead prospector counts, and market intelligence cards, along with interactive bar and pie charts.
 
-This extension exists to bridge backend contractor data with a dynamic frontend user interface, serving as a primary workspace component for government contracting teams. It sits in the client-extensions tier of the platform architecture, relying on headless REST endpoints to fetch company profiles, client Unique Entity Identifiers (UEIs), and business development counts.
+The extension sits in the `govcon` domain of the [Client Extensions directory](../index.mdx) and is registered as a `customElement` named `govcon-dashboard` mapped to the `dashboard` friendly URL. Users see it as an embedded dashboard widget on a portal page, where it surfaces key business development and company readiness metrics in one place.
 
-At a glance, the unit works through a custom element bootstrap script in `src/index.js` that mounts the root React `Dashboard` component from `src/App.jsx`. Data fetching is centralized in `src/service/clientService.js`, which executes asynchronous calls using utility fetch wrappers. The dashboard deliberately leaves business logic execution, authentication enforcement, and persistence to backend server modules rather than handling them on the client.
+At a glance, the unit is built around a custom web component entry point (`src/index.js`) that mounts a root `Dashboard` React component (`src/App.jsx`), which in turn delegates all backend communication to `src/service/clientService.js`. It uses `chart.js` and `react-chartjs-2` for data visualization and custom carousel hooks for browsing cards.
 
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-    Index["src/index.js (Custom Element)"] -->|renders| App["src/App.jsx (Dashboard Component)"]
-    App -->|imports| Service["src/service/clientService.js"]
-    Service -->|fetches company profile| Provisioning["nl-provisioning"]
-    Service -->|fetches dashboard counts| BizDev["nl-business-development"]
-```
+This extension deliberately does not compute backend lead counts, store company profiles, or manage user authentication. Those responsibilities belong to the host portal runtime and backend modules such as [nl-provisioning](../../modules/common/nl-provisioning.mdx) and [nl-business-development](../../modules/govcon360/nl-business-development.mdx).
 
-1. `src/index.js` intercepts the custom element lifecycle via `connectedCallback` and mounts `src/App.jsx` using React 18 client root rendering.
-2. `src/App.jsx` initializes state for client profiles, federal certifications, and market intelligence sections, orchestrating sub-components and carousels.
-3. `src/service/clientService.js` issues asynchronous requests via `Liferay.Util.fetch` to retrieve scoped data from backend modules.
-4. Backend services (`nl-provisioning` and `nl-business-development`) process the requests and return the required JSON payloads.
+## How It Is Built
 
-## How It Built
-
-The extension is structured as a modular React application bundled with customized webpack rules via `craco.config.js`. It relies on external visualization libraries including `chart.js` and `react-chartjs-2` with datalabels plugins to render analytical charts within dashboard cards.
+The extension is structured into a web component wrapper, a main React application file containing the `Dashboard` component, helper functions, and sub-components, and a dedicated service module for API calls.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-    Entry["src/index.js"] --> App["src/App.jsx"]
-    App --> Components["React Components & Custom Hooks"]
-    Components --> ServiceLayer["src/service/clientService.js"]
-    ServiceLayer --> Endpoints["Headless REST Endpoints"]
+flowchart LR
+    Index["src/index.js (Custom Element)"] -->|mounts| Dashboard["Dashboard (src/App.jsx)"]
+    Dashboard -->|calls| Service["src/service/clientService.js"]
+    Dashboard -->|uses| Hooks["useCardCarousel & useItemsPerView"]
+    Dashboard -->|renders| Charts["BarChartItem & PieChartItem"]
+    Dashboard -->|renders| Cards["CardCarouselTrack & OwlCarousel"]
+    Dashboard -->|renders| States["CardSkeletonRow & SectionLoadError"]
 ```
 
-### Main Components and Functions
+1. `src/index.js` defines the custom element lifecycle (`connectedCallback` and `disconnectedCallback`) and mounts `Dashboard` from `src/App.jsx` using `createRoot`.
+2. `Dashboard` manages component state, triggers data loading, and coordinates rendering across child components.
+3. `src/service/clientService.js` encapsulates all `Liferay.Util.fetch` calls to backend REST endpoints.
+4. Custom hooks (`useCardCarousel` and `useItemsPerView`) manage responsive carousel pagination.
+5. `BarChartItem` and `PieChartItem` render Chart.js visualizations, while `CardCarouselTrack` and `OwlCarousel` display card collections, and `CardSkeletonRow` and `SectionLoadError` handle loading and error states.
 
-The `Dashboard` component in `src/App.jsx` acts as the primary container, managing local state variables such as `clientUEI`, `companyProgress`, and `sectionsStatus`. It renders specialized sub-components like `BarChartItem`, `PieChartItem`, `OwlCarousel`, and `SectionLoadError`.
+### Custom Element Entry Point
 
-Custom hooks including `useItemsPerView` and `useCardCarousel` manage responsive card layout calculations and carousel navigation state. Utility helper functions such as `hasMeaningfulValue`, `profileCompletionPercent`, and `toDashboardSection` validate and transform raw API records into structured dashboard card items.
+`src/index.js` registers the `govcon-dashboard` custom element. When the element is attached to the DOM, `connectedCallback` creates a React root with `createRoot(this)` and renders `Dashboard`. When removed, `disconnectedCallback` unmounts the root via `this.root?.unmount()`.
 
-The `src/service/clientService.js` file exports `fetchClientUEI`, `fetchDashboardSections`, and `fetchFederalCertifications`. These asynchronous functions format request URLs using theme display scopes and URI encoding before querying headless REST APIs.
+### Dashboard Component and UI Sub-Components
+
+`src/App.jsx` exports `Dashboard`, which holds state for `clientUEI`, `companyProgress`, `clientProfile`, `canManageProfile`, `primaryContact`, `canViewDashboardActivity`, `federalCertifications`, `leadProspector`, `marketIntel`, and `sectionsStatus`.
+
+To keep the interface responsive and modular, `Dashboard` renders several focused sub-components:
+- **Charts:** `BarChartItem` renders a `Bar` chart and `PieChartItem` renders a `Pie` chart using `react-chartjs-2` and `chartjs-plugin-datalabels`.
+- **Carousels:** `OwlCarousel`, `CardCarouselTrack`, and `CardCarouselControls` handle card navigation, supported by `useItemsPerView` and `useCardCarousel`.
+- **Data Cards and Subtitles:** `MarketIntelItem` formats market intelligence entries, and `AgencyContactsSubtitle` displays agency contact counts.
+- **Loading and Error States:** `CardSkeletonRow`, `LeadCardSkeleton`, and `MarketIntelCardSkeleton` display placeholders while data loads, and `SectionLoadError` provides a retry trigger when a section fails.
+
+### Data Transformation Helpers
+
+`src/App.jsx` includes pure helper functions that transform raw API responses into UI-ready structures:
+- `profileCompletionPercent` and `portfolioCompletionPercent` (supported by `hasMeaningfulValue`, `valueAtPath`, and `completionPercent`) calculate completion percentages from company profile fields.
+- `toLeadCard`, `toMarketIntelCard`, `toMarketIntelItem`, `getMarketIntelItemName`, `getSharedAgencyName`, `toDashboardSection`, and `truncateText` normalize lead prospector and market intelligence cards before rendering.
+
+### Service Layer
+
+`src/service/clientService.js` exports three asynchronous functions that use `Liferay.Util.fetch` to communicate with backend REST APIs:
+- `fetchClientUEI()` reads the current site group ID via `Liferay.ThemeDisplay.getScopeGroupId()` and fetches the client UEI.
+- `fetchFederalCertifications(clientUEI)` fetches the company profile for the given UEI and returns its `federalSBACertifications` array.
+- `fetchDashboardSections()` fetches the dashboard count sections for lead prospector and market intelligence.
 
 ## When It Runs
+
+When a user navigates to the portal page containing `govcon-dashboard`, the browser instantiates the custom element, mounts the React tree, and fetches the client UEI, federal certifications, and dashboard sections.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant CE as Custom Element (index.js)
+    participant Host as Host Portal Page
+    participant Element as govcon-dashboard (index.js)
     participant App as Dashboard (App.jsx)
-    participant CS as Client Service (clientService.js)
-    participant BE as Backend REST Endpoints
+    participant Service as clientService.js
+    participant Provisioning as nl-provisioning
+    participant BizDev as nl-business-development
 
-    CE->>App: connectedCallback mounts React root
-    App->>CS: fetchClientUEI(groupId)
-    CS->>BE: GET /o/govcon-client-rest/v1.0/getClientUEI/{groupId}
-    BE-->>CS: returns client UEI
-    CS-->>App: provides clientUEI state
-    App->>CS: fetchFederalCertifications(clientUEI) & fetchDashboardSections()
-    CS->>BE: GET /o/govcon-client-rest/v1.0/client/company-profile/{uei} & /o/nl-lead-finder/v1.0/dashboard/counts
-    BE-->>CS: returns profile & dashboard data
-    CS-->>App: updates certifications & market intel state
-    App-->>CE: renders dashboard UI with charts and carousels
+    Host->>Element: Attach custom element
+    Element->>App: Mount Dashboard via createRoot
+    App->>Service: fetchClientUEI()
+    Service->>Provisioning: GET getClientUEI
+    Provisioning-->>Service: Return clientUEI
+    Service-->>App: clientUEI
+    App->>Service: fetchFederalCertifications(clientUEI)
+    Service->>Provisioning: GET company-profile
+    Provisioning-->>Service: Return federalSBACertifications
+    Service-->>App: Certifications list
+    App->>Service: fetchDashboardSections()
+    Service->>BizDev: GET dashboard/counts
+    BizDev-->>Service: Return sections
+    Service-->>App: Dashboard sections
+    App-->>Host: Render charts and card carousels
 ```
 
-1. The host application loads the registered custom element, triggering `connectedCallback` in `src/index.js` which executes `createRoot` and renders the dashboard.
-2. The `Dashboard` component mounts and initiates a sequence of data fetches through `clientService.js`.
-3. First, `fetchClientUEI` resolves the current scope group ID using theme display objects and queries the provisioning endpoint.
-4. Once the client UEI is established, parallel requests fetch federal certifications and business development dashboard section counts.
-5. The component updates its internal React state, triggering re-renders of the chart items, carousels, and progress indicators.
+1. The host portal page attaches the `govcon-dashboard` custom element, triggering `connectedCallback` in `src/index.js`.
+2. `Dashboard` mounts and invokes `loadClientUEI`, `loadCertifications`, and `loadDashboardSections`, which call `fetchClientUEI`, `fetchFederalCertifications`, and `fetchDashboardSections` in `src/service/clientService.js`.
+3. `fetchClientUEI` and `fetchFederalCertifications` call endpoints served by [nl-provisioning](../../modules/common/nl-provisioning.mdx), while `fetchDashboardSections` calls [nl-business-development](../../modules/govcon360/nl-business-development.mdx).
+4. Once responses arrive, `Dashboard` updates its state and renders the charts, carousels, and completion metrics.
 
 ## Dependencies and Data
 
-The extension communicates with backend platform services through defined headless REST endpoints. If these endpoints or their backing modules become unavailable, the corresponding dashboard sections enter an error state handled by `SectionLoadError`.
+`govcon-dashboard` relies on two backend modules for its data, as well as React, Chart.js (`chart.js`, `react-chartjs-2`, `chartjs-plugin-datalabels`), and `web-vitals` (`src/reportWebVitals.js`) on the frontend.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| `nl-provisioning` | Resolves the client Unique Entity Identifier (UEI) for the current site group | ANY `/o/govcon-client-rest/v1.0/getClientUEI/${encodeURIComponent` | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
-| `nl-provisioning` | Fetches company profile details and federal Small Business Administration (SBA) certifications | ANY `/o/govcon-client-rest/v1.0/client/company-profile/${encodeURIComponent` | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
-| `nl-business-development` | Loads business development dashboard section counts and lead prospector metrics | ANY `/o/nl-lead-finder/v1.0/dashboard/counts` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
-
-The extension also interacts with sibling client extensions in the workspace directory, such as [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-company-information](./govcon-company-information.mdx), and [govcon-email-sender](./govcon-email-sender.mdx), sharing common UI patterns and styling conventions defined in the platform's client extension framework. Refer to the [Client Extensions directory](../index.mdx) for a complete catalog of sibling extensions.
+| Company profile | Retrieve `federalSBACertifications` for the client UEI | `ANY /o/govcon-client-rest/v1.0/client/company-profile/${encodeURIComponent}` | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| Dashboard counts | Retrieve lead prospector and market intelligence sections | `ANY /o/nl-lead-finder/v1.0/dashboard/counts` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| Client UEI lookup | Resolve the client UEI from the current site group ID | `ANY /o/govcon-client-rest/v1.0/getClientUEI/${encodeURIComponent}` | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
 
 ## Build and Deployment
 
-The extension is packaged as a client extension defined by configuration metadata. The build process copies static assets into designated output directories as specified in the assembly configuration, producing deployable static bundles that register the custom element tag `govcon-dashboard`.
-
-Runtime configuration values, such as API base URLs and authentication tokens, are resolved dynamically through host platform globals like `Liferay.ThemeDisplay` and secure headless endpoints. Developers can build and test changes locally by running standard frontend build scripts aligned with the package configuration.
+The extension is defined in `client-extension.yaml` and `package.json` under `client-extensions/govcon/govcon-dashboard`, with Webpack customization in `craco.config.js`. It is configured as a `customElement` with `useESM: true` and `htmlElementName: govcon-dashboard`, and its build output is assembled from `build/static` into `static` and from `src/assets` into `static/assets`.
 
 ## How this page connects
 
@@ -132,5 +151,7 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Backend business logic and database queries | Handled by remote REST endpoints rather than frontend code | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
-| Global platform theme styles and layout injection | Configured at the platform container level rather than in extension code | [Client Extensions directory](../index.mdx) |
+| Portal authentication and session tokens | Enforced by the host platform rather than by this unit | Host portal runtime and `Liferay.Util.fetch` |
+| Backend aggregation of dashboard counts | Handled by a different module | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| Company profile and UEI provisioning | Handled by a different module | [nl-provisioning](../../modules/common/nl-provisioning.mdx) |
+| Environment-specific portal URLs and site IDs | Set per environment by the deployment platform, not in the code | Deployment configuration |

@@ -7,60 +7,56 @@ description: "Overview and configuration reference for Contract Vehicle APIs."
 
 | Property | Value |
 | :--- | :--- |
-| Deployed as | GovCon API |
-| Endpoints | 11 |
+| Deployed as | `GovCon API` |
+| Endpoints | `11` |
 | Base path | `https://nl-govcon-agency-api-qa-internal.nlproducts.net` |
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    subgraph Client["Caller / Client Application"]
-        A["API Client"]
+    subgraph Client["Caller / Client Platform"]
+        C["API Consumer"]
     end
 
-    subgraph Gateway["API Gateway & Security"]
-        B["Auth Middleware"]
+    subgraph Gateway["Gateway & Security"]
+        G["GovCon API Gateway (Auth Required)"]
     end
 
-    subgraph Controller["Contract Vehicle Controller"]
-        C["API Router & Handlers"]
-    end
-
-    subgraph Service["GovCon API Service"]
-        D["Business Logic Layer"]
+    subgraph ServiceLayer["GovCon API Service (v1.0)"]
+        Ctrl["Contract Vehicle Controllers"]
+        Svc["Contract Vehicle Services"]
     end
 
     subgraph Storage["Data Tier"]
-        E[("Database & External Systems")]
+        DB[("Database / External Store")]
     end
 
-    A -->|"Sends HTTP request (with Auth)"| B
-    B -->|"Validates token"| C
-    C -->|"Routes to"| D
-    D -->|"Queries"| E
-    E -->|"Returns data"| D
-    D -->|"Returns response"| C
-    C -->|"Sends HTTP response"| A
+    C -->|"HTTPS Request"| G
+    G -->|"Validated Token"| Ctrl
+    Ctrl -->|"Invokes logic"| Svc
+    Svc -->|"Queries"| DB
+    DB -->|"Returns data"| Svc
+    Svc -->|"DTOs"| Ctrl
+    Ctrl -->|"JSON Response"| G
+    G -->|"Response"| C
 ```
 
 ## Configuration
 
-- `Authentication`: Required (`auth_required: true`). Requests must include valid authorization headers.
+- `Authentication`: Required for all requests via standard authorization headers.
 - `Base URL`: `https://nl-govcon-agency-api-qa-internal.nlproducts.net`
 
 ## Data
 
-The following schemas are referenced within the Contract Vehicle APIs module:
-
-- `DataList`: Represents a paginated or standard collection list structure.
-- `IDVGroupInput`: Input payload schema for Indefinite Delivery Vehicle (IDV) grouping operations.
-- `ContractVehicleInput`: Input payload schema for managing contract vehicle properties.
-- `Wrapper`: Generic wrapper schema encapsulating response data and metadata.
+The following data schemas are referenced across the Contract Vehicle APIs:
+- `DataList`
+- `IDVGroupInput`
+- `ContractVehicleInput`
+- `Wrapper`
 
 ## Method Overviews
 
-For detailed information on specific methods, please refer to the following documentation links:
-
+For detailed method specifications, please refer to the following guides:
 - [GET Overview](./endpoints/get/get-overview.mdx)
 - [POST Overview](./endpoints/post/post-overview.mdx)

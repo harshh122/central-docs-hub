@@ -2,105 +2,93 @@
 id: "govcon-login-history-batch"
 title: "govcon-login-history-batch"
 sidebar_position: 16
-description: "The govcon-login-history-batch client extension configures batch import capabilities for login history records in the GovCon platform."
+description: "The govcon-login-history-batch client extension configures batch data imports for login history records using headless server OAuth scopes."
 ---
 
 ## What This Unit Does
 
-The `govcon-login-history-batch` client extension provides automated batch import capabilities for login history data within the GovCon platform. From the administrator's point of view, this unit supplies the necessary configuration and data pipelines to ingest, process, and store login telemetry and session audit records efficiently. It operates as a background integration bridge, ensuring that authentication records are populated correctly without manual intervention.
+The `govcon-login-history-batch` client extension provides automated batch import capabilities for user login history records within the platform. From the administrator's perspective, this unit operates behind the scenes to ingest, synchronise, and structure login audit data so that security and access patterns remain trackable across the workspace. It runs as a dedicated batch configuration package that interfaces with the platform's headless engine to process large volumes of login data without manual intervention.
 
-It exists to maintain comprehensive audit trails of user sign-ins across the platform, supporting security monitoring, compliance reporting, and user activity analytics. It sits within the client extension layer of the platform, interacting with batch processing engines and administrative object APIs. Other platform components, such as reporting dashboards and security auditing tools, rely on the data ingested by this batch process.
+This unit exists to isolate login history data ingestion from general application logic, ensuring that high-throughput audit logging does not encumber interactive user flows. It sits within the broader suite of data management extensions, supporting administrative reporting and compliance tracking. It relies on a companion OAuth server application to authenticate its batch operations against administrative endpoints.
 
-The unit works by bundling a batch configuration directory (`batch/login-history`) with an associated OAuth application (`govcon-login-history-batch-oauth-application`). This OAuth server registration grants scoped permissions for list types, object administration, and batch execution, allowing secure communication with the host platform's headless APIs.
-
-It deliberately does not handle user authentication directly, nor does it render user interface elements; those responsibilities are managed by authentication providers and frontend client extensions such as [govcon-dashboard](./govcon-dashboard.mdx).
+The extension is structured around two main configuration components: a batch task definition that maps source data from `batch/login-history` into the platform, and an OAuth application headless server definition that grants precise scopes for list types, object administration, and batch execution. It deliberately avoids managing user interface elements, authentication screens, or real-time session validation, leaving those capabilities to host platform services and frontend units.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    Ext["govcon-login-history-batch"] -->|configures| Batch["batch/login-history"]
-    Ext -->|registers| OAuth["govcon-login-history-batch-oauth-application"]
-    OAuth -->|authorizes| Engine["Batch Engine & Object APIs"]
-    Batch -->|supplies data to| Engine
+    subgraph BatchExtension["GovCon Login History Batch"]
+        BatchConfig["GovCon Login History Batch\n(batch type)"]
+        OAuthApp["OAuth Application Headless Server\n(oAuthApplicationHeadlessServer)"]
+    end
+    
+    subgraph HeadlessEngine["Platform Headless Engine"]
+        BatchEngine["Batch Engine API"]
+        AdminObjects["Object & List Type Admin APIs"]
+    end
+
+    BatchConfig -->|publishes data| BatchEngine
+    OAuthApp -->|authenticates via scopes| AdminObjectAPI["Object & List Type APIs"]
+    OAuthApp -->|authorizes batch run| BatchEngine
 ```
 
-1. The `govcon-login-history-batch` extension packages the configuration and OAuth definitions.
-2. The `batch/login-history` directory provides the source data structure and import definitions.
-3. The `govcon-login-history-batch-oauth-application` authenticates the batch runner against the platform.
-4. The Batch Engine and Object APIs process and persist the login history records.
+1. **GovCon Login History Batch (`batch` configuration)**: Defines the data assembly rules, pulling source payloads from `batch/login-history` and directing them into the corresponding platform batch ingestion channels.
+2. **GovCon Login History Batch OAuth Application (`oAuthApplicationHeadlessServer` configuration)**: Secures programmatic access by supplying required authorization scopes for administrative objects and batch processing.
+3. **Platform Headless Engine**: Receives authenticated batch payloads and processes structural data imports into persistent storage.
 
 ## How It Is Built
 
-The extension is structured around two primary configuration components: a batch configuration and an OAuth application declaration. These components are assembled during the build process to map local data structures into the platform's batch import architecture.
+The extension is defined through declarative configuration files and asset assembly instructions rather than custom application code. It packages a batch import directory structure that points to login history data assets. The configuration specifies how source data residing in the `batch/login-history` path is assembled and delivered to the platform runtime during deployment.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart TD
-    Source["batch/login-history source"] -->|assembles into| Assemble["batch/login-history target"]
-    Config["govcon-login-history-batch config"] -->|defines type| BatchType["Batch Import Service"]
-    OAuthApp["govcon-login-history-batch-oauth-application"] -->|grants scopes| Scopes["List, Object, & Batch Scopes"]
-    BatchType -->|executes via| Scopes
+flowchart LR
+    Source["batch/login-history"] -->|assemble directive| Config["govcon-login-history-batch"]
+    Config -->|OAuth Scopes| Auth["OAuth Application"]
+    Auth -->|requests access| Engine["Platform Batch Engine"]
 ```
 
-### GovCon Login History Batch Configuration
-
-The `govcon-login-history-batch` configuration defines a batch-type extension (`type: "batch"`). It maps the local `batch/login-history` path into the platform's assembly pipeline, allowing the batch engine to locate and execute login history imports.
-
-### OAuth Application Client Extension
-
-The `govcon-login-history-batch-oauth-application` configuration defines an OAuth application headless server (`type: "oAuthApplicationHeadlessServer"`). It secures programmatic access by declaring specific authorization scopes: `Liferay.Headless.Admin.List.Type.everything`, `Liferay.Headless.Admin.Object.everything`, and `Liferay.Headless.Batch.Engine.everything`. These scopes ensure the batch process can interact with list types, custom objects, and the batch engine without human intervention.
+- **Source Assembly (`batch/login-history`)**: The source directory containing the raw or structured login history payload definitions designated for batch import.
+- **Batch Configuration (`govcon-login-history-batch`)**: The primary extension descriptor tying the assembly source to the platform's batch processing subsystem.
+- **OAuth Server Application (`govcon-login-history-batch-oauth-application`)**: The authentication container that declares necessary permissions (`Liferay.Headless.Admin.List.Type.everything`, `Liferay.Headless.Admin.Object.everything`, `Liferay.Headless.Batch.Engine.everything`) to execute headless API calls securely.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Platform as Host Platform
+    participant Platform as Platform Runtime
     participant OAuth as OAuth Application
     participant Engine as Batch Engine
     participant Source as batch/login-history
 
-    Platform->>OAuth: Request authentication token
-    OAuth-->>Platform: Grant scoped access (List, Object, Batch)
-    Platform->>Engine: Trigger scheduled batch import
-    Engine->>Source: Read login history payloads
-    Engine-->>Platform: Persist login history records
+    Platform->>OAuth: Request token with headless scopes
+    OAuth-->>Platform: Issue scoped access token
+    Platform->>Engine: Initiate batch import task
+    Engine->>Source: Read login history assets from assembly path
+    Source-->>Engine: Stream login history records
+    Engine-->>Platform: Complete batch import and persist records
 ```
 
-1. The host platform requests an authentication token from the `govcon-login-history-batch-oauth-application`.
-2. The OAuth application validates credentials and returns scoped access tokens for list types, object administration, and batch execution.
-3. The platform triggers the scheduled batch import job.
-4. The batch engine reads the source data packaged in `batch/login-history`.
-5. The engine processes and persists the login history records into the platform data store.
+1. **Token Issuance**: The platform runtime authenticates the OAuth application using its registered headless server scopes (`Liferay.Headless.Admin.List.Type.everything`, `Liferay.Headless.Admin.Object.everything`, and `Liferay.Headless.Batch.Engine.everything`).
+2. **Task Initiation**: Upon successful authentication, the batch import task is triggered within the platform runtime.
+3. **Data Ingestion**: The batch engine reads records assembled from the `batch/login-history` path.
+4. **Persistence**: Records are streamed into the platform's object storage through headless administrative endpoints.
 
 ## Dependencies and Data
 
-The extension relies on platform-level batch and object services to execute its imports. It interacts with the platform's headless administration and batch endpoints, utilizing the scopes granted by its OAuth application configuration.
+This unit interacts with platform headless services and shares the environment with other batch and utility client extensions. Because it operates as a backend data ingestion tool, it does not call external user interface components, but it sits alongside other data and utility modules in the workspace.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| Liferay Headless Batch Engine | Executes the login history data import pipeline | Batch import endpoints | Platform Batch Engine |
-| Liferay Headless Admin Object | Manages object definitions for login history records | Object administration APIs | Platform Object Service |
-| Liferay Headless Admin List Type | Resolves list type definitions used in login records | List type APIs | Platform List Type Service |
+| Liferay Headless Batch Engine | Executes bulk data import of login history payloads | Headless Batch API | Platform Headless Engine |
+| Liferay Headless Admin Object | Manages object definitions for imported records | Headless Object Admin API | Platform Object Service |
+| Liferay Headless Admin List Type | Manages list type definitions associated with login records | Headless List Type API | Platform List Type Service |
 
-The unit operates alongside other sibling client extensions in the [Client Extensions directory](../index.mdx), such as [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx) and [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), sharing similar batch integration patterns.
+The unit relies on shared workspace utilities and coordinates with sibling client extensions such as [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx) and [govcon-business-development-batch](./govcon-business-development-batch.mdx) for broader data synchronization routines. It also relates to navigational and functional extensions like [govcon-dashboard](./govcon-dashboard.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-customer-content](./govcon-customer-content.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), and [cf-turnstile-global-js](./cf-turnstile-global-js.mdx) within the [Client Extensions directory](../index.mdx).
 
 ## Build and Deployment
 
-The extension is built by assembling the source files specified in the configuration into the target deployment structure. Specifically, the contents of `batch/login-history` are mapped into the deployment package via the `assemble` directive.
-
-```json
-{
-  "assemble": [
-    {
-      "from": "batch/login-history",
-      "into": "batch/login-history"
-    }
-  ]
-}
-```
-
-The resulting package is deployed to the platform runtime, where the extension registry parses the `client-extension.yaml` descriptors to register the batch definitions and OAuth credentials automatically.
+The extension is packaged as a standard client extension bundle. During the build and deployment lifecycle, the workspace build tool reads the extension descriptor, packages the contents of the `batch/login-history` directory according to the `assemble` directive, and registers the OAuth application credentials and scopes with the host platform. Environment-specific secrets and token generation endpoints are supplied securely by the deployment platform at runtime.
 
 ## How this page connects
 
@@ -119,6 +107,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Runtime batch execution schedules | Determined by platform scheduler configuration rather than source code | Platform deployment configuration |
-| Actual login history CSV or JSON payloads | Held in data files or database storage rather than in code | `client-extensions/govcon/govcon-login-history-batch/batch/login-history` |
-| OAuth client secrets and credential generation | Generated at build or deploy time by the platform security manager | Deployment platform credential store |
+| Runtime OAuth client secrets and token generation | set per environment by the deployment platform, not in the code | Platform deployment configuration |
+| Actual login history record schema and field definitions | held in data files or the database rather than in code | `batch/login-history` source directory |
+| Execution schedules and trigger intervals for the batch job | configured via platform scheduling tools rather than code | Platform administration console |

@@ -2,113 +2,111 @@
 id: "nl-govcon-panel"
 title: "nl-govcon-panel"
 sidebar_position: 6
-description: "The nl-govcon-panel module provides administrative panel categorization components to organize dashboard and management interfaces."
+description: "The nl-govcon-panel module provides administrative panel categories to organize system features into logical user interface groupings."
 ---
 
 ## What This Module Does
 
-The `nl-govcon-panel` module provides a collection of component classes that extend the platform's panel category system. It defines navigational groupings and dashboard sections used within the administrative interface. Each category component exposes keys and localized labels to structure how administrative tools and feature sets appear to users.
+The `nl-govcon-panel` module provides a set of administrative panel category components that organize system management features into logical groupings within the platform user interface. These categories define how various administration screens and utility tools are structured, presented, and localized for users navigating the control plane.
 
-This module exists to establish a clean, extensible taxonomy for administrative panels and management tools across the platform. It sits within the common domain modules and is used by the host platform's UI framework to arrange widgets, control panels, and utility screens into logical groupings such as provisioning, marketing, teaming partnerships, and virtual assistance.
+The module exists to establish a consistent categorization scheme across the application UI, ensuring that functional domains—such as common utilities, core govcon settings, marketing, provisioning, teaming partnerships, and virtual assistant configurations—appear under well-defined headings. It sits within the common domain of the platform, acting as a structural building block consumed by user interface layout engines and navigation controllers.
 
-The module works through seven distinct component classes, each annotated to register as a platform component. At a glance, the most important parts are the category definition classes themselves (`GovconPanelCategory`, `ProvisioningPanelCategory`, `MarketingPanelCategory`, and others), which inherit from the base panel category implementation to supply keys and localized display strings.
-
-This module deliberately does not handle security enforcement, authorization checks, or rendering of the panel content itself; those responsibilities belong to the host application's layout engine and permission services.
+The module works by registering individual component classes that extend a base panel category framework. Each category class implements methods to supply a unique key and a localized display label. It deliberately does not handle authorization checks, rendering logic, or data persistence, leaving those concerns to layout frameworks and parent application containers.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart LR
-    subgraph PanelCategories["Panel Category Components"]
-        CG[CommonUtilitiesPanelCategory]
-        GV[GovconPanelCategory]
-        MK[MarketingPanelCategory]
-        NL[NirvanaLogicPanelCategory]
-        PR[ProvisioningPanelCategory]
+    subgraph Panel["nl-govcon-panel Components"]
+        CP[CommonUtilitiesPanelCategory]
+        GP[GovconPanelCategory]
+        MP[MarketingPanelCategory]
+        NP[NirvanaLogicPanelCategory]
+        PP[ProvisioningPanelCategory]
         TP[TeamingPartnershipsPanelCategory]
-        VA[VirtualAssistantPanelCategory]
+        VP[VirtualAssistantPanelCategory]
     end
-    
-    Base[BasePanelCategory]
-    
-    CG -->|extends| Base
-    GV -->|extends| Base
-    MK -->|extends| Base
-    NL -->|extends| Base
-    PR -->|extends| Base
-    TP -->|extends| Base
-    VA -->|extends| Base
+    Base[BasePanelCategory] -->|extends| CP
+    Base -->|extends| GP
+    Base -->|extends| MP
+    Base -->|extends| NP
+    Base -->|extends| PP
+    Base -->|extends| TP
+    Base -->|extends| VP
 ```
 
-1. `CommonUtilitiesPanelCategory` supplies panel categories for general helper utilities.
-2. `GovconPanelCategory` defines the primary government contracting dashboard category.
-3. `MarketingPanelCategory` establishes the marketing and outreach tool category.
-4. `NirvanaLogicPanelCategory` organizes core business logic and system-level administrative tools.
-5. `ProvisioningPanelCategory` handles administrative views related to tenant or service provisioning.
-6. `TeamingPartnershipsPanelCategory` structures panels for partnership and collaboration management.
-7. `VirtualAssistantPanelCategory` groups bot and virtual assistant configuration panels.
+The flowchart above illustrates the class hierarchy of the module, where all seven panel category components extend the platform's `BasePanelCategory` implementation.
 
 ## How It Works
 
-The internal structure of `nl-govcon-panel` consists entirely of component classes extending `BasePanelCategory`. Because these classes serve as metadata providers for the host platform's navigation and panel registry, they operate independently side by side without calling one another or forming a sequential processing pipeline. 
+The internal structure of `nl-govcon-panel` consists entirely of discrete component classes annotated for discovery by the container runtime. Each class represents a specific administrative panel section. Because these classes operate independently as category descriptors, they do not invoke one another or form a call chain.
 
-**Components.** The analysis records no relationships between these parts, so they are listed instead of drawn.
-
-| Group | Components |
-| :--- | :--- |
-| nl-govcon-panel Module | `Component Registry`, `CommonUtilitiesPanelCategory`, `GovconPanelCategory`, `MarketingPanelCategory`, `NirvanaLogicPanelCategory`, `ProvisioningPanelCategory`, `TeamingPartnershipsPanelCategory`, `VirtualAssistantPanelCategory` |
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
+flowchart LR
+    subgraph Categories["Panel Categories"]
+        C1[CommonUtilitiesPanelCategory]
+        C2[GovconPanelCategory]
+        C3[MarketingPanelCategory]
+        C4[NirvanaLogicPanelCategory]
+        C5[ProvisioningPanelCategory]
+        C6[TeamingPartnershipsPanelCategory]
+        C7[VirtualAssistantPanelCategory]
+    end
+    Runtime[UI Container Runtime] -->|discovers via Component annotation| C1
+    Runtime -->|discovers via Component annotation| C2
+    Runtime -->|discovers via Component annotation| C3
+    Runtime -->|discovers via Component annotation| C4
+    Runtime -->|discovers via Component annotation| C5
+    Runtime -->|discovers via Component annotation| C6
+    Runtime -->|discovers via Component annotation| C7
+```
 
 ### CommonUtilitiesPanelCategory
-This class extends `BasePanelCategory` and is annotated as a `Component`. It provides the `getKey` method returning a unique string identifier and the `getLabel(Locale locale)` method returning a localized title for general utilities panels.
+`CommonUtilitiesPanelCategory` is a component class extending `BasePanelCategory` that defines the category grouping for general system utilities. It implements `getKey()` returning a `String` identifier and `getLabel(Locale locale)` returning a localized `String`.
 
 ### GovconPanelCategory
-This class extends `BasePanelCategory` and acts as a `Component`. It implements `getKey` and `getLabel(Locale locale)` to define the primary government contracting management section in the administrative layout.
+`GovconPanelCategory` is a component class extending `BasePanelCategory` that organizes core government contracting administration tools. It implements `getKey()` returning a `String` and `getLabel(Locale locale)` returning a localized `String`.
 
 ### MarketingPanelCategory
-Annotated as a `Component` and extending `BasePanelCategory`, this class defines keys and localized labels for marketing-related management panels.
+`MarketingPanelCategory` is a component class extending `BasePanelCategory` responsible for marketing-related panel groupings. It provides implementations for `getKey()` and `getLabel(Locale locale)`.
 
 ### NirvanaLogicPanelCategory
-This component extends `BasePanelCategory` to provide identification and localization for Nirvana Logic specific administrative dashboard categories.
+`NirvanaLogicPanelCategory` is a component class extending `BasePanelCategory` that groups platform-specific Nirvana Logic features. It exposes `getKey()` and `getLabel(Locale locale)`.
 
 ### ProvisioningPanelCategory
-Extending `BasePanelCategory`, this component provides classification and localization for provisioning and setup interfaces.
+`ProvisioningPanelCategory` is a component class extending `BasePanelCategory` that structures provisioning and tenant setup views. It defines `getKey()` and `getLabel(Locale locale)`.
 
 ### TeamingPartnershipsPanelCategory
-This component extends `BasePanelCategory` to categorize panels dedicated to managing teaming agreements and partnerships.
+`TeamingPartnershipsPanelCategory` is a component class extending `BasePanelCategory` that organizes teaming and partnership management panels. It implements `getKey()` and `getLabel(Locale locale)`.
 
 ### VirtualAssistantPanelCategory
-Annotated as a `Component`, this class extends `BasePanelCategory` to supply keys and localized labels for virtual assistant configuration screens.
+`VirtualAssistantPanelCategory` is a component class extending `BasePanelCategory` that groups virtual assistant configuration screens. It provides `getKey()` and `getLabel(Locale locale)`.
 
 ## When It Runs
 
-The components within `nl-govcon-panel` are instantiated and queried during platform startup and whenever the administrative user interface renders navigation menus or dashboard category trees. The host platform discovers these components via their `Component` annotations and invokes `getKey` and `getLabel` to build the navigation hierarchy dynamically. No explicit runtime triggers or internal call sequences are executed directly by these classes.
+The classes within `nl-govcon-panel` are instantiated during container startup when the platform scans component annotations. No explicit runtime triggers or execution sequences are defined within the module code itself, as category descriptors are queried passively by the UI navigation subsystem whenever administrative menus are rendered.
 
 ## Dependencies and Consumers
 
-This module relies on the platform's base panel classes (`BasePanelCategory`) to supply its structural foundation. It operates alongside other common and domain-specific modules in the system. 
-
-The module is related to several sibling components in the repository, though no direct code dependencies or method calls exist between them:
-- It works alongside [nl-analytics](./nl-analytics.mdx), which may render reports inside these categorized panels.
-- It shares domain space with [nl-govcon-account-utils](./nl-govcon-account-utils.mdx) for account-level administrative tooling.
-- It coexists with provisioning workflows managed by [nl-provisioning](./nl-provisioning.mdx) and [nl-batch-deployment-manager](./nl-batch-deployment-manager.mdx).
-- It interacts with notification configurations handled in [nl-govcon-notification](./nl-govcon-notification.mdx), user authentication states from [nl-login](./nl-login.mdx) and [nl-keycloak](./nl-keycloak.mdx), logging infrastructure in [nl-log-management](./nl-log-management.mdx), background tasks in [nl-james-service](./nl-james-service.mdx), and platform overrides in [nl-overrides](./nl-overrides.mdx).
+The module relies on the underlying platform's base panel framework (`BasePanelCategory`) to provide core categorization behavior. It maintains sibling relationships with other common domain modules such as [nl-analytics](./nl-analytics.mdx), [nl-batch-deployment-manager](./nl-batch-deployment-manager.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-instance-batch](./nl-instance-batch.mdx), [nl-james-service](./nl-james-service.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx), and [nl-overrides](./nl-overrides.mdx) within the [Modules directory](../index.mdx). If this module were absent, administrative navigation containers would fail to resolve the category keys and labels required to render grouped control panel menus.
 
 ## Interfaces and Configuration
 
-The classes in this module expose no direct REST endpoints or external API contracts. Their interface consists entirely of Java methods implementing the panel category SPI (Service Provider Interface) of the host platform.
+Each component class in the module exposes standard interface methods expected by the panel registry framework.
 
-| Class Name | Key Method | Parameters | Return Type |
+| Class Name | Key Method | Label Method | Package |
 | :--- | :--- | :--- | :--- |
-| `CommonUtilitiesPanelCategory` | `getKey` / `getLabel` | `Locale locale` (for label) | `String` |
-| `GovconPanelCategory` | `getKey` / `getLabel` | `Locale locale` (for label) | `String` |
-| `MarketingPanelCategory` | `getKey` / `getLabel` | `Locale locale` (for label) | `String` |
-| `NirvanaLogicPanelCategory` | `getKey` / `getLabel` | `Locale locale` (for label) | `String` |
-| `ProvisioningPanelCategory` | `getKey` / `getLabel` | `Locale locale` (for label) | `String` |
-| `TeamingPartnershipsPanelCategory` | `getKey` / `getLabel` | `Locale locale` (for label) | `String` |
-| `VirtualAssistantPanelCategory` | `getKey` / `getLabel` | `Locale locale` (for label) | `String` |
+| `CommonUtilitiesPanelCategory` | `getKey(): String` | `getLabel(Locale locale): String` | `nl.govcon.panel` |
+| `GovconPanelCategory` | `getKey(): String` | `getLabel(Locale locale): String` | `nl.govcon.panel` |
+| `MarketingPanelCategory` | `getKey(): String` | `getLabel(Locale locale): String` | `nl.govcon.panel` |
+| `NirvanaLogicPanelCategory` | `getKey(): String` | `getLabel(Locale locale): String` | `nl.govcon.panel` |
+| `ProvisioningPanelCategory` | `getKey(): String` | `getLabel(Locale locale): String` | `nl.govcon.panel` |
+| `TeamingPartnershipsPanelCategory` | `getKey(): String` | `getLabel(Locale locale): String` | `nl.govcon.panel` |
+| `VirtualAssistantPanelCategory` | `getKey(): String` | `getLabel(Locale locale): String` | `nl.govcon.panel` |
 
 ## Things to Know Before Changing It
 
-Modifying or removing any category key returned by `getKey` can orphan existing dashboard panels or configuration screens that rely on that specific key for placement. When adding a new panel category, ensure a corresponding `BasePanelCategory` extension is created with a unique key and proper localization support for all supported locales.
+Modifying or removing any category class in this module will alter the keys expected by administrative navigation views. Developers should ensure that any corresponding menu items or control panel portlets referencing these category keys are updated simultaneously to prevent orphaned navigation links in the user interface.
 
 ## How this page connects
 
@@ -116,7 +114,7 @@ This section shows where this module sits in the wider system: what it relies on
 
 ### Related pages
 
-Other pages in the same group: [nl-analytics](./nl-analytics.mdx), [nl-batch-deployment-manager](./nl-batch-deployment-manager.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-james-service](./nl-james-service.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx), [nl-overrides](./nl-overrides.mdx), [nl-provisioning](./nl-provisioning.mdx).
+Other pages in the same group: [nl-analytics](./nl-analytics.mdx), [nl-batch-deployment-manager](./nl-batch-deployment-manager.mdx), [nl-govcon-account-utils](./nl-govcon-account-utils.mdx), [nl-govcon-notification](./nl-govcon-notification.mdx), [nl-instance-batch](./nl-instance-batch.mdx), [nl-james-service](./nl-james-service.mdx), [nl-keycloak](./nl-keycloak.mdx), [nl-log-management](./nl-log-management.mdx), [nl-login](./nl-login.mdx), [nl-overrides](./nl-overrides.mdx).
 
 Back to the [Modules directory](../index.mdx).
 
@@ -127,6 +125,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Localization resource bundles | Stored in message property files rather than component code classes | Host platform resource bundle configuration |
-| Administrative permission mapping | Enforced by the platform security runtime rather than this unit | [nl-keycloak](./nl-keycloak.mdx) |
-| Panel rendering and layout placement | Handled by the host application frontend and layout engine | [Modules directory](../index.mdx) |
+| Localization resource bundles | Managed in message property files rather than in component code | [nl-overrides](./nl-overrides.mdx) |
+| UI navigation rendering | Handled by host platform layout engines | [Modules directory](../index.mdx) |

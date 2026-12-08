@@ -2,92 +2,97 @@
 id: "nirvanalogic-objects-batch"
 title: "nirvanalogic-objects-batch"
 sidebar_position: 3
-description: "The nirvanalogic-objects-batch client extension configures batch data import operations and OAuth authentication scopes for object management."
+description: "The nirvanalogic-objects-batch client extension manages automated batch data imports and OAuth application scopes for object definitions."
 ---
 
 ## What This Unit Does
 
-The `nirvanalogic-objects-batch` client extension provides the packaging, configuration, and security scoping required to execute batch data operations against platform objects within the system. From the user or administrator perspective, this unit acts as the automated data ingestion bridge that provisions and synchronizes structured request data into the platform's object definitions. It handles the definition of batch jobs and secures their communication channels through dedicated OAuth server credentials.
+The `nirvanalogic-objects-batch` client extension provides automated batch data import capabilities and headless OAuth application definitions for the platform. From an administrative and data management point of view, it automates the seeding and updating of object definitions and related data structures using predefined payload files assembled during the build process.
 
-This extension exists within the client extensions architecture to decouple data import definitions from core application code, allowing automated administrative tasks to run securely via headless APIs. It sits alongside other client-side and server-side extension modules in the repository, cooperating with components such as [nirvanalogic-site-initializer](./nirvanalogic-site-initializer.mdx) during platform provisioning. 
+It exists to streamline bulk data operations and establish secure, scoped service-to-service authentication for administrative object tasks. It sits within the client extensions layer of the platform, interacting with core headless engines and data stores through registered OAuth scopes. Sibling extensions such as [nirvanalogic-favicon](./nirvanalogic-favicon.mdx) and [nirvanalogic-site-initializer](./nirvanalogic-site-initializer.mdx) handle visual branding and site setup, while this unit focuses strictly on batch data synchronization.
 
-At a glance, the unit operates through two primary configuration items: a batch configuration key named `nirvanalogic-requests-objects-batch` that maps batch import paths (`batch/nirvanalogic-requests`), and an OAuth server application (`nirvanalogic-batch-oauth-application`) equipped with administrative scopes for objects, batch engines, and sites. It deliberately does not implement custom UI components, relying instead on headless execution engines and upstream orchestration to process the underlying data files.
+At a glance, the unit operates through two primary configuration components: a batch configuration named `nirvanalogic-requests-objects-batch` that maps source files from `batch/nirvanalogic-requests`, and an OAuth application configuration named `nirvanalogic-batch-oauth-application` that grants administrative permissions for objects, batch engines, and sites. It deliberately does not handle user-facing UI rendering or runtime client-side script execution, leaving those capabilities to frontend fragments and site initializers.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    subgraph Extension["nirvanalogic-objects-batch"]
-        BatchCfg["Nirvana Logic Requests Objects Batch<br/>(batch)"]
-        OAuthCfg["Nirvana Logic Batch OAuth Application<br/>(oAuthApplicationHeadlessServer)"]
-        Assemble["Assemble Rule<br/>batch/nirvanalogic-requests"]
+    subgraph ClientExtension["nirvanalogic-objects-batch"]
+        BatchCfg["Nirvana Logic Requests Objects Batch"]
+        OAuthCfg["Nirvana Logic Batch OAuth Application"]
+        Assemble["Assemble: batch/nirvanalogic-requests"]
     end
     
-    BatchCfg -->|bundles| Assemble
-    OAuthCfg -->|authorizes| BatchCfg
+    subgraph Platform["Platform Headless Services"]
+        BatchEngine["Batch Import Engine"]
+        AdminObject["Headless Admin Object"]
+    end
+    
+    Assemble -->|supplies data| BatchCfg
+    BatchCfg -->|executes import| BatchEngine
+    OAuthCfg -->|authorizes via scopes| AdminObject
 ```
 
-The diagram above shows the internal structure of the `nirvanalogic-objects-batch` extension. The batch configuration (`Nirvana Logic Requests Objects Batch`) references the assembled request payloads from the source path, while the OAuth application (`Nirvana Logic Batch OAuth Application`) provides the necessary security scopes to authorize the batch execution against the platform's headless endpoints.
+1. The build assembly process packages source payload files located in `batch/nirvanalogic-requests` into the target deployment structure.
+2. The batch configuration `nirvanalogic-requests-objects-batch` triggers the platform's batch engine to process these requests.
+3. The OAuth application `nirvanalogic-batch-oauth-application` provides authenticated access with administrative scopes (`Liferay.Headless.Admin.Object.everything`, `Liferay.Headless.Batch.Engine.everything`, and `Liferay.Headless.Site.everything`).
 
-## How It Built
+## How It Is Built
 
-The unit is structured entirely around declarative configuration files and asset assembly instructions rather than compiled source code. It uses extension descriptors to declare its type, capabilities, and security boundaries.
-
-### Configuration and Assembly Components
-
-- **Batch Configuration (`nirvanalogic-requests-objects-batch`)**: Declares a batch-type configuration that points to the request data files located in the `batch/nirvanalogic-requests` directory.
-- **OAuth Application (`nirvanalogic-batch-oauth-application`)**: Configures a headless server OAuth application that requests broad administrative scopes: `Liferay.Headless.Admin.Object.everything`, `Liferay.Headless.Batch.Engine.everything`, and `Liferay.Headless.Site.everything`.
-- **Assemble Directive**: Maps the source path `batch/nirvanalogic-requests` into the final package layout under the identical destination path, ensuring data files are available to the runtime batch processing engine.
+The extension is structured around metadata declarations and file assembling rules rather than custom application code. It defines its integration points through JSON and YAML descriptors that the platform runtime interprets during deployment.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart LR
-    Source["batch/nirvanalogic-requests"] -->|assembles into| Package["Target Package"]
-    OAuth["OAuth Scopes"] -->|secures| Engine["Batch Engine"]
-    Package -->|processed by| Engine
+    Files["Source Files: batch/nirvanalogic-requests"] -->|assembled into| Package["Deployment Package"]
+    Package -->|registered via| Batch["Batch Service"]
+    Package -->|authenticated via| Auth["OAuth Server"]
 ```
 
-The flow above illustrates how source files and security credentials are combined during packaging. The source request files are assembled into the deployment package where the batch engine processes them under the authority of the configured OAuth scopes.
+### Configuration and Assembly Components
+
+- **Batch Configuration (`nirvanalogic-requests-objects-batch`):** Declared with type `batch`, this configuration points to the request payload files prepared for ingestion into object stores.
+- **OAuth Application (`nirvanalogic-batch-oauth-application`):** Declared with type `oAuthApplicationHeadlessServer`, it secures headless interactions by requesting elevated scopes for object administration, batch processing, and site management.
+- **Assembly Mapping:** Copies source files from `batch/nirvanalogic-requests` into the runtime path `batch/nirvanalogic-requests` to make them available for the ingestion engine.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Platform as Platform Runtime
-    participant OAuth as OAuth Application
-    participant Engine as Batch Engine
-    participant Data as Batch Source Files
-
-    Platform->>OAuth: Authenticate batch request
-    OAuth-->>Platform: Grant headless scopes
-    Platform->>Engine: Trigger batch import job
-    Engine->>Data: Read batch/nirvanalogic-requests
-    Data-->>Engine: Stream request objects
-    Engine-->>Platform: Persist objects to platform storage
+    participant Deployer as Deployment Platform
+    participant BatchExt as nirvanalogic-objects-batch
+    participant OAuth as OAuth Server
+    participant Engine as Batch Import Engine
+    
+    Deployer->>BatchExt: Load extension descriptors
+    BatchExt->>OAuth: Register OAuth application and scopes
+    Deployer->>BatchExt: Read assemble directory (batch/nirvanalogic-requests)
+    BatchExt->>Engine: Submit batch import payload
+    Engine-->>Deployer: Confirm data ingestion
 ```
 
-The sequence diagram above outlines the execution lifecycle of the batch extension when triggered by the platform:
-1. The platform runtime authenticates the batch operation against the `Nirvana Logic Batch OAuth Application`.
-2. The OAuth server grants the required headless scopes (`Admin.Object`, `Batch.Engine`, and `Site`).
-3. The platform triggers the batch import job using the `Nirvana Logic Requests Objects Batch` configuration.
-4. The batch engine reads the source data files from `batch/nirvanalogic-requests`.
-5. The engine streams the request objects and persists them into the platform's object storage.
+1. The deployment platform loads the `nirvanalogic-objects-batch` extension descriptors during startup or installation.
+&lt;div>&lt;/div>
+2. The OAuth application configuration registers its client credentials and requested scopes with the platform identity and authorization server.
+&lt;div>&lt;/div>
+3. The assembly mapping copies the source payload files into the execution path.
+&lt;div>&lt;/div>
+4. The batch import engine processes the submitted payload files to populate or update object records in the target data store.
 
 ## Dependencies and Data
 
-The `nirvanalogic-objects-batch` extension interacts with sibling client extensions within the same domain directory and relies on the broader client extension ecosystem. 
+This unit operates independently of custom frontend modules but relies entirely on the underlying platform's headless object and batch execution services. It interacts with sibling extensions in the [Client Extensions directory](../index.mdx) to coordinate overall solution deployment.
 
-| Sibling / Target | Relationship Type | Target Reference | Purpose |
+| Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| nirvanalogic-favicon | Sibling Client Extension | [nirvanalogic-favicon](./nirvanalogic-favicon.mdx) | Co-exists in the client extensions catalog for branding and asset delivery. |
-| nirvanalogic-site-initializer | Sibling Client Extension | [nirvanalogic-site-initializer](./nirvanalogic-site-initializer.mdx) | Works alongside site provisioning workflows during environment setup. |
-| Client Extensions directory | Parent Section | [Client Extensions directory](../index.mdx) | Serves as the navigation index for all registered platform extensions. |
-
-No direct backend REST endpoint calls are hardcoded within this extension's configuration; instead, it defines data ingestion paths and OAuth permissions that the container platform executes.
+| Batch Engine | Processes imported object request payloads | Batch import API endpoints | Platform Headless Batch Engine |
+| Admin Object Service | Validates and manages object definitions using OAuth scopes | Headless Object REST endpoints | Platform Headless Admin Object Service |
+| [nirvanalogic-favicon](./nirvanalogic-favicon.mdx) | Deployed alongside in the client extensions suite | Not applicable (sibling extension) | Client Extensions directory |
+| [nirvanalogic-site-initializer](./nirvanalogic-site-initializer.mdx) | Deployed alongside in the client extensions suite | Not applicable (sibling extension) | Client Extensions directory |
 
 ## Build and Deployment
 
-The extension is packaged as part of the workspace client extensions build lifecycle. It relies on standard descriptor files that define its configurations and assembly rules. During the build process, the files located in `batch/nirvanalogic-requests` are bundled according to the `assemble` mapping and deployed to the target runtime environment alongside the OAuth application credentials.
+The extension is built by packaging the descriptor definitions and assembling the payload files located in `batch/nirvanalogic-requests`. During deployment, the runtime reads the client extension configuration file, registers the headless OAuth application with its required scopes, and makes the batch request files accessible to the platform's background ingestion services. Environment-specific secrets and connection parameters for the OAuth server are managed externally by the deployment platform.
 
 ## How this page connects
 
@@ -106,6 +111,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Runtime batch execution scheduling | set per environment by the deployment platform, not in the code | Platform batch scheduler settings |
-| OAuth client secret generation and key storage | held in data files or the database rather than in code | Platform credentials store |
-| Actual record payload schema definitions | held in data files or the database rather than in code | `batch/nirvanalogic-requests` directory |
+| OAuth client secrets and credential generation | Set per environment by the deployment platform, not in the code | Deployment configuration |
+| Actual object record payloads and schema definitions | Held in data files or the database rather than in code | `batch/nirvanalogic-requests` |
+| Execution scheduling and trigger intervals for batch imports | Configured at runtime or owned by another service or vendor | Platform administration console |

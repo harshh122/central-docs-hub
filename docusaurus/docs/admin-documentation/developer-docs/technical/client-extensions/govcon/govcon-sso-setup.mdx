@@ -2,87 +2,102 @@
 id: "govcon-sso-setup"
 title: "govcon-sso-setup"
 sidebar_position: 25
-description: "Provides the Single Sign-On setup interface client extension for configuring OIDC and SAML identity providers."
+description: "The govcon-sso-setup client extension provides a custom element interface for managing single sign-on settings and identity providers."
 ---
 
 ## What This Unit Does
 
-The `govcon-sso-setup` client extension provides administrative users with a dedicated interface for configuring single sign-on (SSO) integrations, specifically supporting OpenID Connect (OIDC) and SAML identity providers. From the user's point of view, the interface renders a configuration dashboard where administrators can view saved identity providers, test connections, save provider settings, load redirect URIs, and toggle global SSO settings. 
+The `govcon-sso-setup` client extension provides an administrative interface for managing single sign-on (SSO) settings and configuring external identity providers within the platform. Users interact with a custom element rendered in the browser to view active identity providers, configure OpenID Connect (OIDC) or SAML providers, test connection parameters, and save global SSO configurations.
 
-This unit exists to centralise identity provider management within the frontend portal, ensuring administrators can securely connect third-party authentication services without leaving the application. It sits in the client extensions directory, interacting with runtime environment properties and backend SSO endpoints.
+This unit exists as a frontend client extension (`govcon-sso-setup`) to allow administrators to manage authentication integrations without modifying core platform code. It sits alongside other administrative extensions such as [govcon-ai-settings](./govcon-ai-settings.mdx) and [govcon-company-information](./govcon-company-information.mdx) under the [Client Extensions directory](../index.mdx).
 
-The extension is structured around three primary parts: the root entry point (`src/index.tsx`) which mounts the custom element as a React root, the main presentation component (`src/elements/sso-setup/SSOSetup.tsx`) that renders the UI and handles user events, and dedicated service modules (`src/services/KeycloakSSOService.ts` and `src/services/ApiHelperService.ts`) that handle network calls and response parsing.
+At a glance, the unit works through an entry script that mounts a React root (`src/index.tsx`), a main UI component (`SSOSetup.tsx`) containing form controls and status icons, and service layers (`KeycloakSSOService.ts` and `ApiHelperService.ts`) that handle communication with backend endpoints using authentication headers and request loaders (`apiLoader.ts`).
 
-This unit deliberately does not handle token issuance, session validation, or cryptographic verification itself; those responsibilities remain with the host platform's identity provider and backend services.
+This client extension deliberately does not handle token generation, session validation, or cryptographic verification directly; those capabilities are owned by the platform's identity provider and backend services.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-    Index["src/index.tsx"] -->|mounts| Component["src/elements/sso-setup/SSOSetup.tsx"]
-    Index -->|installs loader| Loader["src/utils/apiLoader.ts"]
-    Component -->|calls service| SSO["src/services/KeycloakSSOService.ts"]
-    SSO -->|uses helper| Api["src/services/ApiHelperService.ts"]
-    Api -->|fetches| Endpoint["(dynamic) API Endpoints"]
+  Index["src/index.tsx"] -->|mounts| Component["src/elements/sso-setup/SSOSetup.tsx"]
+  Index -->|installs| Loader["src/utils/apiLoader.ts"]
+  Component -->|calls service| SSO["src/services/KeycloakSSOService.ts"]
+  SSO -->|uses helper| Api["src/services/ApiHelperService.ts"]
 ```
-
-The diagram above illustrates the structural hierarchy of the extension. `src/index.tsx` initializes the custom element and installs the global API loader. The main component `SSOSetup.tsx` invokes methods on `KeycloakSSOService.ts`, which relies on `ApiHelperService.ts` to execute HTTP requests against dynamic endpoints.
 
 ## How It Is Built
 
-The extension is built as a custom element packaged with Vite and React. The source tree comprises several modular TypeScript files handling UI rendering, API abstraction, and loading state management.
+The extension is structured around a set of modular TypeScript files located in the `src/` directory. It packages React components, lifecycle hooks, and HTTP communication utilities into a deployable custom element defined by `client-extension.yaml`.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
-flowchart LR
-    UI["SSOSetup.tsx"] -->|imports| Service["KeycloakSSOService.ts"]
-    Service -->|imports| Helper["ApiHelperService.ts"]
-    Helper -->|wraps| Fetch["window.fetch"]
+flowchart TD
+  subgraph UI["User Interface Layer"]
+    C1["SSOSetup.tsx"]
+  end
+  subgraph Service["Service Layer"]
+    S1["KeycloakSSOService.ts"]
+    S2["ApiHelperService.ts"]
+  end
+  subgraph Runtime["Runtime Layer"]
+    R1["apiLoader.ts"]
+  end
+  C1 -->|calls| S1
+  S1 -->|uses| S2
+  R1 -->|intercepts fetch| S2
 ```
 
-### Main Components and Services
+### Main Components and Modules
 
-- **`src/index.tsx`**: Acts as the custom element entry point. It defines lifecycle hooks such as `connectedCallback` and `disconnectedCallback`, manages runtime token readiness via `waitForAccessToken`, and renders the React tree using `createRoot`.
-- **`src/elements/sso-setup/SSOSetup.tsx`**: Renders the management interface, including icon components, toggle switches, and configuration forms. It manages state via `useState` and `useEffect` hooks, triggering configuration loads and persistence actions.
-- **`src/services/KeycloakSSOService.ts`**: Provides domain-specific methods such as `getIdentityProviders`, `saveOidcIdentityProvider`, `saveSamlIdentityProvider`, `testIdentityProvider`, `deleteIdentityProvider`, and `getSsoConfiguration`.
-- **`src/services/ApiHelperService.ts`**: Encapsulates low-level HTTP interactions (`liferayGet`, `liferayPost`, `liferayPut`, `liferayDelete`), extracts Liferay authorization tokens via `getLiferayAuthToken`, and parses responses using `parseResponse`.
-- **`src/utils/apiLoader.ts`**: Intercepts `window.fetch` calls, manages global loading spinners, and blocks user interaction during active asynchronous requests.
+- `src/index.tsx`: Acts as the custom element entry point. It implements `connectedCallback` to create a React root and render the UI, and defines `prepareRuntimeConfiguration` and `waitForAccessToken` to verify runtime availability.
+- `src/elements/sso-setup/SSOSetup.tsx`: Implements the `SSOSetup` React component along with sub-components like `ToggleSwitch`, `EyeIcon`, and `ChevronIcon`. It manages state using `useState` and `useEffect` hooks to load, save, test, and delete identity providers.
+- `src/services/KeycloakSSOService.ts`: Exposes functions such as `getIdentityProviders`, `saveOidcIdentityProvider`, `saveSamlIdentityProvider`, `testIdentityProvider`, and `deleteIdentityProvider` to interact with SSO configuration endpoints.
+- `src/services/ApiHelperService.ts`: Provides underlying HTTP methods (`liferayGet`, `liferayPost`, `liferayPut`, `liferayDelete`) using the native `fetch` API, automatically injecting Liferay authentication tokens obtained via `getLiferayAuthToken`.
+- `src/utils/apiLoader.ts`: Installs global fetch interceptors and UI indicators via `installApiLoader` to block user interactions and display loading indicators during active API requests.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-    participant Element as SSOSetup Component
-    participant Service as KeycloakSSOService
-    participant Api as ApiHelperService
-    participant Host as window.fetch
+  participant Host as Browser / Host Page
+  participant Index as src/index.tsx
+  participant UI as SSOSetup.tsx
+  participant Service as KeycloakSSOService.ts
+  participant API as ApiHelperService.ts
 
-    Host-->>Api: Response
-    Api-->>Service: Parsed JSON data
-    Service-->>Element: SSO Settings & Providers
+  Host->>Index: connectedCallback()
+  Index->>Index: waitForAccessToken()
+  Index->>UI: Render <SSOSetup />
+  UI->>Service: getIdentityProviders()
+  Service->>API: liferayGet(endpoint)
+  API-->>Service: Response JSON
+  Service-->>UI: Identity providers list
+  UI-->>Host: Render SSO configuration interface
 ```
 
-The sequence above outlines the initial data-loading phase when the component mounts:
-1. The `SSOSetup` component invokes methods on `KeycloakSSOSetup` to retrieve existing configuration and identity providers.
-2. `KeycloakSSOService` delegates the request to `ApiHelperService` using `liferayGet`.
-3. `ApiHelperService` appends the Liferay authentication token and calls `window.fetch`.
-4. The server response flows back through response parsing and returns to the component for rendering.
+1. The host page loads the custom element and invokes `connectedCallback`.
+2. The entry script waits for access tokens and runtime variables using `waitForAccessToken`.
+3. The React root mounts `SSOSetup.tsx`, which triggers initial data fetching via `KeycloakSSOService.ts`.
+4. The service layer invokes `ApiHelperService.ts` to execute authenticated `GET` requests against dynamic SSO endpoints.
+5. Responses are parsed and rendered into the configuration interface.
 
 ## Dependencies and Data
 
-The extension communicates exclusively with dynamic backend endpoints via the browser's `fetch` API, wrapped by `ApiHelperService`. 
+The extension relies on external npm packages including `react`, `react-dom`, and build tooling such as `vite`. It interacts exclusively with dynamic backend endpoints routed through the platform's API layer.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| `KeycloakSSOService` | Loads and saves SSO configurations, identity providers, and connection tests | GET, POST, PUT, DELETE / (dynamic) | endpoint built at runtime |
-| `ApiHelperService` | Injects authentication headers and parses HTTP responses | GET, POST, PUT, DELETE / (dynamic) | endpoint built at runtime |
-| `apiLoader` | Intercepts fetch requests to manage global loading states and block UI interaction | N/A | local utility |
+| Dynamic API | Loads SSO configuration and identity providers | GET `(dynamic)` | endpoint built at runtime |
+| Dynamic API | Saves OIDC or SAML provider configurations | POST `(dynamic)` | endpoint built at runtime |
+| Dynamic API | Updates global SSO settings | PUT `(dynamic)` | endpoint built at runtime |
+| Dynamic API | Tests identity provider connectivity | POST `(dynamic)` | endpoint built at runtime |
+| Dynamic API | Deletes configured identity providers | DELETE `(dynamic)` | endpoint built at runtime |
 
-The extension also interacts with sibling client extensions in the portal environment, such as [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), and [govcon-dashboard](./govcon-dashboard.mdx) via the [Client Extensions directory](../index.mdx).
+The component also references peer frontend extensions within the client extensions directory, such as [cf-turnstile-global-js](./cf-turnstile-global-js.mdx), [govcon-ai-settings](./govcon-ai-settings.mdx), [govcon-business-development-batch](./govcon-business-development-batch.mdx), [govcon-clause-library](./govcon-clause-library.mdx), [govcon-commerce-objects-batch](./govcon-commerce-objects-batch.mdx), [govcon-common-utilities-batch](./govcon-common-utilities-batch.mdx), [govcon-company-default-filters](./govcon-company-default-filters.mdx), [govcon-company-information](./govcon-company-information.mdx), [govcon-customer-content](./govcon-customer-content.mdx), and [govcon-dashboard](./govcon-dashboard.mdx).
 
 ## Build and Deployment
 
-The extension is configured via `client-extension.yaml` with the key `govcon-sso-setup`, mapping to a custom HTML element named `govcon-sso-setup` using ES modules. Build assets are assembled into the static directory using Vite as specified in `vite.config.ts`.
+The extension is packaged as a custom element client extension. During the build process configured in `vite.config.ts`, assets are assembled into the `static` directory as specified by `client-extension.yaml`.
 
 ## How this page connects
 
@@ -118,5 +133,5 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Runtime endpoints and base URLs | set per environment by the deployment platform, not in the code | deployment configuration |
-| Authentication tokens and session lifecycle | handled by a different module (name and link it) | [cf-turnstile-global-js](./cf-turnstile-global-js.mdx) |
+| Authentication tokens and session lifecycles | Handled by the platform identity provider and runtime host | [Client Extensions directory](../index.mdx) |
+| Target REST endpoint URLs | Constructed dynamically at runtime via host environment variables | `src/services/KeycloakSSOService.ts` |

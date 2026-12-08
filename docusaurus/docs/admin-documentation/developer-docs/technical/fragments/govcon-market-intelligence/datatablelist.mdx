@@ -2,105 +2,116 @@
 id: "datatablelist"
 title: "DatatableList"
 sidebar_position: 27
-description: "The DatatableList frontend component provides market intelligence data grids, filtering, sharing, and export capabilities for users."
+description: "DatatableList is a market intelligence user interface component providing filter management, data grids, and record sharing capabilities."
 ---
 
 ## What This Unit Does
 
-The `DatatableList` frontend component provides market intelligence data grids, filtering, sharing, and export capabilities for users within the govcon market intelligence collection. From the user's point of view, it renders a feature-rich tabular interface where they can view market datasets, apply and save custom filters, share filters with other site users, check account relationships, and export data.
+`DatatableList` is a frontend user interface component within the `govcon-market-intelligence` collection that renders dynamic data tables and provides advanced filter management, date range normalization, user selection, and record sharing capabilities. Users can view structured market intelligence grids, save custom filter configurations, share filters with other site users, and export grid data for further analysis.
 
-It exists to bridge the gap between backend data services and the user interface, serving as a primary workspace for market intelligence discovery and analysis. Users interact with data grids, save filter criteria, and manage sharing permissions directly through this component.
+The component exists to bridge the gap between backendheadless services and end users who need to slice, dice, and share complex government contracting market intelligence datasets. It sits inside the frontend presentation layer and coordinates user interactions across tabular views and filter panels.
 
-The component works by combining DOM manipulation scripts with modular asynchronous fetch requests. Its key parts include data configuration and grid loaders, filter management and validation functions, and user-sharing management utilities that coordinate with backend REST services.
+At a glance, `DatatableList` works by initializing DOM elements with jQuery, managing state transitions for filters and sharing options, and dispatching asynchronous fetch requests to backend endpoints. It handles date formatting, validation of filter names against duplicate entries, and rendering of shared user lists.
 
-It deliberately does not handle raw database persistence or security authorization enforcement itself, leaving those responsibilities to backend modules and the hosting platform.
+This unit deliberately defers backend persistence, authentication token issuance, and role enforcement to the platform backend modules, focusing entirely on client-side state management, DOM rendering, and API communication.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  UI["DatatableList Component"] -->|Loads Config & Data| FC["Fetch Client"]
-  FC -->|GET / Filters & Data| DH["nl-data-headless"]
-  FC -->|POST / Account Search| BD["nl-business-development"]
-  UI -->|Manages State| SM["Filter & Share State"]
-  SM -->|Renders UI Elements| DOM["DOM Elements & Modals"]
+  User["User Interaction"] --> DOM["DOM Elements & jQuery"]
+  DOM --> State["Component State & Filters"]
+  State --> UI["Render Functions & Modals"]
+  State --> API["Fetch Client API Calls"]
+  API --> Headless["nl-data-headless Module"]
+  API --> BD["nl-business-development Module"]
 ```
 
-The diagram above illustrates how the `DatatableList` component interacts with the fetch client, backend modules, and local state management. The component dispatches HTTP requests through its fetch client to backend modules such as [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) and [nl-business-development](../../modules/govcon360/nl-business-development.mdx), while managing local view state and DOM updates.
+1. **User Interaction**: The user interacts with table controls, filter inputs, and sharing dialogs rendered by the component.
+2. **DOM Elements & jQuery**: jQuery selectors and DOM handlers capture user actions and update element visibility.
+3. **Component State & Filters**: Functions such as `normalizeDateRange`, `validateFilterName`, and `isDuplicateFilterName` process local input and manage filter state.
+4. **Fetch Client API Calls**: Network requests are dispatched using the browser `fetch` API to retrieve configurations, save filters, and check account relationship existences.
+5. **Backend Modules**: Requests terminate at backend modules such as [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) and [nl-business-development](../../modules/govcon360/nl-business-development.mdx).
 
 ## How It Is Built
 
-The component is built using standard web front-end files located within its directory, including `index.js`, `index.html`, `index.css`, `fragment.json`, and `configuration.json`. The JavaScript implementation relies on DOM selectors and utility functions to handle user interactions and asynchronous API communication.
+`DatatableList` is organized around a core JavaScript file (`index.js`) supported by markup (`index.html`), styling (`index.css`), and configuration descriptors (`configuration.json` and `fragment.json`). The architecture separates DOM manipulation helpers, filter normalization logic, and user-sharing state handlers.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 flowchart TD
-  subgraph DatatableList["DatatableList Structure"]
-    JS["index.js"] -->|Parses Dates| ND["normalizeDateRange & normalize"]
-    JS -->|Manages Filters| VF["validateFilterName & isDuplicateFilterName"]
-    JS -->|Manages Users| US["removeUser & renderSelectedUsers"]
-    JS -->|Updates UI| UI["updateSaveModeVisibility & updateSaveFilterButtonState"]
+  subgraph Client["DatatableList Component"]
+    IndexJS["index.js (Main Logic)"] --> DOMFuncs["DOM & UI Helpers"]
+    IndexJS --> FilterFuncs["Filter & Date Normalizers"]
+    IndexJS --> ShareFuncs["Sharing & User State Handlers"]
+  end
+  subgraph Endpoints["Backend Endpoints"]
+    DOMFuncs --> HeadlessAPI["nl-data-headless Endpoints"]
+    ShareFuncs --> ShareAPI["Filter Share APIs"]
   end
 ```
 
-The architecture of `DatatableList` is divided into specialized functional blocks:
+### Core Functions and Helpers
 
-- **Date Normalization**: Functions like `normalizeDateRange` and `normalize` parse and format date strings into precise period boundaries (`YYYY-MM-DD` or `YYYY-MM-01`/`12-31`).
-- **Filter Validation**: Functions such as `validateFilterName` and `isDuplicateFilterName` sanitize input names, prevent duplicate filter titles, and manage error text elements.
-- **User Sharing State**: Functions like `removeUser`, `removeUserFromSiteUsersList`, and `renderSelectedUsers` manage the selection state of users when sharing saved filters across the site.
-- **UI State Management**: Functions such as `updateSaveModeVisibility` and `updateSaveFilterButtonState` control radio button states, button disabled attributes, and form visibility.
+- **`setSaveFilterPageName`**: Updates the page name element using jQuery selectors (`$`, `pageNames.get`, `pageNameElement.text`, `pageNameElement.toggle`) to reflect the active grid context.
+- **`updateSaveModeVisibility`**: Manages the visibility and checked states of save mode radio buttons (`newRadio`, `updateRadio`), input values, and error text containers.
+- **`normalizeDateRange`**: Takes `from` and `to` parameters and calls `normalize` to standardize date boundaries for queries.
+- **`normalize`**: Accepts a `date` string and `isFrom` boolean, parses year and month tokens, computes month boundaries using `new Date(year, month, 0).getDate()`, and pads strings.
+- **`removeUserFromSiteUsersList`**: Removes a user from selected sharing entries, moves them back to working users, and triggers `renderSiteUsers`, `initializeSiteUserSelect`, and `updateSaveFilterButtonState`.
+- **`updateSaveFilterButtonState`**: Checks pending sharing selections and toggles the disabled state and CSS classes of the save filter button.
+- **`validateFilterName`**: Sanitizes input values using regular expressions (`value.replace(/[^a-zA-Z0-9 _-]/g, "")`), checks for required field errors, and validates uniqueness.
+- **`isDuplicateFilterName`**: Normalizes filter names (`filterName.trim().toLowerCase()`) and checks against existing filter collections using `allFilters.some`.
+- **`renderSelectedUsers`**: Maps over `shareFilterState.selectedUsers` and updates the inner HTML of the shared users container.
+- **`removeUser`**: Removes a user from the selected sharing list, restores them to working users, and refreshes user selection and rendering UI.
 
 ## When It Runs
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#3D63E0','primaryTextColor':'#FFFFFF','primaryBorderColor':'#2A49B8','secondaryColor':'#EAF0FF','secondaryTextColor':'#1B2A5C','secondaryBorderColor':'#9DB2F2','tertiaryColor':'#F5F8FF','tertiaryTextColor':'#1B2A5C','tertiaryBorderColor':'#9DB2F2','lineColor':'#5F7BE0','textColor':'#1B2A5C','titleColor':'#1B2A5C','clusterBkg':'#EAF0FF','clusterBorder':'#9DB2F2','edgeLabelBackground':'#EAF0FF','nodeBorder':'#2A49B8','noteBkgColor':'#EAF0FF','noteTextColor':'#1B2A5C','noteBorderColor':'#9DB2F2','actorBkg':'#3D63E0','actorTextColor':'#FFFFFF','actorBorder':'#2A49B8','actorLineColor':'#9DB2F2','signalColor':'#5F7BE0','signalTextColor':'#6F86E6','labelBoxBkgColor':'#EAF0FF','labelBoxBorderColor':'#3D63E0','labelTextColor':'#1B2A5C','loopTextColor':'#6F86E6','activationBkgColor':'#EAF0FF','activationBorderColor':'#3D63E0','sequenceNumberColor':'#FFFFFF','rowOdd':'#2F52C7','rowEven':'#4F73E6','attributeBackgroundColorOdd':'#2F52C7','attributeBackgroundColorEven':'#4F73E6'},'themeCSS':'.edgeLabel,.edgeLabel p,.edgeLabel span,.edgeLabel div,.edgeLabel .label,.edgeLabel .label span,.edgeLabel .label p,.labelBkg{background-color:#EAF0FF!important;color:#1B2A5C!important;fill:#1B2A5C!important}.edgeLabel rect{fill:#EAF0FF!important;opacity:1!important}.edgeLabel text,.edgeLabel tspan{fill:#1B2A5C!important}','flowchart':{'curve':'linear','nodeSpacing':40,'rankSpacing':50,'padding':10,'wrappingWidth':200,'useMaxWidth':true},'elk':{'nodePlacementStrategy':'NETWORK_SIMPLEX','mergeEdges':false},'sequence':{'wrap':true,'noteMargin':12,'width':170,'actorMargin':50,'useMaxWidth':true}}}%%
 sequenceDiagram
-  participant User as User
-  participant UI as DatatableList
+  participant User as User / Browser
+  participant UI as DatatableList Component
   participant Headless as nl-data-headless
-  participant BizDev as nl-business-development
+  participant BD as nl-business-development
 
-  User->>UI: Opens DatatableList view
-  UI->>Headless: GET /filters and grid definition
-  Headless-->>UI: Returns filters and grid config
-  UI-->>User: Renders data grid and filter options
-  User->>UI: Applies or shares filter
-  UI->>Headless: POST /filters/share
+  User->>UI: Loads fragment & requests filters
+  UI->>Headless: GET /o/nl-data-headless/v1.0/filters?filterTypes=all
+  Headless-->>UI: Returns saved filters & definitions
+  User->>UI: Interacts with account search / sharing
+  UI->>BD: POST /o/nl-account-relationship/v1.0/account-relationships/search
+  BD-->>UI: Returns relationship existence data
+  User->>UI: Saves or shares filter configuration
+  UI->>Headless: POST /o/nl-data-headless/v1.0/filters/share
   Headless-->>UI: Confirms share update
-  User->>UI: Searches account relationships
-  UI->>BizDev: POST /account-relationships/search
-  BizDev-->>UI: Returns existence data
 ```
 
-When a user opens the page, the component initializes its DOM elements and requests grid configurations and existing filters from backend services. The sequence above shows the runtime interaction flow:
-
-1. The user navigates to the `DatatableList` view.
-2. The component triggers `loadFilters`, `loadSavedFilter`, and `loadDataConfig` to retrieve configuration and filter definitions from [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx).
-3. The component renders the interface with the loaded data.
-4. When the user shares a filter, the component invokes sharing endpoints on [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx).
-5. When checking account relationship existence, the component sends search payloads to [nl-business-development](../../modules/govcon360/nl-business-development.mdx).
+1. **Initialization and Filter Loading**: Upon mounting, the component fetches filter lists and grid configurations from backend endpoints.
+2. **User Interaction and Search**: When users query relationships or filter entries, the component dispatches search requests to backend services.
+3. **Sharing and Persistence**: Saving or sharing filters triggers POST requests to persist user permissions and filter criteria.
 
 ## Dependencies and Data
 
-The component relies on several external REST endpoints to load filters, validate relationships, export data, and manage user sharing.
+The component relies heavily on backend REST endpoints to populate grids, manage filters, and handle sharing permissions. The table below outlines the external API interactions executed by `DatatableList`.
 
 | Depends on | Why | Method / Endpoint | Served by |
 | :--- | :--- | :--- | :--- |
-| `nl-data-headless` | Loads all available filter types and definitions | GET `apiInstanceUrl+"/o/nl-data-headless/v1.0/filters?filterTypes=all&pageSize=500"` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
-| `nl-data-headless` | Retrieves saved user filters | GET `${apiInstanceUrl}/o/nl-data-headless/v1.0/filters` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
-| Dynamic Endpoint | Loads grid structure configurations | GET `GRID_DEFINITION_ENDPOINT` | endpoint built at runtime |
-| Dynamic Endpoint | Fetches external dropdown or option lists | GET `url` | endpoint built at runtime |
-| `nl-business-development` | Queries account relationship existence by chunks | POST `/o/nl-account-relationship/v1.0/account-relationships/search` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
-| Dynamic Endpoint | Exports tabular data payloads | POST `url` | endpoint built at runtime |
-| Dynamic Endpoint | Creates or updates filter configurations | POST / PUT `apiUrl` | endpoint built at runtime |
-| `nl-data-headless` | Shares saved filters with other users | POST `/o/nl-data-headless/v1.0/filters/share` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
-| `nl-data-headless` | Deletes filter share entries | POST `apiInstanceUrl + "/o/nl-data-headless/v1.0/filters/share/delete"` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
-| `nl-data-headless` | Retrieves site users for filter sharing | GET `apiInstanceUrl+"/o/nl-data-headless/v1.0/filters/share/users"` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+| Filter Catalog | Loads all available filter types and definitions for the grid | `GET apiInstanceUrl+"/o/nl-data-headless/v1.0/filters?filterTypes=all&pageSize=500"` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+| Saved Filters | Retrieves user-saved filter configurations | `GET ${apiInstanceUrl}/o/nl-data-headless/v1.0/filters` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+| Grid Definition | Loads dynamic structural configuration for the data table | `GET GRID_DEFINITION_ENDPOINT` | endpoint built at runtime |
+| Embedded Filter Label | Resolves labels for embedded filter definitions | `GET endpoint` | endpoint built at runtime |
+| External Options | Fetches dropdown or selection options from external sources | `GET url` | endpoint built at runtime |
+| Account Relationship Search | Verifies existence of account relationships for given IDs | `POST /o/nl-account-relationship/v1.0/account-relationships/search` | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| Data Export | Exports filtered grid data based on request payloads | `POST url` | endpoint built at runtime |
+| Filter Save/Update | Creates or updates filter records | `PUT/POST apiUrl` | endpoint built at runtime |
+| Filter Share Management | Shares filters, updates sharing permissions, or removes shares | `POST /o/nl-data-headless/v1.0/filters/share` (and `/delete`) | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+| Site Users | Retrieves list of users available for filter sharing | `GET apiInstanceUrl+"/o/nl-data-headless/v1.0/filters/share/users"` | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
 
-The component also maintains sibling relationships with other UI components in the workspace, such as [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), and [Agency](./awards.mdx). It shares a logical template with [DatatableList (govcon)](../govcon/datatablelist.mdx).
+### Fragment Siblings and Copies
+
+This component belongs to the `govcon-market-intelligence` collection and is related to sibling components such as [AboutUs PageForm](./aboutus-pageform.mdx), [Accounts](./accounts.mdx), [Add As Account Relationship](./add-as-account-relationship.mdx), [Add As Lead](./add-as-lead.mdx), [Add Solicitation](./add-solicitation.mdx), [AddUpdateGridColumn](./addupdategridcolumn.mdx), [Agency Details](./agency-details.mdx), [Agency Vendors](./agency-vendors.mdx), and [Agency (Awards)](./awards.mdx). A parallel implementation also exists in the [DatatableList (govcon)](../govcon/datatablelist.mdx) location.
 
 ## Build and Deployment
 
-The component is packaged as a frontend fragment folder containing configuration descriptors and presentation files (`configuration.json`, `fragment.json`, `index.css`, `index.html`, and `index.js`). It is bundled and deployed through the platform fragment packaging system and rendered dynamically within host pages defined in the [Fragments directory](../index.mdx).
+`DatatableList` is packaged as a frontend fragment directory containing `fragment.json`, `configuration.json`, `index.html`, `index.css`, and `index.js`. It is compiled and bundled by the platform frontend build tooling and deployed into the portal runtime as part of the `govcon-market-intelligence` fragment collection (see the [Fragments directory](../index.mdx)).
 
 ## How this page connects
 
@@ -150,6 +161,6 @@ This page explains how the code is structured and how its parts work together. T
 This page explains how the code is structured and how its parts work together. The topics below sit outside what the source code alone can show; each row says why, and where to look next.
 | Topic | Why it is not covered here | Where to look |
 | :--- | :--- | :--- |
-| Authentication tokens and session validation | Enforced by the platform rather than by this unit | nl-keycloak |
-| Backend headless REST business logic | Handled by a different module | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
-| Account relationship search implementation | Handled by a different module | [nl-business-development](../../modules/govcon360/nl-business-development.mdx) |
+| Authentication tokens & session cookies | Enforced by the platform rather than by this unit | [nl-data-headless](../../modules/govcon360/nl-data-headless.mdx) |
+| Grid definition schemas and column definitions | Held in data files or the database rather than in code | `configuration.json` |
+| Runtime deployment configuration | Set per environment by the deployment platform | Deployment configuration |
