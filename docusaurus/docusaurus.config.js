@@ -124,9 +124,7 @@ const PORTAL_CONFIGS = {
     footerLinks: [
       {
         title: 'GovCon360 Documentation',
-        items: [
-          {label: 'User Guide', to: '/'},
-        ],
+        items: [{label: 'User Guide', to: '/'}],
       },
     ],
   },
@@ -143,9 +141,7 @@ const PORTAL_CONFIGS = {
     footerLinks: [
       {
         title: 'Client Portal',
-        items: [
-          {label: 'User Guide', to: '/'},
-        ],
+        items: [{label: 'User Guide', to: '/'}],
       },
     ],
   },
@@ -164,17 +160,16 @@ const PORTAL_CONFIGS = {
     footerLinks: [
       {
         title: 'Admin Documentation',
-        items: [
-          {label: 'Admin User Guide', to: '/'},
-        ],
+        items: [{label: 'Admin User Guide', to: '/'}],
       },
       {
         title: 'Developer Documentation',
+        className: 'footer-developer-links',
         items: [
           {label: 'Admin Liferay API', to: '/developer-docs/apis/admin-api/liferay-api/'},
           {label: 'Admin Spring Boot API', to: '/developer-docs/apis/admin-api/springboot-api/'},
           {label: 'Client Liferay API', to: '/developer-docs/apis/client-api/liferay-api/'},
-          {label: 'Architecture Overview', to: '/developer-docs/technical/architecture-overview'},
+          {label: 'Technical Documentation', to: '/developer-docs/technical/'},
         ],
       },
     ],
@@ -242,20 +237,21 @@ const config = {
     ({
       image: 'img/docusaurus-social-card.jpg',
       colorMode: {
+        disableSwitch: true,
         respectPrefersColorScheme: true,
       },
       navbar: {
         title: active.navbarTitle,
         logo: {
           alt: `${active.navbarTitle} Logo`,
-          src: 'img/blue-growth-finance-badge.png',
+          src: 'GovCon360.png',
         },
         items: active.navbarItems,
       },
       footer: {
         style: 'dark',
         links: active.footerLinks,
-        copyright: `Copyright © ${new Date().getFullYear()} GovCon 360 / Nirvana Logic. Built with Docusaurus.`,
+        copyright: `<div class="govcon-footer-bottom"><div class="govcon-footer-brand"><img src="${baseUrl}GovCon360%20Symbol.png" alt="" /><span>© ${new Date().getFullYear()} GovCon360</span></div><span class="govcon-footer-powered">Powered by Nirvana Logic</span></div>`,
       },
       prism: {
         theme: prismThemes.github,
