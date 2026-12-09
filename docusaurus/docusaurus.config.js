@@ -3,15 +3,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {themes as prismThemes} from 'prism-react-renderer';
-
+ 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
+ 
 /**
  * Isolated single-portal build selector.
  * Matches DevOps Pipeline 4 (DOCS_PORTAL=user | client | admin) and local PORTAL=...
  */
 const RAW_PORTAL = (process.env.DOCS_PORTAL || process.env.PORTAL || 'user').toLowerCase();
-
+ 
 /** @type {Record<string, 'user' | 'client' | 'admin'>} */
 const PORTAL_ALIASES = {
   user: 'user',
@@ -22,13 +22,13 @@ const PORTAL_ALIASES = {
   admin: 'admin',
 };
 const PORTAL = PORTAL_ALIASES[RAW_PORTAL];
-
+ 
 if (!PORTAL) {
   throw new Error(
     `Invalid DOCS_PORTAL/PORTAL="${RAW_PORTAL}". Expected one of: user, client, admin`
   );
 }
-
+ 
 /**
  * Resolve baseUrl for GitHub Pages subpath hosting (build-all/user, build-all/client, build-all/admin).
  * - Override explicitly anytime with DOCS_BASE_URL (e.g. "/user/" for custom domain, "/" for root).
@@ -41,7 +41,7 @@ const githubRepoName = process.env.GITHUB_REPOSITORY
 const baseUrl =
   process.env.DOCS_BASE_URL ||
   (githubRepoName ? `/${githubRepoName}/${PORTAL}/` : '/');
-
+ 
 /**
  * @param {string} docsPath
  * @param {string} relDir
@@ -65,7 +65,7 @@ function hasDocs(docsPath, relDir) {
   }
   return false;
 }
-
+ 
 /**
  * @typedef {{type: 'docSidebar', sidebarId: string, position: 'left', label: string}} SidebarNavItem
  * @param {string} docsPath
@@ -85,7 +85,7 @@ function docSidebarItem(docsPath, relDir, sidebarId, label) {
     label,
   };
 }
-
+ 
 /**
  * @template T
  * @param {Array<T | null>} items
@@ -94,11 +94,11 @@ function docSidebarItem(docsPath, relDir, sidebarId, label) {
 function nonNull(items) {
   return /** @type {T[]} */ (items.filter((item) => item !== null));
 }
-
+ 
 const PUBLIC_DOCS_PATH = 'docs/govcon360-system-documentation/user-guide';
 const CLIENT_DOCS_PATH = 'docs/client-documentation/user-guide';
 const ADMIN_DOCS_PATH = 'docs/admin-documentation';
-
+ 
 /**
  * @typedef {{
  *   title: string,
@@ -128,7 +128,7 @@ const PORTAL_CONFIGS = {
       },
     ],
   },
-
+ 
   client: {
     title: 'GovCon360 Client Portal Docs',
     tagline: 'Client Portal User Guides and Workflows',
@@ -145,7 +145,7 @@ const PORTAL_CONFIGS = {
       },
     ],
   },
-
+ 
   admin: {
     title: 'GovCon360 Admin & Developer Docs',
     tagline: 'Internal Admin Guide, APIs, and System Architecture',
@@ -175,27 +175,27 @@ const PORTAL_CONFIGS = {
     ],
   },
 };
-
+ 
 const active = PORTAL_CONFIGS[PORTAL];
-
+ 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
   title: active.title,
   tagline: active.tagline,
   favicon: 'img/blue-growth-finance-badge.png',
-
+ 
   future: {
     v4: true,
   },
-
+ 
   url: active.url,
   baseUrl,
-
+ 
   organizationName: 'nirvanalogic',
   projectName: `govcon360-docs-${PORTAL}`,
-
+ 
   onBrokenLinks: 'warn',
-
+ 
   // Render ```mermaid code blocks as diagrams
   markdown: {
     mermaid: true,
@@ -207,12 +207,12 @@ const config = {
   clientModules: fs.existsSync(path.resolve(__dirname, 'src/clientModules/mermaidElk.js'))
     ? [path.resolve(__dirname, 'src/clientModules/mermaidElk.js')]
     : [],
-
+ 
   i18n: {
     defaultLocale: 'en',
     locales: ['en'],
   },
-
+ 
   presets: [
     [
       'classic',
@@ -231,7 +231,7 @@ const config = {
       }),
     ],
   ],
-
+ 
   themeConfig:
     /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
     ({
@@ -270,5 +270,5 @@ const config = {
       },
     }),
 };
-
+ 
 export default config;
