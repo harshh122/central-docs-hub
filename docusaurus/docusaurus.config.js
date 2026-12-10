@@ -182,7 +182,7 @@ const active = PORTAL_CONFIGS[PORTAL];
 const config = {
   title: active.title,
   tagline: active.tagline,
-  favicon: 'img/blue-growth-finance-badge.png',
+  favicon: 'GovCon.png',
  
   future: {
     v4: true,
